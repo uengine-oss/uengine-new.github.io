@@ -346,6 +346,29 @@ def link_untranslated(s, page, root):
     return re.sub(r'(href=")((?!https?:|/|#|mailto:)[A-Za-z0-9_./-]+\.html)((?:#[^"]*)?")', repl, s)
 
 
+KO_LINK = re.compile(r'<a\b[^>]*\bhreflang="ko"[^>]*>')
+
+
+def keep_korean_links(s, page):
+    """A link marked hreflang="ko" on a Korean page keeps pointing at the Korean page in the English
+    build. Use it for a chapter whose English edition exists but does not have the section the link
+    is about yet (label the link as Korean in the translation)."""
+    here = os.path.dirname(page)
+    up = '../' * (page.count('/') + 1)
+
+    def fix_href(h):
+        url = h.group(2)
+        if re.match(r'(?:[a-z]+:|/|#)', url):
+            return h.group(0)
+        path, sep, frag = url.partition('#')
+        target = os.path.normpath(os.path.join('en', here, path)).replace(os.sep, '/')
+        if not target.startswith('en/'):
+            return h.group(0)
+        return h.group(1) + up + target[3:] + ('/' if path.endswith('/') else '') + sep + frag + h.group(3)
+
+    return KO_LINK.sub(lambda m: re.sub(r'(\bhref=")([^"]*)(")', fix_href, m.group(0)), s)
+
+
 STRIP_SWITCH = (re.compile(r'<li class="pc-chat lang-switch">.*?</li>\s*'), re.compile(r'<a [^>]*class="[^"]*lang-switch"[^>]*>[^<]*</a>\s*'))
 
 
@@ -369,6 +392,7 @@ def build(page, src, segs, tm):
     s = re.sub(r'(href=")((?:\.\./)*)en/docs/', lambda m: m.group(1) + m.group(2) + 'docs/', s)
     if page in PAGE_RULES:
         s = PAGE_RULES[page](s, page)
+    s = keep_korean_links(s, page)
     s = link_untranslated(s, page, SITE_ROOT)
     s = seo_fixes(s, page)
     s, n1, n2 = add_lang_switch(s, page, to_en=False)
