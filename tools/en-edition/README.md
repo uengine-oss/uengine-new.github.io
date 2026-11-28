@@ -84,6 +84,10 @@ node render_check.mjs en/index.html en/contents/processgpt.html   # SITE_URL ove
   links to the Korean chapter, so label such a link as Korean in the translation.
 - **Pages without an English edition yet** (no `en/<page>` on disk): links to them open the Korean
   page instead of a 404.
+- **A chapter whose English page lags behind** (it exists, but lacks the section being linked): mark the
+  link `hreflang="ko"` on the Korean page and the English build keeps it pointing at the Korean chapter.
+  Label it as Korean in the translation. Example: the Ontological Studio tutorial links in
+  `contents/blog/all-models-are-wrong-ontology.html`.
 - **Korean-only blocks**: anything between `<!-- ko-only -->` and `<!-- /ko-only -->` on a Korean page is left
   out of the English page. Use it for Korean-language videos with no English edition (the Yu Aejin shorts on
   the Ontological Studio page, the episode gallery on the Process GPT Lite page). The English Lite page also
