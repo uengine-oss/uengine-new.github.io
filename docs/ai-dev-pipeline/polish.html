@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기 — AI 개발 자동화 환경 튜토리얼</title>
+<meta name="description" content="스펙 · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬습니다. 짧은 문구까지 한 파일에 모아 지침과 함께 넘기고, 돌아온 글은 「」 인용 · 코드 · 숫자 · 마크다운 구조 · 한자를 기계로 대조한 뒤 바뀐 문장을 직접 읽습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/polish.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기 — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:description" content="스펙 · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬습니다. 짧은 문구까지 한 파일에 모아 지침과 함께 넘기고, 돌아온 글은 「」 인용 · 코드 · 숫자 · 마크다운 구조 · 한자를 기계로 대조한 뒤 바뀐 문장을 직접 읽습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/polish.html">
+<meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: SKILL.md, 작업 트리, F-XX-NN, 위임 판단, 구글 폼)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">1부 혼자 시작하기</div><ul>
+<li><a href="instructions.html"><span class="n">01</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a></li>
+<li><a href="first-skill.html"><span class="n">02</span>첫 스킬 만들기</a></li>
+</ul>
+<div class="nav-part">2부 만들고 확인하기</div><ul>
+<li><a href="worktrees.html"><span class="n">03</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
+<li><a href="tests.html"><span class="n">04</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
+<li><a href="spec.html"><span class="n">05</span>OpenSpec 스펙과 증거</a></li>
+<li><a href="review.html"><span class="n">06</span>병합 전 독립 검토</a></li>
+</ul>
+<div class="nav-part">3부 남기고 알리기</div><ul>
+<li><a href="decisions.html"><span class="n">07</span>결정 기록: 사용자 말 그대로</a></li>
+<li><a href="polish.html" class="on" aria-current="page"><span class="n">08</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
+<li><a href="videos.html"><span class="n">09</span>영상 자동화: 구현 설명과 데모</a></li>
+</ul>
+<div class="nav-part">4부 한 바퀴로 묶기</div><ul>
+<li><a href="work-board.html"><span class="n">10</span>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</a></li>
+<li><a href="recording-loop.html"><span class="n">11</span>녹화 한 편에서 운영까지</a></li>
+<li><a href="feature-bundle.html"><span class="n">12</span>기능 한 묶음으로 끝내기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="prompts.html"><span class="n">13</span>프롬프트 모음</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">3부 남기고 알리기<span class="chap">8</span></div>
+    <h1>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</h1>
+    <article>
+<blockquote>
+<p>스펙 · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬습니다. 짧은 문구까지 한 파일에 모아 지침과 함께 넘기고, 돌아온 글은 「」 인용 · 코드 · 숫자 · 마크다운 구조 · 한자를 기계로 대조한 뒤 바뀐 문장을 직접 읽습니다.</p>
+</blockquote>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>글을 쓴 모델은 자기 글의 버릇을 잘 보지 못합니다. 번역투(「~를 통해」, 「~에 대해」), 명사를 늘어놓은 문장, <code>what-if 는</code>처럼 영어 뒤에 띄어 쓴 조사가 그런 버릇입니다. 다른 모델에게 다듬게 하면 이런 버릇이 잘 드러나고, 여러 문서의 문체도 하나로 맞춰집니다.</p>
+<p>유엔진 환경에서는 이를 항상 지킵니다. 사용자가 두 번에 걸쳐 말했습니다.</p>
+<blockquote>
+<p>「나레이션이나 영상 나레이션이나 이런 글짓기는 항상 코덱스 아스트라를 사용」 · 「윤문은 항상 코덱스 아스트라」</p>
+</blockquote>
+<p>두 번째 지적은 본문만 다듬고 짧은 문구를 빠뜨렸을 때 나왔습니다. 그래서 다듬을 글에는 다음이 모두 들어갑니다.</p>
+<ul>
+<li>본문: 튜토리얼 · 스펙 · 시험 카탈로그 절 · CHANGELOG · 결정 기록 · 영상 나레이션</li>
+<li>짧은 문구: 목록 카드의 요약, 검색 엔진용 설명, 단추 문구, 공유 카드나 그림 속의 글, 새 절의 제목</li>
+</ul>
+<p>윤문은 <strong>마지막에 한 번</strong> 합니다. 다듬은 뒤에 원고를 크게 고치면 다시 다듬어야 하기 때문입니다.</p>
+<p>윤문에도 위험이 있습니다. 다듬는 모델이 뜻을 바꾸거나 인용 · 코드를 건드릴 수 있습니다. 실제로 겪은 일은 이렇습니다.</p>
+<table>
+<thead>
+<tr>
+<th>겪은 일</th>
+<th>어떻게 찾았나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>인용 「」 안에 한자가 끼어들었습니다</td>
+<td>인용 대조</td>
+</tr>
+<tr>
+<td>경고의 "하지 마세요"가 "실행하지 않습니다"로 약해졌습니다</td>
+<td>바뀐 문장을 직접 읽음</td>
+</tr>
+<tr>
+<td>확인 문제의 "무엇인가요?"가 "무엇입니까?"로 딱딱해졌습니다</td>
+<td>바뀐 문장을 직접 읽음</td>
+</tr>
+<tr>
+<td>"끝까지"처럼 뜻을 지탱하던 낱말이 빠졌습니다</td>
+<td>바뀐 문장을 직접 읽음</td>
+</tr>
+</tbody>
+</table>
+<p>그래서 지침에 미리 막아야 할 일을 적고, 돌아온 글을 기계로 대조한 뒤, 바뀐 문장을 직접 읽습니다.</p>
+<h2 id="지침-견본">지침 견본<a class="anchor" href="#지침-견본" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>아래 한국어 마크다운 문서를 다듬어라. 결과는 다듬은 문서 전체만 출력한다(설명 없이).
+
+지킬 것:
+- 뜻 · 사실 · 숫자 · 순서를 바꾸지 않는다. 문장을 더하거나 빼지 않는다.
+- 「」 안의 인용은 한 글자도 바꾸지 않는다(받아쓰기의 맞춤법도 그대로).
+- 백틱 안의 코드, 코드 블록, 링크 주소, 파일 이름, ID(D-1129-05, F-HR-01, #146)는 그대로 둔다.
+- 마크다운 구조(제목 · 표 · 목록 · HTML 태그 · 빈 줄)는 그대로 둔다.
+- 합니다체로 맞추되, 경고 · 권유의 「~세요」와 질문의 「~나요?」는 그대로 둔다.
+- 영어 · 코드 · 굵은 글씨 뒤의 조사는 붙여 쓴다(예: `what-if 는` → `what-if는`).
+- 한자를 쓰지 않는다. 번역투와 명사 나열은 풀어 쓴다.
+</code></pre></div>
+
+<p>지침에 "~세요"와 "~나요?"를 그대로 두라고 적는 이유는 위의 표에 나온 일을 겪었기 때문입니다. "합니다체로 맞춰라"만 적으면 다듬는 모델이 경고와 질문까지 바꿉니다.</p>
+<h2 id="따라-하기">따라 하기<a class="anchor" href="#따라-하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>다듬을 글을 모읍니다.</strong> 원고 사본 폴더를 만들고, 본문 파일과 함께 짧은 문구를 모은 파일 하나를 둡니다.</p>
+<div class="hl"><pre><span></span><code>polish/
+├── in/        index.md · spec.md · short-texts.md(카드 요약 · 설명 · 단추 · 그림 속 글)
+├── prompts/   파일마다: 지침 + 구분선 + 원고
+└── out/       다듬은 결과
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>다른 모델로 돌립니다.</strong> 유엔진은 Codex CLI로 다른 모델을 호출합니다. 파일마다 한 번씩 호출하고, 여러 파일이면 백그라운드에서 함께 실행합니다.</p>
+<div class="hl"><pre><span></span><code><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">in</span>/*.md<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nv">n</span><span class="o">=</span><span class="k">$(</span>basename<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$f</span><span class="s2">&quot;</span><span class="k">)</span>
+<span class="w">  </span><span class="o">{</span><span class="w"> </span>cat<span class="w"> </span>prompts/guide.txt<span class="p">;</span><span class="w"> </span>echo<span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">&#39;---&#39;</span><span class="p">;</span><span class="w"> </span>cat<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$f</span><span class="s2">&quot;</span><span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">&quot;prompts/</span><span class="nv">$n</span><span class="s2">.txt&quot;</span>
+<span class="w">  </span>codex<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-m<span class="w"> </span>gpt-6-astra<span class="w"> </span>--skip-git-repo-check<span class="w"> </span>--output-last-message<span class="w"> </span><span class="s2">&quot;out/</span><span class="nv">$n</span><span class="s2">&quot;</span><span class="w"> </span>-<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">&quot;prompts/</span><span class="nv">$n</span><span class="s2">.txt&quot;</span><span class="w"> </span><span class="p">&amp;</span>
+<span class="k">done</span>
+<span class="nb">wait</span>
+</code></pre></div>
+
+<p><code>-</code>는 지침을 표준 입력으로 읽으라는 뜻입니다. 지침을 명령 인자로 줄 때는 <code>&lt; /dev/null</code>을 붙여야 입력을 기다리며 멈추지 않습니다. 파일을 직접 고치게 하려면 사본 폴더를 주고 쓰기 권한(<code>-s workspace-write -C &lt;사본 폴더&gt;</code>)을 줍니다. 이때는 고쳤다고 말하지 않을 수 있으니 결과 파일을 직접 비교합니다.</p>
+</li>
+<li>
+<p><strong>기계로 대조합니다.</strong> 인용 · 코드 · 링크 · ID는 순서까지 같아야 하고, 숫자는 개수가 같아야 합니다. 한자는 없어야 합니다.</p>
+<div class="hl"><pre><span></span><code><span class="c1"># check_polish.py &lt;원고&gt; &lt;다듬은 글&gt;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">3</span><span class="p">])</span>
+<span class="n">same_order</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;「」 인용&quot;</span><span class="p">:</span> <span class="sa">r</span><span class="s2">&quot;「[^」]*」&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;코드 블록&quot;</span><span class="p">:</span> <span class="sa">r</span><span class="s2">&quot;```.*?```&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;백틱&quot;</span><span class="p">:</span> <span class="sa">r</span><span class="s2">&quot;`[^`\n]+`&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;링크 주소&quot;</span><span class="p">:</span> <span class="sa">r</span><span class="s2">&quot;\]\(([^)]+)\)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;ID&quot;</span><span class="p">:</span> <span class="sa">r</span><span class="s2">&quot;\b(?:D|Q|M)-\d</span><span class="si">{4}</span><span class="s2">-\d</span><span class="si">{2}</span><span class="s2">\b|\b[A-Z]{1,3}-[A-Z]{1,3}-\d</span><span class="si">{2}</span><span class="s2">\b|#\d{2,4}\b&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;HTML 태그&quot;</span><span class="p">:</span> <span class="sa">r</span><span class="s2">&quot;&lt;/?[a-z][^&gt;]*&gt;&quot;</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">bad</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">same_order</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">S</span><span class="p">),</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">S</span><span class="p">)</span>
+    <span class="n">ok</span> <span class="o">=</span> <span class="n">x</span> <span class="o">==</span> <span class="n">y</span>
+    <span class="n">bad</span> <span class="o">+=</span> <span class="ow">not</span> <span class="n">ok</span>
+    <span class="nb">print</span><span class="p">((</span><span class="s2">&quot;OK  &quot;</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="s2">&quot;다름 &quot;</span><span class="p">)</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="n">nums</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\d+(?:[.,]\d+)*&quot;</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;```.*?```&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">S</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">((</span><span class="s2">&quot;OK  &quot;</span> <span class="k">if</span> <span class="n">nums</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">==</span> <span class="n">nums</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;다름 &quot;</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&quot;숫자&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;줄 수&quot;</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">),</span> <span class="s2">&quot;→&quot;</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">))</span>
+<span class="n">han</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[\u3400-\u9fff]&quot;</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">((</span><span class="s2">&quot;OK  &quot;</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">han</span> <span class="k">else</span> <span class="s2">&quot;다름 &quot;</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&quot;한자&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">han</span><span class="p">[:</span><span class="mi">20</span><span class="p">]))</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">bad</span> <span class="ow">or</span> <span class="n">han</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+</code></pre></div>
+
+<p>"다름"이 나온 곳은 원고의 해당 부분을 되살립니다. 문장을 다듬다 보면 숫자의 위치가 바뀔 수 있으므로 숫자는 순서 대신 개수로 봅니다.</p>
+</li>
+<li>
+<p><strong>바뀐 문장을 직접 읽습니다.</strong> 줄 단위로 원고와 비교해 바뀐 문장만 읽습니다. 경고가 약해졌는지, 질문이 딱딱해졌는지, 뜻을 지탱하던 낱말이 빠졌는지 봅니다. 이런 변화는 기계 대조로 찾을 수 없습니다.</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">difflib</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">3</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">difflib</span><span class="o">.</span><span class="n">unified_diff</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">lineterm</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+</code></pre></div>
+
+<p>터미널 출력을 줄여 주는 도구를 쓴다면, 그 도구가 <code>diff</code> 결과를 "같음"으로 바꿔 보여 주지는 않는지 확인합니다. 그런 일이 있었기 때문에 비교는 파이썬으로 합니다.</p>
+</li>
+<li>
+<p><strong>반영하고 다시 만듭니다.</strong> 대조를 통과한 글을 원래 자리에 넣고 사이트나 문서를 다시 빌드합니다. 보고할 때는 무엇을 다듬었는지 한 줄로 적습니다. 예: "본문 14장, 카드 요약 · 설명 · 그림 속 글을 윤문, 인용 · 코드 대조 통과."</p>
+</li>
+</ol>
+<h2 id="나레이션은-한-가지가-더-있습니다">나레이션은 한 가지가 더 있습니다<a class="anchor" href="#나레이션은-한-가지가-더-있습니다" title="Permanent link">#</a></h2>
+<p>영상 나레이션은 소리로 읽히므로 영어 낱말을 소리 나는 대로 씁니다(프로세스 지피티 라이트, 디프에이전트, 영 점 팔). 자막에는 원래 글자가 나오도록 소리와 글자를 짝지은 표를 따로 둡니다(9장). 나레이션을 다듬을 때는 장면 표시(<code>[E00]</code>, <code>[D00]</code>)를 붙여 한 파일로 넘기고, 돌아온 글을 장면별로 다시 나눈 뒤 인용 · 숫자 · 길이(원래의 ±12% 안)를 대조합니다. 길이가 바뀌면 장면과 화면이 어긋나기 때문입니다.</p>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>글을 쓴 모델과 다른 모델로 다듬는 이유는 무엇인가요?</summary>
+<p>글을 쓴 모델은 자기 글의 버릇(번역투, 명사 나열, 영어 뒤에 띄어 쓴 조사)을 잘 보지 못하기 때문입니다. 다른 모델은 그 버릇을 다른 눈으로 보고, 여러 문서의 문체를 하나로 맞춰 줍니다.</p>
+</details>
+<details class="answer">
+<summary>윤문을 마지막에 한 번만 하는 이유는 무엇인가요?</summary>
+<p>다듬은 뒤에 원고를 크게 고치면 고친 곳을 다시 다듬어야 하고, 그때마다 대조하고 직접 읽는 일을 되풀이해야 하기 때문입니다. 내용이 확정된 뒤 한 번 돌리는 것이 비용이 가장 적게 듭니다.</p>
+</details>
+<details class="answer">
+<summary>기계 대조를 통과했는데도 바뀐 문장을 직접 읽어야 하는 이유는 무엇인가요?</summary>
+<p>기계 대조는 인용 · 코드 · 숫자 · 구조가 그대로인지만 봅니다. 경고가 약해지거나("하지 마세요" → "실행하지 않습니다"), 질문이 딱딱해지거나, 뜻을 지탱하던 낱말이 빠지는 것은 사람이 읽어야 보입니다.</p>
+</details>
+<p>다음 <a href="videos.html">9장</a>에서는 기능마다 구현 설명 영상과 데모 영상을 만듭니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="decisions.html"><span>이전</span>결정 기록: 사용자 말 그대로</a><a class="next" href="videos.html"><span>다음</span>영상 자동화: 구현 설명과 데모</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11월 uEngine이 Process GPT Lite를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#지침-견본">지침 견본</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#나레이션은-한-가지가-더-있습니다">나레이션은 한 가지가 더 있습니다</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
