@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>첫 스킬 만들기 — AI 개발 자동화 환경 튜토리얼</title>
+<meta name="description" content="되풀이하는 절차를 스킬 하나로 만듭니다. `SKILL.md`의 앞머리(이름과 설명)는 늘 보이고, 본문은 그 일을 할 때만 읽힙니다. 화면 녹화를 받아쓰고 말한 시각의 화면을 뽑는 작은 스킬을 만들어 본 뒤, 절차가 커지면 다른 스킬을 부르는 지휘자 스킬로 나누는 방법을 살펴봅니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/first-skill.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="첫 스킬 만들기 — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:description" content="되풀이하는 절차를 스킬 하나로 만듭니다. `SKILL.md`의 앞머리(이름과 설명)는 늘 보이고, 본문은 그 일을 할 때만 읽힙니다. 화면 녹화를 받아쓰고 말한 시각의 화면을 뽑는 작은 스킬을 만들어 본 뒤, 절차가 커지면 다른 스킬을 부르는 지휘자 스킬로 나누는 방법을 살펴봅니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/first-skill.html">
+<meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: SKILL.md, 작업 트리, F-XX-NN, 위임 판단, 구글 폼)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">1부 혼자 시작하기</div><ul>
+<li><a href="instructions.html"><span class="n">01</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a></li>
+<li><a href="first-skill.html" class="on" aria-current="page"><span class="n">02</span>첫 스킬 만들기</a></li>
+</ul>
+<div class="nav-part">2부 만들고 확인하기</div><ul>
+<li><a href="worktrees.html"><span class="n">03</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
+<li><a href="tests.html"><span class="n">04</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
+<li><a href="spec.html"><span class="n">05</span>OpenSpec 스펙과 증거</a></li>
+<li><a href="review.html"><span class="n">06</span>병합 전 독립 검토</a></li>
+</ul>
+<div class="nav-part">3부 남기고 알리기</div><ul>
+<li><a href="decisions.html"><span class="n">07</span>결정 기록: 사용자 말 그대로</a></li>
+<li><a href="polish.html"><span class="n">08</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
+<li><a href="videos.html"><span class="n">09</span>영상 자동화: 구현 설명과 데모</a></li>
+</ul>
+<div class="nav-part">4부 한 바퀴로 묶기</div><ul>
+<li><a href="work-board.html"><span class="n">10</span>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</a></li>
+<li><a href="recording-loop.html"><span class="n">11</span>녹화 한 편에서 운영까지</a></li>
+<li><a href="feature-bundle.html"><span class="n">12</span>기능 한 묶음으로 끝내기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="prompts.html"><span class="n">13</span>프롬프트 모음</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">1부 혼자 시작하기<span class="chap">2</span></div>
+    <h1>첫 스킬 만들기</h1>
+    <article>
+<blockquote>
+<p>되풀이하는 절차를 스킬 하나로 만듭니다. <code>SKILL.md</code>의 앞머리(이름과 설명)는 늘 보이고, 본문은 그 일을 할 때만 읽힙니다. 화면 녹화를 받아쓰고 말한 시각의 화면을 뽑는 작은 스킬을 만들어 본 뒤, 절차가 커지면 다른 스킬을 부르는 지휘자 스킬로 나누는 방법을 살펴봅니다.</p>
+</blockquote>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>메모리가 "무엇을 지킬지"를 적는다면, 스킬은 "어떻게 할지"를 적은 절차서입니다. 스킬은 폴더 하나입니다.</p>
+<div class="hl"><pre><span></span><code>~/.claude/skills/&lt;이름&gt;/
+├── SKILL.md          앞머리(name · description) + 절차 본문
+├── scripts/          판단이 필요 없는 일을 하는 도구
+└── references/       본문이 &quot;필요하면 읽어라&quot;라고 가리키는 긴 참고 문서
+</code></pre></div>
+
+<p>스킬은 세 단계로 읽힙니다.</p>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>언제</th>
+<th>무엇이 읽히나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>언제나</td>
+<td><code>name</code>과 <code>description</code>만</td>
+</tr>
+<tr>
+<td>2</td>
+<td>그 일을 할 때</td>
+<td><code>SKILL.md</code> 본문</td>
+</tr>
+<tr>
+<td>3</td>
+<td>본문이 가리킬 때</td>
+<td><code>references/</code>의 문서, <code>scripts/</code>의 사용법</td>
+</tr>
+</tbody>
+</table>
+<p>그래서 스킬을 수십 개 두어도 평소 대화가 무거워지지 않습니다. 대신 <code>description</code>이 "이 스킬을 언제 쓸지"를 고르는 유일한 근거가 되므로, 하는 일과 함께 <strong>사람이 실제로 쓰는 말</strong>을 넣어야 합니다.</p>
+<p>또 하나의 원칙은 <strong>스킬은 절차서이고, 일은 도구가 한다</strong>는 것입니다. 받아쓰기, 화면 뽑기, 빈칸 검사처럼 판단이 필요 없는 일은 스크립트가 하고, 모델은 스크립트의 결과를 읽고 판단합니다. 같은 입력에 늘 같은 결과가 나오고 토큰도 아낄 수 있습니다.</p>
+<p>유엔진 환경에서 자주 쓰는 스킬은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>스킬</th>
+<th>언제</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>feature-ship-studio</code></td>
+<td>기능 하나를 끝까지 완성할 때</td>
+<td>계획 · 구현 · 시험 · 회귀 · 스펙 · 영상 · 튜토리얼 · 제품 페이지 · 기록, 빈칸 검사(<a href="feature-bundle.html">12장</a>)</td>
+</tr>
+<tr>
+<td><code>screen-review-ship</code></td>
+<td>화면 녹화를 받았을 때</td>
+<td>받아쓰기 → 지적 목록 → 다른 스킬을 불러 운영에 반영(<a href="recording-loop.html">11장</a>)</td>
+</tr>
+<tr>
+<td><code>tutorial-video-studio</code></td>
+<td>튜토리얼 · 장별 영상을 만들 때</td>
+<td>장 원고 → 화면 → 나레이션 → 유튜브 재생목록</td>
+</tr>
+<tr>
+<td><code>work-board</code></td>
+<td>언제나(훅으로)</td>
+<td>임무 · 결정 · PR · 영상을 보드와 시트에 모읍니다(<a href="work-board.html">10장</a>)</td>
+</tr>
+<tr>
+<td>운영 배포 스킬</td>
+<td>운영에 반영할 때</td>
+<td>앱 CI → GitOps 저장소 → 운영 확인 순서로 진행합니다</td>
+</tr>
+<tr>
+<td><code>video-cleanup</code> · <code>worktree-cleanup</code></td>
+<td>정리할 때</td>
+<td>7일 지난 영상 원본을 드라이브로 옮기고, 끝난 작업 트리를 지웁니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="skillmd의-모양">SKILL.md의 모양<a class="anchor" href="#skillmd의-모양" title="Permanent link">#</a></h2>
+<p>이 장에서 만들 <code>read-recording</code> 스킬입니다.</p>
+<div class="hl"><pre><span></span><code>---
+name: read-recording
+description: &gt;
+  화면 녹화(.mov/.mp4)를 읽는다 — 소리를 로컬 whisper 로 받아쓰고(시각 포함), 장면이 바뀔 때와
+  말한 시각의 화면을 사진으로 뽑는다. &quot;이 녹화 봐 줘&quot;, &quot;녹화 받아써&quot;, &quot;화면 기록 …mov&quot;,
+<span class="gu">  화면 기록 파일 경로만 보내는 메시지에 쓴다.</span>
+<span class="gu">---</span>
+
+<span class="gh"># 화면 녹화 읽기</span>
+
+사용자는 화면을 녹화하며 말로 지적한다. 받아쓴 글은 틀리므로 <span class="gs">**화면과 맞춰 읽는다.**</span>
+
+<span class="gu">## 1. 받아쓰기와 장면 사진</span>
+
+<span class="sb">```bash</span>
+<span class="nv">K</span><span class="o">=</span>~/.claude/skills/read-recording/scripts
+<span class="nv">$K</span>/read_recording.sh<span class="w"> </span><span class="s2">&quot;&lt;녹화 파일&gt;&quot;</span><span class="w"> </span>&lt;작업<span class="w"> </span>폴더&gt;<span class="w">     </span><span class="c1"># transcript.txt · frames/s_*.jpg · info.txt</span>
+<span class="sb">```</span>
+
+<span class="gu">## 2. 말한 시각의 화면</span>
+
+<span class="sb">```bash</span>
+<span class="nv">$K</span>/frames_at.sh<span class="w"> </span><span class="s2">&quot;&lt;녹화 파일&gt;&quot;</span><span class="w"> </span>&lt;작업<span class="w"> </span>폴더&gt;<span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="m">20</span><span class="w">  </span><span class="c1"># 초 단위, 1200 폭</span>
+<span class="sb">```</span>
+
+<span class="gu">## 3. 지적 목록</span>
+
+지적마다 한 줄: <span class="sb">`시각 | 화면 | 한 말(인용) | 해석 | 고칠 곳 | 결정`</span>.
+애매한 말은 합리적인 안을 고르고 「위임 판단」으로 적는다.
+
+<span class="gu">## 주의</span>
+
+<span class="k">-</span><span class="w"> </span>화면은 1200 폭으로 줄여 본다. 원본 해상도로 읽지 않는다.
+<span class="k">-</span><span class="w"> </span>녹화 파일을 옮기거나 지우지 않는다.
+</code></pre></div>
+
+<p><code>description</code>에는 하는 일과 부를 때 쓰는 말을 함께 적습니다. 본문은 명령형으로 짧게 쓰고, 왜 그렇게 하는지 한 줄씩 붙입니다("받아쓴 글은 틀리므로 화면과 맞춰 읽는다"). 이유가 있으면 본문에 없는 상황에서도 모델이 같은 방향으로 판단합니다.</p>
+<h2 id="따라-하기">따라 하기<a class="anchor" href="#따라-하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>폴더를 만듭니다.</strong></p>
+<div class="hl"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.claude/skills/read-recording/scripts
+pip3<span class="w"> </span>install<span class="w"> </span>openai-whisper<span class="w">        </span><span class="c1"># 받아쓰기 모델은 처음 한 번 내려받아 로컬에 둡니다</span>
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>받아쓰기 스크립트를 씁니다.</strong> 소리를 뽑아 로컬 whisper로 받아쓰고, 장면이 바뀌는 지점의 화면을 저장합니다. 키도 네트워크도 필요 없습니다.</p>
+<div class="hl"><pre><span></span><code><span class="ch">#!/bin/bash</span>
+<span class="c1"># read_recording.sh &lt;녹화 파일&gt; &lt;작업 폴더&gt;</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+<span class="nv">F</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$1</span><span class="s2">&quot;</span><span class="p">;</span><span class="w"> </span><span class="nv">W</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$2</span><span class="s2">&quot;</span><span class="p">;</span><span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$W</span><span class="s2">/frames&quot;</span>
+ffprobe<span class="w"> </span>-v<span class="w"> </span>error<span class="w"> </span>-show_entries<span class="w"> </span><span class="nv">format</span><span class="o">=</span>duration<span class="w"> </span>-of<span class="w"> </span>compact<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$F</span><span class="s2">&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$W</span><span class="s2">/info.txt&quot;</span>
+<span class="k">if</span><span class="w"> </span>ffprobe<span class="w"> </span>-v<span class="w"> </span>error<span class="w"> </span>-select_streams<span class="w"> </span>a<span class="w"> </span>-show_entries<span class="w"> </span><span class="nv">stream</span><span class="o">=</span>index<span class="w"> </span>-of<span class="w"> </span><span class="nv">csv</span><span class="o">=</span><span class="nv">p</span><span class="o">=</span><span class="m">0</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$F</span><span class="s2">&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-q<span class="w"> </span>.<span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span>ffmpeg<span class="w"> </span>-v<span class="w"> </span>error<span class="w"> </span>-y<span class="w"> </span>-i<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$F</span><span class="s2">&quot;</span><span class="w"> </span>-vn<span class="w"> </span>-ac<span class="w"> </span><span class="m">1</span><span class="w"> </span>-ar<span class="w"> </span><span class="m">16000</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$W</span><span class="s2">/audio.wav&quot;</span>
+<span class="w">  </span>python3<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>dirname<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$0</span><span class="s2">&quot;</span><span class="k">)</span><span class="s2">/transcribe.py&quot;</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$W</span><span class="s2">/audio.wav&quot;</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$W</span><span class="s2">/transcript.txt&quot;</span>
+<span class="k">else</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;(소리 없음 — 화면만 본다)&quot;</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$W</span><span class="s2">/transcript.txt&quot;</span>
+<span class="k">fi</span>
+<span class="c1"># 화면 녹화는 변화가 작아 0.02 정도가 알맞다</span>
+ffmpeg<span class="w"> </span>-v<span class="w"> </span>error<span class="w"> </span>-y<span class="w"> </span>-i<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$F</span><span class="s2">&quot;</span><span class="w"> </span>-vf<span class="w"> </span><span class="s2">&quot;select=&#39;gt(scene,0.02)&#39;,scale=1200:-1&quot;</span><span class="w"> </span>-vsync<span class="w"> </span>vfr<span class="w"> </span>-q:v<span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$W</span><span class="s2">/frames/s_%03d.jpg&quot;</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1"># transcribe.py &lt;audio.wav&gt; &lt;transcript.txt&gt; [모델]</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">whisper</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">whisper</span><span class="o">.</span><span class="n">load_model</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span> <span class="k">else</span> <span class="s2">&quot;medium&quot;</span><span class="p">)</span>
+<span class="n">r</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">transcribe</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">language</span><span class="o">=</span><span class="s2">&quot;ko&quot;</span><span class="p">,</span> <span class="n">fp16</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="s2">&quot;w&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">r</span><span class="p">[</span><span class="s2">&quot;segments&quot;</span><span class="p">]:</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">&#39;start&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">6.1f</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">&#39;end&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">6.1f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">&#39;text&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+</code></pre></div>
+
+<p>말한 시각의 화면을 뽑는 <code>frames_at.sh</code>는 <code>ffmpeg -ss &lt;초&gt; -i &lt;파일&gt; -frames:v 1 -vf scale=1200:-1</code>을 시각마다 실행하는 몇 줄짜리 스크립트입니다. 스크립트도 Claude에게 쓰게 해도 됩니다. 이때 "결과 파일 이름과 위치를 고정해 달라"고 하면 <code>SKILL.md</code>에 적기 쉽습니다.</p>
+</li>
+<li>
+<p><strong><code>SKILL.md</code>를 씁니다.</strong> 위의 견본을 <code>~/.claude/skills/read-recording/SKILL.md</code>에 저장합니다.</p>
+</li>
+<li>
+<p><strong>불러 봅니다.</strong> 새 대화에서 녹화 파일 경로와 함께 말합니다.</p>
+<div class="hl"><pre><span></span><code>이 녹화 봐 줘: ~/Desktop/화면 기록 2026-11-29 07.47.mov
+</code></pre></div>
+
+<p>Claude가 스킬을 골라 받아쓰기를 실행하고, 말한 시각의 화면을 뽑아 지적 목록을 만들면 성공입니다. 스킬 이름을 직접 불러도 됩니다(<code>/read-recording</code>).</p>
+</li>
+<li>
+<p><strong>고칩니다.</strong> 스킬이 선택되지 않았다면 <code>description</code>에 그때 쓴 말을 더합니다. 단계를 잘못 수행했다면 본문을 고칩니다. 대화 안에서 고치라고 말해도 됩니다.</p>
+<div class="hl"><pre><span></span><code>방금 받아쓴 글에서 「넋지키만」은 「넘기기만」이었어. 이런 오인식은 화면과 맞춰 읽으라는 것을
+read-recording 스킬의 「주의」 절에 넣어 줘. 다른 곳에 같은 내용을 쓰지 말고 이 스킬만 고쳐.
+</code></pre></div>
+
+</li>
+</ol>
+<h2 id="스킬이-커지면-지휘자-스킬">스킬이 커지면: 지휘자 스킬<a class="anchor" href="#스킬이-커지면-지휘자-스킬" title="Permanent link">#</a></h2>
+<p>절차가 커지면 스킬 하나에 모든 것을 적고 싶어집니다. 그러면 같은 절차가 여러 스킬에 복사되고, 한쪽만 고쳐져 서로 어긋납니다. 유엔진 환경에서는 큰 흐름을 <strong>지휘자 스킬</strong>로 만들고, 칸마다 이미 있는 스킬을 부르게 합니다. 화면 녹화를 처리하는 전체 과정을 맡는 <code>screen-review-ship</code>의 칸을 정리한 표입니다.</p>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>결과물</th>
+<th>부르는 스킬 · 도구</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 읽기</td>
+<td>받아쓴 말, 말한 시각의 화면</td>
+<td>이 스킬의 <code>scripts/</code></td>
+</tr>
+<tr>
+<td>2 지적 목록</td>
+<td>시각 · 화면 · 말 · 해석 · 고칠 곳 · 결정</td>
+<td>이 스킬</td>
+</tr>
+<tr>
+<td>3 구현</td>
+<td>기능 브랜치 커밋</td>
+<td><code>feature-ship-studio</code> 칸 2(작업 트리 · 병렬 에이전트)</td>
+</tr>
+<tr>
+<td>4 시험 · 회귀</td>
+<td>단위 + Playwright</td>
+<td><code>feature-ship-studio</code> 칸 3 · 4</td>
+</tr>
+<tr>
+<td>5 스펙 · 결정</td>
+<td>OpenSpec · 결정 기록</td>
+<td><code>feature-ship-studio</code> 칸 5, 저장소의 openspec 스킬</td>
+</tr>
+<tr>
+<td>6 영상 · 튜토리얼</td>
+<td>영상 두 편, 튜토리얼 장</td>
+<td><code>tutorial-video-studio</code>, <code>feature-ship-studio</code> 칸 6</td>
+</tr>
+<tr>
+<td>7 운영</td>
+<td>병합 → 배포 → 확인</td>
+<td>운영 배포 스킬</td>
+</tr>
+<tr>
+<td>8 보고</td>
+<td>결과 보고서, 빈칸 검사</td>
+<td><code>feature-ship-studio</code>의 빈칸 검사 스크립트</td>
+</tr>
+</tbody>
+</table>
+<p>지휘자 스킬 본문 첫머리에는 이렇게 적어 둡니다. "녹화에만 있는 일만 여기서 하고, 나머지 칸은 이미 있는 스킬을 불러 그 절차를 따른다. 같은 절차를 여기 다시 적지 않는다 — 고칠 때도 원래 스킬을 고친다."</p>
+<h2 id="언제-스킬로-만드나">언제 스킬로 만드나<a class="anchor" href="#언제-스킬로-만드나" title="Permanent link">#</a></h2>
+<ul>
+<li>같은 지시를 두 번 했을 때</li>
+<li>절차가 다섯 단계를 넘을 때</li>
+<li>틀리면 되돌리기 어려운 일일 때(운영 배포 · 지우기 · 공개)</li>
+<li>사람에게 물어야 할 것과 묻지 말아야 할 것이 정해져 있을 때</li>
+</ul>
+<p>방금 끝낸 일을 그대로 스킬로 만들게 하는 것이 가장 빠릅니다.</p>
+<div class="hl"><pre><span></span><code>방금 한 일을 스킬로 만들어 줘. 실제로 쓴 명령, 겪은 함정, 사람에게 물어야 하는 것만 넣고,
+판단이 필요 없는 단계는 scripts/ 의 스크립트로 빼. description 에는 내가 이 일을 부탁할 때 쓰는 말을 넣어.
+</code></pre></div>
+
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>`description`에 하는 일뿐 아니라 "부를 때 쓰는 말"까지 넣는 이유는 무엇인가요?</summary>
+<p>평소에는 <code>name</code>과 <code>description</code>만 보이고 본문은 그 일을 할 때만 읽히기 때문입니다. 모델은 <code>description</code>만 보고 지금 이 스킬을 쓸지 정합니다. 사람이 실제로 쓰는 말("이 녹화 봐 줘", 파일 경로만 보내기)이 들어 있어야 그 말을 들었을 때 스킬이 선택됩니다.</p>
+</details>
+<details class="answer">
+<summary>받아쓰기와 화면 뽑기를 모델에게 맡기지 않고 스크립트로 하는 이유는 무엇인가요?</summary>
+<p>판단이 필요 없는 일이기 때문입니다. 스크립트는 같은 입력에 늘 같은 결과를 내고, 키나 네트워크 없이 실행되며, 토큰도 들지 않습니다. 모델은 그 결과(받아쓴 말과 화면)를 맞춰 읽고 지적을 해석하는 데 활용합니다.</p>
+</details>
+<details class="answer">
+<summary>지휘자 스킬이 다른 스킬의 절차를 복사해 두지 않는 이유는 무엇인가요?</summary>
+<p>같은 절차가 두 곳에 있으면 한쪽만 고쳐져 어긋나기 때문입니다. 지휘자 스킬은 자신에게만 해당하는 일을 하고 나머지는 원래 스킬을 부르므로, 절차를 고칠 때는 원래 스킬 한 곳만 고치면 됩니다.</p>
+</details>
+<p>다음 <a href="worktrees.html">3장</a>에서는 여러 에이전트에게 일을 나눠 맡기는 작업 트리와 브리프를 만듭니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="instructions.html"><span>이전</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a><a class="next" href="worktrees.html"><span>다음</span>작업 트리와 병렬 에이전트 · 브리프</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11월 uEngine이 Process GPT Lite를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#skillmd의-모양">SKILL.md의 모양</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#스킬이-커지면-지휘자-스킬">스킬이 커지면: 지휘자 스킬</a></li><li><a href="#언제-스킬로-만드나">언제 스킬로 만드나</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

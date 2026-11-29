@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그 — AI 개발 자동화 환경 튜토리얼</title>
+<meta name="description" content="시험을 세 겹(단위 · 통합 · 화면)으로 쌓고, 판단이 들어가는 로직은 사례 JSON으로 회귀 묶음을 만듭니다. 시나리오마다 `F-XX-NN` 같은 ID를 붙이고, 저장소의 시험 카탈로그에 기능마다 절 하나를 더합니다. 작은 결함도 고칠 때마다 시험과 카탈로그에 남겨, 한 번 고친 것이 다시 깨지지 않게 합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/tests.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그 — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:description" content="시험을 세 겹(단위 · 통합 · 화면)으로 쌓고, 판단이 들어가는 로직은 사례 JSON으로 회귀 묶음을 만듭니다. 시나리오마다 `F-XX-NN` 같은 ID를 붙이고, 저장소의 시험 카탈로그에 기능마다 절 하나를 더합니다. 작은 결함도 고칠 때마다 시험과 카탈로그에 남겨, 한 번 고친 것이 다시 깨지지 않게 합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/tests.html">
+<meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: SKILL.md, 작업 트리, F-XX-NN, 위임 판단, 구글 폼)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">1부 혼자 시작하기</div><ul>
+<li><a href="instructions.html"><span class="n">01</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a></li>
+<li><a href="first-skill.html"><span class="n">02</span>첫 스킬 만들기</a></li>
+</ul>
+<div class="nav-part">2부 만들고 확인하기</div><ul>
+<li><a href="worktrees.html"><span class="n">03</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
+<li><a href="tests.html" class="on" aria-current="page"><span class="n">04</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
+<li><a href="spec.html"><span class="n">05</span>OpenSpec 스펙과 증거</a></li>
+<li><a href="review.html"><span class="n">06</span>병합 전 독립 검토</a></li>
+</ul>
+<div class="nav-part">3부 남기고 알리기</div><ul>
+<li><a href="decisions.html"><span class="n">07</span>결정 기록: 사용자 말 그대로</a></li>
+<li><a href="polish.html"><span class="n">08</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
+<li><a href="videos.html"><span class="n">09</span>영상 자동화: 구현 설명과 데모</a></li>
+</ul>
+<div class="nav-part">4부 한 바퀴로 묶기</div><ul>
+<li><a href="work-board.html"><span class="n">10</span>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</a></li>
+<li><a href="recording-loop.html"><span class="n">11</span>녹화 한 편에서 운영까지</a></li>
+<li><a href="feature-bundle.html"><span class="n">12</span>기능 한 묶음으로 끝내기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="prompts.html"><span class="n">13</span>프롬프트 모음</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">2부 만들고 확인하기<span class="chap">4</span></div>
+    <h1>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</h1>
+    <article>
+<blockquote>
+<p>시험을 세 겹(단위 · 통합 · 화면)으로 쌓고, 판단이 들어가는 로직은 사례 JSON으로 회귀 묶음을 만듭니다. 시나리오마다 <code>F-XX-NN</code> 같은 ID를 붙이고, 저장소의 시험 카탈로그에 기능마다 절 하나를 더합니다. 작은 결함도 고칠 때마다 시험과 카탈로그에 남겨, 한 번 고친 것이 다시 깨지지 않게 합니다.</p>
+</blockquote>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>에이전트는 코드를 빨리 고치는 만큼 다른 곳도 빨리 깨뜨립니다. 사람이 매번 화면을 눌러 확인할 수는 없으므로, 고칠 때마다 시험을 남기고 그 시험을 계속 돌려야 합니다. 유엔진 환경에 이 규칙이 생긴 것은 사용자의 이 말 때문이었습니다.</p>
+<blockquote>
+<p>「이런 간단하고 사소한 오류들 이제 많아질거니 spec 을 정리하여 회귀테스트에 잘 넣어서 관리해」</p>
+</blockquote>
+<p>그 뒤로 결함 하나를 고칠 때마다 크기와 상관없이 세 가지를 <strong>같은 PR에</strong> 넣습니다. ① 스펙의 시나리오(5장), ② 회귀 시험과 그 ID, ③ 시험 카탈로그의 절입니다.</p>
+<p>시험은 세 겹입니다.</p>
+<table>
+<thead>
+<tr>
+<th>겹</th>
+<th>무엇을</th>
+<th>어떻게</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>단위</td>
+<td>판단 로직(분류 · 계산 · 상태 전이)</td>
+<td>DB 없이, 빠르게</td>
+<td><code>node --test test/hitlResume.test.js</code></td>
+</tr>
+<tr>
+<td>통합</td>
+<td>실제 서버 + 실제 DB에서 시나리오 단계를 API로 실행하기</td>
+<td>시험마다 별도 서버</td>
+<td><code>node --test test/projectPlan.integration.test.js</code></td>
+</tr>
+<tr>
+<td>화면</td>
+<td>사람이 누르는 순서 그대로</td>
+<td>Playwright, 시험마다 별도 서버와 화면</td>
+<td><code>npx playwright test tests/feature/hitl-resume.spec.js</code></td>
+</tr>
+</tbody>
+</table>
+<p>모델의 판단이 들어간 기능은 두 번 시험합니다. 가짜 판정 서버로 결과를 고정해 모델 없이 한 번, 실제 모델로 한 번입니다. 앞의 시험은 회귀용이고, 뒤의 시험은 실제로 그 기준(예: 확신 0.8)을 넘는지 재는 실측입니다.</p>
+<h2 id="시험-카탈로그의-모양">시험 카탈로그의 모양<a class="anchor" href="#시험-카탈로그의-모양" title="Permanent link">#</a></h2>
+<p>저장소의 <code>e2e/README.md</code>에 「테스트 카탈로그」를 두고 기능마다 절 하나를 씁니다. 절에는 무엇이 문제였는지, 실행 명령, 요건과 시험을 연결하는 표가 들어갑니다.</p>
+<div class="hl"><pre><span></span><code><span class="gu">### 83. 에이전트의 질문에 답하면 멈춘 자리부터 이어 간다 (스펙 `turn-plan` 「질문에 답하면 이어 간다」)</span>
+
+2026-11-29 녹화 07:47: 프로젝트 방에서 에이전트의 질문에 답했더니 그 말이 계획에만 들어가고 작업이 멈췄다.
+원인: 방 판정이 「계획에 넣기」이면 질문이 기다리고 있어도 턴을 끝냈다.
+
+<span class="sb">```bash</span>
+<span class="nb">cd</span><span class="w"> </span>server<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>node<span class="w"> </span>--test<span class="w"> </span>test/hitlResume.test.js<span class="w">                                       </span><span class="c1"># HR-U-01~11</span>
+<span class="nb">cd</span><span class="w"> </span>server<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>node<span class="w"> </span>--test<span class="w"> </span>--test-concurrency<span class="o">=</span><span class="m">1</span><span class="w"> </span>test/projectPlan.integration.test.js<span class="w">     </span><span class="c1"># PP-I-26</span>
+<span class="nb">cd</span><span class="w"> </span>e2e<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npx<span class="w"> </span>playwright<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--project<span class="o">=</span>feature<span class="w"> </span>tests/feature/hitl-resume.spec.js<span class="w">      </span><span class="c1"># F-HR-01</span>
+<span class="sb">```</span>
+
+| 기능 요건 | 근거 | 시험 | 단계 | |
+|---|---|---|---|---|
+| 질문 카드의 답 단추로 답하면 같은 대화에서 멈춘 실행을 이어 간다 | 사용자 지시 11-29 | F-HR-01 · HR-I-01 | 통합 · feature | ✅ |
+| 답한 말을 계획에 넣더라도 질문이 기다리고 있으면 에이전트에게 보낸다 | 녹화 07:47 | PP-I-26 | 통합 | ✅ |
+| 다른 대화 · 24시간 지난 질문 · 지난 카드의 단추로는 이어 가지 않는다 | 독립 검토 | HR-I-02~09 | 통합 | ✅ |
+| 운영 모델이 막힌 상황에서 실제로 도구로 묻는지 | 운영 확인 | — | 운영 로그 | ◐ |
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>적는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>기능 요건</td>
+<td>관찰할 수 있는 동작 한 줄(스펙의 시나리오와 같은 말)</td>
+</tr>
+<tr>
+<td>근거</td>
+<td>녹화 시각, 사용자 지시, 독립 검토 — 이 요건이 생긴 이유</td>
+</tr>
+<tr>
+<td>시험</td>
+<td>시험 ID. 단위는 <code>HR-U-NN</code>, 통합은 <code>HR-I-NN</code>, 화면은 <code>F-HR-NN</code>처럼 겹을 구분합니다</td>
+</tr>
+<tr>
+<td>마지막 칸</td>
+<td>✅ 덮음 · ◐ 일부 · ✗ 공백</td>
+</tr>
+</tbody>
+</table>
+<p>✗는 지우지 않습니다. 그 줄이 카탈로그 끝의 「남은 공백」이 되고, 다음 작업의 할 일 목록이 됩니다. 카탈로그 끝의 「단계별 시험 수」 표(파일 수 · 시험 수)도 절을 더할 때마다 고칩니다.</p>
+<h2 id="사례-json-데이터만-더해-늘리는-회귀">사례 JSON: 데이터만 더해 늘리는 회귀<a class="anchor" href="#사례-json-데이터만-더해-늘리는-회귀" title="Permanent link">#</a></h2>
+<p>정책 판정이나 금액 계산처럼 입력에 따라 결정이 바뀌는 로직은 사례 파일 하나와 그 파일을 읽는 시험 하나로 회귀 묶음을 만듭니다.</p>
+<div class="hl"><pre><span></span><code><span class="p">[</span>
+<span class="w"> </span><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;결제 10만 원 (경계)&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;payment&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;facts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;amount&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100000</span><span class="p">},</span><span class="w"> </span><span class="nt">&quot;expect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;allow&quot;</span><span class="p">},</span>
+<span class="w"> </span><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;결제 10.5만 원 (허용 오차 안)&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;payment&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;facts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;amount&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">105000</span><span class="p">},</span><span class="w"> </span><span class="nt">&quot;expect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;allow_audit&quot;</span><span class="p">},</span>
+<span class="w"> </span><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;결제 11만 원 (허용 오차 끝)&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;payment&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;facts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;amount&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">110000</span><span class="p">},</span><span class="w"> </span><span class="nt">&quot;expect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;allow_audit&quot;</span><span class="p">},</span>
+<span class="w"> </span><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;결제 11.1만 원 (바로 위)&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;payment&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;facts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;amount&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">111000</span><span class="p">},</span><span class="w"> </span><span class="nt">&quot;expect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;require_approval&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;approver&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;팀장&quot;</span><span class="p">},</span>
+<span class="w"> </span><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;정책이 없는 행위&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;unknown&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;facts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nt">&quot;expect&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;allow&quot;</span><span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// policy-regression.test.js — 깨끗한 테넌트에 카탈로그만 시드하고 사례마다 test() 하나</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">test</span><span class="p">,</span><span class="w"> </span><span class="nx">after</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;node:test&#39;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">assert</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;node:assert/strict&#39;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">CASES</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;./policy-cases.json&#39;</span><span class="w"> </span><span class="kd">with</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;json&#39;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">TENANT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;policy-regression&#39;</span>
+<span class="nx">after</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">cleanup</span><span class="p">(</span><span class="nx">TENANT</span><span class="p">)</span><span class="w"> </span><span class="p">})</span><span class="w">                     </span><span class="c1">// 회귀용 테넌트는 끝나면 지운다</span>
+<span class="nx">test</span><span class="p">(</span><span class="s1">&#39;카탈로그를 시드한다&#39;</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">seedCatalog</span><span class="p">(</span><span class="nx">TENANT</span><span class="p">)</span>
+<span class="w">  </span><span class="nx">assert</span><span class="p">.</span><span class="nx">equal</span><span class="p">((</span><span class="k">await</span><span class="w"> </span><span class="nx">policiesOf</span><span class="p">(</span><span class="nx">TENANT</span><span class="p">)).</span><span class="nx">length</span><span class="p">,</span><span class="w"> </span><span class="nx">CATALOG</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="c1">// 숫자로 박지 않는다</span>
+<span class="p">})</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">CASES</span><span class="p">)</span><span class="w"> </span><span class="nx">test</span><span class="p">(</span><span class="nx">c</span><span class="p">.</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">evaluate</span><span class="p">({</span><span class="w"> </span><span class="nx">tenant</span><span class="o">:</span><span class="w"> </span><span class="nx">TENANT</span><span class="p">,</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">kind</span><span class="p">,</span><span class="w"> </span><span class="nx">facts</span><span class="o">:</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">facts</span><span class="w"> </span><span class="p">})</span>
+<span class="w">  </span><span class="nx">assert</span><span class="p">.</span><span class="nx">equal</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">decision</span><span class="p">,</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">c</span><span class="p">.</span><span class="nx">name</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">matched</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">)</span>
+<span class="p">})</span>
+</code></pre></div>
+
+<ul>
+<li>경계값은 네 개를 넣습니다. 경계, 허용 오차 안, 허용 오차 끝, 바로 위입니다. "해당 정책이 없는 경우"도 하나 넣습니다.</li>
+<li>사례 수나 카탈로그 수를 고정된 숫자로 적지 않습니다. 카탈로그를 하나 더하면 상관없는 시험이 깨집니다.</li>
+<li>회귀용 테넌트를 따로 쓰고 끝나면 지웁니다. 시연용 데이터는 시연 중에 바뀔 수 있어서, 그 데이터를 읽는 시험은 결과가 흔들립니다.</li>
+<li>사람이 시나리오를 보다가 새 질문을 하면("중간에 요금제를 바꾸면?") 답과 함께 사례 한 줄을 바로 더합니다.</li>
+</ul>
+<h2 id="따라-하기">따라 하기<a class="anchor" href="#따라-하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>고치기 전에 실패하는 시험부터 씁니다.</strong> 결함을 재현하는 시험이 먼저 실패해야 고친 뒤에 통과한 결과가 의미를 갖습니다. PR #146에서는 <code>PP-I-26</code>의 "고치기 전 실패 · 고친 뒤 통과"를 PR 본문에 그대로 적었습니다.</p>
+<div class="hl"><pre><span></span><code>이 결함을 재현하는 통합 시험을 먼저 써서, 고치기 전에 실패하는 출력을 보여 줘. 그다음 고치고
+같은 시험이 통과하는 출력을 보여 줘. 시험 이름은 시나리오 문장으로.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>통합 시험은 시나리오 문장으로 단계를 나눕니다.</strong> <code>step('관리자가 한도를 올린다', …)</code>처럼 이름을 쓰고, 실패하면 그 단계의 응답 본문을 출력하게 합니다. 실제 모델을 호출하는 단계는 답이 매번 다르므로 글 내용이 아니라 <strong>구조</strong>(카드 종류, 상태 전이, 기록된 행)로 단언합니다. 퍼센트처럼 정확한 수치가 필요하면 그 단계만 가짜 모델로 돌립니다.</p>
+</li>
+<li>
+<p><strong>화면 회귀를 Playwright로 만듭니다.</strong> 시나리오마다 ID를 붙입니다.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// e2e/tests/feature/hitl-resume.spec.js</span>
+<span class="nx">test</span><span class="p">(</span><span class="s1">&#39;F-HR-01 질문 카드의 답 단추로 답하면 멈춘 자리부터 이어 간다&#39;</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stack</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">startStack</span><span class="p">()</span><span class="w">          </span><span class="c1">// 이 시험만 쓰는 서버와 화면을 빈 포트에 띄운다</span>
+<span class="w">  </span><span class="c1">// … 질문 카드가 보일 때까지 → 답 단추 → 같은 대화에서 이어진 답이 보인다</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">screenshot</span><span class="p">({</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;results/F-HR-01-390-dark.png&#39;</span><span class="w"> </span><span class="p">})</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">stack</span><span class="p">.</span><span class="nx">stop</span><span class="p">()</span><span class="w">                        </span><span class="c1">// 끝나면 지운다</span>
+<span class="p">})</span>
+</code></pre></div>
+
+<p>시험마다 별도 서버와 화면을 띄우면 다른 시험이나 다른 갈래와 섞이지 않습니다. 오래 걸리는 시험과 녹화는 공용 잠금을 걸어 하나씩 돌립니다. 화면 사진은 휴대폰 폭(390, 밝은 · 어두운 테마)과 PC 폭으로 남기고, <strong>사람이 아니라 주 세션이 직접 열어 봅니다.</strong> 시험이 통과해도 글자가 잘리거나 화면이 비어 있을 수 있기 때문입니다.</p>
+</li>
+<li>
+<p><strong>카탈로그에 절을 더합니다.</strong> 위 형식대로 절 하나를 쓰고 「단계별 시험 수」 표를 고칩니다. 여러 PR이 같은 카탈로그에 절을 더하면 병합할 때 표가 줄 단위로 섞일 수 있으니, 병합 뒤에 절이 온전한지 한 번 읽습니다.</p>
+</li>
+<li>
+<p><strong>시험 출력을 증거로 남깁니다.</strong> 출력은 바로 파일로 남겨 5장의 스펙 증거 폴더에 둡니다.</p>
+<div class="hl"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>server<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>node<span class="w"> </span>--test<span class="w"> </span>test/hitlResume.test.js<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span>../openspec/specs/turn-plan/e2e/results/hitl-resume.txt
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>돌리는 범위를 정합니다.</strong> 전체 시험을 병렬로 돌리면 오래 걸리는 시험 하나 때문에 전체가 멈출 수 있습니다. 이번 기능의 시험과 이웃 묶음만 이름을 지정해 돌리고, 전체 시험이 필요하면 하나씩(<code>--test-concurrency=1</code>) 백그라운드에서 돌린 뒤 결과 파일의 <code># pass</code> · <code># fail</code> 줄로 판단합니다.</p>
+</li>
+</ol>
+<h2 id="보고하는-법">보고하는 법<a class="anchor" href="#보고하는-법" title="Permanent link">#</a></h2>
+<ul>
+<li>통과 수를 숫자로 적습니다. "대부분 통과"라고 쓰지 않습니다.</li>
+<li>실패가 있으면 출력을 그대로 붙입니다.</li>
+<li>원래 있던 실패와 이번에 생긴 실패를 구분합니다. PR #142는 "통합 1건은 시험 환경의 모델 키 만료로 기존과 같은 실패"라고 밝혔습니다.</li>
+<li>시험하지 않은 것도 적습니다. 예: "실제 Google Drive에서는 시험하지 않았습니다."</li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>사례 수나 카탈로그 수를 시험에 고정된 숫자로 적지 않는 이유는 무엇인가요?</summary>
+<p>정책이나 사례를 하나 더할 때마다 상관없는 시험이 깨지기 때문입니다. 숫자 대신 카탈로그 배열의 길이와 비교하면, 데이터를 늘려도 시험은 그대로 둔 채 사례만 더할 수 있습니다.</p>
+</details>
+<details class="answer">
+<summary>실제 모델을 호출하는 시험에서 답의 내용 대신 구조로 단언하는 이유는 무엇인가요?</summary>
+<p>모델이 쓰는 문장은 실행할 때마다 다르기 때문입니다. 카드의 종류, 상태가 바뀌었는지, 기록이 남았는지처럼 기능이 보장해야 하는 구조로 단언하면 시험 결과가 흔들리지 않습니다. 정확한 수치가 필요한 단계만 가짜 모델로 고정합니다.</p>
+</details>
+<details class="answer">
+<summary>카탈로그에서 ✗ 줄을 지우지 않고 남기는 이유는 무엇인가요?</summary>
+<p>아직 시험하지 못한 요건을 숨기지 않기 위해서입니다. ✗ 줄은 「남은 공백」 절이 되어 다음 작업의 할 일 목록이 되고, 검토자와 운영 담당자가 무엇이 확인되지 않았는지 알 수 있습니다.</p>
+</details>
+<p>다음 <a href="spec.html">5장</a>에서는 같은 시나리오를 OpenSpec 스펙으로 옮깁니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="worktrees.html"><span>이전</span>작업 트리와 병렬 에이전트 · 브리프</a><a class="next" href="spec.html"><span>다음</span>OpenSpec 스펙과 증거</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11월 uEngine이 Process GPT Lite를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#시험-카탈로그의-모양">시험 카탈로그의 모양</a></li><li><a href="#사례-json-데이터만-더해-늘리는-회귀">사례 JSON: 데이터만 더해 늘리는 회귀</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#보고하는-법">보고하는 법</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

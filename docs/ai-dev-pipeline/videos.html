@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영상 자동화: 구현 설명과 데모 — AI 개발 자동화 환경 튜토리얼</title>
+<meta name="description" content="기능을 마칠 때마다 영상 두 편을 만듭니다. 구현 설명 영상은 문제 · 원인 · 구성도 · 흐름 · 설계와 달라진 것 · 시험을 그림과 슬라이드에 나레이션을 얹어 보여 주고, 데모 영상은 시험 시나리오를 실제 앱에서 돌리며 녹화합니다. 유튜브에 일부 공개로 올리고 ID를 프로그램으로 확인한 뒤, 요청 시트의 그 행에 링크를 붙입니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/videos.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="영상 자동화: 구현 설명과 데모 — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:description" content="기능을 마칠 때마다 영상 두 편을 만듭니다. 구현 설명 영상은 문제 · 원인 · 구성도 · 흐름 · 설계와 달라진 것 · 시험을 그림과 슬라이드에 나레이션을 얹어 보여 주고, 데모 영상은 시험 시나리오를 실제 앱에서 돌리며 녹화합니다. 유튜브에 일부 공개로 올리고 ID를 프로그램으로 확인한 뒤, 요청 시트의 그 행에 링크를 붙입니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/videos.html">
+<meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: SKILL.md, 작업 트리, F-XX-NN, 위임 판단, 구글 폼)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">1부 혼자 시작하기</div><ul>
+<li><a href="instructions.html"><span class="n">01</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a></li>
+<li><a href="first-skill.html"><span class="n">02</span>첫 스킬 만들기</a></li>
+</ul>
+<div class="nav-part">2부 만들고 확인하기</div><ul>
+<li><a href="worktrees.html"><span class="n">03</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
+<li><a href="tests.html"><span class="n">04</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
+<li><a href="spec.html"><span class="n">05</span>OpenSpec 스펙과 증거</a></li>
+<li><a href="review.html"><span class="n">06</span>병합 전 독립 검토</a></li>
+</ul>
+<div class="nav-part">3부 남기고 알리기</div><ul>
+<li><a href="decisions.html"><span class="n">07</span>결정 기록: 사용자 말 그대로</a></li>
+<li><a href="polish.html"><span class="n">08</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
+<li><a href="videos.html" class="on" aria-current="page"><span class="n">09</span>영상 자동화: 구현 설명과 데모</a></li>
+</ul>
+<div class="nav-part">4부 한 바퀴로 묶기</div><ul>
+<li><a href="work-board.html"><span class="n">10</span>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</a></li>
+<li><a href="recording-loop.html"><span class="n">11</span>녹화 한 편에서 운영까지</a></li>
+<li><a href="feature-bundle.html"><span class="n">12</span>기능 한 묶음으로 끝내기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="prompts.html"><span class="n">13</span>프롬프트 모음</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">3부 남기고 알리기<span class="chap">9</span></div>
+    <h1>영상 자동화: 구현 설명과 데모</h1>
+    <article>
+<blockquote>
+<p>기능을 마칠 때마다 영상 두 편을 만듭니다. 구현 설명 영상은 문제 · 원인 · 구성도 · 흐름 · 설계와 달라진 것 · 시험을 그림과 슬라이드에 나레이션을 얹어 보여 주고, 데모 영상은 시험 시나리오를 실제 앱에서 돌리며 녹화합니다. 유튜브에 일부 공개로 올리고 ID를 프로그램으로 확인한 뒤, 요청 시트의 그 행에 링크를 붙입니다.</p>
+</blockquote>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>PR 본문과 스펙은 개발자가 읽습니다. 임원 · 현업 담당자 · 새로 온 사람은 읽지 않습니다. 그 사람들에게 "무엇이 바뀌었고, 어떻게 만들었고, 어떻게 쓰는지"를 전하는 가장 빠른 방법은 짧은 영상입니다. 이 규칙은 사용자의 다음 지시에서 시작했습니다.</p>
+<blockquote>
+<p>「이제부터 어떤 스펙이나 구현을 마치고 나면 그것을 어떤 식으로 구현했는지 아키텍처 그림과 함께 잘 설명된 영상으로 그리고 데모 과정도 영상으로 잘 설명을 해서 남기는 작업을 자동으로 수행해 그래서 그 영상을 유튜브에 올리고 그거를 엑셀에다가 그거로 항상 붙여」</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>구현 설명 영상</th>
+<th>데모 영상</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>보여 주는 것</td>
+<td>어떻게 만들었나</td>
+<td>어떻게 쓰나</td>
+</tr>
+<tr>
+<td>재료</td>
+<td>구성도 · 흐름 그림, 슬라이드, 시험 중 찍은 사진</td>
+<td>시험 시나리오를 실제 앱에서 돌린 녹화</td>
+</tr>
+<tr>
+<td>길이</td>
+<td>3분 안팎</td>
+<td>2~4분</td>
+</tr>
+<tr>
+<td>나레이션</td>
+<td>1,300~1,700자</td>
+<td>1,000~2,000자</td>
+</tr>
+</tbody>
+</table>
+<p>구현 중에 정한 아키텍처는 네 곳에 같은 내용으로 남기며, 각 기록의 독자는 다릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>기록</th>
+<th>내용</th>
+<th>독자</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>결정 기록</td>
+<td>사용자의 말 · 위임 판단 · 함께 고친 결함 · 상태</td>
+<td>팀 · 이후의 우리</td>
+</tr>
+<tr>
+<td>OpenSpec 스펙</td>
+<td>관찰할 수 있는 동작 · 시나리오 · 증거 사진</td>
+<td>시험 · 다음 구현자</td>
+</tr>
+<tr>
+<td>구현 설명 영상</td>
+<td>구성도 · 흐름 · 「새로 정한 것 · 설계와 달라진 것」 표</td>
+<td>임원 · 현업 · 새로 온 사람</td>
+</tr>
+<tr>
+<td>PR 본문 · 카탈로그 절</td>
+<td>이유 · 바뀐 것 · 시험 · 시험하지 않은 것</td>
+<td>검토자 · 운영 담당자</td>
+</tr>
+</tbody>
+</table>
+<p>비용도 측정해 둡니다. 영상 작업은 기능마다 에이전트에게 따로 맡겨 구현 · 검토에 쓴 토큰과 구분해 셉니다. 11월 28~29일에 기능 하나의 영상 두 편을 만드는 데 약 39만~47만 토큰이 들었습니다(데모 녹화가 길수록 많아집니다). 나레이션 음성은 한 편에 1,500~2,000자 정도를 합성합니다.</p>
+<h2 id="구현-설명-영상에-꼭-들어갈-것">구현 설명 영상에 꼭 들어갈 것<a class="anchor" href="#구현-설명-영상에-꼭-들어갈-것" title="Permanent link">#</a></h2>
+<ol>
+<li>무엇이 문제였나 — 녹화 속 상황을 실제 사진 대신 슬라이드로</li>
+<li>원인</li>
+<li>구성도 — 바뀐 파일 · 서비스와 그 사이의 흐름</li>
+<li>흐름 또는 판단 순서</li>
+<li><strong>새로 정한 것 · 설계와 달라진 것 · 독립 검토에서 고친 것</strong>(표)</li>
+<li>데이터나 저장 형태(필요하면)</li>
+<li>실제 화면 — 시험 중 찍은 사진을 잘라 확대</li>
+<li>시험 결과와 시험하지 않은 것</li>
+<li>맺음</li>
+</ol>
+<p>구성도와 흐름 그림은 1920×1080 HTML로 그린 뒤 헤드리스 브라우저로 PNG를 뽑습니다. 새로 만든 상자에는 「새로 만듦」, 고친 상자에는 「고침」 꼬리표를 붙여 무엇이 바뀌었는지 한눈에 보이게 합니다. 대본은 장면 목록입니다. 유엔진의 도구는 이런 JSON을 읽습니다.</p>
+<div class="hl"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;title&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;질문에 답하면 이어 가기 — 구현 설명&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;lead&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;에이전트가 물어서 멈춘 뒤 사람이 답하면, 처음부터 다시 하지 않고 멈춘 자리부터 이어 갑니다.&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;part&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;구현 노트 · PR #142&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;say&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;디프에이전트&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;deepagents&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;피알&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;PR&quot;</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;scenes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;show&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;@title&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;프로세스 지피티 라이트 구현 노트입니다. 질문에 답하면 이어 가는 기능을 설명합니다.&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;show&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;slide&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;title&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;무엇이 문제였나&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;md&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;- 답하면 새 턴으로 보냈다\n- 에이전트가 처음부터 다시 했다&quot;</span><span class="p">}}],</span>
+<span class="w">     </span><span class="nt">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;사람이 답하면 새 메시지로 보냈기 때문에, 에이전트는 멈춘 자리를 잊고 처음부터 다시 했습니다.&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;show&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;img&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;extra/hitl-resume-arch.png&quot;</span><span class="p">}],</span><span class="w"> </span><span class="nt">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;구성도입니다. 질문 카드에 실행 상태를 함께 저장합니다.&quot;</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">&quot;show&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;img&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;shots/F-HR-01.png&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;crop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">120</span><span class="p">,</span><span class="w"> </span><span class="mi">1280</span><span class="p">,</span><span class="w"> </span><span class="mi">600</span><span class="p">]}],</span><span class="w"> </span><span class="nt">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;실제 화면입니다. 답 단추를 누르면 같은 대화에서 이어집니다.&quot;</span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><code>say</code>는 소리와 글자를 짝지은 표입니다. 나레이션은 "디프에이전트"처럼 소리 나는 대로 쓰고, 자막에는 <code>deepagents</code>가 나오게 합니다.</p>
+<h2 id="데모-영상-시험을-돌리며-찍습니다">데모 영상: 시험을 돌리며 찍습니다<a class="anchor" href="#데모-영상-시험을-돌리며-찍습니다" title="Permanent link">#</a></h2>
+<p>데모 영상 하나는 폴더 하나로 구성합니다.</p>
+<div class="hl"><pre><span></span><code>&lt;slug&gt;/
+├── record.mjs      실제 앱을 몰고 녹화 → rec/&lt;세션&gt;.webm + rec/marks.json
+├── sections.json   나레이션 [{&quot;id&quot;: &quot;ask&quot;, &quot;text&quot;: &quot;…&quot;}, …]
+├── cut.json        절마다 녹화 구간 {&quot;sections&quot;: {&quot;ask&quot;: [[&quot;pc&quot;, &quot;start&quot;, &quot;sent1&quot;]]}, &quot;say&quot;: {…}}
+├── upload.json     {&quot;title&quot;: &quot;…&quot;, &quot;desc&quot;: &quot;…&quot;}
+└── NOTES.md        무엇을 돌렸나, 만든 ID · 수치, 다시 만드는 명령, 겪은 일
+</code></pre></div>
+
+<p><code>record.mjs</code>는 Playwright로 시험과 같은 단계를 화면에서 밟고, 단계마다 마크를 찍습니다.</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">session</span><span class="p">,</span><span class="w"> </span><span class="nx">until</span><span class="p">,</span><span class="w"> </span><span class="nx">done</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">&#39;../lib/rec.mjs&#39;</span><span class="w">   </span><span class="c1">// 녹화 세션 · 마크 · 기다리기 도구</span>
+
+<span class="c1">// 0. 초기화: 이번 영상이 만든 것만 지운다(몇 번이고 다시 찍을 수 있게)</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">resetDemoRows</span><span class="p">(</span><span class="s1">&#39;hitl-resume&#39;</span><span class="p">)</span>
+
+<span class="c1">// 1. 사람마다 세션. 기다림이 길면 그 전에 페이지부터 연다</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">session</span><span class="p">(</span><span class="s1">&#39;hitl-resume&#39;</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">DEMO_USER_A</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;윤가람&#39;</span><span class="w"> </span><span class="p">})</span><span class="w">   </span><span class="c1">// 영상마다 따로 만든 시험 계정</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">page</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="nx">a</span><span class="p">.</span><span class="nx">WEB</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s1">&#39;/&#39;</span><span class="p">)</span>
+<span class="nx">a</span><span class="p">.</span><span class="nx">mark</span><span class="p">(</span><span class="s1">&#39;start&#39;</span><span class="p">)</span>
+
+<span class="c1">// 2. 시나리오 단계 = 시험 단계. 단계마다 mark, 기다릴 때는 until(조건, 제한 시간, 설명)</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByPlaceholder</span><span class="p">(</span><span class="sr">/무엇이든/</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="s1">&#39;드라이브의 교육 자료로 과정을 만들어 줘&#39;</span><span class="p">)</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">page</span><span class="p">.</span><span class="nx">keyboard</span><span class="p">.</span><span class="nx">press</span><span class="p">(</span><span class="s1">&#39;Enter&#39;</span><span class="p">);</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">mark</span><span class="p">(</span><span class="s1">&#39;sent1&#39;</span><span class="p">)</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">until</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">page</span><span class="p">.</span><span class="nx">locator</span><span class="p">(</span><span class="s1">&#39;.question-card&#39;</span><span class="p">).</span><span class="nx">count</span><span class="p">())</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">120000</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;질문 카드&#39;</span><span class="p">);</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">mark</span><span class="p">(</span><span class="s1">&#39;asked&#39;</span><span class="p">)</span>
+
+<span class="c1">// 3. 녹화 중에도 단언한다. 기대한 화면이 아니면 throw 해서 그 판을 버린다</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">&#39;button&#39;</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;공개 자료로 계속&#39;</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">mark</span><span class="p">(</span><span class="s1">&#39;answered&#39;</span><span class="p">)</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">until</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByText</span><span class="p">(</span><span class="s1">&#39;계획 3/3&#39;</span><span class="p">).</span><span class="nx">isVisible</span><span class="p">(),</span><span class="w"> </span><span class="mf">180000</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;이어서 끝남&#39;</span><span class="p">);</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">mark</span><span class="p">(</span><span class="s1">&#39;end&#39;</span><span class="p">)</span>
+
+<span class="k">await</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">close</span><span class="p">();</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">done</span><span class="p">()</span>
+</code></pre></div>
+
+<p>지킬 것은 이렇습니다.</p>
+<table>
+<thead>
+<tr>
+<th>규칙</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>녹화용 서버를 따로 띄우고, 화면은 고정 빌드로 띄웁니다</td>
+<td>다른 에이전트가 같은 소스를 고쳐도 녹화 중인 화면이 다시 그려지지 않게 합니다</td>
+</tr>
+<tr>
+<td>녹화 전에 모든 시나리오를 초기화합니다</td>
+<td>다른 시나리오가 남긴 알림이 홈 화면에 보입니다</td>
+</tr>
+<tr>
+<td>녹화 중에도 단언합니다</td>
+<td>기대와 다른 화면이 찍힌 영상을 쓰지 않기 위해서입니다</td>
+</tr>
+<tr>
+<td>사람 · 회사는 지어낸 것만 씁니다</td>
+<td>실제 이름 · 메일이 영상에 남지 않게 합니다</td>
+</tr>
+<tr>
+<td>가짜 서비스를 썼으면 나레이션 첫 절과 영상 설명에 밝힙니다</td>
+<td>실제로 돌린 것만 보여 준다는 약속을 지킵니다</td>
+</tr>
+<tr>
+<td>키 · 토큰이 보이는 곳은 흐리게 가립니다</td>
+<td>영상은 지울 수 없게 퍼집니다</td>
+</tr>
+<tr>
+<td>낮은 논리 해상도(1280×720을 1.5배로)로 찍습니다</td>
+<td>영상에서 글씨가 크게 보입니다</td>
+</tr>
+<tr>
+<td>오래 걸리는 녹화는 공용 잠금으로 하나씩 돌립니다</td>
+<td>녹화 두 개가 겹치면 컴퓨터가 느려져 화면이 끊깁니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="따라-하기">따라 하기<a class="anchor" href="#따라-하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>시험을 통과한 직후에 찍습니다.</strong> 데이터 · 서버 · 단계를 생생하게 기억할 때입니다. 4장의 시나리오 시험에 쓴 계정과 시드를 그대로 씁니다.</p>
+</li>
+<li>
+<p><strong>녹화하고 무음 초안을 만듭니다.</strong> 녹화 스크립트를 돌리고, 절마다 나레이션(한 절에 1~3문장, 초당 8.5자로 길이를 잡습니다)과 녹화 구간을 적은 뒤 무음 초안을 만듭니다. 초안에서 각 절의 가운데 프레임을 PNG로 뽑아 <strong>직접 봅니다.</strong> 빈 화면, 잘린 결과, 개인정보가 없는지 확인합니다.</p>
+</li>
+<li>
+<p><strong>구현 설명 영상의 그림과 대본을 만듭니다.</strong> 그림 HTML을 PNG로 뽑고, 대본 JSON을 쓰고, 장면마다 미리 보기 프레임을 뽑아 글이 넘치거나 그림이 비어 있는 곳이 없는지 봅니다.</p>
+</li>
+<li>
+<p><strong>나레이션을 다듬고 입힙니다.</strong> 나레이션 글은 8장의 방식으로 다듬고(장면 표시를 붙여 한 파일로 모으고, 길이 ±12%를 대조합니다), 음성 합성으로 최종본을 만듭니다. 유료 합성은 주 세션이 직접 돌립니다. 에이전트에게는 무음 초안까지만 맡깁니다.</p>
+</li>
+<li>
+<p><strong>올리고 ID를 확인합니다.</strong> 유튜브에는 일부 공개로 올리고, 구독자 알림은 끕니다. 영상 ID는 사람이 옮겨 적지 않고 업로드 결과에서 프로그램으로 읽은 뒤, 그 ID로 영상이 실제로 열리는지 확인합니다. 업로드용 브라우저를 다른 세션과 함께 쓴다면 먼저 알리고 자신이 연 탭만 닫습니다.</p>
+</li>
+<li>
+<p><strong>요청 시트에 연결합니다.</strong> 작업 보드의 임무에 영상을 연결하면 시트의 그 행 「영상」 칸에 링크가 들어갑니다(10장).</p>
+<div class="hl"><pre><span></span><code>python3<span class="w"> </span>~/.claude/skills/work-board/scripts/board.py<span class="w"> </span>video<span class="w"> </span>M-1129-03<span class="w"> </span>&lt;유튜브<span class="w"> </span>ID&gt;<span class="w"> </span>--kind<span class="w"> </span>explain
+python3<span class="w"> </span>~/.claude/skills/work-board/scripts/board.py<span class="w"> </span>video<span class="w"> </span>M-1129-03<span class="w"> </span>&lt;유튜브<span class="w"> </span>ID&gt;<span class="w"> </span>--kind<span class="w"> </span>demo
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>원본을 정리합니다.</strong> 녹화 원본 · 편집 조각 · 음성 파일은 크므로, 7일이 지나면 드라이브로 옮기고 사본의 크기 · 해시를 확인한 뒤 로컬에서 지웁니다. 대본 · 녹화 스크립트 · JSON 같은 텍스트는 그대로 둡니다.</p>
+</li>
+</ol>
+<h2 id="영상-에이전트에게-주는-브리프">영상 에이전트에게 주는 브리프<a class="anchor" href="#영상-에이전트에게-주는-브리프" title="Permanent link">#</a></h2>
+<p>영상 작업은 기능마다 에이전트 하나에게 맡깁니다. 브리프의 요점은 다음과 같습니다.</p>
+<div class="hl"><pre><span></span><code>목표: PR #&lt;번호&gt; 「&lt;기능&gt;」의 구현 설명 영상과 데모 영상 — 무음 초안까지.
+본보기: &lt;앞서 만든 영상 폴더&gt;(같은 모양으로). 도구는 고치지 않는다.
+구현 설명에 꼭 넣을 것: 문제 · 원인 · 구성도 · 흐름 · 새로 정한 것/설계와 달라진 것/검토에서 고친 것(표) ·
+  실제 화면(시험 사진 확대) · 시험 결과와 시험하지 않은 것 · 맺음.
+데모: 실제로 돌린 것만. 가짜 서비스를 쓰면 첫 절과 설명에 밝힌다. 수치는 원본 파일에서 가져온다.
+사람 · 회사는 지어낸 것만. 녹화 속 실명 · 메일 · 키를 넣지 않는다.
+하지 않을 것: 유료 나레이션, 업로드, 커밋, 공용 서버 재시작.
+보고: 만든 파일, 장면 수 · 글자 수 · 추정 길이, 직접 본 프레임에서 확인한 것, 가짜 서비스를 쓴 곳과 이유, 업로드용 제목 · 설명.
+</code></pre></div>
+
+<p>"수치는 원본 파일에서"를 넣은 데는 까닭이 있습니다. 한 영상 에이전트가 문서의 수치를 측정 원본과 대조하다가 틀린 주장을 찾아냈고, 그 수치는 영상에 들어가기 전에 바로잡았습니다.</p>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>데모 영상을 시나리오 시험이 통과한 직후에 찍는 이유는 무엇인가요?</summary>
+<p>시험에 쓴 서버 · 데이터 · 계정과 단계의 순서가 그대로 남아 있기 때문입니다. 영상이 시험과 같은 단계를 밟으면 "실제로 돌린 것만 보여 준다"는 약속을 지킬 수 있고, 녹화 스크립트도 시험 단계를 거의 그대로 옮겨 쓸 수 있습니다.</p>
+</details>
+<details class="answer">
+<summary>녹화 중에도 단언하는 이유는 무엇인가요?</summary>
+<p>기대한 화면이 나오지 않았는데도 녹화가 끝까지 진행되면, 틀린 화면이 찍힌 영상이 만들어지기 때문입니다. 녹화 중에 단언하면 해당 녹화분을 바로 버리고 다시 찍을 수 있습니다.</p>
+</details>
+<details class="answer">
+<summary>유료 나레이션과 유튜브 업로드를 에이전트가 아니라 주 세션이 하는 이유는 무엇인가요?</summary>
+<p>돈이 들고, 계정 로그인이 필요하며, 한 번 공개하면 되돌리기 어려운 일이기 때문입니다. 에이전트는 무음 초안까지만 만들고, 주 세션이 프레임을 확인한 뒤 나레이션을 입혀 올립니다.</p>
+</details>
+<p>다음 <a href="work-board.html">10장</a>에서는 요청 · 진행 · 영상 링크를 한 시트에서 보는 작업 보드를 만듭니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="polish.html"><span>이전</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a><a class="next" href="work-board.html"><span>다음</span>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11월 uEngine이 Process GPT Lite를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#구현-설명-영상에-꼭-들어갈-것">구현 설명 영상에 꼭 들어갈 것</a></li><li><a href="#데모-영상-시험을-돌리며-찍습니다">데모 영상: 시험을 돌리며 찍습니다</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#영상-에이전트에게-주는-브리프">영상 에이전트에게 주는 브리프</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

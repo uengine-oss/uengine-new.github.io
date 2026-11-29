@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>결정 기록: 사용자 말 그대로 — AI 개발 자동화 환경 튜토리얼</title>
+<meta name="description" content="사람이 정한 것과 맡긴 것을 저장소의 `docs/decisions/YYYY-MM.md`에 남깁니다. 항목마다 `D-MMDD-NN` 번호를 붙이고, 「결정」에는 결정한 사람이 실제로 한 말만 「」로 옮기며, 실무자가 맡아서 정한 세부는 「위임 판단」으로 밝힙니다. 결정을 뒤집어도 옛 항목은 지우지 않습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/decisions.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="결정 기록: 사용자 말 그대로 — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:description" content="사람이 정한 것과 맡긴 것을 저장소의 `docs/decisions/YYYY-MM.md`에 남깁니다. 항목마다 `D-MMDD-NN` 번호를 붙이고, 「결정」에는 결정한 사람이 실제로 한 말만 「」로 옮기며, 실무자가 맡아서 정한 세부는 「위임 판단」으로 밝힙니다. 결정을 뒤집어도 옛 항목은 지우지 않습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/decisions.html">
+<meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: SKILL.md, 작업 트리, F-XX-NN, 위임 판단, 구글 폼)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">1부 혼자 시작하기</div><ul>
+<li><a href="instructions.html"><span class="n">01</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a></li>
+<li><a href="first-skill.html"><span class="n">02</span>첫 스킬 만들기</a></li>
+</ul>
+<div class="nav-part">2부 만들고 확인하기</div><ul>
+<li><a href="worktrees.html"><span class="n">03</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
+<li><a href="tests.html"><span class="n">04</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
+<li><a href="spec.html"><span class="n">05</span>OpenSpec 스펙과 증거</a></li>
+<li><a href="review.html"><span class="n">06</span>병합 전 독립 검토</a></li>
+</ul>
+<div class="nav-part">3부 남기고 알리기</div><ul>
+<li><a href="decisions.html" class="on" aria-current="page"><span class="n">07</span>결정 기록: 사용자 말 그대로</a></li>
+<li><a href="polish.html"><span class="n">08</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
+<li><a href="videos.html"><span class="n">09</span>영상 자동화: 구현 설명과 데모</a></li>
+</ul>
+<div class="nav-part">4부 한 바퀴로 묶기</div><ul>
+<li><a href="work-board.html"><span class="n">10</span>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</a></li>
+<li><a href="recording-loop.html"><span class="n">11</span>녹화 한 편에서 운영까지</a></li>
+<li><a href="feature-bundle.html"><span class="n">12</span>기능 한 묶음으로 끝내기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="prompts.html"><span class="n">13</span>프롬프트 모음</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">3부 남기고 알리기<span class="chap">7</span></div>
+    <h1>결정 기록: 사용자 말 그대로</h1>
+    <article>
+<blockquote>
+<p>사람이 정한 것과 맡긴 것을 저장소의 <code>docs/decisions/YYYY-MM.md</code>에 남깁니다. 항목마다 <code>D-MMDD-NN</code> 번호를 붙이고, 「결정」에는 결정한 사람이 실제로 한 말만 「」로 옮기며, 실무자가 맡아서 정한 세부는 「위임 판단」으로 밝힙니다. 결정을 뒤집어도 옛 항목은 지우지 않습니다.</p>
+</blockquote>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>코드 · 스펙 · PR에는 결과가 남지만, 누가 무엇을 왜 그렇게 정했는지는 대화와 회의 속에 흩어집니다. 몇 주 뒤 "이건 왜 이렇게 했지?"라는 질문에 아무도 답하지 못합니다. 이 기록은 사용자의 다음 요청에서 시작했습니다.</p>
+<blockquote>
+<p>「작업 후에 우리 스펙에도 반영하고 … 내가 의사결정한 히스토리들을 쭉 담는 MD 파일 … 우리 직원들이 그걸 공유할 수 있게 … 내가 뭘 어떻게 하기로 했다는 거」</p>
+</blockquote>
+<p>AI 에이전트와 일하면 이 기록이 더 중요해집니다. 사람은 큰 방향만 말하고 세부는 에이전트가 정하는 일이 많기 때문입니다. 에이전트가 정한 세부를 <strong>위임 판단</strong>으로 밝혀 두면, 결정한 사람이 나중에 다시 보고 바꿀 수 있습니다.</p>
+<p>세 가지 기록은 독자와 역할이 다릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>기록</th>
+<th>적는 것</th>
+<th>독자</th>
+<th>위치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>스펙</td>
+<td>시스템이 어떻게 동작해야 하는가</td>
+<td>시험 · 다음 구현자</td>
+<td>저장소 <code>openspec/specs/</code></td>
+</tr>
+<tr>
+<td>결정 기록</td>
+<td>누가 무엇을 왜 정했는가</td>
+<td>팀 · 이후의 우리</td>
+<td>저장소 <code>docs/decisions/</code></td>
+</tr>
+<tr>
+<td>메모리</td>
+<td>에이전트가 지킬 규칙 · 진행 상황</td>
+<td>에이전트</td>
+<td>개인 폴더(비공개)</td>
+</tr>
+</tbody>
+</table>
+<p>결정이 동작을 바꾸면 스펙과 결정 기록에 함께 남기고, 같은 PR로 기본 브랜치에 병합합니다. 기본 브랜치에 있어야 직원이 볼 수 있습니다.</p>
+<h2 id="파일의-모양">파일의 모양<a class="anchor" href="#파일의-모양" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>docs/decisions/
+├── README.md       쓰는 법
+└── 2026-11.md      한 달에 파일 하나, 최신 결정이 위에, 맨 아래 「결정 대기」 표
+</code></pre></div>
+
+<p><code>README.md</code>에는 항목 쓰는 법을 적습니다.</p>
+<div class="hl"><pre><span></span><code><span class="gu">## 항목 쓰는 법</span>
+
+<span class="sb">```markdown</span>
+<span class="gu">### D-&lt;월일&gt;-&lt;번호&gt; &lt;결정을 한 줄로&gt;</span>
+<span class="k">-</span><span class="w"> </span><span class="gs">**결정**</span>: 무엇을 하기로(또는 하지 않기로) 했는가 — 결정한 사람의 말은 「」 안에 그대로
+<span class="k">-</span><span class="w"> </span><span class="gs">**세부(위임 판단)**</span>: 결정한 사람이 맡긴 세부를 실무자가 정했으면 그 내용과 근거
+<span class="k">-</span><span class="w"> </span><span class="gs">**함께 확인한 것**</span>: 작업 중에 찾은 원인 · 함께 고친 결함
+<span class="k">-</span><span class="w"> </span><span class="gs">**상태**</span>: 확정 · 반영(PR/커밋) · 진행 중 · 보류 · 뒤집음(→ 새 결정 번호)
+<span class="sb">```</span>
+
+<span class="k">-</span><span class="w"> </span>날짜별 묶음의 첫머리에 결정한 사람, 근거(회의 · 녹화 · 메시지), 반영(PR · 스펙 · 영상)을 적는다.
+<span class="k">-</span><span class="w"> </span>결정을 바꾸면 기존 항목을 지우지 않는다. 상태를 「뒤집음(→ D-…)」으로 바꾸고 새 항목을 쓴다.
+</code></pre></div>
+
+<p>11월 29일에 실제로 남긴 항목 하나입니다(결정한 사람의 이름은 역할로 바꿨습니다).</p>
+<div class="hl"><pre><span></span><code><span class="gu">## 2026-11-29 — 에이전트가 막히면 묻고, 답하면 이어 가기</span>
+
+<span class="k">-</span><span class="w"> </span>결정한 사람: 제품 책임자 — 아래 세부는 위임받아 판단
+<span class="k">-</span><span class="w"> </span>근거: 대화 메시지, 휴대폰 화면 녹화(11-29 07:47)
+<span class="k">-</span><span class="w"> </span>반영: PR <span class="ni">#142</span> · <span class="ni">#146</span>(운영), 스펙 <span class="sb">`turn-plan`</span>
+
+<span class="gu">### D-1129-05 에이전트의 질문에 답한 내용을 계획에 넣어도 작업은 이어 간다</span>
+
+<span class="k">-</span><span class="w"> </span><span class="gs">**결정**</span>: 녹화(11-29 07:47) — 「계획에 반영하는 작업은 했지만 원래 이야기했던 내용을 계획에 반영하고 끝을 내버리네. 이건 해야지 작업은 계속 이어서」
+<span class="k">-</span><span class="w"> </span><span class="gs">**세부(위임 판단)**</span>: 프로젝트 방에서 「계획에 넣기」로 판정한 말이 있고 에이전트가 질문의 답을 기다리고 있으면,
+  그 말을 계획에 넣은 뒤 에이전트에게도 보낸다. 답을 기다리는지는 답변 판정과 같은 조건(질문 뒤에 쓴 말 ·
+  24시간 안 · 그 대화의 마지막 말)으로 판단하며, 문구로 판단하지 않는다.
+<span class="k">-</span><span class="w"> </span><span class="gs">**함께 확인한 것**</span>: 기다리는 질문이 없으면 예전처럼 계획에만 넣는다.
+<span class="k">-</span><span class="w"> </span><span class="gs">**상태**</span>: PR <span class="ni">#146</span> 병합 · 운영 반영.
+</code></pre></div>
+
+<h2 id="칸마다-지킬-것">칸마다 지킬 것<a class="anchor" href="#칸마다-지킬-것" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>지킬 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>결정</td>
+<td><strong>실제 발언만</strong> 「」 안에 옮깁니다. 받아쓰기의 맞춤법도 고치지 않습니다. 말 없이 사진만 왔다면 그렇게 적고 어떻게 해석했는지 밝힙니다. 예: "사용자가 운영 화면 사진만 보냈습니다. 녹화를 넘기면 고쳐서 반영하라는 기존 지시와 같은 뜻으로 봅니다."</td>
+</tr>
+<tr>
+<td>세부(위임 판단)</td>
+<td>에이전트가 정한 것, 설계와 달라진 것, 그 까닭을 적습니다. 기준값(예: 확신 0.8)을 바꿨다면 실측 근거를 함께 적습니다</td>
+</tr>
+<tr>
+<td>함께 확인한 것</td>
+<td>원인, 함께 고친 결함, 독립 검토에서 고친 것, 시험하지 못한 것을 적습니다</td>
+</tr>
+<tr>
+<td>상태</td>
+<td>PR 번호와 운영 커밋을 적습니다. 다른 팀과 함께 쓰는 코드여서 병합 전 보고가 필요하면 「PR로 두고 병합 전 보고」라고 적습니다</td>
+</tr>
+</tbody>
+</table>
+<p>사람 이름은 결정한 사람의 이름만 적고, 대명사를 보고 누구인지 짐작해 적지 않습니다. 이 기록을 공개 저장소에 둔다면 이름 대신 역할을 씁니다.</p>
+<p>아직 정하지 않은 것은 파일 맨 아래 「결정 대기」 표에 둡니다.</p>
+<div class="hl"><pre><span></span><code><span class="gu">## 결정 대기</span>
+
+| 번호 | 정해야 할 것 | 선택지 | 기다리는 까닭 |
+|---|---|---|---|
+| Q-1129-01 | 같은 턴에 막 만든 파일을 바로 읽게 할지 | ① 에이전트 서버가 파일을 쓸 때 바로 저장 ② 지금처럼 턴 끝에 저장 | 다른 제품과 함께 쓰는 코드 |
+</code></pre></div>
+
+<h2 id="따라-하기">따라 하기<a class="anchor" href="#따라-하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>쓰는 법과 첫 달 파일을 만듭니다.</strong> 저장소에 <code>docs/decisions/README.md</code>와 <code>docs/decisions/2026-11.md</code>를 만듭니다. 위의 견본을 그대로 써도 됩니다.</p>
+</li>
+<li>
+<p><strong>규칙으로 만듭니다.</strong> 저장소의 <code>CLAUDE.md</code>나 기능 스킬에 한 줄을 넣습니다. "사용자가 결정하거나 판단을 맡기면, 그 작업의 마지막에 <code>docs/decisions/&lt;YYYY-MM&gt;.md</code> 맨 위 날짜 묶음에 항목을 씁니다." 규칙으로 두면 매번 말하지 않아도 됩니다.</p>
+</li>
+<li>
+<p><strong>작업이 끝날 때 쓰게 합니다.</strong> 규칙이 아직 없다면 이렇게 말합니다.</p>
+<div class="hl"><pre><span></span><code>이번 회차의 결정을 docs/decisions/2026-11.md 맨 위에 써 줘. 「결정」에는 내가 실제로 한 말만 「」로 옮기고,
+네가 정한 세부는 「위임 판단」으로 밝혀. 설계와 다르게 한 것과 독립 검토에서 고친 것도 적고, 상태에는 PR 번호.
+아직 내가 정하지 않은 것은 맨 아래 「결정 대기」 표로.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>결정을 뒤집을 때는 새 항목을 씁니다.</strong> 옛 항목의 상태를 「뒤집음(→ D-1201-03)」으로 바꾸고 새 항목을 씁니다. 예전 결과물이 왜 다른 모양인지 나중에도 설명할 수 있습니다.</p>
+</li>
+<li>
+<p><strong>다른 기록과 잇습니다.</strong> 결정이 동작을 바꾸면 같은 PR에 스펙 변경을 넣습니다. 작업 보드를 쓰면 결정을 임무에도 붙입니다(<code>board.py decide M-… "…"</code>, 10장). 그러면 요청 시트의 「결정 · 기다리는 것」 칸에 최근 결정이 보입니다.</p>
+</li>
+<li>
+<p><strong>글을 다듬되 인용은 그대로 둡니다.</strong> 결정 기록도 8장의 윤문을 거칩니다. 이때 「」 안의 인용을 한 글자도 바꾸지 않았는지 기계로 대조합니다.</p>
+</li>
+</ol>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>「결정」 칸에 요약 대신 결정한 사람이 실제로 한 말을 옮기는 이유는 무엇인가요?</summary>
+<p>요약하는 사람의 해석이 섞이기 때문입니다. 실제 말을 남겨 두면 나중에 그 결정이 어디까지를 뜻했는지, 실무자가 어떻게 해석했는지를 결정한 사람이 직접 확인할 수 있습니다. 해석은 「세부(위임 판단)」 칸에 따로 적습니다.</p>
+</details>
+<details class="answer">
+<summary>에이전트가 정한 세부를 「위임 판단」으로 따로 표시하는 이유는 무엇인가요?</summary>
+<p>결정한 사람이 정한 것과 실무자가 맡아서 정한 것을 구분하기 위해서입니다. 위임 판단은 결정한 사람이 나중에 다시 보고 바꿀 수 있는 항목입니다. 표시가 없으면 에이전트가 정한 기준값이 사람이 정한 원칙처럼 굳어집니다.</p>
+</details>
+<details class="answer">
+<summary>결정을 뒤집을 때 옛 항목을 지우지 않는 이유는 무엇인가요?</summary>
+<p>예전 결정에 따라 만든 결과물과 시험이 남아 있기 때문입니다. 옛 항목의 상태를 「뒤집음(→ 새 번호)」으로 바꾸고 새 항목을 쓰면, 결정이 언제 왜 바뀌었는지가 이어서 남습니다.</p>
+</details>
+<p>다음 <a href="polish.html">8장</a>에서는 스펙 · 결정 기록 · 튜토리얼의 한국어를 별도 모델로 다듬습니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="review.html"><span>이전</span>병합 전 독립 검토</a><a class="next" href="polish.html"><span>다음</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11월 uEngine이 Process GPT Lite를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#파일의-모양">파일의 모양</a></li><li><a href="#칸마다-지킬-것">칸마다 지킬 것</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
