@@ -116,6 +116,7 @@ Things that grow while Lite is used — each person's server browser profile, th
 | `DOWNLOAD_COPY_DAYS` | `0` (off) | Set a number of days only to also remove a download's only copy (one never put into a folder) |
 | `TEMP_KEEP_MINUTES`, `TEMP_SWEEP_MINUTES` | `60`, `30` | Every 30 minutes, work folders left in the server's temporary folder for over an hour are removed |
 | `BROWSER_PROFILE_SWEEP_HOURS`, `STORAGE_SWEEP_HOURS` | `24`, `24` | How often profiles and storage copies are checked |
+| `FOLDER_TRASH_DAYS`, `FOLDER_TRASH_SWEEP_HOURS` | `30`, `24` | A shared folder put in the trash is deleted for good after 30 days, checked every 24 hours. Items deleted inside a folder only leave the trash list; the folder's history keeps them |
 
 The full description is in `install/README.md` in the install folder, under 「운영 설정」 (operations settings).
 
