@@ -116,6 +116,7 @@ cd process-gpt-lite/install
 | `DOWNLOAD_COPY_DAYS` | `0`(끔) | 폴더에 넣지 않은 다운로드의 유일한 사본까지 지우려는 경우에만 일수를 입력합니다 |
 | `TEMP_KEEP_MINUTES`, `TEMP_SWEEP_MINUTES` | `60`, `30` | 서버 임시 폴더에 남은 작업용 폴더를 30분마다 점검해 1시간이 지난 폴더를 지웁니다 |
 | `BROWSER_PROFILE_SWEEP_HOURS`, `STORAGE_SWEEP_HOURS` | `24`, `24` | 프로필과 저장소 사본을 점검하는 간격입니다 |
+| `FOLDER_TRASH_DAYS`, `FOLDER_TRASH_SWEEP_HOURS` | `30`, `24` | 휴지통에 넣은 공유 폴더는 30일 뒤 영구 삭제합니다. 폴더 안에서 지운 항목은 목록에서만 사라지고 폴더 이력에는 남습니다 |
 
 자세한 설명은 설치 폴더의 `install/README.md` 「운영 설정」에 있습니다.
 
