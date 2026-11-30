@@ -112,7 +112,7 @@ cd process-gpt-lite/install
 | 키 | 기본값 | 뜻 |
 |---|---|---|
 | `BROWSER_PROFILE_MAX_MB`, `BROWSER_PROFILE_IDLE_DAYS` | `500`, `30` | 브라우저 프로필이 500MB를 넘거나 30일 동안 사용하지 않으면 로그인 정보만 남기고 비웁니다 |
-| `FILED_COPY_DAYS` | `30` | 공유 폴더에 넣은 파일 카드의 저장소 사본을 30일 뒤 지웁니다. 카드를 열면 폴더의 파일이 열립니다 |
+| `FILED_COPY_DAYS` | `30` | 공유 폴더에 넣은 파일 카드의 저장소 사본을 30일 뒤 지웁니다. 폴더가 같은 내용을 그대로 갖고 있고 카드가 그 뒤 고쳐지지 않았을 때만 지우며, 카드를 열면 폴더의 같은 내용이 읽기 전용으로 열립니다 |
 | `DOWNLOAD_COPY_DAYS` | `0`(끔) | 폴더에 넣지 않은 다운로드의 유일한 사본까지 지우려는 경우에만 일수를 입력합니다 |
 | `TEMP_KEEP_MINUTES`, `TEMP_SWEEP_MINUTES` | `60`, `30` | 서버 임시 폴더에 남은 작업용 폴더를 30분마다 점검해 1시간이 지난 폴더를 지웁니다 |
 | `BROWSER_PROFILE_SWEEP_HOURS`, `STORAGE_SWEEP_HOURS` | `24`, `24` | 프로필과 저장소 사본을 점검하는 간격입니다 |

@@ -112,7 +112,7 @@ Things that grow while Lite is used — each person's server browser profile, th
 | Key | Default | Meaning |
 |---|---|---|
 | `BROWSER_PROFILE_MAX_MB`, `BROWSER_PROFILE_IDLE_DAYS` | `500`, `30` | A browser profile over 500 MB, or unused for 30 days, is emptied of everything but its sign-ins |
-| `FILED_COPY_DAYS` | `30` | 30 days after a chat file card is put into a shared folder, the card's own copy in storage goes; the card then opens the folder's file |
+| `FILED_COPY_DAYS` | `30` | 30 days after a chat file card is put into a shared folder, the card's own copy in storage goes — only while the folder still holds the same content and the card was not edited since; the card then opens that content from the folder, read only |
 | `DOWNLOAD_COPY_DAYS` | `0` (off) | Set a number of days only to also remove a download's only copy (one never put into a folder) |
 | `TEMP_KEEP_MINUTES`, `TEMP_SWEEP_MINUTES` | `60`, `30` | Every 30 minutes, work folders left in the server's temporary folder for over an hour are removed |
 | `BROWSER_PROFILE_SWEEP_HOURS`, `STORAGE_SWEEP_HOURS` | `24`, `24` | How often profiles and storage copies are checked |
