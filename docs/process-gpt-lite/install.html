@@ -335,6 +335,45 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
 </tbody>
 </table>
 <p><code>.env</code>를 고친 뒤에는 <code>./install.sh</code>를 다시 실행하면 바뀐 값으로 컨테이너가 다시 뜹니다. 데이터는 그대로입니다.</p>
+<h3 id="자동으로-쌓이는-데이터-정리-설정">자동으로 쌓이는 데이터 — 정리 설정<a class="anchor" href="#자동으로-쌓이는-데이터-정리-설정" title="Permanent link">#</a></h3>
+<p>서버는 사용 중 자동으로 쌓이는 데이터(사용자별 서버 브라우저 프로필, 채팅 파일 카드의 저장소 사본, 서버 임시 폴더)를 정해진 기준에 따라 정리합니다. 기본값으로 충분하며, 변경하려면 <code>.env</code>에 아래 키를 입력하고 <code>./install.sh</code>를 다시 실행합니다. <code>0</code>으로 설정하면 해당 규칙을 끕니다.</p>
+<table>
+<thead>
+<tr>
+<th>키</th>
+<th>기본값</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BROWSER_PROFILE_MAX_MB</code>, <code>BROWSER_PROFILE_IDLE_DAYS</code></td>
+<td><code>500</code>, <code>30</code></td>
+<td>브라우저 프로필이 500MB를 넘거나 30일 동안 사용하지 않으면 로그인 정보만 남기고 비웁니다</td>
+</tr>
+<tr>
+<td><code>FILED_COPY_DAYS</code></td>
+<td><code>30</code></td>
+<td>공유 폴더에 넣은 파일 카드의 저장소 사본을 30일 뒤 지웁니다. 카드를 열면 폴더의 파일이 열립니다</td>
+</tr>
+<tr>
+<td><code>DOWNLOAD_COPY_DAYS</code></td>
+<td><code>0</code>(끔)</td>
+<td>폴더에 넣지 않은 다운로드의 유일한 사본까지 지우려는 경우에만 일수를 입력합니다</td>
+</tr>
+<tr>
+<td><code>TEMP_KEEP_MINUTES</code>, <code>TEMP_SWEEP_MINUTES</code></td>
+<td><code>60</code>, <code>30</code></td>
+<td>서버 임시 폴더에 남은 작업용 폴더를 30분마다 점검해 1시간이 지난 폴더를 지웁니다</td>
+</tr>
+<tr>
+<td><code>BROWSER_PROFILE_SWEEP_HOURS</code>, <code>STORAGE_SWEEP_HOURS</code></td>
+<td><code>24</code>, <code>24</code></td>
+<td>프로필과 저장소 사본을 점검하는 간격입니다</td>
+</tr>
+</tbody>
+</table>
+<p>자세한 설명은 설치 폴더의 <code>install/README.md</code> 「운영 설정」에 있습니다.</p>
 <h2 id="포트와-접속-주소">포트와 접속 주소<a class="anchor" href="#포트와-접속-주소" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -473,7 +512,7 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
     <nav class="pager"><a class="prev" href="index.html"><span>이전</span>Process GPT Lite 튜토리얼</a><a class="next" href="tour.html"><span>다음</span>화면 둘러보기</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 튜토리얼의 화면과 결과는 Process GPT Lite 0.1.1 이후 개발판에서 실제로 실행해 얻었습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇이-설치되나">무엇이 설치되나</a></li><li><a href="#준비물">준비물</a></li><li><a href="#설치하기">설치하기</a><ul><li><a href="#프로필-무엇까지-띄울까">프로필 — 무엇까지 띄울까</a></li></ul></li><li><a href="#설정-파일-env">설정 파일 .env</a></li><li><a href="#포트와-접속-주소">포트와 접속 주소</a></li><li><a href="#첫-로그인">첫 로그인</a></li><li><a href="#처음-한-번-첫-화면-안내">처음 한 번 — 첫 화면 안내</a></li><li><a href="#멈추기업그레이드지우기">멈추기·업그레이드·지우기</a><ul><li><a href="#문제가-생기면">문제가 생기면</a></li></ul></li><li><a href="#다음-장으로">다음 장으로</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇이-설치되나">무엇이 설치되나</a></li><li><a href="#준비물">준비물</a></li><li><a href="#설치하기">설치하기</a><ul><li><a href="#프로필-무엇까지-띄울까">프로필 — 무엇까지 띄울까</a></li></ul></li><li><a href="#설정-파일-env">설정 파일 .env</a><ul><li><a href="#자동으로-쌓이는-데이터-정리-설정">자동으로 쌓이는 데이터 — 정리 설정</a></li></ul></li><li><a href="#포트와-접속-주소">포트와 접속 주소</a></li><li><a href="#첫-로그인">첫 로그인</a></li><li><a href="#처음-한-번-첫-화면-안내">처음 한 번 — 첫 화면 안내</a></li><li><a href="#멈추기업그레이드지우기">멈추기·업그레이드·지우기</a><ul><li><a href="#문제가-생기면">문제가 생기면</a></li></ul></li><li><a href="#다음-장으로">다음 장으로</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

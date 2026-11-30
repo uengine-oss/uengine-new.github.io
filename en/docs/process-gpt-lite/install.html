@@ -92,7 +92,7 @@
 <blockquote>
 <p>Install Process GPT Lite on one PC with Docker using a single command, add your LLM key, and log in for the first time with a code sent by email. Once you finish the first-run guide that follows login (date of birth → greeting → mail connection), you're ready for the hands-on work from Chapter 2.</p>
 </blockquote>
-<div class="video"><iframe src="https://www.youtube.com/embed/AFEVlJYEERg" title="Installation and first login — video 3:40" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="video"><iframe src="https://www.youtube.com/embed/AFEVlJYEERg" title="Installation and first login — video 3:40" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <h2 id="what-gets-installed">What gets installed<a class="anchor" href="#what-gets-installed" title="Permanent link">#</a></h2>
 <p>Process GPT Lite is made of <strong>the screen (web app)</strong> and the <strong>Process GPT backend</strong> that works behind it. The install script downloads and builds all of this as Docker containers, prepares the database, and even creates the first administrator account.</p>
 <table>
@@ -324,6 +324,45 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
 </tbody>
 </table>
 <p>After editing <code>.env</code>, run <code>./install.sh</code> again and the containers restart with the new values. Your data stays as it is.</p>
+<h3 id="what-grows-by-itself-cleanup-values">What grows by itself — cleanup values<a class="anchor" href="#what-grows-by-itself-cleanup-values" title="Permanent link">#</a></h3>
+<p>Things that grow while Lite is used — each person's server browser profile, the storage copy behind a chat file card, the server's temporary folder — are emptied by the server on fixed rules. The defaults are enough; to change one, write the key below into <code>.env</code> and run <code>./install.sh</code> again. <code>0</code> switches that rule off.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BROWSER_PROFILE_MAX_MB</code>, <code>BROWSER_PROFILE_IDLE_DAYS</code></td>
+<td><code>500</code>, <code>30</code></td>
+<td>A browser profile over 500 MB, or unused for 30 days, is emptied of everything but its sign-ins</td>
+</tr>
+<tr>
+<td><code>FILED_COPY_DAYS</code></td>
+<td><code>30</code></td>
+<td>30 days after a chat file card is put into a shared folder, the card's own copy in storage goes; the card then opens the folder's file</td>
+</tr>
+<tr>
+<td><code>DOWNLOAD_COPY_DAYS</code></td>
+<td><code>0</code> (off)</td>
+<td>Set a number of days only to also remove a download's only copy (one never put into a folder)</td>
+</tr>
+<tr>
+<td><code>TEMP_KEEP_MINUTES</code>, <code>TEMP_SWEEP_MINUTES</code></td>
+<td><code>60</code>, <code>30</code></td>
+<td>Every 30 minutes, work folders left in the server's temporary folder for over an hour are removed</td>
+</tr>
+<tr>
+<td><code>BROWSER_PROFILE_SWEEP_HOURS</code>, <code>STORAGE_SWEEP_HOURS</code></td>
+<td><code>24</code>, <code>24</code></td>
+<td>How often profiles and storage copies are checked</td>
+</tr>
+</tbody>
+</table>
+<p>The full description is in <code>install/README.md</code> in the install folder, under 「운영 설정」 (operations settings).</p>
 <h2 id="ports-and-addresses">Ports and addresses<a class="anchor" href="#ports-and-addresses" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -462,7 +501,7 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
     <nav class="pager"><a class="prev" href="index.html"><span>Previous</span>Process GPT Lite tutorial</a><a class="next" href="tour.html"><span>Next</span>A tour of the screen</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">Contact</a> · Every screen and result in this tutorial comes from actually running Process GPT Lite in English mode.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">In this chapter</div><ul><li><a href="#what-gets-installed">What gets installed</a></li><li><a href="#what-you-need">What you need</a></li><li><a href="#install">Install</a><ul><li><a href="#profiles-how-much-to-run">Profiles — how much to run</a></li></ul></li><li><a href="#the-settings-file-env">The settings file .env</a></li><li><a href="#ports-and-addresses">Ports and addresses</a></li><li><a href="#first-login">First login</a></li><li><a href="#just-once-the-first-run-guide">Just once — the first-run guide</a></li><li><a href="#stop-upgrade-remove">Stop, upgrade, remove</a><ul><li><a href="#if-something-goes-wrong">If something goes wrong</a></li></ul></li><li><a href="#next">Next</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">In this chapter</div><ul><li><a href="#what-gets-installed">What gets installed</a></li><li><a href="#what-you-need">What you need</a></li><li><a href="#install">Install</a><ul><li><a href="#profiles-how-much-to-run">Profiles — how much to run</a></li></ul></li><li><a href="#the-settings-file-env">The settings file .env</a><ul><li><a href="#what-grows-by-itself-cleanup-values">What grows by itself — cleanup values</a></li></ul></li><li><a href="#ports-and-addresses">Ports and addresses</a></li><li><a href="#first-login">First login</a></li><li><a href="#just-once-the-first-run-guide">Just once — the first-run guide</a></li><li><a href="#stop-upgrade-remove">Stop, upgrade, remove</a><ul><li><a href="#if-something-goes-wrong">If something goes wrong</a></li></ul></li><li><a href="#next">Next</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

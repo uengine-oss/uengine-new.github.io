@@ -105,6 +105,20 @@ These are the values you'll change most often.
 
 After editing `.env`, run `./install.sh` again and the containers restart with the new values. Your data stays as it is.
 
+### What grows by itself — cleanup values
+
+Things that grow while Lite is used — each person's server browser profile, the storage copy behind a chat file card, the server's temporary folder — are emptied by the server on fixed rules. The defaults are enough; to change one, write the key below into `.env` and run `./install.sh` again. `0` switches that rule off.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `BROWSER_PROFILE_MAX_MB`, `BROWSER_PROFILE_IDLE_DAYS` | `500`, `30` | A browser profile over 500 MB, or unused for 30 days, is emptied of everything but its sign-ins |
+| `FILED_COPY_DAYS` | `30` | 30 days after a chat file card is put into a shared folder, the card's own copy in storage goes; the card then opens the folder's file |
+| `DOWNLOAD_COPY_DAYS` | `0` (off) | Set a number of days only to also remove a download's only copy (one never put into a folder) |
+| `TEMP_KEEP_MINUTES`, `TEMP_SWEEP_MINUTES` | `60`, `30` | Every 30 minutes, work folders left in the server's temporary folder for over an hour are removed |
+| `BROWSER_PROFILE_SWEEP_HOURS`, `STORAGE_SWEEP_HOURS` | `24`, `24` | How often profiles and storage copies are checked |
+
+The full description is in `install/README.md` in the install folder, under 「운영 설정」 (operations settings).
+
 ## Ports and addresses
 
 | Port | What |
