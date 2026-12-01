@@ -576,6 +576,11 @@
                 /* 소개 영상 (유애진, 2026-12-02) */
                 .axs-video { max-width: 960px; margin: 0 auto; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #111; box-shadow: 0 12px 40px rgba(0,0,0,.14); }
                 .axs-video iframe { width: 100%; height: 100%; border: 0; display: block; }
+                .axs-yt { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; background: #111; }
+                .axs-yt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+                .axs-play { position: absolute; left: 50%; bottom: 4%; width: 68px; height: 48px; margin: 0 0 0 -34px; border-radius: 14px; background: rgba(255,0,0,.92); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+                .axs-play::after { content: ""; position: absolute; left: 27px; top: 13px; border-style: solid; border-width: 11px 0 11px 19px; border-color: transparent transparent transparent #fff; }
+                .axs-yt:focus-visible { outline: 3px solid #6a4fd0; outline-offset: 3px; }
                 </style>
 
                 <!-- Header Section -->
@@ -620,7 +625,7 @@
                             </div>
                         </div>
                         <div class="axs-video wow fadeInUp">
-                            <iframe src="https://www.youtube.com/embed/A49iNyUnXLs?rel=0" title="자체 솔루션 SW 기업의 AX 전환 — 일하는 방식을 바꾸는 uEngine AX 전환 컨설팅" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                            <button type="button" class="axs-yt" data-yt="A49iNyUnXLs" aria-label="영상 재생: 자체 솔루션 SW 기업의 AX 전환 — 일하는 방식을 바꾸는 uEngine AX 전환 컨설팅"><img src="../images/axconsulting-software/aejin-video-thumb.webp" alt="유애진이 설명하는 AX 전환 컨설팅 영상 — 타이틀 장면" loading="lazy" decoding="async"><span class="axs-play" aria-hidden="true"></span></button>
                         </div>
                     </div>
                 </section>
@@ -1225,5 +1230,5 @@
         <script src="../js/all.js"></script>
         <!-- End JS -->
 
-    </body>
+    <script>document.addEventListener('click',function(e){var b=e.target.closest('.axs-yt');if(!b)return;var f=document.createElement('iframe');f.src='https://www.youtube.com/embed/'+b.dataset.yt+'?autoplay=1&rel=0';f.title=b.getAttribute('aria-label')||'YouTube';f.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;b.replaceWith(f);});</script></body>
 </html>
