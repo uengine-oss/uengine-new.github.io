@@ -1,0 +1,806 @@
+/**
+ * 작업 흐름 대시보드 — 시트에 붙은(bound) Apps Script.
+ *
+ * - doGet: 웹 앱 화면(index.html). 웹 앱은 「배포한 사람으로 실행」 · 「도메인 안의 누구나」로 배포한다.
+ * - getData: 화면이 google.script.run 으로 부른다. 「요청」 · 「단계 기록」을 머리글 이름으로 읽어
+ *   대시보드가 쓰는 칸만 평범한 JSON 으로 돌려준다(메일 주소 · 전화번호는 가린다).
+ * - onEdit(단순 트리거): 「검수」 · 「마케팅 승인」 체크를 사람이 바꾸면 체크한 사람 · 시각과
+ *   「단계 기록」 한 행을 적는다. 어떤 경우에도 예외를 밖으로 던지지 않는다.
+ * - addFeedback: 자세히 보기의 피드백 입력창 → 그 건(임무 ID)의 「피드백」에 적고 「피드백 보내기」를 체크(시트에서 사람이 하는 것과
+ *   같은 두 칸 — 다음 읽기 때 poll 이 피드백으로 읽고, 결과가 나온 뒤면 재작업으로 센다).
+ * - markReview · markApprove: 자세히 보기의 「검수 완료」 · 「마케팅 승인」 단추 → onEdit 가 시트의 체크에 하는 것과 같은 일(체크 · 검수자 ·
+ *   승인자 = 누른 사람의 계정 이름 · 시각 · 「단계 기록」 한 행). 시트 밖에서(대시보드 · Sheets API) 바꾼 값에는 onEdit 가 돌지 않으므로 여기서 한다.
+ * - addRequest: 대시보드의 「요청 추가」 폼 → 「요청」의 마지막으로 쓰인 행 다음에 한 행(구글 폼 응답과 같은 모양:
+ *   요청 · 요청자 · 첨부 · 영상 두 칸 · 입력 완료 체크 · 적은 시각). 그 뒤 접수는 sheet.py poll 이 다른 행처럼 한다.
+ *
+ * 열은 위치가 아니라 1행 머리글 이름으로 찾는다. 없는 열은 빈 값으로 본다.
+ */
+
+var REQ_SHEET = '요청';
+var LOG_SHEET = '단계 기록';
+var TZ = 'Asia/Seoul';
+
+/** 「요청」 머리글(대시보드가 읽는 것). */
+var REQ_COLS = {
+  text: '요청',
+  requester: '요청자',
+  at: '적은 시각',
+  mid: '임무 ID',
+  state: '상태',
+  stage: '단계',
+  rework: '재작업',
+  feedback: '피드백 상태',
+  fbText: '피드백',
+  fbSend: '피드백 보내기',
+  reviewed: '검수',
+  reviewer: '검수자',
+  reviewedAt: '검수 시각',
+  marketing: '마케팅 · 홈페이지',
+  approved: '마케팅 승인',
+  approver: '마케팅 승인자',
+  approvedAt: '마케팅 승인 시각',
+  updated: '갱신 시각',
+  pr: 'PR',
+  commit: '커밋',
+  spec: '스펙',
+  video: '영상',
+  live: '운영 반영 · 링크',
+  attach: '첨부',
+  doing: '지금 하는 일',
+  decision: '결정 · 기다리는 것'
+};
+
+/** 「요청 추가」가 쓰는 사람 칸(구글 폼 응답이 쓰는 칸과 같다). */
+var FORM_COLS = {
+  text: '요청',
+  requester: '요청자',
+  attach: '첨부',
+  demo: '영상 만들기',
+  explain: '설명 영상 만들기',
+  done: '입력 완료',
+  at: '적은 시각',
+  mid: '임무 ID'
+};
+var REQUEST_MAX = 4000;
+var ATTACH_MAX = 10;
+// 결정 기록(D-MMDD-NN)은 process-gpt 저장소의 달마다 한 파일에 있다
+var DECISIONS_URL = 'https://github.com/uengine-oss/process-gpt/blob/main/docs/decisions/';
+
+/** 「단계 기록」 머리글(이 순서로 새로 만든다). */
+var LOG_HEAD = ['시각', '임무 ID', '행', '단계', '이전 단계', '누가', '메모'];
+var LOG_COLS = { at: '시각', mid: '임무 ID', row: '행', stage: '단계', prev: '이전 단계', who: '누가', memo: '메모' };
+
+var LINK_KEYS = ['marketing', 'pr', 'commit', 'spec', 'video', 'live', 'attach'];
+// 보는 사람이 여럿이어도 시트를 1분에 한 번만 읽는다(onEdit 가 체크를 적으면 지운다).
+var CACHE_KEY = 'dash:data:v2';
+var CACHE_SECONDS = 60;
+var TITLE_MAX = 120;
+var BODY_MAX = 600;   // 자세히 보기의 요청 전문(캐시 100KB 안에 들도록 줄인다)
+var NOTE_MAX = 400;
+var MAX_LINKS_PER_CELL = 12;
+
+/* ───────────────────────── 웹 앱 ───────────────────────── */
+
+function doGet(e) {
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle('작업 흐름 대시보드')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/**
+ * 화면이 부르는 함수. Date 같은 값은 넘기지 않는다(google.script.run 이 통째로 null 을 돌려주는 일을 막으려고
+ * 마지막에 JSON 으로 한 번 걸러 평범한 값만 남긴다).
+ * force 가 참이면(「새로 읽기」 단추) 캐시를 건너뛰고 시트를 바로 읽는다.
+ */
+function getData(force) {
+  var cache = null;
+  try { cache = CacheService.getScriptCache(); } catch (e0) { cache = null; }
+  if (cache && force !== true) {
+    try {
+      var hit = cache.get(CACHE_KEY);
+      if (hit) return JSON.parse(hit);
+    } catch (e1) {}
+  }
+  var out = readAll_();
+  if (cache && out.ok) {
+    try { cache.put(CACHE_KEY, JSON.stringify(out), CACHE_SECONDS); } catch (e2) {} // 100KB 를 넘으면 캐시 없이
+  }
+  return out;
+}
+
+function readAll_() {
+  var now = new Date();
+  var out = {
+    ok: true,
+    readAt: fmtTime_(now),
+    now: now.getTime(),
+    tz: TZ,
+    title: '',
+    rows: [],
+    events: [],
+    missing: [],
+    warnings: []
+  };
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    out.title = mask_(ss.getName());
+    readRequests_(ss, out);
+    readLog_(ss, out);
+  } catch (err) {
+    out.ok = false;
+    out.error = String((err && err.message) || err).slice(0, 300);
+  }
+  return JSON.parse(JSON.stringify(out));
+}
+
+function readRequests_(ss, out) {
+  var sh = ss.getSheetByName(REQ_SHEET);
+  if (!sh) {
+    out.warnings.push('「' + REQ_SHEET + '」 탭이 없습니다.');
+    return;
+  }
+  var lastRow = sh.getLastRow();
+  var lastCol = sh.getLastColumn();
+  if (lastRow < 1 || lastCol < 1) return;
+
+  var header = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+  var idx = headerIndex_(header, REQ_COLS);
+  Object.keys(REQ_COLS).forEach(function (k) {
+    if (idx[k] < 0) out.missing.push(REQ_COLS[k]);
+  });
+  if (lastRow < 2) return;
+
+  var n = lastRow - 1;
+  var range = sh.getRange(2, 1, n, lastCol);
+  var values = range.getValues();
+  var shown = range.getDisplayValues();
+
+  // 링크 칸: 리치 텍스트 링크(여러 개) · =HYPERLINK · 글 속 주소
+  var links = {};
+  LINK_KEYS.forEach(function (k) {
+    if (idx[k] < 0) return;
+    var col = sh.getRange(2, idx[k] + 1, n, 1);
+    var rich = null, formulas = null;
+    try { rich = col.getRichTextValues(); } catch (e1) { rich = null; }
+    try { formulas = col.getFormulas(); } catch (e2) { formulas = null; }
+    links[k] = { rich: rich, formulas: formulas };
+  });
+
+  for (var i = 0; i < n; i++) {
+    var v = values[i], s = shown[i];
+    var text = cellStr_(s, idx.text);
+    var mid = cellStr_(s, idx.mid);
+    if (!text && !mid) continue; // 빈 행
+
+    var row = {
+      row: i + 2,
+      text: firstLine_(text),
+      requester: person_(cellStr_(s, idx.requester)),
+      at: cellTime_(v, s, idx.at),
+      mid: mask_(mid),
+      state: cellStr_(s, idx.state),
+      stage: cellStr_(s, idx.stage),
+      rework: cellInt_(v, s, idx.rework),
+      feedback: mask_(cellStr_(s, idx.feedback)).slice(0, 60),
+      reviewed: cellBool_(v, idx.reviewed),
+      reviewer: person_(cellStr_(s, idx.reviewer)),
+      reviewedAt: cellTime_(v, s, idx.reviewedAt),
+      approved: cellBool_(v, idx.approved),
+      approver: person_(cellStr_(s, idx.approver)),
+      approvedAt: cellTime_(v, s, idx.approvedAt),
+      updated: cellTime_(v, s, idx.updated),
+      body: clip_(mask_(text), BODY_MAX),
+      doing: clip_(mask_(cellStr_(s, idx.doing)), NOTE_MAX),
+      decision: clip_(mask_(cellStr_(s, idx.decision)), NOTE_MAX),
+      fbText: clip_(mask_(cellStr_(s, idx.fbText)), NOTE_MAX),
+      fbPending: cellBool_(v, idx.fbSend)
+    };
+    row.decisions = decisionLinks_(row.decision, row.at);
+    if (row.body === row.text) row.body = ''; // 한 줄짜리 요청은 제목과 같다 — 두 번 보내지 않는다(캐시 100KB)
+    LINK_KEYS.forEach(function (k) {
+      row[k] = idx[k] < 0 ? [] : cellLinks_(links[k], i, cellStr_(s, idx[k]));
+    });
+    out.rows.push(row);
+  }
+}
+
+function readLog_(ss, out) {
+  var sh = ss.getSheetByName(LOG_SHEET);
+  if (!sh) {
+    out.warnings.push('「' + LOG_SHEET + '」 탭이 아직 없습니다. 단계에 머문 시간은 갱신 시각으로 어림합니다.');
+    return;
+  }
+  var lastRow = sh.getLastRow();
+  var lastCol = sh.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return;
+  var header = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+  var idx = headerIndex_(header, LOG_COLS);
+  if (idx.at < 0 || idx.stage < 0) {
+    out.warnings.push('「' + LOG_SHEET + '」 머리글(시각 · 단계)을 찾지 못했습니다.');
+    return;
+  }
+  var range = sh.getRange(2, 1, lastRow - 1, lastCol);
+  var values = range.getValues();
+  var shown = range.getDisplayValues();
+  for (var i = 0; i < values.length; i++) {
+    var v = values[i], s = shown[i];
+    var at = cellTime_(v, s, idx.at);
+    if (!at) continue;
+    out.events.push({
+      at: at,
+      mid: mask_(cellStr_(s, idx.mid)),
+      row: cellInt_(v, s, idx.row),
+      stage: cellStr_(s, idx.stage),
+      prev: cellStr_(s, idx.prev),
+      who: person_(cellStr_(s, idx.who)),
+      memo: mask_(cellStr_(s, idx.memo)).slice(0, 200)
+    });
+  }
+}
+
+/* ───────────────────────── 요청 추가(대시보드의 폼) ───────────────────────── */
+
+/** 보는 사람의 이름 — 「요청 추가」 폼의 요청자 칸 · 피드백 앞에 들어간다. Google 로그인의 이름이 있으면 그것(웹 판: Session 이 getName 을 준다),
+ *  없으면 계정 이름(메일의 @ 앞). 메일 주소는 넘기지 않는다. */
+function viewerName_() {
+  try {
+    var u = Session.getActiveUser();
+    if (u && typeof u.getName === 'function') {
+      var n = String(u.getName() || '').replace(/\s+/g, ' ').trim();
+      if (n && n.indexOf('@') < 0) return n.slice(0, 40);
+    }
+  } catch (e) {}
+  return editorName_(null);
+}
+function whoAmI() {
+  return { name: viewerName_(), account: editorName_(null) };
+}
+
+/**
+ * 「검수 완료」 · 「마케팅 승인」 단추 → 그 건(임무 ID)의 체크를 켜고, 비어 있으면 검수자 · 승인자(누른 사람의 계정 이름 — 시트에서 체크할 때와
+ * 같은 이름이라 「검수자별 건수」가 한 줄로 모인다)와 시각을 적고, 「단계 기록」에 한 행: 검수 → 단계 「마케팅 준비」 · 메모 「검수함」,
+ * 승인 → 단계는 그대로 · 메모 「승인함」(홈페이지 반영은 실제로 반영한 뒤 sheet.py 가 적는다). 이미 켜져 있으면 아무것도 바꾸지 않는다.
+ * → {ok, row, already?} 또는 {ok: false, error}
+ */
+function markReview(req) { return markCheck_('review', req); }
+function markApprove(req) { return markCheck_('approve', req); }
+function markCheck_(kind, req) {
+  req = req || {};
+  var mid = String(req.mid == null ? '' : req.mid).trim();
+  if (!mid) return { ok: false, error: '접수된 건(임무 ID 가 있는 건)에만 할 수 있어요.' };
+  var who = editorName_(null);
+  if (!who) return { ok: false, error: '누가 눌렀는지 알 수 없어요 — 회사 계정으로 로그인해 주세요.' };
+  var lock = null;
+  try {
+    lock = LockService.getDocumentLock();
+    if (!lock.tryLock(15000)) return { ok: false, error: '다른 사람이 시트를 고치는 중이에요. 잠시 뒤 다시 눌러 주세요.' };
+  } catch (eL) {
+    return { ok: false, error: '잠금을 얻지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
+  }
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName(REQ_SHEET);
+    if (!sh) return { ok: false, error: '「' + REQ_SHEET + '」 탭이 없습니다.' };
+    var lastCol = sh.getLastColumn(), lastRow = sh.getLastRow();
+    var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], REQ_COLS);
+    var col = kind === 'review' ? idx.reviewed : idx.approved;
+    var nameCol = kind === 'review' ? idx.reviewer : idx.approver;
+    var timeCol = kind === 'review' ? idx.reviewedAt : idx.approvedAt;
+    if (idx.mid < 0 || col < 0) return { ok: false, error: '「임무 ID」 · 「' + (kind === 'review' ? '검수' : '마케팅 승인') + '」 머리글을 찾지 못했습니다.' };
+    if (lastRow < 2) return { ok: false, error: '그 건을 찾지 못했어요.' };
+    var mids = sh.getRange(2, idx.mid + 1, lastRow - 1, 1).getDisplayValues();
+    var r = -1;
+    var hint = parseInt(req.row, 10);
+    if (hint >= 2 && hint <= lastRow && String(mids[hint - 2][0]).trim() === mid) r = hint;
+    for (var i = 0; r < 0 && i < mids.length; i++) if (String(mids[i][0]).trim() === mid) r = i + 2;
+    if (r < 0) return { ok: false, error: '그 건(' + mid + ')을 시트에서 찾지 못했어요.' };
+    var cell = sh.getRange(r, col + 1);
+    if (isTrue_(cell.getValue())) return { ok: true, row: r, already: true };
+    var when = fmtTime_(new Date());
+    cell.setValue(true);
+    if (nameCol >= 0) {
+      var nCell = sh.getRange(r, nameCol + 1);
+      if (String(nCell.getDisplayValue()).trim() === '') nCell.setValue(who);
+    }
+    if (timeCol >= 0) {
+      var tCell = sh.getRange(r, timeCol + 1);
+      if (String(tCell.getDisplayValue()).trim() === '') tCell.setNumberFormat('@').setValue(when);
+    }
+    var cellStage = idx.stage >= 0 ? String(sh.getRange(r, idx.stage + 1).getDisplayValue()).trim() : '';
+    var log = ensureLog_(ss);
+    var lastStage = lastLoggedStage_(log, mid, r) || cellStage;
+    if (kind === 'review') appendLog_(log, { at: when, mid: mid, row: r, stage: '마케팅 준비', prev: lastStage, who: who, memo: '검수함' });
+    else appendLog_(log, { at: when, mid: mid, row: r, stage: lastStage, prev: lastStage, who: who, memo: '승인함' });
+    try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
+    return { ok: true, row: r };
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || err).slice(0, 200) };
+  } finally {
+    try { lock.releaseLock(); } catch (eR) {}
+  }
+}
+
+/**
+ * 폼 한 번 → 「요청」 한 행. 마지막으로 쓰인 행 다음에 행을 끼워 넣어(사람이 적은 행을 덮어쓰지 않는다) 사람 칸만 쓴다:
+ * 요청 · 요청자 · 첨부(http 주소만, 한 줄에 하나) · 영상 만들기 · 설명 영상 만들기 · 입력 완료(체크) · 적은 시각.
+ * 임무 ID · 상태 같은 자동 칸은 비워 둔다 — sheet.py poll 이 새 요청으로 읽고 접수한다(구글 폼 응답과 같은 길).
+ * → {ok, row} 또는 {ok: false, error}
+ */
+function addRequest(req) {
+  req = req || {};
+  var text = String(req.text == null ? '' : req.text).replace(/\r\n?/g, '\n').trim();
+  if (text.length < 4) return { ok: false, error: '요청 내용을 네 글자 이상 적어 주세요.' };
+  if (text.length > REQUEST_MAX) return { ok: false, error: '요청은 ' + REQUEST_MAX + '자까지 적을 수 있어요.' };
+  var who = String(req.requester == null ? '' : req.requester).replace(/\s+/g, ' ').trim().slice(0, 60) || viewerName_();
+  var urls = [];
+  String(req.attach == null ? '' : req.attach).split(/[\s,]+/).forEach(function (u) {
+    u = safeUrl_(u);
+    if (u && urls.indexOf(u) < 0 && urls.length < ATTACH_MAX) urls.push(u);
+  });
+  var lock = null;
+  try {
+    lock = LockService.getDocumentLock();
+    if (!lock.tryLock(15000)) return { ok: false, error: '다른 요청을 적는 중이에요. 잠시 뒤 다시 눌러 주세요.' };
+  } catch (eL) {
+    return { ok: false, error: '잠금을 얻지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
+  }
+  try {
+    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(REQ_SHEET);
+    if (!sh) return { ok: false, error: '「' + REQ_SHEET + '」 탭이 없습니다.' };
+    var lastCol = sh.getLastColumn();
+    var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], FORM_COLS);
+    if (idx.text < 0 || idx.done < 0) return { ok: false, error: '「요청」 · 「입력 완료」 머리글을 찾지 못했습니다.' };
+    var last = lastUsedRow_(sh, idx);
+    sh.insertRowAfter(last);
+    var r = last + 1;
+    var width = lastCol;
+    if (last >= 2) {
+      // 체크 칸 · 서식은 위 행을 따른다(시트가 넣은 행이 위 행의 서식을 받지 않는 경우에도)
+      var above = sh.getRange(last, 1, 1, width);
+      var here = sh.getRange(r, 1, 1, width);
+      try { above.copyTo(here, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); } catch (eF) {}
+      try { here.setDataValidations(above.getDataValidations()); } catch (eV) {}
+    }
+    var line = [];
+    for (var c = 0; c < width; c++) line.push('');
+    var put = function (k, val) { if (idx[k] >= 0) line[idx[k]] = val; };
+    put('text', text);
+    put('requester', who);
+    put('attach', urls.join('\n'));
+    put('demo', req.demo === true);
+    put('explain', req.explain === true);
+    put('done', true);
+    put('at', fmtTime_(new Date()));
+    if (idx.at >= 0) sh.getRange(r, idx.at + 1).setNumberFormat('@');
+    sh.getRange(r, 1, 1, width).setValues([line]);
+    try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
+    return { ok: true, row: r };
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || err).slice(0, 200) };
+  } finally {
+    try { lock.releaseLock(); } catch (eR) {}
+  }
+}
+
+/**
+ * 자세히 보기의 피드백 → 그 건의 「피드백」 · 「피드백 보내기」. 건은 임무 ID 로 찾는다(행 번호는 그사이 바뀔 수 있다 — 행은 확인용).
+ * 아직 읽히지 않은 피드백(보내기 체크가 그대로)이 있으면 그 아래에 덧붙여 앞사람의 말을 지우지 않는다. 글 앞에 보낸 사람의 계정 이름.
+ * 피드백은 다시 작업해 달라는 요청일 뿐 승인이 아니다(시트 도움말 10). → {ok, row} 또는 {ok: false, error}
+ */
+var FEEDBACK_MAX = 2000;
+function addFeedback(req) {
+  req = req || {};
+  var mid = String(req.mid == null ? '' : req.mid).trim();
+  var text = String(req.text == null ? '' : req.text).replace(/\r\n?/g, '\n').trim();
+  if (!mid) return { ok: false, error: '접수된 건(임무 ID 가 있는 건)에만 피드백을 보낼 수 있어요.' };
+  if (text.length < 2) return { ok: false, error: '피드백을 적어 주세요.' };
+  if (text.length > FEEDBACK_MAX) return { ok: false, error: '피드백은 ' + FEEDBACK_MAX + '자까지 적을 수 있어요.' };
+  var who = viewerName_();
+  var line = who ? who + ': ' + text : text;
+  var lock = null;
+  try {
+    lock = LockService.getDocumentLock();
+    if (!lock.tryLock(15000)) return { ok: false, error: '다른 사람이 시트를 고치는 중이에요. 잠시 뒤 다시 눌러 주세요.' };
+  } catch (eL) {
+    return { ok: false, error: '잠금을 얻지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
+  }
+  try {
+    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(REQ_SHEET);
+    if (!sh) return { ok: false, error: '「' + REQ_SHEET + '」 탭이 없습니다.' };
+    var lastCol = sh.getLastColumn(), lastRow = sh.getLastRow();
+    var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], REQ_COLS);
+    if (idx.mid < 0 || idx.fbText < 0 || idx.fbSend < 0) return { ok: false, error: '「임무 ID」 · 「피드백」 · 「피드백 보내기」 머리글을 찾지 못했습니다.' };
+    if (lastRow < 2) return { ok: false, error: '그 건을 찾지 못했어요.' };
+    var mids = sh.getRange(2, idx.mid + 1, lastRow - 1, 1).getDisplayValues();
+    var r = -1;
+    var hint = parseInt(req.row, 10);
+    if (hint >= 2 && hint <= lastRow && String(mids[hint - 2][0]).trim() === mid) r = hint;
+    for (var i = 0; r < 0 && i < mids.length; i++) if (String(mids[i][0]).trim() === mid) r = i + 2;
+    if (r < 0) return { ok: false, error: '그 건(' + mid + ')을 시트에서 찾지 못했어요.' };
+    var tCell = sh.getRange(r, idx.fbText + 1), uCell = sh.getRange(r, idx.fbSend + 1);
+    var pending = isTrue_(uCell.getValue());
+    var before = String(tCell.getDisplayValue() || '').trim();
+    var next = pending && before ? before + '\n' + line : line;
+    if (next.length > FEEDBACK_MAX * 2) return { ok: false, error: '아직 읽히지 않은 피드백이 많아요. 1분 뒤 다시 보내 주세요.' };
+    tCell.setValue(next);
+    uCell.setValue(true);
+    try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
+    return { ok: true, row: r, appended: !!(pending && before) };
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || err).slice(0, 200) };
+  } finally {
+    try { lock.releaseLock(); } catch (eR) {}
+  }
+}
+
+/** 요청 · 요청자 · 입력 완료 · 임무 ID 중 하나라도 적힌 마지막 행(머리글만 있으면 1). */
+function lastUsedRow_(sh, idx) {
+  var lastRow = sh.getLastRow();
+  if (lastRow < 2) return 1;
+  var cols = [idx.text, idx.requester, idx.mid, idx.done].filter(function (c) { return c >= 0; });
+  var width = Math.max.apply(null, cols) + 1;
+  var vals = sh.getRange(2, 1, lastRow - 1, width).getValues();
+  for (var i = vals.length - 1; i >= 0; i--) {
+    for (var k = 0; k < cols.length; k++) {
+      var v = vals[i][cols[k]];
+      if (v === true || (v !== false && String(v == null ? '' : v).trim() !== '')) return i + 2;
+    }
+  }
+  return 1;
+}
+
+/* ───────────────────────── onEdit: 검수 · 마케팅 승인 체크 ───────────────────────── */
+
+/**
+ * 단순 트리거. 사람이 「요청」의 「검수」나 「마케팅 승인」 체크를 바꿨을 때만 움직인다.
+ * - 켬: 체크한 사람의 계정 이름(메일의 @ 앞)과 시각(KST)을 「검수자」 · 「검수 시각」(또는 「마케팅 승인자」 ·
+ *   「마케팅 승인 시각」)에 적는다(이미 적혀 있으면 그대로). 그리고 「단계 기록」에 한 행.
+ *     검수 → 단계 「마케팅 준비」, 메모 「검수함」 / 마케팅 승인 → 단계는 그대로, 메모 「승인함」
+ * - 끔: 이름 · 시각은 그대로 두고(기록) 「단계 기록」에 메모 「체크 해제」 한 행.
+ * Sheets API(sheet.py)로 바뀐 값에는 단순 트리거가 돌지 않는다.
+ */
+function onEdit(e) {
+  try {
+    if (handleEdit_(e)) {
+      try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
+    }
+  } catch (err) {
+    try { console.warn('onEdit: ' + ((err && err.message) || err)); } catch (ignore) {}
+  }
+}
+
+function handleEdit_(e) {
+  if (!e || !e.range) return;
+  var sh = e.range.getSheet();
+  if (!sh || sh.getName() !== REQ_SHEET) return;
+
+  var r0 = e.range.getRow();
+  var c0 = e.range.getColumn();
+  var nr = e.range.getNumRows();
+  var nc = e.range.getNumColumns();
+  if (r0 + nr - 1 < 2) return; // 머리글만
+
+  var lastCol = sh.getLastColumn();
+  var header = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+  var idx = headerIndex_(header, REQ_COLS);
+
+  var watches = [
+    { kind: 'review', col: idx.reviewed, nameCol: idx.reviewer, timeCol: idx.reviewedAt },
+    { kind: 'approve', col: idx.approved, nameCol: idx.approver, timeCol: idx.approvedAt }
+  ].filter(function (w) {
+    return w.col >= 0 && w.col + 1 >= c0 && w.col + 1 <= c0 + nc - 1;
+  });
+  if (!watches.length) return false;
+
+  var single = nr === 1 && nc === 1;
+  var who = editorName_(e);
+  var when = fmtTime_(new Date());
+  var startRow = Math.max(r0, 2);
+  var count = Math.min(r0 + nr - startRow, 500);
+
+  var lock = null;
+  try {
+    lock = LockService.getDocumentLock();
+    if (lock && !lock.tryLock(10000)) lock = null;
+  } catch (eLock) {
+    lock = null;
+  }
+  var changed = false;
+  try {
+    var log = null;
+    watches.forEach(function (w) {
+      var vals = sh.getRange(startRow, w.col + 1, count, 1).getValues();
+      for (var i = 0; i < count; i++) {
+        var rowNum = startRow + i;
+        var nowTrue = isTrue_(single && e.value !== undefined ? e.value : vals[i][0]);
+        var nameCell = w.nameCol >= 0 ? sh.getRange(rowNum, w.nameCol + 1) : null;
+        var nameEmpty = !nameCell || String(nameCell.getDisplayValue()).trim() === '';
+        var turnedOn, turnedOff;
+        if (single) {
+          var wasTrue = isTrue_(e.oldValue);
+          turnedOn = nowTrue && !wasTrue;
+          turnedOff = !nowTrue && wasTrue;
+        } else {
+          // 여러 칸을 한꺼번에 바꾼 경우 예전 값을 알 수 없다: 이름이 빈 채 켜진 칸만 새 체크로 본다.
+          turnedOn = nowTrue && nameEmpty;
+          turnedOff = false;
+        }
+        if (!turnedOn && !turnedOff) continue;
+        changed = true;
+
+        var mid = idx.mid >= 0 ? String(sh.getRange(rowNum, idx.mid + 1).getDisplayValue()).trim() : '';
+        var cellStage = idx.stage >= 0 ? String(sh.getRange(rowNum, idx.stage + 1).getDisplayValue()).trim() : '';
+        if (!log) log = ensureLog_(sh.getParent());
+        var lastStage = lastLoggedStage_(log, mid, rowNum) || cellStage;
+
+        if (turnedOn) {
+          if (nameCell && nameEmpty && who) nameCell.setValue(who);
+          if (w.timeCol >= 0) {
+            var tCell = sh.getRange(rowNum, w.timeCol + 1);
+            if (String(tCell.getDisplayValue()).trim() === '') tCell.setNumberFormat('@').setValue(when);
+          }
+          if (w.kind === 'review') {
+            appendLog_(log, { at: when, mid: mid, row: rowNum, stage: '마케팅 준비', prev: lastStage, who: who, memo: '검수함' });
+          } else {
+            appendLog_(log, { at: when, mid: mid, row: rowNum, stage: lastStage, prev: lastStage, who: who, memo: '승인함' });
+          }
+        } else {
+          appendLog_(log, { at: when, mid: mid, row: rowNum, stage: cellStage || lastStage, prev: lastStage, who: who, memo: '체크 해제' });
+        }
+      }
+    });
+  } finally {
+    if (lock) {
+      try { lock.releaseLock(); } catch (eRel) {}
+    }
+  }
+  return changed;
+}
+
+function editorName_(e) {
+  var email = '';
+  try {
+    if (e && e.user) {
+      email = typeof e.user.getEmail === 'function' ? e.user.getEmail() : String(e.user.email || '');
+    }
+  } catch (e1) {
+    email = '';
+  }
+  if (!email) {
+    try { email = Session.getActiveUser().getEmail() || ''; } catch (e2) { email = ''; }
+  }
+  email = String(email || '').trim();
+  return email ? email.split('@')[0] : '';
+}
+
+/** 「단계 기록」 탭이 없으면 머리글과 함께 만든다. */
+function ensureLog_(ss) {
+  var log = ss.getSheetByName(LOG_SHEET);
+  if (!log) {
+    log = ss.insertSheet(LOG_SHEET);
+    log.getRange(1, 1, 1, LOG_HEAD.length).setValues([LOG_HEAD]).setFontWeight('bold');
+    log.setFrozenRows(1);
+  } else if (log.getLastRow() < 1) {
+    log.getRange(1, 1, 1, LOG_HEAD.length).setValues([LOG_HEAD]).setFontWeight('bold');
+  }
+  return log;
+}
+
+/** 이 건(임무 ID, 없으면 행)의 가장 최근 단계(최근 2000행 안에서). */
+function lastLoggedStage_(log, mid, rowNum) {
+  var lastRow = log.getLastRow();
+  var lastCol = log.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return '';
+  var idx = headerIndex_(log.getRange(1, 1, 1, lastCol).getDisplayValues()[0], LOG_COLS);
+  if (idx.stage < 0) return '';
+  var from = Math.max(2, lastRow - 1999);
+  var vals = log.getRange(from, 1, lastRow - from + 1, lastCol).getDisplayValues();
+  for (var i = vals.length - 1; i >= 0; i--) {
+    var v = vals[i];
+    var m = idx.mid >= 0 ? String(v[idx.mid]).trim() : '';
+    var r = idx.row >= 0 ? parseInt(v[idx.row], 10) : NaN;
+    var same = mid ? m === mid : (!m && r === rowNum);
+    if (same && String(v[idx.stage]).trim()) return String(v[idx.stage]).trim();
+  }
+  return '';
+}
+
+/** 머리글 이름대로 한 행을 붙인다. 「시각」은 글로 남긴다(시트가 날짜로 바꾸지 않게). */
+function appendLog_(log, rec) {
+  var lastCol = Math.max(log.getLastColumn(), LOG_HEAD.length);
+  var header = log.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+  var idx = headerIndex_(header, LOG_COLS);
+  var width = lastCol;
+  var line = [];
+  for (var c = 0; c < width; c++) line.push('');
+  var put = function (key, val) {
+    if (idx[key] >= 0) line[idx[key]] = val;
+  };
+  put('at', rec.at);
+  put('mid', rec.mid || '');
+  put('row', rec.row || '');
+  put('stage', rec.stage || '');
+  put('prev', rec.prev || '');
+  put('who', rec.who || '');
+  put('memo', rec.memo || '');
+  var r = log.getLastRow() + 1;
+  if (idx.at >= 0) log.getRange(r, idx.at + 1).setNumberFormat('@');
+  log.getRange(r, 1, 1, width).setValues([line]);
+}
+
+/* ───────────────────────── 도우미 ───────────────────────── */
+
+function normHead_(s) {
+  return String(s == null ? '' : s)
+    .replace(/[·•‧・･∙]/g, '·')
+    .replace(/\s+/g, '')
+    .toLowerCase();
+}
+
+/** {key: 머리글} → {key: 0부터 센 열 번호 또는 -1}. 같은 이름이 두 번이면 앞의 것. */
+function headerIndex_(header, cols) {
+  var pos = {};
+  for (var c = 0; c < header.length; c++) {
+    var k = normHead_(header[c]);
+    if (k && !(k in pos)) pos[k] = c;
+  }
+  var out = {};
+  Object.keys(cols).forEach(function (key) {
+    var k = normHead_(cols[key]);
+    out[key] = k in pos ? pos[k] : -1;
+  });
+  return out;
+}
+
+function cellStr_(shownRow, c) {
+  if (c < 0 || c >= shownRow.length) return '';
+  return String(shownRow[c] == null ? '' : shownRow[c]).trim();
+}
+
+function cellBool_(row, c) {
+  if (c < 0 || c >= row.length) return false;
+  return isTrue_(row[c]);
+}
+
+function isTrue_(v) {
+  if (v === true) return true;
+  return String(v == null ? '' : v).trim().toUpperCase() === 'TRUE';
+}
+
+function cellInt_(row, shownRow, c) {
+  if (c < 0 || c >= row.length) return 0;
+  var v = row[c];
+  if (typeof v === 'number' && isFinite(v)) return Math.max(0, Math.round(v));
+  var m = String(shownRow[c] || '').match(/\d+/);
+  return m ? parseInt(m[0], 10) : 0;
+}
+
+/** 날짜 칸 → 'yyyy-MM-dd HH:mm'(KST). 글이면 같은 모양으로 맞추고, 못 알아보면 빈 값. */
+function cellTime_(row, shownRow, c) {
+  if (c < 0 || c >= row.length) return '';
+  var v = row[c];
+  if (Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v.getTime())) {
+    // 날짜만 보이는 칸(시각 없음)은 날짜만 넘긴다 — 화면이 00:00 을 지어내지 않게
+    return /\d:\d\d/.test(cellStr_(shownRow, c)) ? fmtTime_(v) : Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  }
+  return normTimeText_(cellStr_(shownRow, c));
+}
+
+function normTimeText_(s) {
+  if (!s) return '';
+  var m = String(s).match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})(?:\s*일)?(?:[ T]+(오전|오후)?\s*(\d{1,2}):(\d{2}))?/);
+  if (!m) return '';
+  var h = m[5] ? parseInt(m[5], 10) : 0;
+  if (m[4] === '오후' && h < 12) h += 12;
+  if (m[4] === '오전' && h === 12) h = 0;
+  var day = m[1] + '-' + pad2_(m[2]) + '-' + pad2_(m[3]);
+  return m[5] ? day + ' ' + pad2_(h) + ':' + m[6] : day; // 시각이 없으면 날짜만
+}
+
+function pad2_(n) {
+  n = String(n);
+  return n.length < 2 ? '0' + n : n;
+}
+
+function fmtTime_(d) {
+  return Utilities.formatDate(d, TZ, 'yyyy-MM-dd HH:mm');
+}
+
+/** 첫 줄(비어 있지 않은 줄), 120자까지, 메일 · 전화번호는 가림. */
+function firstLine_(text) {
+  var lines = String(text || '').split(/\r?\n/);
+  var line = '';
+  for (var i = 0; i < lines.length; i++) {
+    if (lines[i].trim()) { line = lines[i].trim(); break; }
+  }
+  line = mask_(line);
+  return line.length > TITLE_MAX ? line.slice(0, TITLE_MAX - 1) + '…' : line;
+}
+
+var EMAIL_RE_ = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+var PHONE_RE_ = /(?:\+?82[-.\s]?)?\(?0\d{1,2}\)?[-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g;
+
+function mask_(s) {
+  return String(s == null ? '' : s)
+    .replace(EMAIL_RE_, '[메일]')
+    .replace(PHONE_RE_, function (m, off, all) {
+      // 앞에 숫자가 붙어 있으면(긴 번호의 일부) 그대로 둔다
+      return off > 0 && /\d/.test(all.charAt(off - 1)) ? m : '[전화]';
+    });
+}
+
+/** 사람 칸: 메일만 있으면 @ 앞(계정 이름), 「이름 <메일>」이면 이름만, 그 밖에는 가린 글. 메일은 남기지 않는다. */
+function person_(s) {
+  s = String(s || '').trim();
+  var m = s.match(/([A-Za-z0-9._%+-]+)@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+  if (!m) return mask_(s).slice(0, 40);
+  var rest = s.replace(/[<(\[]?\s*[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\s*[>)\]]?/g, ' ')
+    .replace(/\s+/g, ' ').replace(/^[\s,;·]+|[\s,;·]+$/g, '').trim();
+  return (rest ? mask_(rest) : m[1]).slice(0, 40);
+}
+
+function clip_(s, n) {
+  s = String(s == null ? '' : s).trim();
+  return s.length > n ? s.slice(0, n - 1) + '…' : s;
+}
+
+/** 「결정 · 기다리는 것」 글의 D-MMDD-NN → 그 달의 결정 기록 파일(연도는 적은 시각, 없으면 올해). */
+function decisionLinks_(text, at) {
+  var out = [], seen = {};
+  var year = (String(at || '').match(/^(\d{4})-/) || [])[1] || Utilities.formatDate(new Date(), TZ, 'yyyy');
+  var re = /\bD-(\d{2})(\d{2})-(\d{1,3})\b/g, m;
+  while ((m = re.exec(String(text || ''))) && out.length < MAX_LINKS_PER_CELL) {
+    var mm = parseInt(m[1], 10);
+    if (mm < 1 || mm > 12 || seen[m[0]]) continue;
+    seen[m[0]] = true;
+    out.push({ label: m[0], url: DECISIONS_URL + year + '-' + m[1] + '.md' });
+  }
+  return out;
+}
+
+function safeUrl_(u) {
+  u = String(u || '').trim();
+  if (!/^https?:\/\//i.test(u)) return '';
+  if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(u)) return ''; // 주소에 메일이 있으면 버린다
+  return u.length > 2000 ? '' : u;
+}
+
+/** 링크 칸 한 개 → [{label, url}]. */
+function cellLinks_(src, i, shownText) {
+  var out = [];
+  var seen = {};
+  var add = function (label, url) {
+    url = safeUrl_(url);
+    if (!url || seen[url] || out.length >= MAX_LINKS_PER_CELL) return;
+    seen[url] = true;
+    label = mask_(String(label || '').replace(/\s+/g, ' ').trim()).slice(0, 80);
+    out.push({ label: label, url: url });
+  };
+  try {
+    var rich = src && src.rich ? src.rich[i][0] : null;
+    if (rich) {
+      var runs = rich.getRuns();
+      for (var r = 0; r < runs.length; r++) {
+        var u = runs[r].getLinkUrl();
+        if (u) add(runs[r].getText(), u);
+      }
+      var whole = rich.getLinkUrl && rich.getLinkUrl();
+      if (whole) add(rich.getText(), whole);
+    }
+  } catch (e1) {}
+  try {
+    var f = src && src.formulas ? String(src.formulas[i][0] || '') : '';
+    var re = /HYPERLINK\s*\(\s*"([^"]+)"(?:\s*[,;]\s*"([^"]*)")?/gi, m;
+    while ((m = re.exec(f))) add(m[2] || m[1], m[1]);
+  } catch (e2) {}
+  // 링크가 걸리지 않은 글 속 주소
+  var lines = String(shownText || '').split(/\r?\n/);
+  lines.forEach(function (line) {
+    var urls = line.match(/https?:\/\/[^\s<>"')]+/g) || [];
+    urls.forEach(function (u) {
+      var label = line.replace(u, '').replace(/[:\-–—|·]\s*$/, '').trim();
+      add(label || u, u);
+    });
+  });
+  return out;
+}
