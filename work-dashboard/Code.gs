@@ -5,19 +5,24 @@
  * - getData: 화면이 google.script.run 으로 부른다. 「요청」 · 「단계 기록」을 머리글 이름으로 읽어
  *   대시보드가 쓰는 칸만 평범한 JSON 으로 돌려준다(메일 주소 · 전화번호는 가린다).
  * - onEdit(단순 트리거): 「검수」 · 「마케팅 승인」 체크를 사람이 바꾸면 체크한 사람 · 시각과
- *   「단계 기록」 한 행을 적는다. 어떤 경우에도 예외를 밖으로 던지지 않는다.
+ *   「단계 기록」 한 행을 적는다. 「접수」(프로덕트 오너만 고칠 수 있는 칸)를 켜면 「접수자」에 체크한 사람의 메일 전체를 적는다.
+ *   어떤 경우에도 예외를 밖으로 던지지 않는다.
+ * - markAccept: 자세히 보기의 「접수」 단추 — 「프로덕트 오너」 탭에 메일이 있는 사람만(여기서 확인하고, 시트의 편집 보호도 막는다).
+ *   「접수」 체크 · 「접수자」 = 누른 사람의 메일 · 「단계 기록」 한 행(메모 「접수함」). 그 뒤 임무 ID 는 sheet.py poll 이 붙인다.
  * - addFeedback: 자세히 보기의 피드백 입력창 → 그 건(임무 ID)의 「피드백」에 적고 「피드백 보내기」를 체크(시트에서 사람이 하는 것과
  *   같은 두 칸 — 다음 읽기 때 poll 이 피드백으로 읽고, 결과가 나온 뒤면 재작업으로 센다).
  * - markReview · markApprove: 자세히 보기의 「검수 완료」 · 「마케팅 승인」 단추 → onEdit 가 시트의 체크에 하는 것과 같은 일(체크 · 검수자 ·
  *   승인자 = 누른 사람의 계정 이름 · 시각 · 「단계 기록」 한 행). 시트 밖에서(대시보드 · Sheets API) 바꾼 값에는 onEdit 가 돌지 않으므로 여기서 한다.
  * - addRequest: 대시보드의 「요청 추가」 폼 → 「요청」의 마지막으로 쓰인 행 다음에 한 행(구글 폼 응답과 같은 모양:
- *   요청 · 요청자 · 첨부 · 영상 두 칸 · 입력 완료 체크 · 적은 시각). 그 뒤 접수는 sheet.py poll 이 다른 행처럼 한다.
+ *   요청 · 요청자 · 첨부 · 영상 두 칸 · 입력 완료 체크 · 적은 시각). 프로덕트 오너가 접수하면 sheet.py poll 이 다른 행처럼 받는다.
  *
  * 열은 위치가 아니라 1행 머리글 이름으로 찾는다. 없는 열은 빈 값으로 본다.
  */
 
 var REQ_SHEET = '요청';
 var LOG_SHEET = '단계 기록';
+var PO_SHEET = '프로덕트 오너';   // 접수할 수 있는 사람(이름 · 이메일 · 메모)
+var PO_COLS = { name: '이름', email: '이메일' };
 var TZ = 'Asia/Seoul';
 
 /** 「요청」 머리글(대시보드가 읽는 것). */
@@ -39,6 +44,9 @@ var REQ_COLS = {
   approved: '마케팅 승인',
   approver: '마케팅 승인자',
   approvedAt: '마케팅 승인 시각',
+  done: '입력 완료',
+  accepted: '접수',
+  accepter: '접수자',
   updated: '갱신 시각',
   pr: 'PR',
   commit: '커밋',
@@ -117,6 +125,7 @@ function readAll_() {
     tz: TZ,
     title: '',
     rows: [],
+    owners: [],
     events: [],
     missing: [],
     warnings: []
@@ -124,7 +133,10 @@ function readAll_() {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     out.title = mask_(ss.getName());
-    readRequests_(ss, out);
+    var owners = readOwners_(ss);
+    // 프로덕트 오너 이름만 내보낸다(메일은 넘기지 않음 — 「누가 접수할 수 있나」를 보여 주려고)
+    out.owners = owners.map(function (o) { return o.name; });
+    readRequests_(ss, out, owners);
     readLog_(ss, out);
   } catch (err) {
     out.ok = false;
@@ -133,7 +145,7 @@ function readAll_() {
   return JSON.parse(JSON.stringify(out));
 }
 
-function readRequests_(ss, out) {
+function readRequests_(ss, out, owners) {
   var sh = ss.getSheetByName(REQ_SHEET);
   if (!sh) {
     out.warnings.push('「' + REQ_SHEET + '」 탭이 없습니다.');
@@ -193,8 +205,13 @@ function readRequests_(ss, out) {
       doing: clip_(mask_(cellStr_(s, idx.doing)), NOTE_MAX),
       decision: clip_(mask_(cellStr_(s, idx.decision)), NOTE_MAX),
       fbText: clip_(mask_(cellStr_(s, idx.fbText)), NOTE_MAX),
-      fbPending: cellBool_(v, idx.fbSend)
+      fbPending: cellBool_(v, idx.fbSend),
+      done: cellBool_(v, idx.done),
+      accepted: cellBool_(v, idx.accepted),
+      accepter: person_(cellStr_(s, idx.accepter))
     };
+    // 접수가 프로덕트 오너의 것인가(접수자 메일이 명단에 있음) — 임무 ID 가 붙기 전 「곧 접수됨」 · 「확인 필요」를 가르는 데만 쓴다
+    row.acceptOk = !!(row.accepted && ownerOf_(owners, cellStr_(s, idx.accepter)));
     row.decisions = decisionLinks_(row.decision, row.at);
     if (row.body === row.text) row.body = ''; // 한 줄짜리 요청은 제목과 같다 — 두 번 보내지 않는다(캐시 100KB)
     LINK_KEYS.forEach(function (k) {
@@ -253,7 +270,106 @@ function viewerName_() {
   return editorName_(null);
 }
 function whoAmI() {
-  return { name: viewerName_(), account: editorName_(null) };
+  var email = editorEmail_(null);
+  var owners = [];
+  try { owners = readOwners_(SpreadsheetApp.getActiveSpreadsheet()); } catch (e) { owners = []; }
+  return { name: viewerName_(), account: editorName_(null), owner: !!(email && ownerOf_(owners, email)) };
+}
+
+/* ───────────────────────── 프로덕트 오너 · 접수 ───────────────────────── */
+
+/** 「프로덕트 오너」 탭 → [{name, email}] (이메일 칸이 메일인 행만, 메일은 소문자). 탭이 없으면 빈 목록. */
+function readOwners_(ss) {
+  var sh = ss && ss.getSheetByName(PO_SHEET);
+  if (!sh) return [];
+  var lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return [];
+  var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], PO_COLS);
+  if (idx.email < 0) return [];
+  var vals = sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+  var out = [], seen = {};
+  vals.forEach(function (v) {
+    var email = emailOf_(v[idx.email]);
+    if (!email || seen[email]) return;
+    seen[email] = true;
+    var name = idx.name >= 0 ? String(v[idx.name] || '').replace(/\s+/g, ' ').trim() : '';
+    out.push({ name: mask_(name).slice(0, 40) || email.split('@')[0], email: email });
+  });
+  return out;
+}
+
+/** 글 속 첫 메일(소문자) 또는 ''. */
+function emailOf_(s) {
+  var m = String(s == null ? '' : s).match(/[A-Za-z0-9._%+-]+[@＠][A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/);
+  return m ? m[0].replace('＠', '@').toLowerCase() : '';
+}
+
+/** 그 메일(또는 메일이 든 글)의 프로덕트 오너, 없으면 null. */
+function ownerOf_(owners, s) {
+  var email = emailOf_(s);
+  if (!email) return null;
+  for (var i = 0; i < (owners || []).length; i++) if (owners[i].email === email) return owners[i];
+  return null;
+}
+
+/**
+ * 자세히 보기의 「접수」 단추(프로덕트 오너만) → 그 행의 「접수」 체크 · 「접수자」 = 누른 사람의 메일 · 「단계 기록」 한 행(단계 「접수」,
+ * 이전 단계 「접수 대기」, 메모 「접수함」). 임무 ID 가 없는 행만 — 행은 번호(힌트)와 요청 첫 줄로 다시 찾는다(그사이 행이 밀려도).
+ * 입력 완료가 체크되지 않은 행(아직 적는 중)은 받지 않는다. 이미 프로덕트 오너가 접수했으면 아무것도 바꾸지 않는다.
+ * → {ok, row, already?} 또는 {ok: false, error}
+ */
+function markAccept(req) {
+  req = req || {};
+  var email = editorEmail_(null);
+  if (!email) return { ok: false, error: '누가 눌렀는지 알 수 없어요 — 회사 계정으로 로그인해 주세요.' };
+  var lock = null;
+  try {
+    lock = LockService.getDocumentLock();
+    if (!lock.tryLock(15000)) return { ok: false, error: '다른 사람이 시트를 고치는 중이에요. 잠시 뒤 다시 눌러 주세요.' };
+  } catch (eL) {
+    return { ok: false, error: '잠금을 얻지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
+  }
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var owners = readOwners_(ss);
+    if (!ownerOf_(owners, email)) {
+      return { ok: false, error: '프로덕트 오너만 접수할 수 있어요' + (owners.length ? ' — ' + owners.map(function (o) { return o.name; }).join(', ') : '') + '.' };
+    }
+    var sh = ss.getSheetByName(REQ_SHEET);
+    if (!sh) return { ok: false, error: '「' + REQ_SHEET + '」 탭이 없습니다.' };
+    var lastCol = sh.getLastColumn(), lastRow = sh.getLastRow();
+    var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], REQ_COLS);
+    if (idx.accepted < 0 || idx.accepter < 0 || idx.text < 0) return { ok: false, error: '「접수」 · 「접수자」 머리글을 찾지 못했습니다(시트가 예전 모양).' };
+    if (lastRow < 2) return { ok: false, error: '그 요청을 찾지 못했어요.' };
+    var shown = sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+    var want = String(req.text == null ? '' : req.text).trim();
+    var same = function (i) { return firstLine_(shown[i][idx.text]) === want && want !== ''; };
+    var hint = parseInt(req.row, 10), r = -1;
+    if (hint >= 2 && hint <= lastRow && same(hint - 2)) r = hint;
+    var best = Infinity;
+    for (var i = 0; r < 0 && i < shown.length; i++) {
+      if (same(i) && Math.abs(i + 2 - hint || 0) < best) { best = Math.abs(i + 2 - hint || 0); r = i + 2; }
+    }
+    if (r < 0) {
+      for (var j = 0; j < shown.length; j++) if (same(j) && (idx.mid < 0 || !String(shown[j][idx.mid]).trim())) { r = j + 2; break; }
+    }
+    if (r < 0) return { ok: false, error: '그 요청을 시트에서 찾지 못했어요 — 새로 읽은 뒤 다시 눌러 주세요.' };
+    var line = shown[r - 2];
+    if (idx.mid >= 0 && String(line[idx.mid]).trim()) return { ok: true, row: r, already: true };
+    if (idx.done >= 0 && !isTrue_(sh.getRange(r, idx.done + 1).getValue())) return { ok: false, error: '요청자가 아직 「입력 완료」를 체크하지 않았어요(적는 중).' };
+    var aCell = sh.getRange(r, idx.accepted + 1), wCell = sh.getRange(r, idx.accepter + 1);
+    if (isTrue_(aCell.getValue()) && ownerOf_(owners, wCell.getDisplayValue())) return { ok: true, row: r, already: true };
+    var when = fmtTime_(new Date());
+    aCell.setValue(true);
+    wCell.setValue(email);
+    appendLog_(ensureLog_(ss), { at: when, mid: '', row: r, stage: '접수', prev: '접수 대기', who: email.split('@')[0], memo: '접수함' });
+    try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
+    return { ok: true, row: r };
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || err).slice(0, 200) };
+  } finally {
+    try { lock.releaseLock(); } catch (eR) {}
+  }
 }
 
 /**
@@ -452,7 +568,10 @@ function lastUsedRow_(sh, idx) {
 /* ───────────────────────── onEdit: 검수 · 마케팅 승인 체크 ───────────────────────── */
 
 /**
- * 단순 트리거. 사람이 「요청」의 「검수」나 「마케팅 승인」 체크를 바꿨을 때만 움직인다.
+ * 단순 트리거. 사람이 「요청」의 「검수」 · 「마케팅 승인」 · 「접수」 체크를 바꿨을 때만 움직인다.
+ * - 「접수」 켬: 「접수자」 = 체크한 사람의 메일 전체(누가 접수했는지 — sheet.py 가 「프로덕트 오너」 명단과 맞춰 본다. 접수 칸은 편집 보호로
+ *   프로덕트 오너 · 시트 주인만 고칠 수 있다), 「단계 기록」 한 행(임무 전이면 단계 「접수」 · 이전 「접수 대기」, 메모 「접수함」 —
+ *   프로덕트 오너가 아니면 메모에 그렇게 적는다). 「접수」 끔: 「체크 해제」 한 행만(임무가 붙은 뒤에는 접수에 영향이 없다).
  * - 켬: 체크한 사람의 계정 이름(메일의 @ 앞)과 시각(KST)을 「검수자」 · 「검수 시각」(또는 「마케팅 승인자」 ·
  *   「마케팅 승인 시각」)에 적는다(이미 적혀 있으면 그대로). 그리고 「단계 기록」에 한 행.
  *     검수 → 단계 「마케팅 준비」, 메모 「검수함」 / 마케팅 승인 → 단계는 그대로, 메모 「승인함」
@@ -486,7 +605,8 @@ function handleEdit_(e) {
 
   var watches = [
     { kind: 'review', col: idx.reviewed, nameCol: idx.reviewer, timeCol: idx.reviewedAt },
-    { kind: 'approve', col: idx.approved, nameCol: idx.approver, timeCol: idx.approvedAt }
+    { kind: 'approve', col: idx.approved, nameCol: idx.approver, timeCol: idx.approvedAt },
+    { kind: 'accept', col: idx.accepted, nameCol: idx.accepter, timeCol: -1 }
   ].filter(function (w) {
     return w.col >= 0 && w.col + 1 >= c0 && w.col + 1 <= c0 + nc - 1;
   });
@@ -494,6 +614,8 @@ function handleEdit_(e) {
 
   var single = nr === 1 && nc === 1;
   var who = editorName_(e);
+  var whoEmail = editorEmail_(e);
+  var owners = null;
   var when = fmtTime_(new Date());
   var startRow = Math.max(r0, 2);
   var count = Math.min(r0 + nr - startRow, 500);
@@ -533,6 +655,19 @@ function handleEdit_(e) {
         if (!log) log = ensureLog_(sh.getParent());
         var lastStage = lastLoggedStage_(log, mid, rowNum) || cellStage;
 
+        if (w.kind === 'accept') {
+          if (!owners) owners = readOwners_(sh.getParent());
+          if (turnedOn) {
+            // 접수자는 체크한 사람(메일 전체) — 앞서 적힌 다른 이름이 있어도 지금 체크한 사람으로(그래야 다시 체크해 바로잡을 수 있다)
+            if (nameCell && whoEmail && String(nameCell.getDisplayValue()).trim().toLowerCase() !== whoEmail) nameCell.setValue(whoEmail);
+            var isOwner = !!(whoEmail && ownerOf_(owners, whoEmail));
+            appendLog_(log, { at: when, mid: mid, row: rowNum, stage: mid ? (lastStage || cellStage) : '접수', prev: mid ? lastStage : '접수 대기', who: who,
+              memo: isOwner ? '접수함' : '접수 체크 — 프로덕트 오너가 아니어서 접수되지 않음' });
+          } else {
+            appendLog_(log, { at: when, mid: mid, row: rowNum, stage: mid ? (cellStage || lastStage) : '접수 대기', prev: lastStage, who: who, memo: '체크 해제' });
+          }
+          continue;
+        }
         if (turnedOn) {
           if (nameCell && nameEmpty && who) nameCell.setValue(who);
           if (w.timeCol >= 0) {
@@ -555,6 +690,18 @@ function handleEdit_(e) {
     }
   }
   return changed;
+}
+
+/** 바꾼 사람의 메일 전체(소문자) — 모르면 ''. */
+function editorEmail_(e) {
+  var email = '';
+  try {
+    if (e && e.user) email = typeof e.user.getEmail === 'function' ? e.user.getEmail() : String(e.user.email || '');
+  } catch (e1) { email = ''; }
+  if (!email) {
+    try { email = Session.getActiveUser().getEmail() || ''; } catch (e2) { email = ''; }
+  }
+  return emailOf_(email);
 }
 
 function editorName_(e) {

@@ -6,7 +6,9 @@
 //   · the logic: the same Code.gs as the Apps Script web app, run here over the sheet as read (a SpreadsheetApp stand-in); what it
 //     changes is sent back as Sheets API requests (rows inserted after the row above — its format and checkboxes inherited —, text
 //     formats, values)
-//   · google.script.run: the page (index.html) calls it as in Apps Script — getData · addRequest · addFeedback · markReview · markApprove · whoAmI
+//   · google.script.run: the page (index.html) calls it as in Apps Script — getData · addRequest · addFeedback · markReview · markApprove ·
+//     markAccept · whoAmI. 「접수」 (markAccept) is for product owners only: Code.gs checks the 「프로덕트 오너」 tab, and the sheet's edit
+//     protection on 접수 · 접수자 refuses anyone else's write here, since this page writes with the viewer's own Google access
 // DASH_CONFIG = { clientId, sheetId, domain, code: 'Code.gs' }. The access token stays in this tab only (sessionStorage), for its hour.
 (function () {
   'use strict'
@@ -14,7 +16,8 @@
   var SCOPES = 'https://www.googleapis.com/auth/spreadsheets openid email profile'
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var TABS = ['요청', '단계 기록']
-  var FNS = ['getData', 'addRequest', 'addFeedback', 'markReview', 'markApprove', 'whoAmI']
+  var OPTIONAL_TABS = ['프로덕트 오너'] // (read when there — a sheet without it still opens)
+  var FNS = ['getData', 'addRequest', 'addFeedback', 'markReview', 'markApprove', 'markAccept', 'whoAmI']
   var KEY = 'wd-auth'
   var auth = null // {access_token, exp, me: {email, name}}
   var waiters = []
@@ -118,15 +121,22 @@
         body: opts.body ? JSON.stringify(opts.body) : undefined })
     }).then(function (r) {
       if (r.status === 401) { auth = null; try { sessionStorage.removeItem(KEY) } catch (e) {} return api(path, opts) }
+      if (r.status === 403 && opts.method === 'POST') throw new Error('시트가 이 변경을 막았어요 — 보호된 칸이에요(접수는 프로덕트 오너만 할 수 있어요).')
       if (r.status === 403 || r.status === 404) throw new Error('이 시트를 볼 권한이 없어요 — 시트 주인에게 공유를 부탁해 주세요.')
       if (!r.ok) return r.text().then(function (t) { throw new Error('시트 API ' + r.status + ': ' + t.slice(0, 160)) })
       return r.json()
     })
   }
   var FIELDS = 'properties.title,sheets(properties(sheetId,title),data.rowData.values(formattedValue,effectiveValue,userEnteredValue.formulaValue,hyperlink,textFormatRuns(startIndex,format.link.uri)))'
+  var optionalOk = true
   function readBook() {
-    var q = 'includeGridData=true&fields=' + encodeURIComponent(FIELDS) + TABS.map(function (t) { return '&ranges=' + encodeURIComponent("'" + t + "'") }).join('')
-    return api(encodeURIComponent(CFG.sheetId) + '?' + q).then(function (j) { return makeBook(j) })
+    var tabs = optionalOk ? TABS.concat(OPTIONAL_TABS) : TABS
+    var q = 'includeGridData=true&fields=' + encodeURIComponent(FIELDS) + tabs.map(function (t) { return '&ranges=' + encodeURIComponent("'" + t + "'") }).join('')
+    return api(encodeURIComponent(CFG.sheetId) + '?' + q).then(function (j) { return makeBook(j) }, function (e) {
+      // (an optional tab that is not there makes the whole read a 400 — read again without it)
+      if (optionalOk && /시트 API 400/.test(String(e && e.message))) { optionalOk = false; return readBook() }
+      throw e
+    })
   }
 
   // ---------- SpreadsheetApp, over the sheet as read ----------
