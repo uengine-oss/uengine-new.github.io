@@ -328,6 +328,7 @@ body.is-loading main { opacity: .55; }
 .mark-wrap { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; flex-wrap: wrap; }
 .btn.mark { height: 26px; padding: 0 10px; font-size: 12.5px; }
 .mark-note.ok { color: var(--good-ink); } .mark-note.bad { color: var(--crit); }
+.warn-ink { color: var(--warn-ink); }
 .fb textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; resize: vertical; }
 .fb textarea:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: transparent; }
 .fb-now { display: grid; gap: 4px; }
@@ -530,9 +531,11 @@ body.is-loading main { opacity: .55; }
   'use strict';
 
   /* ── 약속(계약) ── */
-  var STAGES = ['접수', '작업 중', '검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '보류'];
+  // 「접수 대기」는 시트의 단계 이름이 아니다: 임무 ID 가 아직 없는 행(프로덕트 오너의 접수를 기다림)을 이 화면이 그렇게 부른다
+  var STAGES = ['접수 대기', '접수', '작업 중', '검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '보류'];
   var STAGE_DESC = {
-    '접수': '요청을 읽고 임무가 생김',
+    '접수 대기': '프로덕트 오너의 접수를 기다림(임무 ID 전)',
+    '접수': '프로덕트 오너가 접수해 임무가 생김',
     '작업 중': '일을 하는 중',
     '검수 대기': '결과가 나와 사람의 검수를 기다림',
     '마케팅 준비': '검수 끝 · 소개 자료와 홈페이지 바뀐 부분을 만드는 중',
@@ -540,14 +543,14 @@ body.is-loading main { opacity: .55; }
     '홈페이지 반영': '마케팅 승인 · 홈페이지 반영 끝',
     '보류': '상태가 보류'
   };
-  var ACTIVE = ['접수', '작업 중', '검수 대기', '마케팅 준비', '마케팅 확인'];
+  var ACTIVE = ['접수 대기', '접수', '작업 중', '검수 대기', '마케팅 준비', '마케팅 확인'];
   var RESULT_STAGES = ['검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영'];
   var REVIEWISH = ['검수 대기', '마케팅 준비', '마케팅 확인'];
   var LEGACY_DONE = '완료';
   var MIN = 60e3, H = 3600e3, D = 24 * H, KST = 9 * H;
   var REFRESH_MS = 2 * 60e3;
 
-  var S = { data: null, model: null, period: 'all', requester: '', drawer: null, loading: false, lastFetch: 0, opener: null, listSort: 'new' };
+  var S = { data: null, model: null, period: 'all', requester: '', drawer: null, loading: false, lastFetch: 0, opener: null, listSort: 'new', owner: false };
   try { if (localStorage.getItem('workflow-dash-sort') === 'own') S.listSort = 'own'; } catch (e) {}
   var $ = function (id) { return document.getElementById(id); };
 
@@ -718,6 +721,7 @@ body.is-loading main { opacity: .55; }
       approved: !!r.approved, approver: person(r.approver), approvedAt: parseKst(r.approvedAt),
       created: parseKst(r.at), updated: parseKst(r.updated), createdDateOnly: /^\d{4}-\d{1,2}-\d{1,2}$/.test(str(r.at)),
       body: mask(r.body), doing: mask(r.doing), decision: mask(r.decision), fbText: mask(r.fbText), fbPending: !!r.fbPending,
+      inputDone: !!r.done, accepted: !!r.accepted, accepter: person(r.accepter), acceptOk: !!r.acceptOk,
       links: {
         pr: normLinks(r.pr, 'pr'), commit: normLinks(r.commit, 'commit'), spec: normLinks(r.spec, 'spec'),
         video: normLinks(r.video, 'video'), marketing: normLinks(r.marketing, 'marketing'), live: normLinks(r.live, 'live'),
@@ -758,6 +762,9 @@ body.is-loading main { opacity: .55; }
     if (lastEv && (!cell || !isFinite(it.updated) || lastEv.t >= it.updated)) stage = lastEv.stage;
     it.legacy = false;
     if (!stage) { stage = fromState(it.state); it.legacy = stage === LEGACY_DONE; }
+    // 임무 ID 가 없으면 아직 접수 전(프로덕트 오너가 「접수」를 체크하면 sheet.py 가 임무 ID 를 붙인다)
+    it.waitAccept = !it.mid;
+    if (it.waitAccept) { stage = '접수 대기'; it.legacy = false; }
     it.stage = stage;
 
     if (!it.legacy) {
@@ -1084,7 +1091,7 @@ body.is-loading main { opacity: .55; }
     add(f, [
       el('b', null, '읽는 법 '),
       '진행률(결과까지) = 검수 대기 이후 단계(검수 대기 · 마케팅 준비 · 마케팅 확인 · 홈페이지 반영) ÷ 전체. 이번 주 완료 = 이번 주에 결과까지 간 건. ',
-      '지금 진행 중 = 접수~마케팅 확인(보류 · 끝난 건 빼고). ',
+      '지금 진행 중 = 접수 대기~마케팅 확인(보류 · 끝난 건 빼고). 접수 대기 = 임무 ID 전 — 프로덕트 오너가 「접수」를 체크해야 시작합니다. ',
       '재작업률 = 재작업 1번 이상 ÷ 결과가 한 번이라도 나온 건. 병목 = 지금 건수 × 그 단계에 머문 시간 중앙값이 가장 큰 단계. ',
       '머문 시간은 「단계 기록」의 다음 행 시각 − 이 행 시각(마지막 단계는 지금까지).'
     ]);
@@ -1177,7 +1184,7 @@ body.is-loading main { opacity: .55; }
         var body = clear($('drawerBody'));
         body.appendChild(el('div', { class: 'nr-done' }, [
           el('p', { class: 'ok-big', text: res.preview ? '미리 보기 — 시트에는 쓰지 않았습니다' : '✓ 「요청」 ' + res.row + '행에 넣었습니다' }),
-          el('p', { text: res.preview ? '웹 앱에서 보내면 「요청」 탭의 마지막으로 쓰인 행 다음에 한 행으로 들어갑니다.' : '1분 안에 접수되어 임무 ID가 붙고, 진행이 이 대시보드에 나타납니다.' }),
+          el('p', { text: res.preview ? '웹 앱에서 보내면 「요청」 탭의 마지막으로 쓰인 행 다음에 한 행으로 들어갑니다.' : '프로덕트 오너가 접수하면 1분 안에 임무 ID가 붙고, 진행이 이 대시보드에 나타납니다. 그동안은 「접수 대기」로 보여요.' }),
           el('div', { class: 'nr-actions' }, [
             el('button', { class: 'btn', type: 'button', onclick: function () { openNew(); } }, '하나 더 적기'),
             el('button', { class: 'btn', type: 'button', onclick: closeDrawer }, '닫기')])
@@ -1196,7 +1203,11 @@ body.is-loading main { opacity: .55; }
   }
   function loadMe() {
     if (!(window.google && google.script && google.script.run)) return;
-    google.script.run.withSuccessHandler(function (r) { if (r && r.name) S.me = String(r.name).slice(0, 60); }).whoAmI();
+    google.script.run.withSuccessHandler(function (r) {
+      if (r && r.name) S.me = String(r.name).slice(0, 60);
+      S.owner = !!(r && r.owner);   // 프로덕트 오너면 자세히 보기에 「접수」 단추
+      if (S.drawer && S.drawer.view === 'item') renderDrawer();
+    }).whoAmI();
   }
 
   function openList(key, opener) { S.drawer = { view: 'list', key: key }; showDrawer(opener); }
@@ -1221,7 +1232,7 @@ body.is-loading main { opacity: .55; }
     var back = $('drawerBack');
     if (dr.view === 'new') {
       back.hidden = true;
-      add(title, ['요청 추가', el('span', { class: 'sub', text: '시트 「요청」에 한 행으로 들어가고 1분 안에 접수됩니다' })]);
+      add(title, ['요청 추가', el('span', { class: 'sub', text: '시트 「요청」에 한 행으로 들어가고, 프로덕트 오너가 접수하면 시작됩니다' })]);
       body.appendChild(newRequestForm());
       return;
     }
@@ -1296,6 +1307,8 @@ body.is-loading main { opacity: .55; }
     put('요청자', it.requester);
     put('적은 시각', whenCreated(it));
     put('상태', it.state || '—');
+    // 접수(2026-12-02 사용자 「엑셀에서 접수는 등록된 프로덕트오너 … 이 접수를 체크해줘야 접수된다」): 「프로덕트 오너」 탭의 사람만
+    put('접수', acceptCell(it));
     put('재작업', it.rework ? it.rework + '회' : '없음');
     if (it.feedback) put('피드백 상태', it.feedback);
     // 「검수 완료」 · 「마케팅 승인」 (2026-12-01 사용자 「… 검수자의 계정이 자동으로 등록되는 거 그렇게 만들어주자」): the sheet's check, its
@@ -1328,6 +1341,37 @@ body.is-loading main { opacity: .55; }
       it.mid ? el('div', { class: 'sec-title', text: '피드백' }) : null, it.mid ? feedbackBox(it) : null,
       el('div', { class: 'sec-title', text: '단계 기록' }), timeline(it)
     ]);
+  }
+  function acceptCell(it) {
+    var owners = (S.data && S.data.owners) || [];
+    var who = owners.length ? owners.join(', ') : '(「프로덕트 오너」 탭이 비어 있어요)';
+    if (!it.waitAccept) return el('span', null, [el('span', { class: 'ok', text: '✓ ' }), it.accepter ? '접수 · ' + it.accepter : '접수됨(임무 ' + it.mid + ')']);
+    if (!it.inputDone) return el('span', { class: 'faint', text: '요청자가 아직 적는 중(입력 완료 전)' });
+    if (it.accepted && it.acceptOk) return el('span', null, [el('span', { class: 'ok', text: '✓ ' }), (it.accepter || '프로덕트 오너') + ' 접수 · 1분 안에 임무 ID가 붙어요']);
+    var kids = [];
+    if (it.accepted) kids.push(el('span', { class: 'warn-ink', text: '체크됐지만 프로덕트 오너가 아니에요' + (it.accepter ? '(' + it.accepter + ')' : '') + ' — 프로덕트 오너가 다시 접수해야 해요. ' }));
+    if (S.owner) kids.push(acceptButton(it));
+    else kids.push(el('span', { class: 'faint', text: '접수 대기 — 접수할 수 있는 사람: ' + who }));
+    return el('span', null, kids);
+  }
+  function acceptButton(it) {
+    var live = !!(window.google && google.script && google.script.run);
+    var b = el('button', { class: 'btn mark', type: 'button', 'data-mark': 'accept', title: '이 요청을 접수해요 — 접수자로 내 계정이 적히고 1분 안에 임무 ID가 붙어요' }, '접수');
+    var note = el('span', { class: 'mark-note small', role: 'status' });
+    b.addEventListener('click', function () {
+      b.disabled = true; note.textContent = '시트에 적는 중…';
+      var done = function (res) {
+        if (!res || res.ok !== true) { b.disabled = false; note.className = 'mark-note small bad'; note.textContent = (res && res.error) || '적지 못했습니다.'; return; }
+        note.className = 'mark-note small ok';
+        note.textContent = res.preview ? '미리 보기 — 시트에는 쓰지 않았습니다.' : res.already ? '이미 접수되어 있었어요.' : '접수했어요 — 1분 안에 임무 ID가 붙어요.';
+        if (!res.preview) fetchData(true);
+      };
+      if (live) {
+        google.script.run.withSuccessHandler(done).withFailureHandler(function (err) { done({ ok: false, error: '적지 못했습니다 — ' + ((err && err.message) || err) }); })
+          .markAccept({ row: it.row, text: it.title });
+      } else setTimeout(function () { done({ ok: true, preview: true }); }, 300);
+    });
+    return el('span', { class: 'mark-wrap' }, [b, note]);
   }
   function markButton(it, kind) {
     var live = !!(window.google && google.script && google.script.run);
