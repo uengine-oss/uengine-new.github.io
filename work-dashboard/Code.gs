@@ -13,6 +13,8 @@
  *   같은 두 칸 — 다음 읽기 때 poll 이 피드백으로 읽고, 결과가 나온 뒤면 재작업으로 센다).
  * - markReview · markApprove: 자세히 보기의 「검수 완료」 · 「마케팅 승인」 단추 → onEdit 가 시트의 체크에 하는 것과 같은 일(체크 · 검수자 ·
  *   승인자 = 누른 사람의 계정 이름 · 시각 · 「단계 기록」 한 행). 시트 밖에서(대시보드 · Sheets API) 바꾼 값에는 onEdit 가 돌지 않으므로 여기서 한다.
+ * - requestVideo: 자세히 보기의 「데모 영상 만들기 요청」 · 「설명 영상 만들기 요청」 → 그 건(임무 ID)의 「영상 만들기」 · 「설명 영상 만들기」 체크와
+ *   「단계 기록」 한 행(메모 「영상 요청 · 누가」). 대시보드를 쓸 수 있는 누구나. 다음 poll 이 그 체크를 원장(만들 영상)으로 옮긴다.
  * - addRequest: 대시보드의 「요청 추가」 폼 → 「요청」의 마지막으로 쓰인 행 다음에 한 행(구글 폼 응답과 같은 모양:
  *   요청 · 요청자 · 첨부 · 영상 두 칸 · 입력 완료 체크 · 적은 시각). 프로덕트 오너가 접수하면 sheet.py poll 이 다른 행처럼 받는다.
  *
@@ -45,6 +47,8 @@ var REQ_COLS = {
   approver: '마케팅 승인자',
   approvedAt: '마케팅 승인 시각',
   done: '입력 완료',
+  demo: '영상 만들기',
+  explain: '설명 영상 만들기',
   accepted: '접수',
   accepter: '접수자',
   updated: '갱신 시각',
@@ -207,6 +211,10 @@ function readRequests_(ss, out, owners) {
       fbText: clip_(mask_(cellStr_(s, idx.fbText)), NOTE_MAX),
       fbPending: cellBool_(v, idx.fbSend),
       done: cellBool_(v, idx.done),
+      // 만들 영상: 시트의 체크(D · E)와, 원장에서 만들기로 했지만 아직 없는 영상(「영상」 칸의 「… (만들 예정)」 — sheet.py 가 적음)
+      demo: cellBool_(v, idx.demo),
+      explain: cellBool_(v, idx.explain),
+      videoOwed: { demo: /데모 영상 \(만들 예정\)/.test(cellStr_(s, idx.video)), explain: /설명 영상 \(만들 예정\)/.test(cellStr_(s, idx.video)) },
       accepted: cellBool_(v, idx.accepted),
       accepter: person_(cellStr_(s, idx.accepter))
     };
@@ -277,6 +285,58 @@ function whoAmI() {
 }
 
 /* ───────────────────────── 프로덕트 오너 · 접수 ───────────────────────── */
+
+/**
+ * 자세히 보기의 「데모 영상 만들기 요청」 · 「설명 영상 만들기 요청」 → 그 건(임무 ID)의 「영상 만들기」 · 「설명 영상 만들기」 체크 · 「단계 기록」 한 행
+ * (단계는 그대로, 메모 「영상 요청 · 누가 · 종류」). 이미 체크돼 있으면 아무것도 바꾸지 않는다. 다음 poll 이 체크를 원장의 만들 영상으로 옮기고,
+ * 그다음 밀어 넣기가 「영상」 칸에 「… (만들 예정)」을 적는다. → {ok, row, already?} 또는 {ok: false, error}
+ */
+var VIDEO_KIND_COLS = { demo: 'demo', explain: 'explain' };
+var VIDEO_KIND_NAME = { demo: '데모 영상', explain: '설명 영상' };
+function requestVideo(req) {
+  req = req || {};
+  var mid = String(req.mid == null ? '' : req.mid).trim();
+  var kind = VIDEO_KIND_COLS[req.kind] ? req.kind : '';
+  if (!kind) return { ok: false, error: '어떤 영상인지(데모 · 설명) 알 수 없어요.' };
+  if (!mid) return { ok: false, error: '접수된 건(임무 ID 가 있는 건)에만 요청할 수 있어요.' };
+  var who = viewerName_() || '(이름 없음)';
+  var lock = null;
+  try {
+    lock = LockService.getDocumentLock();
+    if (!lock.tryLock(15000)) return { ok: false, error: '다른 사람이 시트를 고치는 중이에요. 잠시 뒤 다시 눌러 주세요.' };
+  } catch (eL) {
+    return { ok: false, error: '잠금을 얻지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
+  }
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName(REQ_SHEET);
+    if (!sh) return { ok: false, error: '「' + REQ_SHEET + '」 탭이 없습니다.' };
+    var lastCol = sh.getLastColumn(), lastRow = sh.getLastRow();
+    var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], REQ_COLS);
+    var col = idx[VIDEO_KIND_COLS[kind]];
+    if (idx.mid < 0 || col < 0) return { ok: false, error: '「임무 ID」 · 「' + REQ_COLS[kind] + '」 머리글을 찾지 못했습니다.' };
+    if (lastRow < 2) return { ok: false, error: '그 건을 찾지 못했어요.' };
+    var mids = sh.getRange(2, idx.mid + 1, lastRow - 1, 1).getDisplayValues();
+    var r = -1;
+    var hint = parseInt(req.row, 10);
+    if (hint >= 2 && hint <= lastRow && String(mids[hint - 2][0]).trim() === mid) r = hint;
+    for (var i = 0; r < 0 && i < mids.length; i++) if (String(mids[i][0]).trim() === mid) r = i + 2;
+    if (r < 0) return { ok: false, error: '그 건(' + mid + ')을 시트에서 찾지 못했어요.' };
+    var cell = sh.getRange(r, col + 1);
+    if (isTrue_(cell.getValue())) return { ok: true, row: r, already: true };
+    cell.setValue(true);
+    var cellStage = idx.stage >= 0 ? String(sh.getRange(r, idx.stage + 1).getDisplayValue()).trim() : '';
+    var log = ensureLog_(ss);
+    var lastStage = lastLoggedStage_(log, mid, r) || cellStage;
+    appendLog_(log, { at: fmtTime_(new Date()), mid: mid, row: r, stage: lastStage, prev: lastStage, who: who, memo: '영상 요청 · ' + who + ' · ' + VIDEO_KIND_NAME[kind] });
+    try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
+    return { ok: true, row: r };
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || err).slice(0, 200) };
+  } finally {
+    try { lock.releaseLock(); } catch (eR) {}
+  }
+}
 
 /** 「프로덕트 오너」 탭 → [{name, email}] (이메일 칸이 메일인 행만, 메일은 소문자). 탭이 없으면 빈 목록. */
 function readOwners_(ss) {

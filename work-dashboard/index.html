@@ -329,6 +329,7 @@ body.is-loading main { opacity: .55; }
 .btn.mark { height: 26px; padding: 0 10px; font-size: 12.5px; }
 .mark-note.ok { color: var(--good-ink); } .mark-note.bad { color: var(--crit); }
 .warn-ink { color: var(--warn-ink); }
+.vreq { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 8px; }
 .fb textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; resize: vertical; }
 .fb textarea:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: transparent; }
 .fb-now { display: grid; gap: 4px; }
@@ -399,6 +400,15 @@ body.is-loading main { opacity: .55; }
 }
 </style>
 <meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="작업 대시보드">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 .wd-gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: var(--page); }
 .wd-gate[hidden] { display: none; }
@@ -648,7 +658,7 @@ body.is-loading main { opacity: .55; }
       var label = mask(l.label), short;
       if (kind === 'pr') { var m = url.match(/github\.com\/[^\/]+\/([^\/]+)\/pull\/(\d+)/); short = m ? m[1].replace(/^process-gpt-?/, '') + ' #' + m[2] : 'PR'; short = short.replace(/^ #/, '#'); }
       else if (kind === 'commit') { var c = url.match(/github\.com\/[^\/]+\/([^\/]+)\/commit\/([0-9a-f]{7})/i); short = c ? c[1].replace(/^process-gpt-?/, '') + '@' + c[2] : '커밋'; short = short.replace(/^@/, ''); }
-      else if (kind === 'spec') { var sp = url.match(/\/specs\/([^\/]+)/); short = sp ? sp[1] : '스펙'; }
+      else if (kind === 'spec') { var sp = url.match(/\/openspec\/specs\/([^\/]+)\/spec\.md/); short = sp ? sp[1] : (label.replace(/\s*\(열림\)\s*$/, '').replace(/^(스펙|설계|계획)\s*·\s*/, '') || '스펙'); }
       else if (kind === 'video') short = /^설명\s*·/.test(label) || /설명 영상/.test(label) ? '설명 영상' : '데모 영상'; // 시트는 설명 영상에만 「설명 · 」를 붙인다
       else if (kind === 'marketing') short = /\/compare\//.test(url) || /diff|바뀐/i.test(label) ? 'diff' : '미리보기';
       else if (kind === 'attach') short = '첨부';
@@ -658,6 +668,7 @@ body.is-loading main { opacity: .55; }
     });
     return out;
   }
+  function isSpecDoc(l) { return /\/openspec\/specs\//.test(l.url) || /^스펙/.test(l.label); }
   function youtubeId(u) {
     var m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([A-Za-z0-9_-]{11})/);
     return m ? m[1] : '';
@@ -722,8 +733,11 @@ body.is-loading main { opacity: .55; }
       created: parseKst(r.at), updated: parseKst(r.updated), createdDateOnly: /^\d{4}-\d{1,2}-\d{1,2}$/.test(str(r.at)),
       body: mask(r.body), doing: mask(r.doing), decision: mask(r.decision), fbText: mask(r.fbText), fbPending: !!r.fbPending,
       inputDone: !!r.done, accepted: !!r.accepted, accepter: person(r.accepter), acceptOk: !!r.acceptOk,
+      want: { demo: !!r.demo || !!(r.videoOwed && r.videoOwed.demo), explain: !!r.explain || !!(r.videoOwed && r.videoOwed.explain) },
       links: {
-        pr: normLinks(r.pr, 'pr'), commit: normLinks(r.commit, 'commit'), spec: normLinks(r.spec, 'spec'),
+        pr: normLinks(r.pr, 'pr'), commit: normLinks(r.commit, 'commit'),
+        // 「스펙」 칸에는 스펙(「스펙 · id」)과 설계 · 계획 문서(「설계 · …」 · 「계획 · …」)가 함께 있다 — 화면은 두 줄로
+        spec: normLinks(r.spec, 'spec').filter(isSpecDoc), design: normLinks(r.spec, 'spec').filter(function (l) { return !isSpecDoc(l); }),
         video: normLinks(r.video, 'video'), marketing: normLinks(r.marketing, 'marketing'), live: normLinks(r.live, 'live'),
         attach: normLinks(r.attach, 'attach'), decision: normLinks(r.decisions, 'decision')
       }
@@ -1322,7 +1336,7 @@ body.is-loading main { opacity: .55; }
 
     // 산출물 · 링크: 시트 칸에 걸린 실제 주소(리치 텍스트 링크 · =HYPERLINK · 글 속 주소). 빈 칸은 「없음」
     var L = it.links;
-    var groups = [['운영 반영', L.live], ['PR', L.pr], ['커밋', L.commit], ['스펙', L.spec], ['마케팅 · 홈페이지', L.marketing],
+    var groups = [['운영 반영', L.live], ['PR', L.pr], ['커밋', L.commit], ['스펙', L.spec], ['설계 · 계획', L.design], ['마케팅 · 홈페이지', L.marketing],
       ['결정 기록', L.decision], ['요청 첨부', L.attach]];
     var lg = el('dl', { class: 'link-groups' });
     groups.forEach(function (g) {
@@ -1330,17 +1344,44 @@ body.is-loading main { opacity: .55; }
       lg.appendChild(el('dd', null, g[1].length ? el('span', { class: 'links' }, g[1].map(function (l) { return linkChip(l, true); })) : el('span', { class: 'faint', text: '없음' })));
     });
     var vids = L.video.length ? el('div', { class: 'vthumbs' }, L.video.map(videoCard)) : el('p', { class: 'faint small', text: '영상 없음' });
+    // 아직 없는 종류: 만들기로 했으면 「만들 예정」, 아니면 「… 만들기 요청」(2026-12-02 사용자 「영상없는 상태에서 영상 제작 요청을 할 수 있음」)
+    var have = { demo: L.video.some(function (l) { return l.short === '데모 영상'; }), explain: L.video.some(function (l) { return l.short === '설명 영상'; }) };
+    var missing = ['demo', 'explain'].filter(function (k) { return !have[k]; });
+    var vreq = missing.length ? el('div', { class: 'vreq' }, missing.map(function (k) { return videoWant(it, k); })) : null;
 
     var total = Object.keys(L).reduce(function (n, k) { return n + L[k].length; }, 0);
     return el('div', { class: 'detail' }, [
       el('div', { class: 'req', text: it.title }),
       it.body && it.body !== it.title ? el('p', { class: 'req-body', text: it.body }) : null,
       kv,
-      el('div', { class: 'sec-title', text: '영상' }), vids,
+      el('div', { class: 'sec-title', text: '영상' }), vids, vreq,
       el('div', { class: 'sec-title', text: '산출물 · 링크' + (total ? ' · ' + total + '개' : '') }), lg,
       it.mid ? el('div', { class: 'sec-title', text: '피드백' }) : null, it.mid ? feedbackBox(it) : null,
       el('div', { class: 'sec-title', text: '단계 기록' }), timeline(it)
     ]);
+  }
+  var VIDEO_NAME = { demo: '데모 영상', explain: '설명 영상' };
+  function videoWant(it, kind) {
+    var name = VIDEO_NAME[kind];
+    if (it.want[kind]) return el('span', { class: 'pill', 'data-video-state': kind }, name + ' · 만들 예정');
+    if (!it.mid) return el('span', { class: 'faint small' }, name + ' · 안 만듦(접수 전 — 요청 행의 체크로 정해요)');
+    var live = !!(window.google && google.script && google.script.run);
+    var b = el('button', { class: 'btn mark', type: 'button', 'data-video': kind, title: name + '도 만들어 달라고 요청해요 — 시트의 「' + (kind === 'demo' ? '영상 만들기' : '설명 영상 만들기') + '」가 체크돼요' }, name + ' 만들기 요청');
+    var note = el('span', { class: 'mark-note small', role: 'status' });
+    b.addEventListener('click', function () {
+      b.disabled = true; note.textContent = '시트에 적는 중…';
+      var done = function (res) {
+        if (!res || res.ok !== true) { b.disabled = false; note.className = 'mark-note small bad'; note.textContent = (res && res.error) || '적지 못했습니다.'; return; }
+        note.className = 'mark-note small ok';
+        note.textContent = res.preview ? '미리 보기 — 시트에는 쓰지 않았습니다.' : res.already ? '이미 만들기로 되어 있어요.' : '요청했어요 — 1분 안에 「만들 예정」으로 바뀌어요.';
+        if (!res.preview) fetchData(true);
+      };
+      if (live) {
+        google.script.run.withSuccessHandler(done).withFailureHandler(function (err) { done({ ok: false, error: '적지 못했습니다 — ' + ((err && err.message) || err) }); })
+          .requestVideo({ mid: it.mid, row: it.row, kind: kind });
+      } else setTimeout(function () { done({ ok: true, preview: true }); }, 300);
+    });
+    return el('span', { class: 'mark-wrap' }, [b, note]);
   }
   function acceptCell(it) {
     var owners = (S.data && S.data.owners) || [];

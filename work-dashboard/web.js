@@ -7,9 +7,13 @@
 //     changes is sent back as Sheets API requests (rows inserted after the row above — its format and checkboxes inherited —, text
 //     formats, values)
 //   · google.script.run: the page (index.html) calls it as in Apps Script — getData · addRequest · addFeedback · markReview · markApprove ·
-//     markAccept · whoAmI. 「접수」 (markAccept) is for product owners only: Code.gs checks the 「프로덕트 오너」 tab, and the sheet's edit
+//     markAccept · requestVideo · whoAmI. 「접수」 (markAccept) is for product owners only: Code.gs checks the 「프로덕트 오너」 tab, and the sheet's edit
 //     protection on 접수 · 접수자 refuses anyone else's write here, since this page writes with the viewer's own Google access
 // DASH_CONFIG = { clientId, sheetId, domain, code: 'Code.gs' }. The access token stays in this tab only (sessionStorage), for its hour.
+// Installed on a phone (manifest · sw.js — 2026-12-02 사용자 「내 대시보드도 모바일에서 앱등록 가능하게 해줘」): the service worker keeps only the
+// app shell. Sign-in is the Google popup everywhere except an iPhone/iPad home-screen app (navigator.standalone), where a popup cannot
+// hand the token back — there it goes to Google and comes back (OAuth redirect, the token in the address's #fragment, checked against a
+// one-time state). That needs this page's address as an authorized redirect URI of the OAuth web client.
 (function () {
   'use strict'
   var CFG = window.DASH_CONFIG || {}
@@ -17,7 +21,7 @@
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var TABS = ['요청', '단계 기록']
   var OPTIONAL_TABS = ['프로덕트 오너'] // (read when there — a sheet without it still opens)
-  var FNS = ['getData', 'addRequest', 'addFeedback', 'markReview', 'markApprove', 'markAccept', 'whoAmI']
+  var FNS = ['getData', 'addRequest', 'addFeedback', 'markReview', 'markApprove', 'markAccept', 'requestVideo', 'whoAmI']
   var KEY = 'wd-auth'
   var auth = null // {access_token, exp, me: {email, name}}
   var waiters = []
@@ -71,7 +75,33 @@
       })
       .catch(function (e) { gateMsg(String(e.message || e), true) })
   }
+  // ---------- the redirect flow (iOS home-screen app) ----------
+  var IOS_STANDALONE = (function () { try { return window.navigator.standalone === true } catch (e) { return false } })()
+  var STATE_KEY = 'wd-oauth-state'
+  function redirectSignIn() {
+    var st = ''
+    try { var a = new Uint8Array(16); crypto.getRandomValues(a); st = Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2) }).join('') } catch (e) { st = String(Math.random()).slice(2) + String(Date.now()) }
+    try { sessionStorage.setItem(STATE_KEY, st) } catch (e) {}
+    var q = { client_id: CFG.clientId, redirect_uri: location.origin + location.pathname, response_type: 'token', scope: SCOPES,
+      include_granted_scopes: 'true', state: st, prompt: 'select_account' }
+    if (CFG.domain) q.hd = CFG.domain
+    location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + Object.keys(q).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(q[k]) }).join('&'))
+  }
+  function takeRedirect() {
+    // back from Google: #access_token=…&expires_in=…&state=… (or #error=…) — read once, then taken off the address
+    var h = location.hash || ''
+    if (!/(?:^#|&)(?:access_token|error)=/.test(h)) return false
+    var p = {}
+    h.slice(1).split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')) })
+    var want = null
+    try { want = sessionStorage.getItem(STATE_KEY); sessionStorage.removeItem(STATE_KEY) } catch (e) { want = null }
+    try { history.replaceState(null, '', location.pathname + location.search) } catch (e) {}
+    if (!want || p.state !== want) { gateMsg('로그인 응답을 확인하지 못했어요 — 다시 로그인해 주세요.', true); return true }
+    onToken(p.error ? { error: p.error, error_description: p.error_description } : { access_token: p.access_token, expires_in: p.expires_in })
+    return true
+  }
   function signIn() {
+    if (IOS_STANDALONE || CFG.signIn === 'redirect') { redirectSignIn(); return }
     var c = tokenClient()
     if (!c) { gateMsg('Google 로그인을 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요.', true); return }
     c.requestAccessToken({ prompt: '' })
@@ -291,6 +321,13 @@
   function install() { window.google = window.google || {}; window.google.script = { run: runner() } }
   window.__wdInstall = install // (the sign-in library sets window.google when it loads — the runner goes back on it)
   install()
-  window.addEventListener('load', function () { install(); if (!auth) gate(); else whoBar() })
-  window.__wd = { signOut: signOut, state: function () { return { signedIn: !!auth, me: auth && auth.me } } }
+  // ---------- the installed app: the service worker (app shell only — see sw.js) ----------
+  function registerSW() {
+    try {
+      var secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+      if (secure && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {})
+    } catch (e) {}
+  }
+  window.addEventListener('load', function () { install(); registerSW(); takeRedirect(); if (!auth) gate(); else whoBar() })
+  window.__wd = { signOut: signOut, state: function () { return { signedIn: !!auth, me: auth && auth.me, standalone: IOS_STANDALONE } } }
 })()
