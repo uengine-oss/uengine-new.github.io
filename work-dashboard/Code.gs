@@ -17,6 +17,10 @@
  *   「단계 기록」 한 행(메모 「영상 요청 · 누가」). 대시보드를 쓸 수 있는 누구나. 다음 poll 이 그 체크를 원장(만들 영상)으로 옮긴다.
  * - addRequest: 대시보드의 「요청 추가」 폼 → 「요청」의 마지막으로 쓰인 행 다음에 한 행(구글 폼 응답과 같은 모양:
  *   요청 · 요청자 · 첨부 · 영상 두 칸 · 입력 완료 체크 · 적은 시각). 프로덕트 오너가 접수하면 sheet.py poll 이 다른 행처럼 받는다.
+ * - setPublic: 자세히 보기의 「공개에서 숨기기」 · 「다시 공개」(프로덕트 오너만) → 「공개 제외」 탭의 그 임무 행(임무 ID · 숨김 · 누가 · 시각).
+ *   누구나 보는 공개 보기(sheet.py 가 만드는 public.json 스냅숏)가 1분 안에 그 임무를 빼거나 다시 넣는다. 탭은 편집 보호로 프로덕트 오너만.
+ * - getData 는 「공개 제외」(publicHidden — 프로덕트 오너가 단추 모양을 정함)와 「스크린샷」(shots — 연결된 PR 이 바꾼 그림, 공개 저장소의
+ *   raw 주소)도 읽는다(탭이 없으면 빈 값).
  *
  * 열은 위치가 아니라 1행 머리글 이름으로 찾는다. 없는 열은 빈 값으로 본다.
  */
@@ -25,6 +29,12 @@ var REQ_SHEET = '요청';
 var LOG_SHEET = '단계 기록';
 var PO_SHEET = '프로덕트 오너';   // 접수할 수 있는 사람(이름 · 이메일 · 메모)
 var PO_COLS = { name: '이름', email: '이메일' };
+var HIDE_SHEET = '공개 제외';      // 공개 보기에서 뺄 임무(프로덕트 오너만 고칠 수 있는 탭)
+var HIDE_COLS = { mid: '임무 ID', on: '숨김', who: '누가', at: '시각', memo: '메모' };
+var SHOTS_SHEET = '스크린샷';      // 임무 ID · 그 임무의 PR 이 바꾼 그림 주소(한 줄에 하나, sheet.py push 가 씀)
+var SHOTS_COLS = { mid: '임무 ID', urls: '스크린샷' };
+var SHOTS_MAX = 12;
+var SHOT_URL_RE = /^https:\/\/raw\.githubusercontent\.com\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[0-9a-f]{7,40}\/[^\s?#]+\.(?:png|jpe?g|webp|gif)$/i;
 var TZ = 'Asia/Seoul';
 
 /** 「요청」 머리글(대시보드가 읽는 것). */
@@ -140,7 +150,7 @@ function readAll_() {
     var owners = readOwners_(ss);
     // 프로덕트 오너 이름만 내보낸다(메일은 넘기지 않음 — 「누가 접수할 수 있나」를 보여 주려고)
     out.owners = owners.map(function (o) { return o.name; });
-    readRequests_(ss, out, owners);
+    readRequests_(ss, out, owners, readHidden_(ss), readShots_(ss));
     readLog_(ss, out);
   } catch (err) {
     out.ok = false;
@@ -149,7 +159,53 @@ function readAll_() {
   return JSON.parse(JSON.stringify(out));
 }
 
-function readRequests_(ss, out, owners) {
+/** 「공개 제외」 → {임무 ID: true} — 숨김이 체크됐거나 비어 있는 행(체크를 푼 행은 다시 공개). 탭이 없으면 빈 사전. */
+function readHidden_(ss) {
+  var out = {};
+  var sh = ss && ss.getSheetByName(HIDE_SHEET);
+  if (!sh) return out;
+  var lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return out;
+  var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], HIDE_COLS);
+  if (idx.mid < 0) return out;
+  var vals = sh.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  var shown = sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+  for (var i = 0; i < vals.length; i++) {
+    var mid = String(shown[i][idx.mid] || '').trim().split(/\s+/)[0];
+    if (!mid) continue;
+    var on = idx.on >= 0 ? vals[i][idx.on] : '';
+    if (on === false || String(on).trim().toUpperCase() === 'FALSE') delete out[mid];
+    else out[mid] = true;
+  }
+  return out;
+}
+
+/** 「스크린샷」 → {임무 ID: [{url, name}]} — 공개 저장소의 raw 그림 주소만(SHOT_URL_RE), 임무마다 SHOTS_MAX 개까지. */
+function readShots_(ss) {
+  var out = {};
+  var sh = ss && ss.getSheetByName(SHOTS_SHEET);
+  if (!sh) return out;
+  var lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return out;
+  var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], SHOTS_COLS);
+  if (idx.mid < 0 || idx.urls < 0) return out;
+  var shown = sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+  for (var i = 0; i < shown.length; i++) {
+    var mid = String(shown[i][idx.mid] || '').trim();
+    if (!mid) continue;
+    var list = out[mid] = out[mid] || [];
+    String(shown[i][idx.urls] || '').split(/\s+/).forEach(function (u) {
+      if (list.length >= SHOTS_MAX || !SHOT_URL_RE.test(u)) return;
+      var name = decodeURIComponent(u.split('/').pop() || '').slice(0, 80);
+      if (!list.some(function (x) { return x.url === u; })) list.push({ url: u, name: name });
+    });
+  }
+  return out;
+}
+
+function readRequests_(ss, out, owners, hidden, shots) {
+  hidden = hidden || {};
+  shots = shots || {};
   var sh = ss.getSheetByName(REQ_SHEET);
   if (!sh) {
     out.warnings.push('「' + REQ_SHEET + '」 탭이 없습니다.');
@@ -220,6 +276,8 @@ function readRequests_(ss, out, owners) {
     };
     // 접수가 프로덕트 오너의 것인가(접수자 메일이 명단에 있음) — 임무 ID 가 붙기 전 「곧 접수됨」 · 「확인 필요」를 가르는 데만 쓴다
     row.acceptOk = !!(row.accepted && ownerOf_(owners, cellStr_(s, idx.accepter)));
+    row.publicHidden = !!(mid && hidden[mid]);   // 「공개 제외」 — 공개 보기에서 빠진 임무
+    row.shots = mid && shots[mid] ? shots[mid] : [];
     row.decisions = decisionLinks_(row.decision, row.at);
     if (row.body === row.text) row.body = ''; // 한 줄짜리 요청은 제목과 같다 — 두 번 보내지 않는다(캐시 100KB)
     LINK_KEYS.forEach(function (k) {
@@ -331,6 +389,67 @@ function requestVideo(req) {
     appendLog_(log, { at: fmtTime_(new Date()), mid: mid, row: r, stage: lastStage, prev: lastStage, who: who, memo: '영상 요청 · ' + who + ' · ' + VIDEO_KIND_NAME[kind] });
     try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
     return { ok: true, row: r };
+  } catch (err) {
+    return { ok: false, error: String((err && err.message) || err).slice(0, 200) };
+  } finally {
+    try { lock.releaseLock(); } catch (eR) {}
+  }
+}
+
+/**
+ * 자세히 보기의 「공개에서 숨기기」 · 「다시 공개」(프로덕트 오너만) → 「공개 제외」 탭: 그 임무 행이 있으면 숨김 · 누가 · 시각을 바꾸고,
+ * 없으면(숨길 때만) 마지막 행 다음에 한 행(임무 ID · 숨김 ✓ · 누가 · 시각). 탭은 편집 보호로 프로덕트 오너 + 시트 주인만 고칠 수 있다.
+ * sheet.py poll 이 1분 안에 바뀐 것을 보고 공개 스냅숏을 다시 올린다. → {ok, hidden, already?} 또는 {ok: false, error}
+ */
+function setPublic(req) {
+  req = req || {};
+  var mid = String(req.mid == null ? '' : req.mid).trim();
+  var hide = req.hide === true;
+  if (!/^M-[A-Za-z0-9][A-Za-z0-9-]{0,39}$/.test(mid)) return { ok: false, error: '접수된 건(임무 ID 가 있는 건)에만 할 수 있어요.' };
+  var email = editorEmail_(null);
+  if (!email) return { ok: false, error: '누가 눌렀는지 알 수 없어요 — 회사 계정으로 로그인해 주세요.' };
+  var lock = null;
+  try {
+    lock = LockService.getDocumentLock();
+    if (!lock.tryLock(15000)) return { ok: false, error: '다른 사람이 시트를 고치는 중이에요. 잠시 뒤 다시 눌러 주세요.' };
+  } catch (eL) {
+    return { ok: false, error: '잠금을 얻지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
+  }
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var owners = readOwners_(ss);
+    if (!ownerOf_(owners, email)) return { ok: false, error: '프로덕트 오너만 공개 여부를 바꿀 수 있어요.' };
+    var sh = ss.getSheetByName(HIDE_SHEET);
+    if (!sh) return { ok: false, error: '「' + HIDE_SHEET + '」 탭이 아직 없어요 — 작업 보드가 다음 갱신 때 만들어요.' };
+    var lastCol = Math.max(sh.getLastColumn(), 4), lastRow = sh.getLastRow();
+    var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], HIDE_COLS);
+    if (idx.mid < 0 || idx.on < 0) return { ok: false, error: '「' + HIDE_SHEET + '」 머리글(임무 ID · 숨김)을 찾지 못했습니다.' };
+    var who = editorName_(null), when = fmtTime_(new Date());
+    var r = -1, last = 1;
+    if (lastRow >= 2) {
+      var shown = sh.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+      var vals = sh.getRange(2, 1, lastRow - 1, lastCol).getValues();
+      for (var i = 0; i < shown.length; i++) {
+        if (shown[i].some(function (x) { return String(x).trim() !== ''; })) last = i + 2;
+        if (String(shown[i][idx.mid]).trim().split(/\s+/)[0] === mid) {
+          r = i + 2;
+          var on = vals[i][idx.on];
+          var isOn = !(on === false || String(on).trim().toUpperCase() === 'FALSE');
+          if (isOn === hide) { r = -2; break; }
+        }
+      }
+    }
+    if (r === -2) return { ok: true, hidden: hide, already: true };
+    if (r < 0 && !hide) return { ok: true, hidden: false, already: true };
+    if (r < 0) {
+      r = last + 1;
+      sh.getRange(r, idx.mid + 1).setValue(mid);
+    }
+    sh.getRange(r, idx.on + 1).setValue(hide);
+    if (idx.who >= 0) sh.getRange(r, idx.who + 1).setValue(who);
+    if (idx.at >= 0) sh.getRange(r, idx.at + 1).setNumberFormat('@').setValue(when);
+    try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
+    return { ok: true, hidden: hide, row: r };
   } catch (err) {
     return { ok: false, error: String((err && err.message) || err).slice(0, 200) };
   } finally {
