@@ -358,6 +358,29 @@ body.is-loading main { opacity: .55; }
 .tl .t-memo { font-size: 12.5px; color: var(--ink-2); }
 .state-msg { padding: 60px 10px; text-align: center; color: var(--ink-2); }
 
+/* 스크린샷 · 영상 장면(자세히 보기) */
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.shot { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); text-align: left; min-width: 0; }
+.shot:hover { border-color: var(--blue); }
+.shot img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top center; background: var(--surface-2); }
+.shot.frame img { object-position: center; }
+.shot span { font-size: 11.5px; line-height: 1.35; color: var(--ink-2); padding: 0 7px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shots-more { margin-top: 8px; }
+.lb { position: fixed; inset: 0; z-index: 80; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 48px 56px 16px; }
+.lb[hidden] { display: none; }
+.lb-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .86); }
+.lb-img { position: relative; max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; border-radius: 6px; background: #111; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
+.lb-cap { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; padding: 12px 8px 0; color: #e8e8e8; font-size: 13px; text-align: center; max-width: 100%; }
+.lb-cap a { color: #9cc8ff; }
+.lb-n { color: #a8a8a8; }
+.lb-btn { position: absolute; z-index: 1; border: 0; background: rgba(255, 255, 255, .12); color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; line-height: 1; display: grid; place-items: center; }
+.lb-btn:hover { background: rgba(255, 255, 255, .24); }
+.lb-close { top: 10px; right: 12px; }
+.lb-prev { left: 8px; top: 50%; transform: translateY(-50%); }
+.lb-next { right: 8px; top: 50%; transform: translateY(-50%); }
+@media (max-width: 560px) { .lb { padding: 56px 8px 12px; } .lb-prev, .lb-next { top: auto; bottom: 12px; transform: none; } .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pub-state { display: inline-flex; align-items: center; gap: 6px; }
+
 /* 좁은 화면 */
 @media (max-width: 1180px) {
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -418,11 +441,21 @@ body.is-loading main { opacity: .55; }
 .wd-msg { margin: 0; min-height: 1em; font-size: 13px; color: var(--ink-2); }
 .wd-msg.bad { color: var(--crit); }
 .wd-in { justify-self: start; }
+.wd-pub-link { justify-self: start; border: 0; background: none; padding: 2px 0; color: var(--blue-ink); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.wd-public { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 14px; padding: 10px 12px 10px 14px; border-radius: 12px;
+  background: var(--blue-soft); color: var(--ink); font-size: 13.5px; line-height: 1.5; border: 1px solid var(--hair); }
+.wd-public[hidden] { display: none; }
+.wd-public-txt { flex: 1 1 260px; min-width: 0; }
+.wd-public-txt::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); margin-right: 8px; vertical-align: 1px; }
+.wd-public-in { flex: none; }
+.wd-public-msg { flex-basis: 100%; font-size: 12.5px; color: var(--ink-2); }
+.wd-public-msg:empty { display: none; }
+.wd-public-msg.bad { color: var(--crit); }
 .wd-who { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
 .wd-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .wd-name { display: none; } }
 </style>
-<script>window.DASH_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1Q01Jq-i5gq_i1IzBHM3Di6OicYARwEnW1leRuQ0Fp04","domain":"uengine.org","code":"Code.gs"};</script>
+<script>window.DASH_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1Q01Jq-i5gq_i1IzBHM3Di6OicYARwEnW1leRuQ0Fp04","domain":"uengine.org","code":"Code.gs","publicUrl":"https://raw.githubusercontent.com/uengine-oss/work-dashboard-data/main/public.json"};</script>
 <script src="web.js"></script>
 <script src="https://accounts.google.com/gsi/client" async onload="window.__wdInstall && window.__wdInstall()"></script>
 </head>
@@ -560,7 +593,8 @@ body.is-loading main { opacity: .55; }
   var MIN = 60e3, H = 3600e3, D = 24 * H, KST = 9 * H;
   var REFRESH_MS = 2 * 60e3;
 
-  var S = { data: null, model: null, period: 'all', requester: '', drawer: null, loading: false, lastFetch: 0, opener: null, listSort: 'new', owner: false };
+  // readOnly: 공개 보기(로그인하지 않은 사람 — sheet.py 가 만든 public.json 스냅숏, data.public)면 쓰는 단추를 모두 감춘다
+  var S = { data: null, model: null, period: 'all', requester: '', drawer: null, loading: false, lastFetch: 0, opener: null, listSort: 'new', owner: false, readOnly: false };
   try { if (localStorage.getItem('workflow-dash-sort') === 'own') S.listSort = 'own'; } catch (e) {}
   var $ = function (id) { return document.getElementById(id); };
 
@@ -669,6 +703,20 @@ body.is-loading main { opacity: .55; }
     return out;
   }
   function isSpecDoc(l) { return /\/openspec\/specs\//.test(l.url) || /^스펙/.test(l.label); }
+  // 스크린샷: 연결된 PR 이 바꾼 그림(공개 저장소 · 그 PR 의 커밋에 고정한 raw 주소 — 「스크린샷」 탭 · 공개 스냅숏)
+  var SHOT_RE = /^https:\/\/raw\.githubusercontent\.com\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[0-9a-f]{7,40}\/[^\s?#]+\.(?:png|jpe?g|webp|gif)$/i;
+  function normShots(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (s) {
+      var u = s && typeof s === 'object' ? str(s.url) : str(s);
+      if (!SHOT_RE.test(u) || out.some(function (x) { return x.url === u; }) || out.length >= 12) return;
+      var name = '';
+      try { name = decodeURIComponent(u.split('/').pop()); } catch (e) { name = u.split('/').pop(); }
+      out.push({ url: u, name: mask(s && s.name ? s.name : name).slice(0, 80) });
+    });
+    return out;
+  }
+  function blobOf(raw) { var m = raw.match(/^https:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([0-9a-f]{7,40})\/(.+)$/i); return m ? 'https://github.com/' + m[1] + '/' + m[2] + '/blob/' + m[3] + '/' + m[4] : raw; }
   function youtubeId(u) {
     var m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([A-Za-z0-9_-]{11})/);
     return m ? m[1] : '';
@@ -740,7 +788,8 @@ body.is-loading main { opacity: .55; }
         spec: normLinks(r.spec, 'spec').filter(isSpecDoc), design: normLinks(r.spec, 'spec').filter(function (l) { return !isSpecDoc(l); }),
         video: normLinks(r.video, 'video'), marketing: normLinks(r.marketing, 'marketing'), live: normLinks(r.live, 'live'),
         attach: normLinks(r.attach, 'attach'), decision: normLinks(r.decisions, 'decision')
-      }
+      },
+      shots: normShots(r.shots), publicHidden: !!r.publicHidden
     };
     it.key = it.mid || 'row:' + it.row;
     var evs = [];
@@ -1111,6 +1160,7 @@ body.is-loading main { opacity: .55; }
     ]);
     if (A.anyEst) add(f, [el('br'), el('b', null, '≈ '), '「단계 기록」이 생기기 전부터 있던 건(첫 행 메모 「처음 기록」)은 그 단계의 시작을 갱신 시각(기록보다 이르면) 또는 적은 시각으로 어림했습니다.']);
     if (A.legacy.length) add(f, [el('br'), '「단계」 칸이 비어 있고 상태가 완료인 예전 건 ' + A.legacy.length + '건은 끝난 건으로 셉니다.']);
+    if (d.public === true) add(f, [el('br'), el('b', null, '공개 보기 '), '누구나 볼 수 있는 읽기 전용 스냅숏(15분마다 새로 고침)입니다. 사람 이름은 첫 글자만 보이고, 메일 · 첨부 · 피드백 글 · 공개되지 않은 저장소와 문서 링크는 뺐으며, 접수 전 요청은 글을 숨깁니다.']);
     if (d.missing && d.missing.length) add(f, [el('br'), el('b', null, '시트에 없는 열 '), d.missing.join(' · ') + ' — 빈 값으로 봅니다.']);
     (d.warnings || []).forEach(function (w) { add(f, [el('br'), String(w)]); });
   }
@@ -1235,6 +1285,7 @@ body.is-loading main { opacity: .55; }
     if (wasHidden) document.querySelector('.drawer .close').focus();
   }
   function closeDrawer() {
+    closeLightbox();
     S.drawer = null;
     $('drawer').hidden = true;
     hideTip();
@@ -1247,6 +1298,7 @@ body.is-loading main { opacity: .55; }
     if (dr.view === 'new') {
       back.hidden = true;
       add(title, ['요청 추가', el('span', { class: 'sub', text: '시트 「요청」에 한 행으로 들어가고, 프로덕트 오너가 접수하면 시작됩니다' })]);
+      if (S.readOnly) { body.appendChild(el('div', { class: 'state-msg', text: '공개 보기는 읽기 전용이에요 — 회사 계정으로 로그인하면 요청을 넣을 수 있어요.' })); return; }
       body.appendChild(newRequestForm());
       return;
     }
@@ -1274,7 +1326,7 @@ body.is-loading main { opacity: .55; }
     var it = S.model.items.filter(function (x) { return x.key === dr.id; })[0];
     back.hidden = !dr.from;
     if (!it) { add(title, '찾지 못함'); body.appendChild(el('div', { class: 'state-msg', text: '이 건이 시트에서 사라졌습니다.' })); return; }
-    add(title, [it.mid || '행 ' + it.row, el('span', { class: 'sub', text: '시트 「요청」 ' + it.row + '행' })]);
+    add(title, [it.mid || '행 ' + it.row, el('span', { class: 'sub', text: S.readOnly ? '공개 보기 · 읽기 전용' : '시트 「요청」 ' + it.row + '행' })]);
     body.appendChild(detail(it));
   }
   function stageChip(it, withAge) {
@@ -1327,9 +1379,12 @@ body.is-loading main { opacity: .55; }
     if (it.feedback) put('피드백 상태', it.feedback);
     // 「검수 완료」 · 「마케팅 승인」 (2026-12-01 사용자 「… 검수자의 계정이 자동으로 등록되는 거 그렇게 만들어주자」): the sheet's check, its
     // checker = the signed-in account, its time and a 「단계 기록」 row — Code.gs markReview · markApprove
-    put('검수', [check(it.reviewed, it.reviewer, it.reviewedAt), !it.reviewed && it.mid && it.stage === '검수 대기' ? markButton(it, 'review') : null]);
-    put('마케팅 승인', [check(it.approved, it.approver, it.approvedAt), !it.approved && it.mid && it.stage === '마케팅 확인' ? markButton(it, 'approve') : null]);
+    var rw = !S.readOnly;   // 공개 보기에서는 쓰는 단추가 없다
+    put('검수', [check(it.reviewed, it.reviewer, it.reviewedAt), rw && !it.reviewed && it.mid && it.stage === '검수 대기' ? markButton(it, 'review') : null]);
+    put('마케팅 승인', [check(it.approved, it.approver, it.approvedAt), rw && !it.approved && it.mid && it.stage === '마케팅 확인' ? markButton(it, 'approve') : null]);
     put('갱신 시각', fmtWhen(it.updated));
+    // 공개 보기(2026-12-02 사용자 「일반 유저 에버리원이 이제 볼 수 있게 해주되 다 모든 거는 읽기 전용」): 프로덕트 오너는 임무마다 숨길 수 있다
+    if (rw && it.mid && window.google && google.script && google.script.run) put('공개 보기', publicCell(it));
 
     if (it.doing) put('지금 하는 일', it.doing);
     if (it.decision) put('결정 · 기다림', it.decision);
@@ -1337,7 +1392,7 @@ body.is-loading main { opacity: .55; }
     // 산출물 · 링크: 시트 칸에 걸린 실제 주소(리치 텍스트 링크 · =HYPERLINK · 글 속 주소). 빈 칸은 「없음」
     var L = it.links;
     var groups = [['운영 반영', L.live], ['PR', L.pr], ['커밋', L.commit], ['스펙', L.spec], ['설계 · 계획', L.design], ['마케팅 · 홈페이지', L.marketing],
-      ['결정 기록', L.decision], ['요청 첨부', L.attach]];
+      ['결정 기록', L.decision]].concat(S.readOnly ? [] : [['요청 첨부', L.attach]]);   // (공개 보기에는 첨부를 싣지 않는다)
     var lg = el('dl', { class: 'link-groups' });
     groups.forEach(function (g) {
       lg.appendChild(el('dt', { text: g[0] }));
@@ -1347,23 +1402,124 @@ body.is-loading main { opacity: .55; }
     // 아직 없는 종류: 만들기로 했으면 「만들 예정」, 아니면 「… 만들기 요청」(2026-12-02 사용자 「영상없는 상태에서 영상 제작 요청을 할 수 있음」)
     var have = { demo: L.video.some(function (l) { return l.short === '데모 영상'; }), explain: L.video.some(function (l) { return l.short === '설명 영상'; }) };
     var missing = ['demo', 'explain'].filter(function (k) { return !have[k]; });
-    var vreq = missing.length ? el('div', { class: 'vreq' }, missing.map(function (k) { return videoWant(it, k); })) : null;
+    var wants = missing.map(function (k) { return videoWant(it, k); }).filter(Boolean);
+    var vreq = wants.length ? el('div', { class: 'vreq' }, wants) : null;
+    var pics = shotItems(it);
 
     var total = Object.keys(L).reduce(function (n, k) { return n + L[k].length; }, 0);
     return el('div', { class: 'detail' }, [
       el('div', { class: 'req', text: it.title }),
       it.body && it.body !== it.title ? el('p', { class: 'req-body', text: it.body }) : null,
       kv,
+      // 2026-12-02 사용자 「영상을 직접 열어서 보지 않아도 스크린샷이 다 남잖아 … 페이지에서도 그냥 좀 볼 수 있으면」: 영상 장면 + PR 이 남긴 스크린샷
+      pics.length ? el('div', { class: 'sec-title', text: '스크린샷 · 영상 장면 · ' + pics.length + '장' }) : null,
+      pics.length ? gallery(pics) : null,
       el('div', { class: 'sec-title', text: '영상' }), vids, vreq,
       el('div', { class: 'sec-title', text: '산출물 · 링크' + (total ? ' · ' + total + '개' : '') }), lg,
-      it.mid ? el('div', { class: 'sec-title', text: '피드백' }) : null, it.mid ? feedbackBox(it) : null,
+      it.mid && !S.readOnly ? el('div', { class: 'sec-title', text: '피드백' }) : null, it.mid && !S.readOnly ? feedbackBox(it) : null,
       el('div', { class: 'sec-title', text: '단계 기록' }), timeline(it)
     ]);
+  }
+  /* ── 스크린샷 · 영상 장면 ── */
+  // 유튜브 영상마다 장면 세 장(유튜브가 만든 25 · 50 · 75% 지점의 사진: mq1~3, 크게 보면 maxres1~3 → 없으면 hq1~3) + PR 이 남긴 스크린샷
+  var GALLERY_FIRST = 12;
+  function shotItems(it) {
+    var out = [];
+    it.links.video.map(function (l) { return { id: youtubeId(l.url), l: l }; }).filter(function (v) { return v.id; }).slice(0, 2).forEach(function (v) {
+      [1, 2, 3].forEach(function (n) {
+        var base = 'https://i.ytimg.com/vi/' + v.id + '/';
+        out.push({ kind: 'frame', thumb: base + 'mq' + n + '.jpg', full: base + 'maxres' + n + '.jpg', fallback: base + 'hq' + n + '.jpg',
+          cap: v.l.short + ' · 장면 ' + n + '/3', href: v.l.url, open: '영상 보기' });
+      });
+    });
+    it.shots.forEach(function (s) { out.push({ kind: 'shot', thumb: s.url, full: s.url, cap: s.name, href: blobOf(s.url), open: 'GitHub 에서 보기' }); });
+    return out;
+  }
+  function gallery(items) {
+    var box = el('div', { class: 'shots' });
+    var tile = function (x, i) {
+      var img = el('img', { src: x.thumb, alt: x.cap, loading: 'lazy', decoding: 'async' });
+      var b = el('button', { type: 'button', class: 'shot ' + x.kind, title: x.cap + ' — 크게 보기', 'aria-label': x.cap + ' 크게 보기',
+        onclick: function (e) { openLightbox(items, i, e.currentTarget); } }, [img, el('span', { text: x.cap })]);
+      img.addEventListener('error', function () { b.hidden = true; });   // (지워진 그림 · 장면 사진이 없는 영상)
+      return b;
+    };
+    items.slice(0, GALLERY_FIRST).forEach(function (x, i) { box.appendChild(tile(x, i)); });
+    var wrap = el('div', null, box);
+    if (items.length > GALLERY_FIRST) {
+      var more = el('button', { type: 'button', class: 'btn mark shots-more' }, '더 보기 · ' + (items.length - GALLERY_FIRST) + '장');
+      more.addEventListener('click', function () { items.slice(GALLERY_FIRST).forEach(function (x, k) { box.appendChild(tile(x, GALLERY_FIRST + k)); }); more.remove(); });
+      wrap.appendChild(more);
+    }
+    return wrap;
+  }
+  var LB = null;
+  function openLightbox(items, i, opener) {
+    if (!LB) {
+      LB = { node: el('div', { class: 'lb', role: 'dialog', 'aria-modal': 'true', 'aria-label': '사진 크게 보기', hidden: true }) };
+      var img = el('img', { class: 'lb-img', alt: '' });
+      var txt = el('span', { class: 'lb-txt' }), n = el('span', { class: 'lb-n num' }), open = el('a', { class: 'lb-open', target: '_blank', rel: 'noopener noreferrer' });
+      var close = el('button', { type: 'button', class: 'lb-btn lb-close', 'aria-label': '닫기' }, '×');
+      var prev = el('button', { type: 'button', class: 'lb-btn lb-prev', 'aria-label': '이전 사진' }, '‹');
+      var next = el('button', { type: 'button', class: 'lb-btn lb-next', 'aria-label': '다음 사진' }, '›');
+      add(LB.node, [el('div', { class: 'lb-scrim', onclick: closeLightbox }), img, el('div', { class: 'lb-cap' }, [txt, n, open]), close, prev, next]);
+      close.addEventListener('click', closeLightbox);
+      prev.addEventListener('click', function () { showLb(LB.i - 1); });
+      next.addEventListener('click', function () { showLb(LB.i + 1); });
+      img.addEventListener('error', function () { var x = LB.items[LB.i]; if (x.fallback && img.getAttribute('src') !== x.fallback) img.src = x.fallback; });
+      var sx = null;
+      LB.node.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+      LB.node.addEventListener('touchend', function (e) { if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) showLb(LB.i + (dx < 0 ? 1 : -1)); });
+      Object.assign(LB, { img: img, txt: txt, n: n, open: open, close: close, prev: prev, next: next });
+      document.body.appendChild(LB.node);
+    }
+    LB.items = items; LB.opener = opener;
+    LB.node.hidden = false;
+    showLb(i);
+    LB.close.focus();
+  }
+  function showLb(i) {
+    var k = LB.items.length;
+    LB.i = (i + k) % k;
+    var x = LB.items[LB.i];
+    LB.img.src = x.full; LB.img.alt = x.cap;
+    LB.txt.textContent = x.cap; LB.n.textContent = (LB.i + 1) + ' / ' + k;
+    LB.open.href = x.href; LB.open.textContent = x.open;
+    LB.prev.hidden = LB.next.hidden = k < 2;
+  }
+  function closeLightbox() {
+    if (!LB || LB.node.hidden) return;
+    LB.node.hidden = true;
+    LB.img.removeAttribute('src');
+    if (LB.opener && document.body.contains(LB.opener)) LB.opener.focus();
+  }
+  function lightboxOpen() { return !!(LB && !LB.node.hidden); }
+  // 프로덕트 오너: 「공개에서 숨기기」 · 「다시 공개」 → 「공개 제외」 탭(Code.gs setPublic) — 1분 안에 공개 보기에서 빠지거나 다시 나온다
+  function publicCell(it) {
+    var state = el('span', { class: it.publicHidden ? 'warn-ink' : 'faint', text: it.publicHidden ? '숨김 — 공개 보기에서 빠져 있어요' : '공개 중(이름은 첫 글자만)' });
+    if (!S.owner) return el('span', { class: 'pub-state' }, state);
+    var hide = !it.publicHidden;
+    var b = el('button', { class: 'btn mark', type: 'button', 'data-public': hide ? 'hide' : 'show',
+      title: hide ? '이 임무를 누구나 보는 공개 보기에서 뺍니다(「공개 제외」 탭에 적힘)' : '이 임무를 공개 보기에 다시 넣습니다' }, hide ? '공개에서 숨기기' : '다시 공개');
+    var note = el('span', { class: 'mark-note small', role: 'status' });
+    b.addEventListener('click', function () {
+      b.disabled = true; note.textContent = '시트에 적는 중…';
+      var done = function (res) {
+        if (!res || res.ok !== true) { b.disabled = false; note.className = 'mark-note small bad'; note.textContent = (res && res.error) || '적지 못했습니다.'; return; }
+        note.className = 'mark-note small ok';
+        note.textContent = res.already ? '이미 그렇게 되어 있어요.' : hide ? '숨겼어요 — 1분 안에 공개 보기에서 빠져요.' : '다시 공개해요 — 1분 안에 공개 보기에 나와요.';
+        fetchData(true);
+      };
+      google.script.run.withSuccessHandler(done).withFailureHandler(function (err) { done({ ok: false, error: '적지 못했습니다 — ' + ((err && err.message) || err) }); })
+        .setPublic({ mid: it.mid, row: it.row, hide: hide });
+    });
+    return el('span', { class: 'mark-wrap pub-state', style: 'margin-left:0' }, [state, b, note]);
   }
   var VIDEO_NAME = { demo: '데모 영상', explain: '설명 영상' };
   function videoWant(it, kind) {
     var name = VIDEO_NAME[kind];
     if (it.want[kind]) return el('span', { class: 'pill', 'data-video-state': kind }, name + ' · 만들 예정');
+    if (S.readOnly) return null;     // 공개 보기: 요청 단추 없음
     if (!it.mid) return el('span', { class: 'faint small' }, name + ' · 안 만듦(접수 전 — 요청 행의 체크로 정해요)');
     var live = !!(window.google && google.script && google.script.run);
     var b = el('button', { class: 'btn mark', type: 'button', 'data-video': kind, title: name + '도 만들어 달라고 요청해요 — 시트의 「' + (kind === 'demo' ? '영상 만들기' : '설명 영상 만들기') + '」가 체크돼요' }, name + ' 만들기 요청');
@@ -1384,6 +1540,10 @@ body.is-loading main { opacity: .55; }
     return el('span', { class: 'mark-wrap' }, [b, note]);
   }
   function acceptCell(it) {
+    if (S.readOnly) {   // 공개 보기: 누가 접수할 수 있는지(프로덕트 오너 명단)는 보이지 않는다
+      if (!it.waitAccept) return el('span', null, [el('span', { class: 'ok', text: '✓ ' }), it.accepter ? '접수 · ' + it.accepter : '접수됨']);
+      return el('span', { class: 'faint', text: it.inputDone ? '접수 대기 — 프로덕트 오너의 접수를 기다려요' : '요청자가 아직 적는 중' });
+    }
     var owners = (S.data && S.data.owners) || [];
     var who = owners.length ? owners.join(', ') : '(「프로덕트 오너」 탭이 비어 있어요)';
     if (!it.waitAccept) return el('span', null, [el('span', { class: 'ok', text: '✓ ' }), it.accepter ? '접수 · ' + it.accepter : '접수됨(임무 ' + it.mid + ')']);
@@ -1563,10 +1723,10 @@ body.is-loading main { opacity: .55; }
     var ra = clear($('readAt'));
     var t = parseKst(d.readAt);
     var today = isFinite(t) && kst(t).toISOString().slice(0, 10) === kst(Date.now()).toISOString().slice(0, 10);
-    add(ra, ['마지막으로 읽은 시각 ', el('strong', { class: 'num', text: isFinite(t) ? (today ? '' : fmtMD(t) + ' ') + fmtWhen(t).split(' ')[1] : '—' })]);
-    ra.title = (d.readAt || '') + ' (한국 시각) · 2분마다 새로 읽습니다';
+    add(ra, [S.readOnly ? '공개 스냅숏 ' : '마지막으로 읽은 시각 ', el('strong', { class: 'num', text: isFinite(t) ? (today ? '' : fmtMD(t) + ' ') + fmtWhen(t).split(' ')[1] : '—' })]);
+    ra.title = (d.readAt || '') + ' (한국 시각) · ' + (S.readOnly ? '공개 보기는 15분마다 새로 고친 스냅숏입니다' : '2분마다 새로 읽습니다');
     $('previewBadge').hidden = !d.preview;
-    if (d.title) $('sheetTitle').textContent = '시트 「' + d.title + '」 · 요청이 들어와 홈페이지에 반영되기까지';
+    if (d.title) $('sheetTitle').textContent = (S.readOnly ? '공개 보기 · ' : '시트 「' + d.title + '」 · ') + '요청이 들어와 홈페이지에 반영되기까지';
   }
   function banner(msg) {
     var b = $('banner');
@@ -1579,9 +1739,13 @@ body.is-loading main { opacity: .55; }
     try { if (typeof d === 'string') d = JSON.parse(d); } catch (e) { d = null; }
     if (!d || typeof d !== 'object') { onFail(new Error('시트에서 빈 응답이 왔습니다.')); return; }
     S.data = d;
+    S.readOnly = d.public === true;
+    document.body.classList.toggle('is-public', S.readOnly);
+    $('newReqBtn').hidden = S.readOnly;
     S.model = buildModel(d);
     S.lastFetch = Date.now();
-    banner(d.ok === false ? '시트를 다 읽지 못했습니다: ' + (d.error || '알 수 없는 오류') : '');
+    banner(d.ok === false ? '시트를 다 읽지 못했습니다: ' + (d.error || '알 수 없는 오류')
+      : d.offline ? '연결이 없어 이 기기에 남은 마지막 공개 스냅숏(' + (d.readAt || '') + ')을 보여 드려요.' : '');
     renderHeader();
     fillRequesters();
     render();
@@ -1653,7 +1817,15 @@ body.is-loading main { opacity: .55; }
     if (S.drawer && S.drawer.from) { S.drawer = { view: 'list', key: S.drawer.from }; renderDrawer(); $('drawerBody').scrollTop = 0; }
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (n) { n.addEventListener('click', closeDrawer); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.drawer) closeDrawer(); });
+  document.addEventListener('keydown', function (e) {
+    if (lightboxOpen()) {
+      if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); }
+      else if (e.key === 'ArrowLeft') showLb(LB.i - 1);
+      else if (e.key === 'ArrowRight') showLb(LB.i + 1);
+      return;
+    }
+    if (e.key === 'Escape' && S.drawer) closeDrawer();
+  });
   var rt = null;
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.model) drawWeekChart(S.items, S.model.now); }, 150); });
   setInterval(function () { if (!document.hidden) fetchData(); }, REFRESH_MS);
@@ -1662,7 +1834,7 @@ body.is-loading main { opacity: .55; }
   });
 
   // 시험 · 스크린숏용 손잡이(데이터를 바꾸지 않는다)
-  window.__dash = { openList: openList, openItem: openItem, state: S };
+  window.__dash = { openList: openList, openItem: openItem, state: S, refresh: function () { fetchData(true); } };
 
   fetchData();
   loadMe();

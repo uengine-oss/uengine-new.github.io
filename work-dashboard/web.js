@@ -14,14 +14,18 @@
 // app shell. Sign-in is the Google popup everywhere except an iPhone/iPad home-screen app (navigator.standalone), where a popup cannot
 // hand the token back — there it goes to Google and comes back (OAuth redirect, the token in the address's #fragment, checked against a
 // one-time state). That needs this page's address as an authorized redirect URI of the OAuth web client.
+// Anyone, read-only (2026-12-02 사용자 「대시보드 앱은 어차피 오픈소스 프로젝트이기 때문에 … 일반 유저 에버리원이 이제 볼 수 있게 해주되 다 모든
+// 거는 읽기 전용」): without a sign-in the page shows the public snapshot (DASH_CONFIG.publicUrl — public.json that sheet.py publishes:
+// names masked, no emails · attachments · feedback · private links) read-only, with a bar to sign in. Signed-in company users get the live
+// sheet as before; one whose account cannot open the sheet falls back to the snapshot. No write ever happens in the public view.
 (function () {
   'use strict'
   var CFG = window.DASH_CONFIG || {}
   var SCOPES = 'https://www.googleapis.com/auth/spreadsheets openid email profile'
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var TABS = ['요청', '단계 기록']
-  var OPTIONAL_TABS = ['프로덕트 오너'] // (read when there — a sheet without it still opens)
-  var FNS = ['getData', 'addRequest', 'addFeedback', 'markReview', 'markApprove', 'markAccept', 'requestVideo', 'whoAmI']
+  var OPTIONAL_TABS = ['프로덕트 오너', '공개 제외', '스크린샷'] // (read when there — a sheet without one still opens)
+  var FNS = ['getData', 'addRequest', 'addFeedback', 'markReview', 'markApprove', 'markAccept', 'requestVideo', 'whoAmI', 'setPublic']
   var KEY = 'wd-auth'
   var auth = null // {access_token, exp, me: {email, name}}
   var waiters = []
@@ -29,12 +33,17 @@
     var kept = JSON.parse(sessionStorage.getItem(KEY) || 'null')
     if (kept && kept.exp > Date.now() + 60000 && kept.me) auth = kept
   } catch (e) { auth = null }
+  // the public view: nobody signed in (and not just back from Google with a token) and a snapshot to show
+  var RETURNING = /(?:^#|&)(?:access_token|error)=/.test(location.hash || '')
+  var publicMode = !!CFG.publicUrl && !auth && !RETURNING
+  var publicReason = publicMode ? 'signed-out' : '' // ('no-access': signed in, but the sheet is not shared with this account)
 
   // ---------- sign-in ----------
   function ready() { return auth && auth.exp > Date.now() + 60000 ? Promise.resolve(auth) : new Promise(function (r) { waiters.push(r); gate() }) }
   function signedIn(a) {
     auth = a
     try { sessionStorage.setItem(KEY, JSON.stringify(a)) } catch (e) {}
+    if (publicMode) { location.reload(); return } // (from the public view: the live sheet, its buttons and the owner's tools — a fresh start)
     hideGate()
     var w = waiters.splice(0)
     w.forEach(function (r) { r(a) })
@@ -52,12 +61,12 @@
     if (!(window.google && google.accounts && google.accounts.oauth2)) return null
     client = google.accounts.oauth2.initTokenClient({
       client_id: CFG.clientId, scope: SCOPES, hd: CFG.domain || undefined, include_granted_scopes: true,
-      callback: onToken, error_callback: function (e) { gateMsg('로그인하지 못했어요 — ' + ((e && (e.message || e.type)) || '창이 닫혔어요') + '. 다시 눌러 주세요.', true) },
+      callback: onToken, error_callback: function (e) { say('로그인하지 못했어요 — ' + ((e && (e.message || e.type)) || '창이 닫혔어요') + '. 다시 눌러 주세요.', true) },
     })
     return client
   }
   function onToken(r) {
-    if (!r || r.error || !r.access_token) { gateMsg('로그인하지 못했어요 — ' + ((r && (r.error_description || r.error)) || '알 수 없는 오류'), true); return }
+    if (!r || r.error || !r.access_token) { say('로그인하지 못했어요 — ' + ((r && (r.error_description || r.error)) || '알 수 없는 오류'), true); return }
     var t = { access_token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 }
     fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + t.access_token } })
       .then(function (x) { if (!x.ok) throw new Error('사용자 정보를 읽지 못했어요(' + x.status + ')'); return x.json() })
@@ -67,13 +76,13 @@
         // (the company's accounts only — hd is the Workspace domain Google vouches for, the email's domain must match it)
         if (CFG.domain && (dom !== CFG.domain || (u.hd && u.hd !== CFG.domain))) {
           try { google.accounts.oauth2.revoke(t.access_token, function () {}) } catch (e) {}
-          gateMsg(CFG.domain + ' 계정으로만 들어올 수 있어요 — 회사 계정으로 다시 로그인해 주세요.', true)
+          say(CFG.domain + ' 계정으로만 들어올 수 있어요 — 회사 계정으로 다시 로그인해 주세요.', true)
           return
         }
         t.me = { email: email, name: String(u.name || '').trim() }
         signedIn(t)
       })
-      .catch(function (e) { gateMsg(String(e.message || e), true) })
+      .catch(function (e) { say(String(e.message || e), true) })
   }
   // ---------- the redirect flow (iOS home-screen app) ----------
   var IOS_STANDALONE = (function () { try { return window.navigator.standalone === true } catch (e) { return false } })()
@@ -103,7 +112,7 @@
   function signIn() {
     if (IOS_STANDALONE || CFG.signIn === 'redirect') { redirectSignIn(); return }
     var c = tokenClient()
-    if (!c) { gateMsg('Google 로그인을 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요.', true); return }
+    if (!c) { say('Google 로그인을 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요.', true); return }
     c.requestAccessToken({ prompt: '' })
   }
 
@@ -118,15 +127,45 @@
     d.innerHTML = '<div class="wd-card"><h2>작업 흐름 대시보드</h2>'
       + '<p class="wd-sub">' + (CFG.domain ? esc(CFG.domain) + ' Google 계정으로 로그인하세요. ' : '') + '작업 요청 시트를 볼 수 있는 사람만 들어올 수 있어요.</p>'
       + (CFG.clientId ? '<button type="button" class="btn primary wd-in">Google 계정으로 로그인</button>' : '<p class="wd-msg bad">Google 로그인 설정(클라이언트 ID)이 아직 없어요 — 관리자가 설정하면 열려요.</p>')
-      + '<p class="wd-msg" role="status" aria-live="polite"></p></div>'
+      + '<p class="wd-msg" role="status" aria-live="polite"></p>'
+      + (CFG.publicUrl ? '<button type="button" class="wd-pub-link">로그인 없이 공개 보기로 보기(읽기 전용)</button>' : '') + '</div>'
     document.body.appendChild(d)
     gateEl = d
     var b = d.querySelector('.wd-in')
     if (b) { b.addEventListener('click', signIn); setTimeout(function () { b.focus() }, 50) }
+    var pl = d.querySelector('.wd-pub-link')
+    if (pl) pl.addEventListener('click', function () { auth = null; try { sessionStorage.removeItem(KEY) } catch (e) {} location.reload() })
     if (auth) gateMsg('로그인한 지 한 시간이 지났어요 — 다시 로그인해 주세요.')
   }
   function hideGate() { if (gateEl) gateEl.hidden = true }
   function gateMsg(t, bad) { gate(); var m = gateEl.querySelector('.wd-msg[role=status]'); m.textContent = t; m.className = 'wd-msg' + (bad ? ' bad' : '') }
+  // a message about signing in: on the public bar when the public view is showing (no modal over the board), else on the gate
+  function say(t, bad) {
+    if (publicMode && pubEl) { var m = pubEl.querySelector('.wd-public-msg'); m.textContent = t; m.className = 'wd-public-msg' + (bad ? ' bad' : ''); return }
+    gateMsg(t, bad)
+  }
+  // ---------- the public view's bar: read-only, and the way in ----------
+  var pubEl = null
+  var PUBLIC_TEXT = '공개 보기 — 읽기 전용 · 회사 계정으로 로그인하면 요청 · 피드백 · 검수를 할 수 있어요'
+  function publicBar() {
+    if (pubEl) { pubEl.hidden = false; return }
+    var host = document.querySelector('.app') || document.body
+    var before = document.querySelector('.filters')
+    var d = document.createElement('div')
+    d.className = 'wd-public'
+    d.setAttribute('role', 'note')
+    var noAccess = publicReason === 'no-access'
+    d.innerHTML = '<span class="wd-public-txt"></span>'
+      + (noAccess || !CFG.clientId ? '' : '<button type="button" class="btn primary wd-public-in">회사 계정으로 로그인</button>')
+      + '<span class="wd-public-msg" role="status" aria-live="polite"></span>'
+    d.querySelector('.wd-public-txt').textContent = noAccess
+      ? '공개 보기 — 읽기 전용 · 이 계정은 작업 시트를 볼 수 없어 공개 스냅숏을 보여 드려요(시트 주인에게 공유를 부탁해 주세요)'
+      : PUBLIC_TEXT
+    host.insertBefore(d, before && before.parentNode === host ? before : host.firstChild)
+    var b = d.querySelector('.wd-public-in')
+    if (b) b.addEventListener('click', signIn)
+    pubEl = d
+  }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
   // who is signed in, and 「로그아웃」, in the page's head
   function whoBar() {
@@ -158,13 +197,19 @@
     })
   }
   var FIELDS = 'properties.title,sheets(properties(sheetId,title),data.rowData.values(formattedValue,effectiveValue,userEnteredValue.formulaValue,hyperlink,textFormatRuns(startIndex,format.link.uri)))'
-  var optionalOk = true
+  var missingTabs = {}
   function readBook() {
-    var tabs = optionalOk ? TABS.concat(OPTIONAL_TABS) : TABS
+    var opt = OPTIONAL_TABS.filter(function (t) { return !missingTabs[t] })
+    var tabs = TABS.concat(opt)
     var q = 'includeGridData=true&fields=' + encodeURIComponent(FIELDS) + tabs.map(function (t) { return '&ranges=' + encodeURIComponent("'" + t + "'") }).join('')
     return api(encodeURIComponent(CFG.sheetId) + '?' + q).then(function (j) { return makeBook(j) }, function (e) {
-      // (an optional tab that is not there makes the whole read a 400 — read again without it)
-      if (optionalOk && /시트 API 400/.test(String(e && e.message))) { optionalOk = false; return readBook() }
+      // (an optional tab that is not there makes the whole read a 400 — read again without the one Google names, or without them all)
+      var msg = String(e && e.message)
+      if (opt.length && /시트 API 400/.test(msg)) {
+        var named = opt.filter(function (t) { return msg.indexOf(t) >= 0 })
+        ;(named.length ? named : opt).forEach(function (t) { missingTabs[t] = true })
+        return readBook()
+      }
       throw e
     })
   }
@@ -297,7 +342,46 @@
       return f.apply(null, names.map(function (n) { return shims[n] }))
     })
   }
+  // ---------- the public view's data: the snapshot, read-only ----------
+  var WRITES = ['addRequest', 'addFeedback', 'markReview', 'markApprove', 'markAccept', 'requestVideo', 'setPublic']
+  function loadPublic() {
+    // (raw.githubusercontent.com serves it with a 5-minute cache — fine: the snapshot itself is made every 15 minutes at most)
+    // The last snapshot stays in this browser (localStorage — a convenience only) so the installed app still shows the board offline.
+    var ok = function (d) { return d && d.public === true && Array.isArray(d.rows) }
+    return fetch(CFG.publicUrl, { credentials: 'omit' }).then(function (r) {
+      if (!r.ok) throw new Error('공개 데이터를 읽지 못했어요(' + r.status + ')')
+      return r.json()
+    }).then(function (d) {
+      if (!ok(d)) throw new Error('공개 데이터의 모양이 달라요')
+      try { localStorage.setItem(LAST_KEY, JSON.stringify(d)) } catch (e) {}
+      d.publicReason = publicReason
+      return d
+    }, function (e) {
+      var last = null
+      try { last = JSON.parse(localStorage.getItem(LAST_KEY) || 'null') } catch (x) { last = null }
+      if (!ok(last)) throw e
+      last.offline = true; last.publicReason = publicReason
+      return last
+    })
+  }
+  var LAST_KEY = 'wd-public-last'
+  function publicCall(name) {
+    if (name === 'getData') return loadPublic()
+    if (name === 'whoAmI') return Promise.resolve({ name: '', account: '', owner: false, readOnly: true })
+    return Promise.reject(new Error('공개 보기는 읽기 전용이에요 — 회사 계정으로 로그인하면 할 수 있어요.'))
+  }
   function call(name, args) {
+    if (publicMode) return publicCall(name)
+    return liveCall(name, args).catch(function (e) {
+      // signed in, but this account cannot open the sheet: the public snapshot instead (read-only), and why
+      if (name === 'getData' && CFG.publicUrl && /볼 권한이 없어요/.test(String(e && e.message))) {
+        publicMode = true; publicReason = 'no-access'; publicBar()
+        return loadPublic()
+      }
+      throw e
+    })
+  }
+  function liveCall(name, args) {
     return ready().then(function () { return readBook() }).then(function (book) {
       return gs(book).then(function (G) {
         if (!G[name]) throw new Error(name + ' 이 Code.gs 에 없어요')
@@ -328,6 +412,11 @@
       if (secure && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {})
     } catch (e) {}
   }
-  window.addEventListener('load', function () { install(); registerSW(); takeRedirect(); if (!auth) gate(); else whoBar() })
-  window.__wd = { signOut: signOut, state: function () { return { signedIn: !!auth, me: auth && auth.me, standalone: IOS_STANDALONE } } }
+  window.addEventListener('load', function () {
+    install(); registerSW(); takeRedirect()
+    if (auth) whoBar()
+    else if (publicMode) publicBar()
+    else gate()
+  })
+  window.__wd = { signOut: signOut, state: function () { return { signedIn: !!auth, me: auth && auth.me, standalone: IOS_STANDALONE, public: publicMode, reason: publicReason } } }
 })()
