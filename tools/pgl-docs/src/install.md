@@ -117,6 +117,7 @@ cd process-gpt-lite/install
 | `TEMP_KEEP_MINUTES`, `TEMP_SWEEP_MINUTES` | `60`, `30` | 서버 임시 폴더에 남은 작업용 폴더를 30분마다 점검해 1시간이 지난 폴더를 지웁니다 |
 | `BROWSER_PROFILE_SWEEP_HOURS`, `STORAGE_SWEEP_HOURS` | `24`, `24` | 프로필과 저장소 사본을 점검하는 간격입니다 |
 | `FOLDER_TRASH_DAYS`, `FOLDER_TRASH_SWEEP_HOURS` | `30`, `24` | 휴지통에 넣은 공유 폴더는 30일 뒤 영구 삭제합니다. 폴더 안에서 지운 항목은 목록에서만 사라지고 폴더 이력에는 남습니다 |
+| `RUN_JOURNAL_DAYS`, `RUN_JOURNAL` | `14`, `1` | 작업 기록(브라우저 작업과 에이전트 턴이 한 일 · 걸린 시간 · 멈춘 까닭 — 작업 카드 「자세히」의 「작업 기록」)은 14일 동안 보관하고 하루에 한 번 지난 것을 지웁니다. `RUN_JOURNAL=0`이면 남기지 않습니다. 입력한 글 · 비밀번호 · 페이지 본문 · 토큰은 남기지 않습니다 |
 
 자세한 설명은 설치 폴더의 `install/README.md` 「운영 설정」에 있습니다.
 

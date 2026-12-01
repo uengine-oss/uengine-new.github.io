@@ -117,6 +117,7 @@ Things that grow while Lite is used — each person's server browser profile, th
 | `TEMP_KEEP_MINUTES`, `TEMP_SWEEP_MINUTES` | `60`, `30` | Every 30 minutes, work folders left in the server's temporary folder for over an hour are removed |
 | `BROWSER_PROFILE_SWEEP_HOURS`, `STORAGE_SWEEP_HOURS` | `24`, `24` | How often profiles and storage copies are checked |
 | `FOLDER_TRASH_DAYS`, `FOLDER_TRASH_SWEEP_HOURS` | `30`, `24` | A shared folder put in the trash is deleted for good after 30 days, checked every 24 hours. Items deleted inside a folder only leave the trash list; the folder's history keeps them |
+| `RUN_JOURNAL_DAYS`, `RUN_JOURNAL` | `14`, `1` | The run journal (what browser tasks and agent turns did, how long each step took, why they stopped — "Run log" under a task card's details) is kept 14 days and swept once a day. `RUN_JOURNAL=0` keeps nothing. Typed text, passwords, page text and tokens are never kept |
 
 The full description is in `install/README.md` in the install folder, under 「운영 설정」 (operations settings).
 
