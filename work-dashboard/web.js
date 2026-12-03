@@ -32,7 +32,7 @@
   var SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file openid email profile'
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var TABS = ['요청', '단계 기록']
-  var OPTIONAL_TABS = ['프로덕트 오너', '공개 제외', '스크린샷', '첨부'] // (read when there — a sheet without one still opens)
+  var OPTIONAL_TABS = ['프로덕트 오너', '공개 제외', '스크린샷', '첨부', '검수자 평가'] // (read when there — a sheet without one still opens)
   var FNS = ['getData', 'addRequest', 'addFeedback', 'markReview', 'markApprove', 'markAccept', 'requestVideo', 'whoAmI', 'setPublic']
   var KEY = 'wd-auth'
   var auth = null // {access_token, exp, me: {email, name}}
