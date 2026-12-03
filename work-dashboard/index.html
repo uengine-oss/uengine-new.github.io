@@ -317,6 +317,11 @@ body.is-loading main { opacity: .55; }
 .nr textarea, .nr input[type=text] { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; resize: vertical; }
 .nr textarea:focus, .nr input[type=text]:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: transparent; }
 .nr-hint { margin: 0; font-size: 12px; color: var(--ink-2); }
+.nr-label { font-size: 13px; font-weight: 600; }
+.nr-me { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-2); color: var(--ink); font-size: 15px; }
+.nr-me.pending .nr-me-name { color: var(--ink-3); }
+.nr-me-tag { margin-left: auto; flex: none; font-size: 11px; color: var(--ink-2); padding: 2px 8px; border-radius: 999px; background: var(--surface-3); }
 .nr-checks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .nr-checks legend { margin-bottom: 6px; padding: 0; }
 .nr-checks label { font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; }
@@ -380,6 +385,61 @@ body.is-loading main { opacity: .55; }
 .lb-next { right: 8px; top: 50%; transform: translateY(-50%); }
 @media (max-width: 560px) { .lb { padding: 56px 8px 12px; } .lb-prev, .lb-next { top: auto; bottom: 12px; transform: none; } .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pub-state { display: inline-flex; align-items: center; gap: 6px; }
+/* 피드백 상태(W): 확인 중 · 답함 · 재작업 · 반영함 */
+.pill.fbs { height: 20px; }
+.pill.fbs-check { background: var(--blue-soft); color: var(--blue-ink); }
+.pill.fbs-rw { background: var(--warn-soft); color: var(--warn-ink); }
+.pill.fbs-ok { background: transparent; color: var(--good-ink); border: 1px solid currentColor; height: 18px; }
+
+/* 파일 올리기(요청 추가 — 웹 판만) */
+.vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.nr { position: relative; }
+.nr.dragging::after { content: "여기에 놓으면 첨부돼요"; position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; border: 2px dashed var(--blue); border-radius: 12px;
+  background: color-mix(in srgb, var(--blue-soft) 88%, transparent); color: var(--blue-ink); font-weight: 600; font-size: 15px; pointer-events: none; }
+.dz { display: grid; gap: 8px; padding: 14px; border: 1.5px dashed var(--axis); border-radius: 10px; background: var(--surface-2); }
+.dz.over { border-color: var(--blue); background: var(--blue-soft); }
+.dz-row { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: 13.5px; color: var(--ink-2); }
+.dz-row svg { width: 22px; height: 22px; color: var(--ink-3); flex: none; }
+.dz .nr-hint { margin: 0; }
+.dz-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dz-item { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 7px 4px 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.dz-ic { width: 20px; height: 20px; color: var(--ink-3); }
+.dz-main { min-width: 0; display: grid; }
+.dz-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-meta { font-size: 12px; color: var(--ink-2); }
+.dz-x { border: 0; background: transparent; width: 32px; height: 32px; border-radius: 8px; font-size: 19px; line-height: 1; color: var(--ink-2); }
+.dz-x:hover { background: var(--surface-3); }
+.dz-x:disabled { visibility: hidden; }
+.dz-bar { grid-column: 2 / 3; height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-top: 3px; }
+.dz-bar i { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 999px; transition: width .15s; }
+.dz-item[data-state="wait"] .dz-bar { visibility: hidden; }
+.dz-item[data-state="done"] .dz-bar i { background: var(--green); }
+.dz-item[data-state="done"] .dz-meta { color: var(--good-ink); }
+.dz-item[data-state="fail"] { border-color: var(--crit); }
+.dz-item[data-state="fail"] .dz-meta { color: var(--crit); }
+.dz-item[data-state="fail"] .dz-bar i { background: var(--crit); }
+.dz-note:empty { display: none; }
+.nr-alt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nr-alt:empty { display: none; }
+@media (hover: none) { .dz-drop, .dz-row > svg { display: none; } }
+
+/* 첨부(자세히 보기) */
+.att { display: grid; gap: 8px; }
+.att-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.att-chips:empty { display: none; }
+.att-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 26px; padding: 2px 9px 2px 7px; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--blue-ink); font-size: 12.5px; text-decoration: none; }
+.att-chip:hover { background: var(--blue-soft); }
+.att-chip svg { width: 15px; height: 15px; flex: none; color: var(--ink-2); }
+.att-chip span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.att-chip[data-kind="folder"] { font-weight: 600; }
+.att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.att-grid:empty { display: none; }
+.att-tile { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); text-decoration: none; min-width: 0; }
+.att-tile:hover { border-color: var(--blue); }
+.att-tile img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--surface-2); }
+.att-tile span { font-size: 11.5px; color: var(--ink-2); padding: 0 7px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) { .att-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* 좁은 화면 */
 @media (max-width: 1180px) {
@@ -523,7 +583,7 @@ body.is-loading main { opacity: .55; }
         </div>
         <div>
           <h3>검수자별 검수 건수</h3>
-          <p class="sub-note">「검수」를 체크한 사람</p>
+          <p class="sub-note">「검수」를 고른 사람(마케팅 작업 · 종료)</p>
           <div class="hbar-list" id="byReviewer"></div>
         </div>
         <div>
@@ -575,7 +635,9 @@ body.is-loading main { opacity: .55; }
 
   /* ── 약속(계약) ── */
   // 「접수 대기」는 시트의 단계 이름이 아니다: 임무 ID 가 아직 없는 행(프로덕트 오너의 접수를 기다림)을 이 화면이 그렇게 부른다
-  var STAGES = ['접수 대기', '접수', '작업 중', '검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '보류'];
+  // 2026-12-02 사용자 「시트에서 검수된 모든 이슈가 마케팅으로 넘어가지는 않는다 … 검수 후 종료가 있다」: 「종료」 = 검수 후 마케팅 없이 끝(홈페이지 반영처럼 끝난 단계)
+  var STAGES = ['접수 대기', '접수', '작업 중', '검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '종료', '보류'];
+  var DONE_STAGES = ['홈페이지 반영', '종료'];
   var STAGE_DESC = {
     '접수 대기': '프로덕트 오너의 접수를 기다림(임무 ID 전)',
     '접수': '프로덕트 오너가 접수해 임무가 생김',
@@ -584,11 +646,14 @@ body.is-loading main { opacity: .55; }
     '마케팅 준비': '검수 끝 · 소개 자료와 홈페이지 바뀐 부분을 만드는 중',
     '마케팅 확인': '미리보기 · diff 링크가 있고 마케팅 승인을 기다림',
     '홈페이지 반영': '마케팅 승인 · 홈페이지 반영 끝',
+    '종료': '검수 후 종료 — 마케팅 없이 끝',
     '보류': '상태가 보류'
   };
   var ACTIVE = ['접수 대기', '접수', '작업 중', '검수 대기', '마케팅 준비', '마케팅 확인'];
-  var RESULT_STAGES = ['검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영'];
-  var REVIEWISH = ['검수 대기', '마케팅 준비', '마케팅 확인'];
+  var RESULT_STAGES = ['검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '종료'];
+  // 재작업(2026-12-02 사용자 「피드백이 들어가서 작업 내용에 대하여 뭔가 추가작업이 들어가면 재작업횟수이 올라가는것이다」): 피드백을 읽는 동안의
+  // 「작업 중」(확인 중 · 답함)은 세지 않는다 — 「단계 기록」 메모가 재작업이라고 말한 행(sheet.py 「피드백 → 재작업 N」)만
+  var REWORK_MEMO = /재작업\s*\d|→\s*재작업/;
   var LEGACY_DONE = '완료';
   var MIN = 60e3, H = 3600e3, D = 24 * H, KST = 9 * H;
   var REFRESH_MS = 2 * 60e3;
@@ -683,6 +748,31 @@ body.is-loading main { opacity: .55; }
   function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
   function safeUrl(u) { u = str(u); return /^https?:\/\//i.test(u) && !/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(u) ? u : ''; }
 
+  /* ── 피드백 상태(W) ── */
+  // sheet.py 가 쓰는 글(2026-12-02 — 재작업은 피드백이 결과에 일을 더할 때만): 「읽음 · 12-02 10:31 · 확인 중」(읽고 재작업인지 보는 중) ·
+  // 「답함 · …」(재작업 아님) · 「재작업 · …」 · 「반영함 · …」, 예전 「읽음 · … · 반영 중」. 모르는 글은 그대로.
+  var FB_KIND = {
+    check: { label: '확인 중', note: '피드백을 읽고 재작업인지 보는 중', cls: 'fbs-check' },
+    answered: { label: '답함', note: '재작업 없이 답함', cls: 'fbs-ok' },
+    rework: { label: '재작업', note: '피드백대로 결과를 다시 고치는 중', cls: 'fbs-rw' },
+    working: { label: '반영 중', note: '피드백을 반영하는 중', cls: 'fbs-rw' },
+    done: { label: '반영함', note: '피드백을 반영해 결과를 다시 냄', cls: 'fbs-ok' }
+  };
+  function fbState(t) {
+    t = str(t);
+    if (!t) return null;
+    var kind = /확인\s*중/.test(t) ? 'check' : /^답함/.test(t) ? 'answered' : /^재작업/.test(t) ? 'rework' : /반영\s*중/.test(t) ? 'working' : /^반영함/.test(t) ? 'done' : '';
+    var m = t.match(/(\d{1,2})-(\d{1,2})\s+(\d{1,2}:\d{2})/);
+    var k = FB_KIND[kind] || {};
+    return { kind: kind, text: t, when: m ? (+m[1]) + '/' + (+m[2]) + ' ' + m[3] : '', label: k.label || t, note: k.note || '', cls: k.cls || '' };
+  }
+  function fbPill(fb) {
+    if (!fb) return null;
+    if (!fb.kind) return el('span', { text: fb.text });
+    return el('span', { class: 'fbs-wrap', 'data-fb': fb.kind }, [el('span', { class: 'pill fbs ' + fb.cls, text: fb.label }), fb.when ? ' ' + fb.when : '',
+      el('span', { class: 'faint small', text: ' · ' + fb.note })]);
+  }
+
   /* ── 링크 ── */
   function normLinks(list, kind) {
     var out = [];
@@ -703,6 +793,8 @@ body.is-loading main { opacity: .55; }
     return out;
   }
   function isSpecDoc(l) { return /\/openspec\/specs\//.test(l.url) || /^스펙/.test(l.label); }
+  // 아키텍처 결정 기록(「ADR · …」 — openspec/adr): 「스펙」 칸에 함께 있다(2026-12-02 사용자 「ADR 내용들도 … 시트에 연결하고 대시보드에 반영」)
+  function isAdrDoc(l) { return /\/(?:openspec|docs)\/adr\//.test(l.url) || /^ADR\b/.test(l.label); }
   // 스크린샷: 연결된 PR 이 바꾼 그림(공개 저장소 · 그 PR 의 커밋에 고정한 raw 주소 — 「스크린샷」 탭 · 공개 스냅숏)
   var SHOT_RE = /^https:\/\/raw\.githubusercontent\.com\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[0-9a-f]{7,40}\/[^\s?#]+\.(?:png|jpe?g|webp|gif)$/i;
   function normShots(list) {
@@ -713,6 +805,24 @@ body.is-loading main { opacity: .55; }
       var name = '';
       try { name = decodeURIComponent(u.split('/').pop()); } catch (e) { name = u.split('/').pop(); }
       out.push({ url: u, name: mask(s && s.name ? s.name : name).slice(0, 80) });
+    });
+    return out;
+  }
+  // 첨부: Code.gs 가 합친 attachments(「첨부」 칸 + 「첨부」 탭) — 예전 데이터면 「첨부」 칸 링크만
+  var DRIVE_ID_RE = /^[A-Za-z0-9_-]{10,}$/;
+  function normAttachments(r) {
+    var src = Array.isArray(r.attachments) ? r.attachments : (Array.isArray(r.attach) ? r.attach.map(function (l) {
+      var u = str(l && l.url), m;
+      if ((m = u.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]{10,})/))) return { kind: 'folder', id: m[1], name: '', url: u };
+      if ((m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([A-Za-z0-9_-]{10,})/))) return { kind: 'file', id: m[1], name: '', url: u };
+      return { kind: 'link', id: '', name: '', url: u };
+    }) : []);
+    var out = [];
+    src.forEach(function (x) {
+      var url = safeUrl(x && x.url);
+      if (!url || out.length >= 40) return;
+      var kind = x.kind === 'folder' || x.kind === 'file' ? x.kind : 'link';
+      out.push({ kind: kind, id: DRIVE_ID_RE.test(str(x.id)) ? str(x.id) : '', name: mask(x.name).slice(0, 120), url: url });
     });
     return out;
   }
@@ -776,7 +886,8 @@ body.is-loading main { opacity: .55; }
       state: str(r.state),
       cellStage: str(r.stage),
       feedback: mask(r.feedback),
-      reviewed: !!r.reviewed, reviewer: person(r.reviewer), reviewedAt: parseKst(r.reviewedAt),
+      reviewed: !!r.reviewed || !!r.reviewMode, reviewer: person(r.reviewer), reviewedAt: parseKst(r.reviewedAt),
+      reviewMode: r.reviewMode === 'close' ? 'close' : r.reviewMode === 'marketing' || r.reviewed ? 'marketing' : '',   // (예전 데이터 · 공개 스냅숏: 체크 = 마케팅 작업)
       approved: !!r.approved, approver: person(r.approver), approvedAt: parseKst(r.approvedAt),
       created: parseKst(r.at), updated: parseKst(r.updated), createdDateOnly: /^\d{4}-\d{1,2}-\d{1,2}$/.test(str(r.at)),
       body: mask(r.body), doing: mask(r.doing), decision: mask(r.decision), fbText: mask(r.fbText), fbPending: !!r.fbPending,
@@ -785,11 +896,13 @@ body.is-loading main { opacity: .55; }
       links: {
         pr: normLinks(r.pr, 'pr'), commit: normLinks(r.commit, 'commit'),
         // 「스펙」 칸에는 스펙(「스펙 · id」)과 설계 · 계획 문서(「설계 · …」 · 「계획 · …」)가 함께 있다 — 화면은 두 줄로
-        spec: normLinks(r.spec, 'spec').filter(isSpecDoc), design: normLinks(r.spec, 'spec').filter(function (l) { return !isSpecDoc(l); }),
+        spec: normLinks(r.spec, 'spec').filter(isSpecDoc), adr: normLinks(r.spec, 'spec').filter(function (l) { return !isSpecDoc(l) && isAdrDoc(l); }),
+        design: normLinks(r.spec, 'spec').filter(function (l) { return !isSpecDoc(l) && !isAdrDoc(l); }),
         video: normLinks(r.video, 'video'), marketing: normLinks(r.marketing, 'marketing'), live: normLinks(r.live, 'live'),
         attach: normLinks(r.attach, 'attach'), decision: normLinks(r.decisions, 'decision')
       },
-      shots: normShots(r.shots), publicHidden: !!r.publicHidden
+      shots: normShots(r.shots), publicHidden: !!r.publicHidden,
+      attachments: normAttachments(r)
     };
     it.key = it.mid || 'row:' + it.row;
     var evs = [];
@@ -806,7 +919,7 @@ body.is-loading main { opacity: .55; }
       if (last && last.stage === ev.stage) { last.events.push(ev); return; }
       var from = last ? last.stage : '';
       var seg = { stage: ev.stage, start: ev.t, recordedAt: ev.t, end: null, events: [ev], from: from,
-        rework: ev.stage === '작업 중' && (REVIEWISH.indexOf(from) >= 0 || /재작업/.test(ev.memo)) };
+        rework: ev.stage === '작업 중' && REWORK_MEMO.test(ev.memo) && !/확인 중/.test(ev.memo) };
       // 「단계 기록」이 생기기 전부터 있던 건: 첫 행(메모 「처음 기록 …」)의 시각은 기록을 시작한 때일 뿐이라
       // 그 단계의 시작을 갱신 시각(그보다 이르면) · 적은 시각으로 어림한다(화면에는 ≈).
       if (/^처음 기록/.test(ev.memo)) {
@@ -856,8 +969,10 @@ body.is-loading main { opacity: .55; }
     // 결과까지: 지금 검수 대기 이후 단계(또는 단계 없이 끝난 예전 건). 그 단계에 처음 들어간 때(어림 포함)가 reachedAt.
     it.reached = RESULT_STAGES.indexOf(stage) >= 0 || it.legacy;
     it.reachedAt = it.reached ? firstRes : NaN;
-    it.done = stage === '홈페이지 반영' || it.legacy;
-    it.doneAt = stage === '홈페이지 반영' ? it.since : it.legacy ? it.updated : NaN;
+    it.done = DONE_STAGES.indexOf(stage) >= 0 || it.legacy;
+    it.closed = stage === '종료';
+    it.doneAt = DONE_STAGES.indexOf(stage) >= 0 ? it.since : it.legacy ? it.updated : NaN;
+    it.fb = fbState(it.feedback);
     if (!isFinite(it.created)) it.created = evs.length ? evs[0].t : it.updated;
     return it;
   }
@@ -891,7 +1006,7 @@ body.is-loading main { opacity: .55; }
       if (it.hasResult) { A.results.push(it); if (it.rework > 0) A.reworked.push(it); }
       it.segs.forEach(function (s) {
         if (s.rework) { A.loopCount++; A.loops[s.from || '?'] = (A.loops[s.from || '?'] || 0) + 1; }
-        if (s.stage === '홈페이지 반영' || !A.dur[s.stage]) return;
+        if (DONE_STAGES.indexOf(s.stage) >= 0 || !A.dur[s.stage]) return;
         A.dur[s.stage].push(Math.max(0, (s.end != null ? s.end : now) - s.start));
         if (s.estimated) { A.durEst[s.stage] = true; A.anyEst = true; }
       });
@@ -937,6 +1052,7 @@ body.is-loading main { opacity: .55; }
     var tiles = [
       { key: 'reached', label: '진행률 · 결과까지', value: pct(A.reached.length, A.total), unit: '%', hero: true, meter: A.total ? A.reached.length / A.total : 0,
         sub: '홈페이지 반영 ' + A.stats['홈페이지 반영'].count + '건 · 검수 대기 ' + A.stats['검수 대기'].count + '건' +
+          (A.stats['종료'].count ? ' · 검수 후 종료 ' + A.stats['종료'].count + '건' : '') +
           (A.stats['마케팅 준비'].count + A.stats['마케팅 확인'].count ? ' · 마케팅 ' + (A.stats['마케팅 준비'].count + A.stats['마케팅 확인'].count) + '건' : '') +
           (A.legacy.length ? ' · 예전 완료 ' + A.legacy.length + '건' : '') },
       { key: 'all', label: '전체 건수', value: A.total, unit: '건', sub: '요청자 ' + Object.keys(people).length + '명 · 보류 ' + A.hold.length + '건' },
@@ -973,7 +1089,7 @@ body.is-loading main { opacity: .55; }
     STAGES.forEach(function (s) { max = Math.max(max, A.stats[s].count); });
     STAGES.forEach(function (s, i) {
       var st = A.stats[s];
-      var isDone = s === '홈페이지 반영', isHold = s === '보류', isBn = s === A.bottleneck;
+      var isDone = DONE_STAGES.indexOf(s) >= 0, isHold = s === '보류', isBn = s === A.bottleneck;
       var nameKids = [el('span', { class: 'st-title' }, [s,
         isBn ? el('span', { class: 'pill warn', title: '지금 건수 × 지금 머문 시간 중앙값이 가장 큰 단계' }, '⚠ 병목') : null,
         isDone ? el('span', { class: 'pill done' }, '✓ 끝') : null]),
@@ -986,11 +1102,11 @@ body.is-loading main { opacity: .55; }
       var oldTxt = isDone || !old ? '—' : (old.estimated ? '≈' : '') + fmtDur(old.age);
       var oldSub = isDone ? (st.count ? '최근 ' + fmtWhen(latestDone(A.byStage[s])) : '') : old ? (old.mid || '행 ' + old.row) + ' · ' + old.title : '';
       var row = el('button', {
-        type: 'button', class: 'stage-row' + (isBn ? ' is-bottleneck' : '') + (isDone ? ' sep' : ''),
+        type: 'button', class: 'stage-row' + (isBn ? ' is-bottleneck' : '') + (s === DONE_STAGES[0] ? ' sep' : ''),
         'aria-label': s + ' ' + st.count + '건' + (isBn ? ', 병목' : '') + '. 눌러서 목록 보기',
         onclick: function (e) { openList('stage:' + s, e.currentTarget); }
       }, [
-        el('span', { class: 'st-name' }, [el('span', { class: 'st-no', text: isHold ? '–' : String(i + 1) }), el('span', null, nameKids)]),
+        el('span', { class: 'st-name' }, [el('span', { class: 'st-no', text: isHold ? '–' : s === '종료' ? '✓' : String(i + 1) }), el('span', null, nameKids)]),
         el('span', { class: 'st-bar' }, [el('span', { class: 'track' }, bar),
           el('span', { class: 'st-count num' }, [String(st.count), el('small', null, '건')])]),
         el('span', { class: 'st-stat st-dur' }, [el('span', { class: 'lbl', text: '머문 시간 중앙값' }), durTxt, el('small', { text: durSub })]),
@@ -1009,8 +1125,8 @@ body.is-loading main { opacity: .55; }
       el('span', null, ['진행 중 ', el('b', { class: 'num', text: A.wip.length + '건' })]),
       el('span', null, ['보류 ', el('b', { class: 'num', text: A.hold.length + '건' })]),
       el('span', null, ['끝 ', el('b', { class: 'num', text: A.done.length + '건' })]),
-      el('span', null, ['↺ 피드백으로 「작업 중」으로 되돌아간 일 ', el('b', { class: 'num', text: A.loopCount + '번' }),
-        A.loopCount ? ' (' + REVIEWISH.filter(function (s) { return A.loops[s]; }).map(function (s) { return s + ' ' + A.loops[s]; }).join(' · ') + ')' : ''])
+      el('span', null, ['↺ 피드백으로 재작업한 일 ', el('b', { class: 'num', text: A.loopCount + '번' }),
+        A.loopCount ? ' (' + STAGES.concat(['?']).filter(function (s) { return A.loops[s]; }).map(function (s) { return (s === '?' ? '그 밖' : s) + '에서 ' + A.loops[s]; }).join(' · ') + ')' : ''])
     ]);
     $('flowSub').textContent = A.bottleneck
       ? '병목은 「' + A.bottleneck + '」 — ' + A.stats[A.bottleneck].count + '건이 중앙값 ' + (A.durEst[A.bottleneck] ? '≈' : '') + fmtDur(A.stats[A.bottleneck].medAge) + '째 머물러 있습니다. 단계를 누르면 그 건들을 봅니다.'
@@ -1034,7 +1150,7 @@ body.is-loading main { opacity: .55; }
       }
       var val = opts.split
         ? [el('b', { class: 'num', text: r.n }), '건', r.rw ? ' · 재작업 ' + r.rw : '']
-        : [el('b', { class: 'num', text: r.n }), '건'];
+        : [el('b', { class: 'num', text: r.n }), '건', opts.modes && r.cl ? ' · 종료 ' + r.cl : ''];
       var b = el('button', { type: 'button', class: 'hbar' + (on ? ' is-on' : ''), 'aria-pressed': opts.isOn ? String(!!on) : null,
         'aria-label': r.name + ' ' + r.n + '건' + (opts.split ? ', 재작업 있는 건 ' + r.rw : ''),
         onclick: function (e) { opts.onClick(r.name, e.currentTarget); } }, [
@@ -1042,7 +1158,7 @@ body.is-loading main { opacity: .55; }
       ]);
       tip(track, function () {
         return opts.split ? [[r.n + '건', r.name + ' 요청'], ['재작업 있음', r.rw + '건'], ['재작업 없음', (r.n - r.rw) + '건']]
-          : [[r.n + '건', r.name]];
+          : opts.modes ? [[r.n + '건', r.name + ' 검수'], ['검수 후 마케팅 작업', (r.n - (r.cl || 0)) + '건'], ['검수 후 종료', (r.cl || 0) + '건']] : [[r.n + '건', r.name]];
       });
       box.appendChild(b);
     });
@@ -1054,7 +1170,7 @@ body.is-loading main { opacity: .55; }
       var k = keyFn(it);
       if (!k) return;
       var g = m[k] = m[k] || { name: k, n: 0, rw: 0 };
-      g.n++; if (it.rework > 0) g.rw++;
+      g.n++; if (it.rework > 0) g.rw++; if (it.reviewMode === 'close') g.cl = (g.cl || 0) + 1;
     });
     return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n || b.rw - a.rw || a.name.localeCompare(b.name, 'ko'); });
   }
@@ -1065,7 +1181,7 @@ body.is-loading main { opacity: .55; }
       onClick: function (n) { setRequester(S.requester === n ? '' : n); }
     });
     hbars('byReviewer', groupBy(items, function (it) { return it.reviewer; }), {
-      empty: '아직 검수한 사람이 없습니다.', onClick: function (n, b) { openList('reviewer:' + n, b); }
+      modes: true, empty: '아직 검수한 사람이 없습니다.', onClick: function (n, b) { openList('reviewer:' + n, b); }
     });
     hbars('byApprover', groupBy(items, function (it) { return it.approver; }), {
       empty: '아직 승인한 사람이 없습니다.', onClick: function (n, b) { openList('approver:' + n, b); }
@@ -1153,9 +1269,10 @@ body.is-loading main { opacity: .55; }
     var d = S.data || {};
     add(f, [
       el('b', null, '읽는 법 '),
-      '진행률(결과까지) = 검수 대기 이후 단계(검수 대기 · 마케팅 준비 · 마케팅 확인 · 홈페이지 반영) ÷ 전체. 이번 주 완료 = 이번 주에 결과까지 간 건. ',
+      '진행률(결과까지) = 검수 대기 이후 단계(검수 대기 · 마케팅 준비 · 마케팅 확인 · 홈페이지 반영 · 종료) ÷ 전체. 이번 주 완료 = 이번 주에 결과까지 간 건. ',
+      '검수는 두 갈래 — 「검수 후 마케팅 작업」은 마케팅 준비 → 마케팅 확인 → 홈페이지 반영, 「검수 후 종료」는 마케팅 없이 「종료」. ',
       '지금 진행 중 = 접수 대기~마케팅 확인(보류 · 끝난 건 빼고). 접수 대기 = 임무 ID 전 — 프로덕트 오너가 「접수」를 체크해야 시작합니다. ',
-      '재작업률 = 재작업 1번 이상 ÷ 결과가 한 번이라도 나온 건. 병목 = 지금 건수 × 그 단계에 머문 시간 중앙값이 가장 큰 단계. ',
+      '재작업률 = 재작업 1번 이상 ÷ 결과가 한 번이라도 나온 건 — 재작업은 피드백을 읽고 결과에 일을 더 하기로 한 때만 셉니다(답만 한 피드백은 세지 않음). 병목 = 지금 건수 × 그 단계에 머문 시간 중앙값이 가장 큰 단계. ',
       '머문 시간은 「단계 기록」의 다음 행 시각 − 이 행 시각(마지막 단계는 지금까지).'
     ]);
     if (A.anyEst) add(f, [el('br'), el('b', null, '≈ '), '「단계 기록」이 생기기 전부터 있던 건(첫 행 메모 「처음 기록」)은 그 단계의 시작을 갱신 시각(기록보다 이르면) 또는 적은 시각으로 어림했습니다.']);
@@ -1176,12 +1293,13 @@ body.is-loading main { opacity: .55; }
     // (each list: its own order as `order` — the list itself in that order; the drawer shows the newest first unless the viewer picks it)
     switch (kind) {
       case 'all': return { title: '전체', sub: '', order: '', list: items.slice().sort(byNew) };
-      case 'done': return { title: '홈페이지 반영(끝)', sub: '', order: '최근에 끝난 순', list: A.done.slice().sort(byDone) };
+      case 'done': return { title: '끝(홈페이지 반영 · 검수 후 종료)', sub: '', order: '최근에 끝난 순', list: A.done.slice().sort(byDone) };
       case 'wip': return { title: '지금 진행 중', sub: '', order: '그 단계에 오래 머문 순', list: A.wip.slice().sort(byAge) };
       case 'rework': case 'reworkAvg': return { title: '재작업한 건', sub: '결과 나온 ' + A.results.length + '건 중', order: '재작업 많은 순', list: A.reworked.slice().sort(byRw) };
       case 'reached': return { title: '결과까지 간 건', sub: '검수 대기 이후 단계', order: '최근에 결과가 나온 순', list: A.reached.slice().sort(byReach) };
       case 'week': return { title: '이번 주 완료', sub: '월요일부터 결과까지 간 건(검수 대기 이후)', order: '최근에 결과가 나온 순', list: A.week.slice().sort(byReach) };
-      case 'stage': return { title: arg, sub: STAGE_DESC[arg] || '', order: arg === '홈페이지 반영' ? '최근에 끝난 순' : '오래 머문 순', list: (A.byStage[arg] || []).slice().sort(arg === '홈페이지 반영' ? byDone : byAge) };
+      case 'stage': var fin = DONE_STAGES.indexOf(arg) >= 0;
+        return { title: arg, sub: STAGE_DESC[arg] || '', order: fin ? '최근에 끝난 순' : '오래 머문 순', list: (A.byStage[arg] || []).slice().sort(fin ? byDone : byAge) };
       case 'reviewer': return { title: '검수자 ' + arg, sub: '검수한 건', order: '', list: items.filter(function (it) { return it.reviewer === arg; }).sort(byNew) };
       case 'approver': return { title: '마케팅 승인자 ' + arg, sub: '승인한 건', order: '', list: items.filter(function (it) { return it.approver === arg; }).sort(byNew) };
       default: return { title: '목록', sub: '', order: '', list: [] };
@@ -1193,7 +1311,7 @@ body.is-loading main { opacity: .55; }
   function loadDraft() {
     var d = null;
     try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { d = null; }
-    return d && typeof d === 'object' ? d : { text: '', requester: '', attach: '', demo: true, explain: true };
+    return d && typeof d === 'object' ? d : { text: '', demo: true, explain: true };
   }
   function saveDraft(d) { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) {} }
   function dropDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
@@ -1203,52 +1321,183 @@ body.is-loading main { opacity: .55; }
     var ta = document.getElementById('nrText');
     if (ta) ta.focus();
   }
+  // 파일은 웹 판에서만 올릴 수 있다(web.js 의 WD_UPLOAD — 드라이브 권한 · 「첨부 폴더」 · 이어 올리기). Apps Script 판 · 미리 보기는 링크만.
+  function canUpload() {
+    return !S.readOnly && !!(window.WD_UPLOAD && window.WD_UPLOAD.available() && window.google && google.script && google.script.run);
+  }
+  var ICON = {
+    folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+    image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5a1.5 1.5 0 1 0 0 .01',
+    video: 'M4 6h12v12H4zM16 10l5-3v10l-5-3',
+    doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+    link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+    upload: 'M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4'
+  };
+  function icon(kind, cls) {
+    var n = svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: cls || '' });
+    n.appendChild(svg('path', { d: ICON[kind] || ICON.doc }));
+    return n;
+  }
+  var IMG_RE = /\.(png|jpe?g|gif|webp|bmp|heic|heif|avif|svg)$/i, VID_RE = /\.(mp4|mov|m4v|webm|avi|mkv|3gp|wmv|mpe?g)$/i;
+  function fileKind(name, type) {
+    if (/^image\//.test(type || '') || IMG_RE.test(name || '')) return 'image';
+    if (/^video\//.test(type || '') || VID_RE.test(name || '')) return 'video';
+    return 'doc';
+  }
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + 'B';
+    var u = ['KB', 'MB', 'GB'], i = -1;
+    do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
+    return (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10) + u[i];
+  }
+  // 요청 추가 폼 — 한 번 만들어 두고(S.newForm) 2분마다 다시 그릴 때도 그대로 둔다: 올리는 중인 파일 · 진행이 남게
+  function theNewForm() {
+    if (!S.newForm) S.newForm = newRequestForm();
+    else if (S.newForm.__refresh) S.newForm.__refresh();
+    return S.newForm;
+  }
   function newRequestForm() {
     var d = S.draft || (S.draft = loadDraft());
     var live = !!(window.google && google.script && google.script.run);
+    var U = canUpload() ? window.WD_UPLOAD : null;
+    var up = S.up = { files: [], folder: null, busy: false, registering: false, registered: false, seq: 0 };
     var status = el('p', { class: 'nr-status', role: 'status', 'aria-live': 'polite' });
+    var say = function (t, cls) {
+      status.className = 'nr-status' + (cls ? ' ' + cls : ''); status.textContent = t || '';
+      if (cls === 'bad' && status.scrollIntoView) { try { status.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+    };
     var field = function (id, label, input, hint) {
       return el('div', { class: 'nr-field' }, [el('label', { for: id, text: label }), input, hint ? el('p', { class: 'nr-hint', text: hint }) : null]);
     };
     var text = el('textarea', { id: 'nrText', rows: 7, maxlength: 4000, required: true, placeholder: '무엇을 해 주면 좋을지 적어 주세요. 화면 · 주소 · 기대하는 결과가 있으면 함께.' });
     text.value = d.text || '';
-    var who = el('input', { id: 'nrWho', type: 'text', maxlength: 60, autocomplete: 'name', placeholder: '이름' });
-    who.value = d.requester || S.me || '';
-    var attach = el('textarea', { id: 'nrAttach', rows: 2, placeholder: 'https://… (한 줄에 하나, 구글 드라이브 · 문서 링크 등)' });
-    attach.value = d.attach || '';
+    // 요청자는 로그인한 구글 계정의 이름 — 고칠 수 없다(시트에 적을 때도 Code.gs 가 계정 이름을 쓴다)
+    var whoName = el('span', { class: 'nr-me-name' });
+    var who = el('div', { class: 'nr-me', id: 'nrWho', role: 'note', 'aria-label': '요청자' }, [whoName,
+      el('span', { class: 'nr-me-tag', text: '로그인한 계정' })]);
+    var paintWho = function () {
+      whoName.textContent = S.me || (live ? '계정 이름을 읽는 중…' : '(로그인하면 계정 이름)');
+      who.classList.toggle('pending', !S.me);
+    };
+    paintWho();
     var demo = el('input', { id: 'nrDemo', type: 'checkbox' }); demo.checked = d.demo !== false;
     var explain = el('input', { id: 'nrExplain', type: 'checkbox' }); explain.checked = d.explain !== false;
     var sync = function () {
-      S.draft = { text: text.value, requester: who.value, attach: attach.value, demo: demo.checked, explain: explain.checked };
+      S.draft = { text: text.value, demo: demo.checked, explain: explain.checked };
       saveDraft(S.draft);
     };
-    [text, who, attach].forEach(function (n) { n.addEventListener('input', sync); });
+    text.addEventListener('input', sync);
     [demo, explain].forEach(function (n) { n.addEventListener('change', sync); });
-    var send = el('button', { class: 'btn primary', type: 'submit' }, '보내기');
-    var form = el('form', { class: 'nr', novalidate: true }, [
-      field('nrText', '요청 내용', text),
-      field('nrWho', '요청자', who, '비워 두면 로그인한 계정 이름으로 적습니다.'),
-      field('nrAttach', '첨부 링크 (선택)', attach, 'http 주소만 받습니다. 파일은 드라이브에 올린 뒤 링크를 붙여 주세요.'),
-      el('fieldset', { class: 'nr-checks' }, [el('legend', { text: '함께 만들 것' }),
-        el('label', null, [demo, ' 데모 영상']), el('label', null, [explain, ' 구현 설명 영상'])]),
-      el('div', { class: 'nr-actions' }, [send, live ? null : el('span', { class: 'faint small', text: '미리 보기 — 시트에 쓰지 않습니다' })]),
-      status
-    ]);
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      sync();
-      var payload = { text: text.value.trim(), requester: who.value.trim(), attach: attach.value, demo: demo.checked, explain: explain.checked };
-      if (payload.text.length < 4) { status.className = 'nr-status bad'; status.textContent = '요청 내용을 네 글자 이상 적어 주세요.'; text.focus(); return; }
-      send.disabled = true;
-      status.className = 'nr-status'; status.textContent = '시트에 적는 중…';
-      var done = function (res) {
-        send.disabled = false;
-        if (!res || res.ok !== true) { status.className = 'nr-status bad'; status.textContent = (res && res.error) || '적지 못했습니다. 잠시 뒤 다시 눌러 주세요.'; return; }
+    var send = el('button', { class: 'btn primary', type: 'submit', id: 'nrSend' }, '등록');
+    var alt = el('div', { class: 'nr-alt' });
+
+    /* ── 파일(웹 판만): 끌어다 놓기 · 「파일 고르기」, 목록(이름 · 크기 · 진행 · ×) ── */
+    var files = null, list = null, note = null, input = null, pick = null;
+    if (U) {
+      input = el('input', { id: 'nrFiles', type: 'file', multiple: true, class: 'vh', tabindex: '-1', 'aria-hidden': 'true' });
+      pick = el('button', { class: 'btn', type: 'button', id: 'nrPick' }, [icon('upload'), '파일 고르기']);
+      list = el('ul', { class: 'dz-list', id: 'nrFileList', 'aria-label': '첨부할 파일' });
+      note = el('p', { class: 'nr-hint dz-note', role: 'status', 'aria-live': 'polite' });
+      var zone = el('div', { class: 'dz', id: 'nrDrop' }, [
+        el('div', { class: 'dz-row' }, [icon('upload'), el('span', { class: 'dz-drop', text: '파일을 여기에 끌어다 놓거나' }), pick]),
+        el('p', { class: 'nr-hint', text: '이미지 · 영상 · 문서 등 ' + U.MAX_FILES + '개까지, 한 파일 5GB까지. 「등록」을 누르면 회사 구글 드라이브의 「작업 요청 첨부」 폴더에 올라가고, 요청의 「첨부」에 링크가 적혀요.' }),
+        list, note, input]);
+      pick.addEventListener('click', function () { input.click(); });
+      input.addEventListener('change', function () { addFiles(input.files, 0); input.value = ''; });
+      ['dragenter', 'dragover'].forEach(function (t) { zone.addEventListener(t, function () { zone.classList.add('over'); }); });
+      ['dragleave', 'drop'].forEach(function (t) { zone.addEventListener(t, function () { zone.classList.remove('over'); }); });
+      files = el('div', { class: 'nr-field' }, [el('span', { class: 'nr-label', text: '파일 (선택)' }), zone]);
+    }
+    var live_ = function () { return up.files.filter(function (j) { return !j.removed; }); };
+    var doneJobs = function () { return live_().filter(function (j) { return j.status === 'done'; }); };
+    function addFiles(fl, dirs) {
+      if (!U) return;
+      if (up.busy || up.registered) { note.textContent = '올리는 중에는 파일을 바꿀 수 없어요.'; return; }
+      var over = 0, big = [], added = 0;
+      [].forEach.call(fl || [], function (f) {
+        if (!f) return;
+        if (live_().some(function (j) { return j.file.name === f.name && j.file.size === f.size; })) return;   // (같은 파일을 두 번 넣지 않게)
+        if (f.size > U.MAX_BYTES) { big.push(f.name); return; }
+        if (live_().length >= U.MAX_FILES) { over++; return; }
+        up.files.push({ key: ++up.seq, file: f, status: 'wait', sent: 0 });
+        added++;
+      });
+      var msgs = [];
+      if (over) msgs.push(U.MAX_FILES + '개까지 넣을 수 있어요 — ' + over + '개는 넣지 않았어요.');
+      if (big.length) msgs.push('5GB 가 넘어 넣지 않았어요: ' + big.join(', '));
+      if (dirs) msgs.push('폴더는 넣을 수 없어요 — 안의 파일을 골라 넣어 주세요.');
+      note.textContent = msgs.join(' ');
+      if (added) { hideAlt(); if (/파일|폴더|올리/.test(status.textContent) && !up.busy) say(''); }
+      paintList();
+    }
+    function jobLi(j) {
+      if (j.li) return j.li;
+      var x = el('button', { class: 'dz-x', type: 'button', 'aria-label': j.file.name + ' 빼기', title: '빼기' }, '×');
+      x.addEventListener('click', function () { removeJob(j); });
+      j.li = el('li', { class: 'dz-item', 'data-key': String(j.key) }, [icon(fileKind(j.file.name, j.file.type), 'dz-ic'),
+        el('span', { class: 'dz-main' }, [el('span', { class: 'dz-name', text: j.file.name, title: j.file.name }), el('span', { class: 'dz-meta' })]),
+        x, el('span', { class: 'dz-bar' }, el('i'))]);
+      return j.li;
+    }
+    function paintJob(j) {
+      var li = jobLi(j), size = j.file.size;
+      var pctv = j.status === 'done' ? 100 : size ? Math.floor((j.sent || 0) / size * 100) : 0;
+      li.setAttribute('data-state', j.status);
+      li.querySelector('.dz-bar i').style.width = pctv + '%';
+      li.querySelector('.dz-meta').textContent = fmtBytes(size) + ' · ' + (j.status === 'up' ? '올리는 중 ' + pctv + '%'
+        : j.status === 'done' ? '✓ 올림' : j.status === 'fail' ? '못 올림 — ' + (j.err || '알 수 없는 오류') : '등록할 때 올려요');
+      li.querySelector('.dz-x').disabled = j.status === 'up' || up.registering;
+    }
+    function paintList() {
+      if (!list) return;
+      clear(list);
+      live_().forEach(function (j) { paintJob(j); list.appendChild(j.li); });
+    }
+    function removeJob(j) {
+      if (j.status === 'up' || up.registering) return;
+      j.removed = true;
+      if (j.status === 'done' && j.result) U.remove(j.result.id);   // (올린 뒤 뺀 파일은 드라이브에서도 지운다 — 되는 만큼)
+      if (j.li && j.li.parentNode) j.li.parentNode.removeChild(j.li);
+      note.textContent = '';
+      // (목록이 바뀌었다 — 앞서 고른 길(다시 올리기 · 빼고 등록)은 거두고, 「등록」을 다시 누르면 남은 파일로)
+      if (!up.busy) { hideAlt(); if (!live_().length && status.className.indexOf('bad') >= 0) say(''); }
+    }
+    function setBusy(on) {
+      up.busy = on;
+      send.disabled = on;
+      if (pick) pick.disabled = on;
+      live_().forEach(paintJob);
+    }
+    function hideAlt() { clear(alt); }
+    function altBtn(label, fn, primary) {
+      return el('button', { class: 'btn' + (primary ? ' primary' : ''), type: 'button', onclick: function (e) { e.preventDefault(); fn(); } }, label);
+    }
+    var payload = function (links) {
+      return { text: text.value.trim(), attach: links.join('\n'), demo: demo.checked, explain: explain.checked };
+    };
+    // 등록 — 한 번만(단추를 막고 · registering 표시, 실패하면 다시 누를 수 있게). links = 드라이브 폴더 먼저, 그다음 파일들
+    function register(done) {
+      if (up.registering || up.registered) return;
+      var links = done.length && up.folder ? [up.folder.url].concat(done.map(function (j) { return j.result.url; })) : [];
+      if (!done.length && up.folder && U) { U.release(up.folder); up.folder = null; }   // (아무것도 올리지 않았으면 폴더를 돌려준다)
+      up.registering = true; setBusy(true); hideAlt();
+      say('시트에 적는 중…');
+      var finish = function (res) {
+        up.registering = false;
+        if (!res || res.ok !== true) { setBusy(false); say((res && res.error) || '적지 못했습니다. 잠시 뒤 다시 눌러 주세요.', 'bad'); return; }
+        up.registered = true;
         S.draft = null; dropDraft();
+        S.newForm = null;
+        var folder = links.length ? links[0] : '';
+        // (「다 됐어요」 화면은 서랍의 한 보기 — 새로 읽어 다시 그려도 빈 폼으로 바뀌지 않게)
+        if (S.drawer && S.drawer.view === 'new') S.drawer = { view: 'done' };
         var body = clear($('drawerBody'));
-        body.appendChild(el('div', { class: 'nr-done' }, [
+        body.appendChild(S.doneView = el('div', { class: 'nr-done' }, [
           el('p', { class: 'ok-big', text: res.preview ? '미리 보기 — 시트에는 쓰지 않았습니다' : '✓ 「요청」 ' + res.row + '행에 넣었습니다' }),
           el('p', { text: res.preview ? '웹 앱에서 보내면 「요청」 탭의 마지막으로 쓰인 행 다음에 한 행으로 들어갑니다.' : '프로덕트 오너가 접수하면 1분 안에 임무 ID가 붙고, 진행이 이 대시보드에 나타납니다. 그동안은 「접수 대기」로 보여요.' }),
+          folder ? el('p', { class: 'nr-files-done' }, ['파일 ' + done.length + '개를 드라이브에 올렸어요 — ',
+            el('a', { href: folder, target: '_blank', rel: 'noopener noreferrer' }, '폴더 열기'), '. 접수되면 이 폴더가 임무 번호 이름으로 바뀌어요.']) : null,
           el('div', { class: 'nr-actions' }, [
             el('button', { class: 'btn', type: 'button', onclick: function () { openNew(); } }, '하나 더 적기'),
             el('button', { class: 'btn', type: 'button', onclick: closeDrawer }, '닫기')])
@@ -1256,19 +1505,97 @@ body.is-loading main { opacity: .55; }
         if (!res.preview) fetchData(true);
       };
       if (live) {
-        google.script.run.withSuccessHandler(done).withFailureHandler(function (err) {
-          done({ ok: false, error: '적지 못했습니다 — ' + ((err && err.message) || err) });
-        }).addRequest(payload);
+        google.script.run.withSuccessHandler(finish).withFailureHandler(function (err) {
+          finish({ ok: false, error: '적지 못했습니다 — ' + ((err && err.message) || err) });
+        }).addRequest(payload(links));
       } else {
-        setTimeout(function () { done({ ok: true, row: '(미리 보기)', preview: true }); }, 300);
+        setTimeout(function () { finish({ ok: true, row: '(미리 보기)', preview: true }); }, 300);
       }
+    }
+    // 파일과 함께: 드라이브 권한(이 클릭에서) → 「첨부 폴더」에서 빈 폴더 하나 → 파일마다 이어 올리기 → 등록
+    var STOP = { 'drive-off': 1, consent: 1, popup: 1, ios: 1, gis: 1, folder: 1, quota: 1, auth: 1 };
+    function upload(jobs) {
+      setBusy(true); hideAlt();
+      say('드라이브 권한을 확인하는 중…');
+      var first = U.token();   // ← 클릭 안에서 바로(그래야 Google 의 권한 창이 막히지 않는다)
+      first.then(function () {
+        if (up.folder) return up.folder;
+        say('파일을 올릴 폴더를 고르는 중…');
+        return U.claim(text.value).then(function (f) { up.folder = f; return f; });
+      }).then(function (folder) {
+        var todo = jobs.filter(function (j) { return j.status !== 'done'; }), i = 0;
+        var next = function () {
+          if (i >= todo.length) return null;
+          var j = todo[i++];
+          if (j.removed) return next();
+          j.status = 'up'; j.err = ''; paintJob(j);
+          say('파일을 올리는 중… ' + i + '/' + todo.length);
+          return U.put(j, folder.id, paintJob).then(function () { j.status = 'done'; paintJob(j); }, function (e) {
+            j.status = 'fail'; j.err = e.message; paintJob(j);
+            if (STOP[e.code]) throw e;   // (나머지도 똑같이 안 된다 — 멈추고 까닭을 말한다)
+          }).then(next);
+        };
+        return next();
+      }).then(function () {
+        setBusy(false);
+        var failed = live_().filter(function (j) { return j.status === 'fail'; });
+        if (!failed.length) { register(doneJobs()); return; }
+        say('못 올린 파일 ' + failed.length + '개: ' + failed.map(function (j) { return j.file.name; }).join(', ') + ' — 다시 올리거나, 그 파일 없이 등록할 수 있어요.', 'bad');
+        add(alt, [altBtn('다시 올리기', function () { upload(live_()); }, true),
+          altBtn(doneJobs().length ? '못 올린 파일 빼고 등록' : '파일 없이 등록', function () { register(doneJobs()); })]);
+      }, function (e) {
+        // 흐름 전체가 막힘: 드라이브 API 꺼짐 · 허락 안 함 · 팝업 막힘 · 폴더 없음 …
+        setBusy(false);
+        live_().forEach(function (j) { if (j.status === 'up' || (j.status === 'fail' && STOP[e.code])) { j.status = 'wait'; j.err = ''; j.sent = 0; paintJob(j); } });
+        var some = doneJobs().length;
+        if (!some && up.folder && (e.code === 'drive-off' || e.code === 'folder' || e.code === 'quota')) { U.release(up.folder); up.folder = null; }
+        say((e && e.message) || '파일을 올리지 못했어요.', 'bad');
+        add(alt, [e.code === 'ios' ? altBtn('드라이브 권한 받기', function () { sync(); U.grantByRedirect(); }, true) : null,
+          altBtn(some ? '올린 파일만 두고 등록' : '파일 없이 등록', function () { register(doneJobs()); })]);
+      });
+    }
+    var form = el('form', { class: 'nr', novalidate: true }, [
+      field('nrText', '요청 내용', text),
+      el('div', { class: 'nr-field' }, [el('span', { class: 'nr-label', text: '요청자' }), who,
+        el('p', { class: 'nr-hint', text: '로그인한 구글 계정 이름으로 적어요. 바꿀 수 없어요.' })]),
+      files || el('div', { class: 'nr-field' }, [el('span', { class: 'nr-label', text: '파일 (선택)' }),
+        el('p', { class: 'nr-hint dz-off', text: live ? '파일은 웹 대시보드(www.uengine.org/work-dashboard)에서 끌어다 놓으면 드라이브에 올라가요. 여기서는 요청 글에 링크를 적어 주세요.'
+          : '미리 보기 — 로그인한 웹 대시보드에서는 여기에 파일을 끌어다 놓으면 회사 구글 드라이브에 올라가요.' })]),
+      el('fieldset', { class: 'nr-checks' }, [el('legend', { text: '함께 만들 것' }),
+        el('label', null, [demo, ' 데모 영상']), el('label', null, [explain, ' 구현 설명 영상'])]),
+      el('div', { class: 'nr-actions' }, [send, live ? null : el('span', { class: 'faint small', text: '미리 보기 — 시트에 쓰지 않습니다' })]),
+      status, alt
+    ]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (up.busy || up.registering || up.registered) return;   // (두 번 등록하지 않는다)
+      sync();
+      if (text.value.trim().length < 4) { say('요청 내용을 네 글자 이상 적어 주세요.', 'bad'); text.focus(); return; }
+      var jobs = live_();
+      if (!U || !jobs.length) { register([]); return; }
+      upload(jobs);
     });
+    // 폼 어디에 놓아도(서랍이 받아 넘긴다 — 아래 「끌어다 놓기」)
+    form.__drop = U ? function (dt) {
+      var got = [], dirs = 0;
+      if (dt.items && dt.items.length) {
+        [].forEach.call(dt.items, function (it) {
+          if (it.kind !== 'file') return;
+          var en = it.webkitGetAsEntry ? it.webkitGetAsEntry() : null;
+          if (en && en.isDirectory) { dirs++; return; }
+          got.push(it.getAsFile());
+        });
+      } else got = [].slice.call(dt.files || []);
+      addFiles(got, dirs);
+    } : null;
+    form.__refresh = paintWho;
     return form;
   }
   function loadMe() {
     if (!(window.google && google.script && google.script.run)) return;
     google.script.run.withSuccessHandler(function (r) {
       if (r && r.name) S.me = String(r.name).slice(0, 60);
+      if (S.newForm && S.newForm.__refresh) S.newForm.__refresh();
       S.owner = !!(r && r.owner);   // 프로덕트 오너면 자세히 보기에 「접수」 단추
       if (S.drawer && S.drawer.view === 'item') renderDrawer();
     }).whoAmI();
@@ -1295,11 +1622,17 @@ body.is-loading main { opacity: .55; }
     var dr = S.drawer, body = clear($('drawerBody')), title = clear($('drawerTitle'));
     if (!dr) return;
     var back = $('drawerBack');
+    if (dr.view === 'done' && S.doneView) {
+      back.hidden = true;
+      add(title, ['요청 추가', el('span', { class: 'sub', text: '시트 「요청」에 한 행으로 들어가고, 프로덕트 오너가 접수하면 시작됩니다' })]);
+      body.appendChild(S.doneView);
+      return;
+    }
     if (dr.view === 'new') {
       back.hidden = true;
       add(title, ['요청 추가', el('span', { class: 'sub', text: '시트 「요청」에 한 행으로 들어가고, 프로덕트 오너가 접수하면 시작됩니다' })]);
       if (S.readOnly) { body.appendChild(el('div', { class: 'state-msg', text: '공개 보기는 읽기 전용이에요 — 회사 계정으로 로그인하면 요청을 넣을 수 있어요.' })); return; }
-      body.appendChild(newRequestForm());
+      body.appendChild(theNewForm());
       return;
     }
     if (!S.model) return;
@@ -1349,7 +1682,8 @@ body.is-loading main { opacity: .55; }
       el('div', { class: 'li-top' }, [
         el('span', { class: 'mono', text: it.mid || '행 ' + it.row }),
         stageChip(it, true),
-        it.rework ? el('span', { class: 'pill rw', title: '재작업 횟수' }, ['↺ 재작업 ', el('b', { text: it.rework })]) : null
+        it.rework ? el('span', { class: 'pill rw', title: '재작업 횟수' }, ['↺ 재작업 ', el('b', { text: it.rework })]) : null,
+        it.fb && it.fb.kind === 'check' ? el('span', { class: 'pill fbs fbs-check', title: it.fb.note }, '피드백 확인 중') : null
       ]),
       el('div', { class: 'li-title', text: it.title }),
       el('div', { class: 'li-meta' }, [
@@ -1376,11 +1710,15 @@ body.is-loading main { opacity: .55; }
     // 접수(2026-12-02 사용자 「엑셀에서 접수는 등록된 프로덕트오너 … 이 접수를 체크해줘야 접수된다」): 「프로덕트 오너」 탭의 사람만
     put('접수', acceptCell(it));
     put('재작업', it.rework ? it.rework + '회' : '없음');
-    if (it.feedback) put('피드백 상태', it.feedback);
+    if (it.feedback) put('피드백 상태', fbPill(it.fb));
     // 「검수 완료」 · 「마케팅 승인」 (2026-12-01 사용자 「… 검수자의 계정이 자동으로 등록되는 거 그렇게 만들어주자」): the sheet's check, its
     // checker = the signed-in account, its time and a 「단계 기록」 row — Code.gs markReview · markApprove
     var rw = !S.readOnly;   // 공개 보기에서는 쓰는 단추가 없다
-    put('검수', [check(it.reviewed, it.reviewer, it.reviewedAt), rw && !it.reviewed && it.mid && it.stage === '검수 대기' ? markButton(it, 'review') : null]);
+    // 검수 두 갈래(2026-12-02 사용자 「"검수후 마케팅 작업" 이라는 버튼이 있고 검수 후 종료가 있다」) — Code.gs markReview({mode})
+    var reviewed = it.reviewMode ? el('span', { 'data-review': it.reviewMode }, [el('span', { class: 'ok', text: '✓ ' }),
+      (it.reviewMode === 'close' ? '검수 후 종료' : '검수 후 마케팅 작업') + ' · ' + (it.reviewer || '이름 없음') + (isFinite(it.reviewedAt) ? ' · ' + fmtWhen(it.reviewedAt) : '')])
+      : it.reviewer ? el('span', null, [el('span', { class: 'faint', text: '검수 지움 · ' }), it.reviewer]) : el('span', { class: 'faint', text: '아직' });
+    put('검수', [reviewed, rw && !it.reviewed && it.mid && it.stage === '검수 대기' ? reviewButtons(it) : null]);
     put('마케팅 승인', [check(it.approved, it.approver, it.approvedAt), rw && !it.approved && it.mid && it.stage === '마케팅 확인' ? markButton(it, 'approve') : null]);
     put('갱신 시각', fmtWhen(it.updated));
     // 공개 보기(2026-12-02 사용자 「일반 유저 에버리원이 이제 볼 수 있게 해주되 다 모든 거는 읽기 전용」): 프로덕트 오너는 임무마다 숨길 수 있다
@@ -1391,8 +1729,8 @@ body.is-loading main { opacity: .55; }
 
     // 산출물 · 링크: 시트 칸에 걸린 실제 주소(리치 텍스트 링크 · =HYPERLINK · 글 속 주소). 빈 칸은 「없음」
     var L = it.links;
-    var groups = [['운영 반영', L.live], ['PR', L.pr], ['커밋', L.commit], ['스펙', L.spec], ['설계 · 계획', L.design], ['마케팅 · 홈페이지', L.marketing],
-      ['결정 기록', L.decision]].concat(S.readOnly ? [] : [['요청 첨부', L.attach]]);   // (공개 보기에는 첨부를 싣지 않는다)
+    var groups = [['운영 반영', L.live], ['PR', L.pr], ['커밋', L.commit], ['스펙', L.spec], ['ADR', L.adr], ['설계 · 계획', L.design], ['마케팅 · 홈페이지', L.marketing],
+      ['결정 기록', L.decision]];   // (요청 첨부는 위의 「첨부」에 — 드라이브 폴더 · 파일)
     var lg = el('dl', { class: 'link-groups' });
     groups.forEach(function (g) {
       lg.appendChild(el('dt', { text: g[0] }));
@@ -1406,11 +1744,14 @@ body.is-loading main { opacity: .55; }
     var vreq = wants.length ? el('div', { class: 'vreq' }, wants) : null;
     var pics = shotItems(it);
 
-    var total = Object.keys(L).reduce(function (n, k) { return n + L[k].length; }, 0);
+    var total = Object.keys(L).reduce(function (n, k) { return n + (k === 'attach' ? 0 : L[k].length); }, 0);
+    var att = S.readOnly ? [] : it.attachments;   // (공개 보기에는 첨부를 싣지 않는다)
     return el('div', { class: 'detail' }, [
       el('div', { class: 'req', text: it.title }),
       it.body && it.body !== it.title ? el('p', { class: 'req-body', text: it.body }) : null,
       kv,
+      att.length ? el('div', { class: 'sec-title', text: '첨부 · ' + att.length + '개' }) : null,
+      att.length ? attachBox(att) : null,
       // 2026-12-02 사용자 「영상을 직접 열어서 보지 않아도 스크린샷이 다 남잖아 … 페이지에서도 그냥 좀 볼 수 있으면」: 영상 장면 + PR 이 남긴 스크린샷
       pics.length ? el('div', { class: 'sec-title', text: '스크린샷 · 영상 장면 · ' + pics.length + '장' }) : null,
       pics.length ? gallery(pics) : null,
@@ -1419,6 +1760,37 @@ body.is-loading main { opacity: .55; }
       it.mid && !S.readOnly ? el('div', { class: 'sec-title', text: '피드백' }) : null, it.mid && !S.readOnly ? feedbackBox(it) : null,
       el('div', { class: 'sec-title', text: '단계 기록' }), timeline(it)
     ]);
+  }
+  /* ── 첨부(자세히 보기) ── */
+  // 2026-12-02 사용자 「내가올린 이미지 및 영상을 구글 드라이브에 항상 이슈 넘버에 맞춰서 폴더 만들어서 올려놔. 나중에도 열어서 볼 수 있게」:
+  // 드라이브 폴더 · 파일(「첨부」 칸 + 「첨부」 탭). 그림은 드라이브 썸네일 — 보는 사람의 Google 로그인(쿠키)으로 열리면 보이고, 안 되면 이름 칩.
+  // 토큰은 주소에 넣지 않는다. 영상 · 그 밖은 이름 칩(누르면 드라이브에서 열림).
+  function attChip(x, kind, label) {
+    return el('a', { class: 'att-chip', href: x.url, target: '_blank', rel: 'noopener noreferrer', title: label + ' — ' + x.url, 'data-kind': kind },
+      [icon(kind), el('span', { text: label })]);
+  }
+  function attachBox(list) {
+    var top = el('div', { class: 'att-chips' }), grid = el('div', { class: 'att-grid' }), fb = el('div', { class: 'att-chips' }), rest = el('div', { class: 'att-chips' });
+    var n = 0;
+    list.forEach(function (x) {
+      if (x.kind === 'folder') { top.appendChild(attChip(x, 'folder', x.name || '첨부 폴더')); return; }
+      if (x.kind === 'link') { rest.appendChild(attChip(x, 'link', x.name || x.url.replace(/^https?:\/\//, '').slice(0, 60))); return; }
+      n++;
+      var label = x.name || '파일 ' + n;
+      var kind = x.name ? fileKind(x.name) : 'unknown';   // (이름을 모르는 파일 — 썸네일을 먼저 해 본다)
+      if ((kind === 'image' || kind === 'unknown') && x.id) {
+        var img = el('img', { src: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(x.id) + '&sz=w320', alt: label, loading: 'lazy', decoding: 'async' });
+        var tile = el('a', { class: 'att-tile', href: x.url, target: '_blank', rel: 'noopener noreferrer', title: label }, [img, el('span', { text: label })]);
+        img.addEventListener('error', function () {
+          if (tile.parentNode) tile.parentNode.removeChild(tile);
+          fb.appendChild(attChip(x, kind === 'image' ? 'image' : 'doc', label));
+        });
+        grid.appendChild(tile);
+        return;
+      }
+      rest.appendChild(attChip(x, kind === 'unknown' ? 'doc' : kind, label));
+    });
+    return el('div', { class: 'att' }, [top, grid, fb, rest]);
   }
   /* ── 스크린샷 · 영상 장면 ── */
   // 유튜브 영상마다 장면 세 장(유튜브가 만든 25 · 50 · 75% 지점의 사진: mq1~3, 크게 보면 maxres1~3 → 없으면 hq1~3) + PR 이 남긴 스크린샷
@@ -1574,6 +1946,33 @@ body.is-loading main { opacity: .55; }
     });
     return el('span', { class: 'mark-wrap' }, [b, note]);
   }
+  function reviewButtons(it) {
+    var live = !!(window.google && google.script && google.script.run);
+    var note = el('span', { class: 'mark-note small', role: 'status' });
+    var bs = [['marketing', '검수 후 마케팅 작업', '결과를 확인했어요 — 제품 소개 자료 · 홈페이지 바뀔 부분을 만드는 마케팅 작업으로 넘어가요(검수자로 내 계정이 적혀요)'],
+      ['close', '검수 후 종료', '결과를 확인했어요 — 마케팅 작업 없이 이 건을 끝내요(검수자로 내 계정이 적혀요)']].map(function (m) {
+      return el('button', { class: 'btn mark', type: 'button', 'data-mark': 'review', 'data-mode': m[0], title: m[2] }, m[1]);
+    });
+    bs.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var mode = b.getAttribute('data-mode');
+        bs.forEach(function (x) { x.disabled = true; });
+        note.className = 'mark-note small'; note.textContent = '시트에 적는 중…';
+        var done = function (res) {
+          if (!res || res.ok !== true) { bs.forEach(function (x) { x.disabled = false; }); note.className = 'mark-note small bad'; note.textContent = (res && res.error) || '적지 못했습니다.'; return; }
+          note.className = 'mark-note small ok';
+          note.textContent = res.preview ? '미리 보기 — 시트에는 쓰지 않았습니다.' : res.already ? '이미 그렇게 검수되어 있었어요.'
+            : mode === 'close' ? '「검수 후 종료」로 적었어요 — 이 건은 마케팅 없이 끝나요.' : '「검수 후 마케팅 작업」으로 적었어요 — 마케팅 준비로 넘어가요.';
+          if (!res.preview) fetchData(true);
+        };
+        if (live) {
+          google.script.run.withSuccessHandler(done).withFailureHandler(function (err) { done({ ok: false, error: '적지 못했습니다 — ' + ((err && err.message) || err) }); })
+            .markReview({ mid: it.mid, row: it.row, mode: mode });
+        } else setTimeout(function () { done({ ok: true, preview: true }); }, 300);
+      });
+    });
+    return el('span', { class: 'mark-wrap' }, bs.concat([note]));
+  }
   function markButton(it, kind) {
     var live = !!(window.google && google.script && google.script.run);
     var label = kind === 'review' ? '검수 완료' : '마케팅 승인';
@@ -1605,7 +2004,7 @@ body.is-loading main { opacity: .55; }
     var box = el('div', { class: 'fb' });
     if (it.fbText || it.feedback) {
       box.appendChild(el('div', { class: 'fb-now' }, [
-        el('span', { class: 'faint small', text: it.fbPending ? '보냄 · 아직 읽기 전' : '지금 시트에 적힌 피드백' + (it.feedback ? ' · ' + it.feedback : '') }),
+        el('span', { class: 'faint small', text: it.fbPending ? '보냄 · 아직 읽기 전' : '지금 시트에 적힌 피드백' + (it.fb ? ' · ' + it.fb.label + (it.fb.kind && it.fb.note ? '(' + it.fb.note + ')' : '') : '') }),
         it.fbText ? el('p', { class: 'fb-text', text: it.fbText }) : null]));
     }
     var ta = el('textarea', { rows: 3, maxlength: 2000, placeholder: '결과에 대한 의견 — 고칠 점을 적으면 다시 작업해요', 'aria-label': (it.mid || '') + ' 피드백' });
@@ -1651,13 +2050,13 @@ body.is-loading main { opacity: .55; }
     rows.sort(function (a, b) { return a.t - b.t; });
     rows.forEach(function (ev) {
       var seg = ev.synthetic ? ev.seg : segByEv.get(ev);
-      var cls = seg ? (seg.rework ? 'rw' : seg.stage === '홈페이지 반영' ? 'done' : seg.stage === '보류' ? 'hold' : '') : 'note';
+      var cls = seg ? (seg.rework ? 'rw' : DONE_STAGES.indexOf(seg.stage) >= 0 ? 'done' : seg.stage === '보류' ? 'hold' : '') : 'note';
       var head = [el('span', { class: 't-stage', text: seg ? seg.stage : (ev.stage || '기록') })];
       if (seg && seg.rework) head.push(el('span', { class: 'pill rw' }, '↺ 재작업'));
       var est = seg && seg.estimated && (ev.synthetic || seg.events[0] === ev);
       var estWhen = seg && seg.start === it.created ? whenCreated(it) : fmtWhen(seg && seg.start);
       head.push(el('span', { class: 't-time num', text: est ? '≈' + estWhen : fmtWhen(ev.t), title: est ? '어림한 시작 시각' : null }));
-      if (seg && seg.stage !== '홈페이지 반영') {
+      if (seg && DONE_STAGES.indexOf(seg.stage) < 0) {
         var a = seg.estimated ? '≈' : '';
         head.push(el('span', { class: 't-dur', text: seg.end != null ? a + fmtDur(seg.end - seg.start) + ' 머묾' : '지금까지 ' + a + fmtDur(now - seg.start) }));
       }
@@ -1817,6 +2216,29 @@ body.is-loading main { opacity: .55; }
     if (S.drawer && S.drawer.from) { S.drawer = { view: 'list', key: S.drawer.from }; renderDrawer(); $('drawerBody').scrollTop = 0; }
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (n) { n.addEventListener('click', closeDrawer); });
+  // 끌어다 놓기: 「요청 추가」 서랍이 열려 있으면 어디에 놓아도 첨부(웹 판 — 폼이 __drop 을 가질 때만)
+  function dropForm() { return S.drawer && S.drawer.view === 'new' && S.newForm && S.newForm.__drop && document.body.contains(S.newForm) ? S.newForm : null; }
+  function hasFiles(e) { var t = e.dataTransfer && e.dataTransfer.types; return !!t && [].indexOf.call(t, 'Files') >= 0; }
+  ['dragenter', 'dragover'].forEach(function (t) {
+    $('drawer').addEventListener(t, function (e) {
+      var f = dropForm();
+      if (!f || !hasFiles(e)) return;
+      e.preventDefault();
+      try { e.dataTransfer.dropEffect = 'copy'; } catch (x) {}
+      f.classList.add('dragging');
+    });
+  });
+  $('drawer').addEventListener('dragleave', function (e) {
+    var f = dropForm();
+    if (f && (!e.relatedTarget || !$('drawer').contains(e.relatedTarget))) f.classList.remove('dragging');
+  });
+  $('drawer').addEventListener('drop', function (e) {
+    var f = dropForm();
+    if (!f || !hasFiles(e)) return;
+    e.preventDefault();
+    f.classList.remove('dragging');
+    f.__drop(e.dataTransfer);
+  });
   document.addEventListener('keydown', function (e) {
     if (lightboxOpen()) {
       if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); }
