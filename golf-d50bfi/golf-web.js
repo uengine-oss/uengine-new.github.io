@@ -5,11 +5,13 @@
 // A room: rooms/{CODE} = { host, created, status: lobby|playing, start: {course, holes, unit, seed},
 //   seats: {uid: "s0".."s3"} (the host seats people as they come), players: {uid: {name, female, here}},
 //   scores/{seed}/{seat}/{hole}: {s, p}, ai/{seed}/{hole}: {s: [4], p: [4]} (the empty seats, rolled by the host),
-//   progress/{seat}: {h, st} }.
+//   progress/{seat}: {h, st, x, z, in, sd} (where that ball lies after each shot; in = holed; sd = the round's seed) }.
 
 const FB = 'https://www.gstatic.com/firebasejs/12.6.0/';
 const $ = (id) => document.getElementById(id);
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+// Testing on this computer only: ?emu=이름 uses the Firebase emulators (auth 9099, database 9000) and signs in as 이름.
+const emuName = local ? new URLSearchParams(location.search).get('emu') : null;
 
 let auth = null, db = null, fb = {};
 let user = null;            // { uid, name }
@@ -44,7 +46,8 @@ function fadeMusic() {
 
 // ───────────── sign-in ─────────────
 async function startFirebase() {
-  const cfg = window.GOLF_FIREBASE;
+  const cfg = emuName ? { apiKey: 'demo-key', authDomain: 'demo-golf.firebaseapp.com', projectId: 'demo-golf',
+    databaseURL: 'http://127.0.0.1:9000/?ns=demo-golf-default-rtdb', appId: 'demo' } : window.GOLF_FIREBASE;
   if (!cfg) {
     // Until sign-in is set up: only on this computer, or with the preview link (?preview) — gone once it is.
     if (local || new URLSearchParams(location.search).has('preview')) {
@@ -60,6 +63,16 @@ async function startFirebase() {
   auth = A.getAuth(app);
   db = D.getDatabase(app);
   fb = { ...A, ...D };
+  if (emuName) {
+    A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    D.connectDatabaseEmulator(db, '127.0.0.1', 9000);
+    A.onAuthStateChanged(auth, (u) => u ? signedIn(u) : signedOut());
+    $('loginBtn').onclick = () => A.signInWithCredential(auth, A.GoogleAuthProvider.credential(
+      JSON.stringify({ sub: 'emu-' + emuName, email: `${encodeURIComponent(emuName)}@example.com`, email_verified: true, name: emuName })))
+      .then((r) => r.user.displayName ? null : A.updateProfile(r.user, { displayName: emuName }).then(() => signedIn(auth.currentUser)))
+      .catch(showAuthError);
+    return;
+  }
   A.getRedirectResult(auth).catch((e) => showAuthError(e));
   A.onAuthStateChanged(auth, (u) => u ? signedIn(u) : signedOut());
   $('loginBtn').onclick = async () => {
@@ -175,7 +188,9 @@ function roomChanged() {
       if (!free) break;
       taken.add(free); add[uid] = free;
     }
-    if (Object.keys(add).length) fb.update(rref('seats'), add);
+    // The write comes straight back as a change (maybe even inside this call): that one draws the list. Going on
+    // here would draw this older snapshot over it.
+    if (Object.keys(add).length) { fb.update(rref('seats'), add); return; }
   }
   const seats = seatsOf(d);
   const mine = (d.seats || {})[user.uid];
@@ -221,10 +236,11 @@ function tellGameRoom() {
     toGame({ t: 'ai', hole: +h.slice(1), ai: v.s, aiPen: v.p });
   }
   for (const [seat, v] of Object.entries(d.progress || {})) {
-    const key = `pg/${seat}/${v.h}/${v.st}`;
+    if (v.sd && v.sd !== st.seed) continue;   // last round's
+    const key = `pg/${seat}/${JSON.stringify(v)}`;
     if (sent.has(key)) continue;
     sent.add(key);
-    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h, stroke: v.st });
+    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h, stroke: v.st, x: v.x || 0, z: v.z || 0, holed: !!v.in, seed: v.sd || 0 });
   }
 }
 
@@ -251,7 +267,8 @@ window.golfWeb = {
     else if (m.t === 'start' && room.data.host === user.uid) fb.update(rref(''), { status: 'playing', start: { course: m.course, holes: m.holes, unit: m.unit, seed: m.seed } });
     else if (m.t === 'score' && mine && room.data.start) fb.set(rref(`scores/${room.data.start.seed}/${mine}/h${m.hole}`), { s: m.strokes, p: m.pen || 0 });
     else if (m.t === 'ai' && room.data.host === user.uid && room.data.start) fb.set(rref(`ai/${room.data.start.seed}/h${m.hole}`), { s: m.ai, p: m.aiPen });
-    else if (m.t === 'progress' && mine) fb.set(rref(`progress/${mine}`), { h: m.hole, st: m.stroke });
+    else if (m.t === 'progress' && mine && room.data.start)
+      fb.set(rref(`progress/${mine}`), { h: m.hole, st: m.stroke, x: Math.round(m.x * 100) / 100, z: Math.round(m.z * 100) / 100, in: !!m.holed, sd: room.data.start.seed });
     else if (m.t === 'end' && room.data.host === user.uid) fb.update(rref(''), { status: 'lobby' });
   },
 };
@@ -264,7 +281,10 @@ function openGame() {
   $('game').hidden = false;
   const canvas = $('unity-canvas');
   const U = window.GOLF_UNITY;
-  const cfg = { ...U.config, devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2) };
+  // Sharp on a phone, but not more pixels than a phone's worth on a big screen (a 4K monitor would crawl).
+  const area = Math.max(1, innerWidth * innerHeight);
+  const dpr = Math.max(0.75, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.5e6 / area)));
+  const cfg = { ...U.config, devicePixelRatio: dpr };
   const s = document.createElement('script');
   s.src = U.loaderUrl;
   s.onload = () => {
@@ -277,6 +297,9 @@ function openGame() {
 }
 
 function note(t) { $('roomNote').textContent = t; }
+
+// The emulator test (this computer only): golfTest(holes) lets this phone play its own ball as the caddie shows.
+if (emuName) window.golfTest = (holes, shots) => toGame({ t: 'test', name: 'on', holes: holes || 1, stroke: shots || 0 });
 
 $('soloBtn').onclick = () => { if (room) leaveRoom(); openGame(); };
 $('makeRoomBtn').onclick = () => makeRoom();
