@@ -1,0 +1,294 @@
+// 골프가 좋아 on the web: the intro, Google sign-in (Firebase Auth), 친구 방 (Firebase Realtime Database), and the
+// game itself (Unity WebGL), which talks to this page through GolfWeb.jslib (game → page: window.golfWeb.fromGame)
+// and SendMessage("GolfGame", "FromPage", json) (page → game). The game is loaded only after sign-in.
+//
+// A room: rooms/{CODE} = { host, created, status: lobby|playing, start: {course, holes, unit, seed},
+//   seats: {uid: "s0".."s3"} (the host seats people as they come), players: {uid: {name, female, here}},
+//   scores/{seed}/{seat}/{hole}: {s, p}, ai/{seed}/{hole}: {s: [4], p: [4]} (the empty seats, rolled by the host),
+//   progress/{seat}: {h, st} }.
+
+const FB = 'https://www.gstatic.com/firebasejs/12.6.0/';
+const $ = (id) => document.getElementById(id);
+const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+
+let auth = null, db = null, fb = {};
+let user = null;            // { uid, name }
+let room = null;            // { code, host, unsub, data }
+let unity = null, gameReady = false, gameOpen = false;
+const toGameQueue = [];
+const sent = new Set();     // what the game has been told already (scores, ai, start)
+let lastRoomMsg = '';
+
+// ───────────── music ─────────────
+const theme = $('theme');
+let musicOn = false;
+function setMusic(on) {
+  musicOn = on;
+  if (on) theme.play().catch(() => { musicOn = false; paintMusic(); });
+  else theme.pause();
+  paintMusic();
+}
+function paintMusic() { $('musicBtn').textContent = musicOn ? '♪ 음악 끄기' : '♪ 음악 켜기'; }
+$('musicBtn').onclick = () => setMusic(!musicOn);
+// The first touch anywhere starts the title music (browsers allow sound only after one).
+let firstTouch = true;
+document.addEventListener('pointerdown', (e) => {
+  if (!firstTouch || gameOpen) return;
+  firstTouch = false;
+  if (e.target !== $('musicBtn')) setMusic(true);
+}, { capture: true });
+function fadeMusic() {
+  const step = () => { theme.volume = Math.max(0, theme.volume - 0.08); if (theme.volume > 0.01) setTimeout(step, 60); else theme.pause(); };
+  step();
+}
+
+// ───────────── sign-in ─────────────
+async function startFirebase() {
+  const cfg = window.GOLF_FIREBASE;
+  if (!cfg) {
+    // Until sign-in is set up: only on this computer, or with the preview link (?preview) — gone once it is.
+    if (local || new URLSearchParams(location.search).has('preview')) {
+      $('authNote').textContent = '미리보기: 로그인 설정 전이라 로그인 없이 들어가요 (친구 방은 로그인 후)';
+      $('loginBtn').onclick = () => signedIn({ uid: 'local-' + Math.random().toString(36).slice(2, 8), displayName: '미리보기' });
+    }
+    else { $('loginBtn').disabled = true; $('authNote').textContent = '로그인 준비 중이에요. 조금만 기다려 주세요!'; }
+    return;
+  }
+  const [{ initializeApp }, A, D] = await Promise.all([
+    import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-database.js')]);
+  const app = initializeApp(cfg);
+  auth = A.getAuth(app);
+  db = D.getDatabase(app);
+  fb = { ...A, ...D };
+  A.getRedirectResult(auth).catch((e) => showAuthError(e));
+  A.onAuthStateChanged(auth, (u) => u ? signedIn(u) : signedOut());
+  $('loginBtn').onclick = async () => {
+    const provider = new A.GoogleAuthProvider();
+    try { await A.signInWithPopup(auth, provider); }
+    catch (e) {
+      if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') await A.signInWithRedirect(auth, provider);
+      else showAuthError(e);
+    }
+  };
+  $('logoutBtn').onclick = () => A.signOut(auth);
+}
+function showAuthError(e) {
+  if (!e || e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+  $('authNote').textContent = '로그인하지 못했어요 (' + (e.code || e.message) + ')';
+}
+
+function signedIn(u) {
+  const name = (u.displayName || '골퍼').split(' ')[0];
+  user = { uid: u.uid, name };
+  $('userName').textContent = name;
+  $('signedOut').hidden = true;
+  $('signedIn').hidden = false;
+  const want = new URLSearchParams(location.search).get('room');
+  if (want && !room) joinRoom(want.toUpperCase());
+}
+function signedOut() {
+  user = null;
+  $('signedOut').hidden = false;
+  $('signedIn').hidden = true;
+  $('roomCard').hidden = true;
+}
+
+// ───────────── rooms ─────────────
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+const rref = (path) => fb.ref(db, `rooms/${room.code}${path ? '/' + path : ''}`);
+
+async function makeRoom() {
+  if (!db) return note('친구 방은 로그인 설정이 끝나면 열려요');
+  for (let tries = 0; tries < 4; tries++) {
+    const code = newCode();
+    try {
+      await fb.update(fb.ref(db, `rooms/${code}`), {
+        host: user.uid, created: fb.serverTimestamp(), status: 'lobby',
+        [`seats/${user.uid}`]: 's0',
+        [`players/${user.uid}`]: { name: user.name, female: false, here: true },
+      });
+      return enterRoom(code);
+    } catch (e) { if (tries === 3) note('방을 만들지 못했어요 (' + (e.code || e.message) + ')'); }
+  }
+}
+
+async function joinRoom(code) {
+  if (!db) return note('친구 방은 로그인 설정이 끝나면 열려요');
+  code = (code || '').trim().toUpperCase();
+  if (!/^[A-Z2-9]{5}$/.test(code)) return note('방 코드는 다섯 글자예요');
+  const snap = await fb.get(fb.ref(db, `rooms/${code}`)).catch(() => null);
+  if (!snap || !snap.exists()) return note('그런 방이 없어요. 코드를 확인해 주세요');
+  const r = snap.val();
+  const seated = r.seats && r.seats[user.uid];
+  if (r.status !== 'lobby' && !seated) return note('이미 라운드를 시작한 방이에요');
+  if (!seated && Object.keys(r.seats || {}).length >= 4) return note('방이 꽉 찼어요 (4명)');
+  await fb.update(fb.ref(db, `rooms/${code}/players/${user.uid}`), { name: user.name, here: true });
+  enterRoom(code);
+}
+
+function enterRoom(code) {
+  room = { code, data: null };
+  history.replaceState(null, '', '?room=' + code);
+  const here = fb.ref(db, `rooms/${code}/players/${user.uid}/here`);
+  fb.onDisconnect(here).set(false);
+  fb.set(here, true);
+  room.unsub = fb.onValue(fb.ref(db, `rooms/${code}`), (snap) => { room.data = snap.val() || {}; roomChanged(); });
+  $('roomCode').textContent = code;
+  $('roomCard').hidden = false;
+  note('');
+}
+
+function leaveRoom() {
+  if (!room) return;
+  fb.set(rref(`players/${user.uid}/here`), false);
+  room.unsub && room.unsub();
+  room = null;
+  history.replaceState(null, '', location.pathname);
+  $('roomCard').hidden = true;
+}
+
+const PERSONA = ['', '김부장', '박사장', '최프로'];
+
+/// The room, as the game sees it: four seats, a friend or an empty one (the game's 김부장 · 박사장 · 최프로).
+function seatsOf(d) {
+  const bySeat = {};
+  for (const [uid, s] of Object.entries(d.seats || {})) bySeat[s] = uid;
+  return [0, 1, 2, 3].map((n) => {
+    const uid = bySeat['s' + n];
+    const p = uid && (d.players || {})[uid];
+    return p ? { seat: n, name: p.name || '친구', female: !!p.female, human: true, here: p.here !== false }
+             : { seat: n, name: PERSONA[n], female: n === 3, human: false, here: true };
+  });
+}
+
+function roomChanged() {
+  const d = room.data;
+  const isHost = d.host === user.uid;
+  // The host seats newcomers in the free chairs while the room is waiting.
+  if (isHost && d.status === 'lobby') {
+    const taken = new Set(Object.values(d.seats || {}));
+    const add = {};
+    for (const uid of Object.keys(d.players || {})) {
+      if ((d.seats || {})[uid] || !(d.players[uid].here)) continue;
+      const free = ['s1', 's2', 's3'].find((s) => !taken.has(s));
+      if (!free) break;
+      taken.add(free); add[uid] = free;
+    }
+    if (Object.keys(add).length) fb.update(rref('seats'), add);
+  }
+  const seats = seatsOf(d);
+  const mine = (d.seats || {})[user.uid];
+  // The list.
+  const list = $('seatList');
+  list.innerHTML = '';
+  seats.forEach((s) => {
+    const li = document.createElement('li');
+    li.className = (s.human ? '' : 'ai') + (s.here ? '' : ' away');
+    const tag = !s.human ? '빈자리' : (s.seat === 0 ? '방장' : '') + ('s' + s.seat === mine ? ' (나)' : '') + (s.here ? '' : ' · 나감');
+    li.innerHTML = `<span class="n">${s.seat + 1}</span><span class="who"></span><span class="tag"></span>`;
+    li.querySelector('.who').textContent = s.name;
+    li.querySelector('.tag').textContent = tag.trim();
+    list.appendChild(li);
+  });
+  if (!mine) $('roomHelp').textContent = d.status === 'lobby' ? '자리를 잡는 중이에요…' : '이 방은 이미 시작했어요';
+  // The game, if it is open.
+  tellGameRoom();
+}
+
+function tellGameRoom() {
+  if (!room || !room.data || !gameReady) return;
+  const d = room.data, mine = (d.seats || {})[user.uid];
+  if (!mine) return;
+  const msg = { t: 'room', code: room.code, me: +mine.slice(1), host: d.host === user.uid, seats: seatsOf(d), name: user.name };
+  const json = JSON.stringify(msg);
+  if (json !== lastRoomMsg) { lastRoomMsg = json; toGame(msg); }
+  const st = d.start;
+  if (d.status === 'playing' && st && !sent.has('start' + st.seed)) { sent.add('start' + st.seed); toGame({ t: 'start', ...st }); }
+  if (!st) return;
+  const round = String(st.seed);
+  for (const [seat, holes] of Object.entries((d.scores || {})[round] || {}))
+    for (const [h, v] of Object.entries(holes || {})) {
+      const key = `sc${round}/${seat}/${h}`;
+      if (sent.has(key)) continue;
+      sent.add(key);
+      toGame({ t: 'score', seat: +seat.slice(1), hole: +h.slice(1), strokes: v.s, pen: v.p || 0 });
+    }
+  for (const [h, v] of Object.entries((d.ai || {})[round] || {})) {
+    const key = `ai${round}/${h}`;
+    if (sent.has(key)) continue;
+    sent.add(key);
+    toGame({ t: 'ai', hole: +h.slice(1), ai: v.s, aiPen: v.p });
+  }
+  for (const [seat, v] of Object.entries(d.progress || {})) {
+    const key = `pg/${seat}/${v.h}/${v.st}`;
+    if (sent.has(key)) continue;
+    sent.add(key);
+    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h, stroke: v.st });
+  }
+}
+
+// ───────────── the game ─────────────
+function toGame(msg) {
+  if (!unity || !gameReady) { toGameQueue.push(msg); return; }
+  unity.SendMessage('GolfGame', 'FromPage', JSON.stringify(msg));
+}
+
+window.golfWeb = {
+  fromGame(json) {
+    let m; try { m = JSON.parse(json); } catch { return; }
+    if (m.t === 'hello') {
+      gameReady = true;
+      while (toGameQueue.length) unity.SendMessage('GolfGame', 'FromPage', JSON.stringify(toGameQueue.shift()));
+      lastRoomMsg = '';
+      if (room && db) fb.update(rref(`players/${user.uid}`), { name: m.name || user.name, female: !!m.female });
+      tellGameRoom();
+      return;
+    }
+    if (!room || !db) return;
+    const mine = (room.data.seats || {})[user.uid];
+    if (m.t === 'player') fb.update(rref(`players/${user.uid}`), { name: m.name, female: !!m.female });
+    else if (m.t === 'start' && room.data.host === user.uid) fb.update(rref(''), { status: 'playing', start: { course: m.course, holes: m.holes, unit: m.unit, seed: m.seed } });
+    else if (m.t === 'score' && mine && room.data.start) fb.set(rref(`scores/${room.data.start.seed}/${mine}/h${m.hole}`), { s: m.strokes, p: m.pen || 0 });
+    else if (m.t === 'ai' && room.data.host === user.uid && room.data.start) fb.set(rref(`ai/${room.data.start.seed}/h${m.hole}`), { s: m.ai, p: m.aiPen });
+    else if (m.t === 'progress' && mine) fb.set(rref(`progress/${mine}`), { h: m.hole, st: m.stroke });
+    else if (m.t === 'end' && room.data.host === user.uid) fb.update(rref(''), { status: 'lobby' });
+  },
+};
+
+function openGame() {
+  if (!user || gameOpen) return;
+  gameOpen = true;
+  fadeMusic();
+  $('intro').hidden = true;
+  $('game').hidden = false;
+  const canvas = $('unity-canvas');
+  const U = window.GOLF_UNITY;
+  const cfg = { ...U.config, devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2) };
+  const s = document.createElement('script');
+  s.src = U.loaderUrl;
+  s.onload = () => {
+    createUnityInstance(canvas, cfg, (p) => { $('barFill').style.width = Math.round(p * 100) + '%'; })
+      .then((inst) => { unity = inst; $('loading').hidden = true; canvas.focus(); })
+      .catch((e) => { $('loadNote').textContent = '게임을 열지 못했어요: ' + e; });
+  };
+  s.onerror = () => { $('loadNote').textContent = '게임 파일을 받지 못했어요. 새로고침해 주세요'; };
+  document.body.appendChild(s);
+}
+
+function note(t) { $('roomNote').textContent = t; }
+
+$('soloBtn').onclick = () => { if (room) leaveRoom(); openGame(); };
+$('makeRoomBtn').onclick = () => makeRoom();
+$('joinBtn').onclick = () => joinRoom($('joinCode').value);
+$('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom($('joinCode').value); });
+$('openGameBtn').onclick = () => openGame();
+$('leaveBtn').onclick = () => leaveRoom();
+$('shareBtn').onclick = async () => {
+  const url = location.origin + location.pathname + '?room=' + room.code;
+  const text = `골프가 좋아 친구 방 ${room.code} — 같이 쳐요!`;
+  try { if (navigator.share) { await navigator.share({ title: '골프가 좋아', text, url }); return; } } catch { return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); $('shareBtn').textContent = '✓ 링크 복사됨'; } catch { prompt('이 링크를 보내세요', url); }
+};
+
+startFirebase();
