@@ -141,7 +141,8 @@ async function joinRoom(code) {
   const r = snap.val();
   const seated = r.seats && r.seats[user.uid];
   if (r.status !== 'lobby' && !seated) return note('이미 라운드를 시작한 방이에요');
-  if (!seated && Object.keys(r.seats || {}).length >= 4) return note('방이 꽉 찼어요 (4명)');
+  const size = roomSize(r);
+  if (!seated && Object.keys(r.seats || {}).length >= size) return note(`방이 꽉 찼어요 (${size}명)`);
   await fb.update(fb.ref(db, `rooms/${code}/players/${user.uid}`), { name: user.name, here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' });
   enterRoom(code);
 }
@@ -201,6 +202,15 @@ function seatsOf(d) {
   });
 }
 
+/// 인원: the host's 2인 · 3인 · 4인 (4 until chosen).
+const roomSize = (d) => { const n = ((d && d.settings) || {}).players; return n >= 2 && n <= 4 ? n : 4; };
+/// The seats in play: every friend's, then the empty seats in order until the room has its 인원 (as the game picks them).
+function inPlay(seats, size) {
+  let have = seats.filter((s) => s.human).length;
+  const want = Math.max(size, have);
+  return seats.map((s) => s.human || (have < want && ++have > 0));
+}
+
 const COURSES = ['좋아 CC', '산악 코스', '솔숲 CC', '바다 CC'];
 const won = (u) => u >= 10000 ? `${u / 10000}만원` : `${u / 1000}천원`;
 
@@ -213,8 +223,11 @@ function roomChanged() {
     const add = {};
     for (const [uid, sn] of Object.entries(d.seats || {}))
       if (uid !== user.uid && gone(d, uid)) { add[uid] = null; taken.delete(sn); }
+    let seated = taken.size;
     for (const uid of Object.keys(d.players || {})) {
       if ((d.seats || {})[uid] || gone(d, uid)) continue;
+      if (seated >= roomSize(d)) break;   // 2인 · 3인: full
+      seated++;
       const free = ['s1', 's2', 's3'].find((s) => !taken.has(s));
       if (!free) break;
       taken.add(free); add[uid] = free;
@@ -225,10 +238,12 @@ function roomChanged() {
   }
   const seats = seatsOf(d);
   const mine = (d.seats || {})[user.uid];
-  // The list.
+  // The list (2인 · 3인: only the seats in play).
   const list = $('seatList');
   list.innerHTML = '';
+  const playing = inPlay(seats, roomSize(d));
   seats.forEach((s) => {
+    if (!playing[s.seat]) return;
     const li = document.createElement('li');
     li.className = (s.human ? '' : 'ai') + (s.here ? '' : ' away');
     const state = !s.here ? ' · 나감' : s.ready ? ' · 준비됨' : ' · 게임 여는 중';
@@ -240,7 +255,7 @@ function roomChanged() {
   });
   const set = d.settings;
   $('roomSettings').textContent = set && set.holes
-    ? `${COURSES[set.course] || COURSES[3]} · ${set.holes}홀 · 타당 ${won(set.unit || 1000)} · 컨시드 ${set.concede > 0 ? set.concede + 'm' : '없음'}`
+    ? `${roomSize(d)}인 · ${COURSES[set.course] || COURSES[3]} · ${set.holes}홀 · 타당 ${won(set.unit || 1000)} · 컨시드 ${set.concede > 0 ? set.concede + 'm' : '없음'}`
     : (isHost ? '게임을 열고 골프장·타당을 고르세요' : '방장이 골프장을 고르는 중…');
   const waiting = seats.filter((s) => s.human && !s.ready).map((s) => s.name);
   $('roomHelp').textContent = !mine ? (d.status === 'lobby' ? '자리를 잡는 중이에요…' : '이 방은 이미 시작했어요')
@@ -281,12 +296,13 @@ function tellGameRoom() {
     const key = `pg/${seat}/${JSON.stringify(v)}`;
     if (sent.has(key)) continue;
     sent.add(key);
-    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h, stroke: v.st, x: v.x || 0, z: v.z || 0, holed: !!v.in, seed: v.sd || 0 });
+    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h, stroke: v.st, x: v.x || 0, z: v.z || 0, holed: !!v.in, seed: v.sd || 0, ev: v.ev || '', en: v.en || 0 });
   }
 }
 
 // ───────────── the game ─────────────
 function toGame(msg) {
+  if (emuName) (window.golfSent ||= []).push(msg);   // (the emulator test reads what went to the game)
   if (!unity || !gameReady) { toGameQueue.push(msg); return; }
   unity.SendMessage('GolfGame', 'FromPage', JSON.stringify(msg));
 }
@@ -308,13 +324,17 @@ window.golfWeb = {
     const mine = (room.data.seats || {})[user.uid];
     if (m.t === 'player') fb.update(rref(`players/${user.uid}`), { name: m.name, female: !!m.female });
     else if (m.t === 'settings' && room.data.host === user.uid && room.data.status === 'lobby')
-      fb.set(rref('settings'), { course: m.course, holes: m.holes, unit: m.unit, concede: m.concede || 0 });
+      fb.set(rref('settings'), { course: m.course, holes: m.holes, unit: m.unit, concede: m.concede || 0, players: m.players || 4 });
     else if (m.t === 'start' && room.data.host === user.uid)
-      fb.update(rref(''), { status: 'playing', start: { course: m.course, holes: m.holes, unit: m.unit, concede: m.concede || 0, seed: m.seed } });
+      fb.update(rref(''), { status: 'playing', start: { course: m.course, holes: m.holes, unit: m.unit, concede: m.concede || 0, players: m.players || 4, seed: m.seed } });
     else if (m.t === 'score' && mine && room.data.start) fb.set(rref(`scores/${room.data.start.seed}/${mine}/h${m.hole}`), { s: m.strokes, p: m.pen || 0 });
     else if (m.t === 'ai' && room.data.host === user.uid && room.data.start) fb.set(rref(`ai/${room.data.start.seed}/h${m.hole}`), { s: m.ai, p: m.aiPen });
-    else if (m.t === 'progress' && mine && room.data.start)
-      fb.set(rref(`progress/${mine}`), { h: m.hole, st: m.stroke, x: Math.round(m.x * 100) / 100, z: Math.round(m.z * 100) / 100, in: !!m.holed, sd: room.data.start.seed });
+    // (the game's own seed for the round: its first messages can come before the room's start is back here)
+    else if (m.t === 'progress' && mine && (m.seed || room.data.start))
+      fb.set(rref(`progress/${mine}`), { h: m.hole, st: m.stroke, x: Math.round(m.x * 100) / 100, z: Math.round(m.z * 100) / 100, in: !!m.holed, sd: m.seed || room.data.start.seed });
+    // A bad shot (OB, water …), at once: beside the ball's place, which the next progress replaces.
+    else if (m.t === 'oops' && mine && (m.seed || room.data.start))
+      fb.update(rref(`progress/${mine}`), { ev: m.ev || '', en: m.en || 0, sd: m.seed || room.data.start.seed });
     else if (m.t === 'end' && room.data.host === user.uid) fb.update(rref(''), { status: 'lobby' });
   },
 };
