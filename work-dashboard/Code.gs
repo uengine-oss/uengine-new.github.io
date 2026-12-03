@@ -11,8 +11,10 @@
  *   「접수」 체크 · 「접수자」 = 누른 사람의 메일 · 「단계 기록」 한 행(메모 「접수함」). 그 뒤 임무 ID 는 sheet.py poll 이 붙인다.
  * - addFeedback: 자세히 보기의 피드백 입력창 → 그 건(임무 ID)의 「피드백」에 적고 「피드백 보내기」를 체크(시트에서 사람이 하는 것과
  *   같은 두 칸 — 다음 읽기 때 poll 이 피드백으로 읽고, 결과가 나온 뒤면 재작업으로 센다).
- * - markReview · markApprove: 자세히 보기의 「검수 완료」 · 「마케팅 승인」 단추 → onEdit 가 시트의 체크에 하는 것과 같은 일(체크 · 검수자 ·
- *   승인자 = 누른 사람의 계정 이름 · 시각 · 「단계 기록」 한 행). 시트 밖에서(대시보드 · Sheets API) 바꾼 값에는 onEdit 가 돌지 않으므로 여기서 한다.
+ * - markReview · markApprove: 자세히 보기의 「검수 후 마케팅 작업」 · 「검수 후 종료」 · 「마케팅 승인」 단추 → onEdit 가 시트에서 하는 것과 같은 일
+ *   (「검수」 드롭다운 값 또는 승인 체크 · 검수자 · 승인자 = 누른 사람의 계정 이름 · 시각 · 「단계 기록」 한 행). 시트 밖에서(대시보드 · Sheets API) 바꾼 값에는
+ *   onEdit 가 돌지 않으므로 여기서 한다. 2026-12-02 사용자 「시트에서 검수된 모든 이슈가 마케팅으로 넘어가지는 않는다. "검수후 마케팅 작업" 이라는 버튼이
+ *   있고 검수 후 종료가 있다」 — 시트 v6 의 「검수」(X)는 드롭다운(검수 후 마케팅 작업 · 검수 후 종료, 빈 값 = 아직). 예전 체크(TRUE)는 「검수 후 마케팅 작업」.
  * - requestVideo: 자세히 보기의 「데모 영상 만들기 요청」 · 「설명 영상 만들기 요청」 → 그 건(임무 ID)의 「영상 만들기」 · 「설명 영상 만들기」 체크와
  *   「단계 기록」 한 행(메모 「영상 요청 · 누가」). 대시보드를 쓸 수 있는 누구나. 다음 poll 이 그 체크를 원장(만들 영상)으로 옮긴다.
  * - addRequest: 대시보드의 「요청 추가」 폼 → 「요청」의 마지막으로 쓰인 행 다음에 한 행(구글 폼 응답과 같은 모양:
@@ -21,6 +23,9 @@
  *   누구나 보는 공개 보기(sheet.py 가 만드는 public.json 스냅숏)가 1분 안에 그 임무를 빼거나 다시 넣는다. 탭은 편집 보호로 프로덕트 오너만.
  * - getData 는 「공개 제외」(publicHidden — 프로덕트 오너가 단추 모양을 정함)와 「스크린샷」(shots — 연결된 PR 이 바꾼 그림, 공개 저장소의
  *   raw 주소)도 읽는다(탭이 없으면 빈 값).
+ * - 첨부(2026-12-02 「내가올린 이미지 및 영상을 구글 드라이브에 항상 이슈 넘버에 맞춰서 폴더 만들어서 올려놔 … 대시보드나 엑셀에서 url 로
+ *   연결해서 보게」): getData 가 행마다 attachments 를 돌려준다 — 그 행의 「첨부」 칸 링크와 「첨부」 탭(임무 ID · 폴더 · 파일, sheet.py 가
+ *   씀)의 그 임무 행을 드라이브 ID 로 합친 것(폴더 먼저, 이름은 탭의 파일 이름). 자세히 보기의 「첨부」가 그린다.
  *
  * 열은 위치가 아니라 1행 머리글 이름으로 찾는다. 없는 열은 빈 값으로 본다.
  */
@@ -34,6 +39,9 @@ var HIDE_COLS = { mid: '임무 ID', on: '숨김', who: '누가', at: '시각', m
 var SHOTS_SHEET = '스크린샷';      // 임무 ID · 그 임무의 PR 이 바꾼 그림 주소(한 줄에 하나, sheet.py push 가 씀)
 var SHOTS_COLS = { mid: '임무 ID', urls: '스크린샷' };
 var SHOTS_MAX = 12;
+var ATTACH_SHEET = '첨부';         // 임무 ID · 폴더(임무 폴더 링크) · 파일(한 줄에 하나, 글 = 파일 이름 · 링크 = 드라이브 파일) — sheet.py push 가 씀
+var ATTACH_COLS = { mid: '임무 ID', folder: '폴더', files: '파일' };
+var ATTACH_FILES_MAX = 40;        // 임무마다 자세히 보기에 싣는 첨부(폴더 · 파일 · 링크)
 var SHOT_URL_RE = /^https:\/\/raw\.githubusercontent\.com\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[0-9a-f]{7,40}\/[^\s?#]+\.(?:png|jpe?g|webp|gif)$/i;
 var TZ = 'Asia/Seoul';
 
@@ -84,7 +92,7 @@ var FORM_COLS = {
   mid: '임무 ID'
 };
 var REQUEST_MAX = 4000;
-var ATTACH_MAX = 10;
+var ATTACH_MAX = 21;   // 「첨부」 칸 링크: 대시보드가 올린 파일 20개 + 그 드라이브 폴더 하나
 // 결정 기록(D-MMDD-NN)은 process-gpt 저장소의 달마다 한 파일에 있다
 var DECISIONS_URL = 'https://github.com/uengine-oss/process-gpt/blob/main/docs/decisions/';
 
@@ -93,6 +101,9 @@ var LOG_HEAD = ['시각', '임무 ID', '행', '단계', '이전 단계', '누가
 var LOG_COLS = { at: '시각', mid: '임무 ID', row: '행', stage: '단계', prev: '이전 단계', who: '누가', memo: '메모' };
 
 var LINK_KEYS = ['marketing', 'pr', 'commit', 'spec', 'video', 'live', 'attach'];
+// 「검수」(X) 드롭다운의 두 값(시트 v6). 예전 체크 칸의 TRUE 는 marketing 으로 읽는다.
+var REVIEW_MODES = { marketing: '검수 후 마케팅 작업', close: '검수 후 종료' };
+var REVIEW_LOG = { marketing: { stage: '마케팅 준비', memo: '검수함' }, close: { stage: '종료', memo: '검수 후 종료' } };
 // 보는 사람이 여럿이어도 시트를 1분에 한 번만 읽는다(onEdit 가 체크를 적으면 지운다).
 var CACHE_KEY = 'dash:data:v2';
 var CACHE_SECONDS = 60;
@@ -150,7 +161,7 @@ function readAll_() {
     var owners = readOwners_(ss);
     // 프로덕트 오너 이름만 내보낸다(메일은 넘기지 않음 — 「누가 접수할 수 있나」를 보여 주려고)
     out.owners = owners.map(function (o) { return o.name; });
-    readRequests_(ss, out, owners, readHidden_(ss), readShots_(ss));
+    readRequests_(ss, out, owners, readHidden_(ss), readShots_(ss), readAttachTab_(ss));
     readLog_(ss, out);
   } catch (err) {
     out.ok = false;
@@ -203,9 +214,78 @@ function readShots_(ss) {
   return out;
 }
 
-function readRequests_(ss, out, owners, hidden, shots) {
+/**
+ * 「첨부」 → {임무 ID: {folders: [{label, url}], files: [{label, url}]}} — 폴더 · 파일 칸의 리치 텍스트 링크(글 = 파일 이름).
+ * 탭이 없으면 빈 사전. 임무마다 ATTACH_FILES_MAX 개까지.
+ */
+function readAttachTab_(ss) {
+  var out = {};
+  var sh = ss && ss.getSheetByName(ATTACH_SHEET);
+  if (!sh) return out;
+  var lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return out;
+  var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], ATTACH_COLS);
+  if (idx.mid < 0) return out;
+  var n = lastRow - 1;
+  var shown = sh.getRange(2, 1, n, lastCol).getDisplayValues();
+  var col = function (k) {
+    if (idx[k] < 0) return null;
+    var rg = sh.getRange(2, idx[k] + 1, n, 1), rich = null, formulas = null;
+    try { rich = rg.getRichTextValues(); } catch (e1) { rich = null; }
+    try { formulas = rg.getFormulas(); } catch (e2) { formulas = null; }
+    return { rich: rich, formulas: formulas };
+  };
+  var F = col('folder'), L = col('files');
+  for (var i = 0; i < n; i++) {
+    var mid = String(shown[i][idx.mid] || '').trim().split(/\s+/)[0];
+    if (!mid) continue;
+    var e = out[mid] = out[mid] || { folders: [], files: [] };
+    if (F) e.folders = e.folders.concat(cellLinks_(F, i, cellStr_(shown[i], idx.folder), 4));
+    if (L) e.files = e.files.concat(cellLinks_(L, i, cellStr_(shown[i], idx.files), ATTACH_FILES_MAX)).slice(0, ATTACH_FILES_MAX);
+  }
+  return out;
+}
+
+/** 드라이브 주소 → {kind: 'folder' | 'file' | 'link', id}. 폴더 · 파일 주소의 여러 모양(공유 · 폼 응답 · 열기)을 한 ID 로 알아본다. */
+function driveRef_(url) {
+  var u = String(url || ''), m;
+  if ((m = u.match(/^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/|embeddedfolderview\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,})/))) return { kind: 'folder', id: m[1] };
+  if ((m = u.match(/^https:\/\/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,})/))) return { kind: 'file', id: m[1] };
+  return { kind: 'link', id: '' };
+}
+
+/**
+ * 자세히 보기의 「첨부」: 「첨부」 탭의 그 임무 행(폴더 · 파일 — 이름이 있다) + 그 행의 「첨부」 칸 링크(대시보드 · 폼이 적은 주소)를
+ * 드라이브 ID 로 합친다. → [{kind: 'folder' | 'file' | 'link', id, name, url}] — 폴더, 파일, 그 밖의 링크 순. 이름을 모르면 빈 글.
+ */
+function mergeAttach_(colLinks, tab) {
+  var out = [], seen = {};
+  var put = function (l, fromTab) {
+    var ref = driveRef_(l && l.url);
+    var url = ref.kind === 'folder' ? 'https://drive.google.com/drive/folders/' + ref.id
+      : ref.kind === 'file' ? 'https://drive.google.com/file/d/' + ref.id + '/view' : safeUrl_(l && l.url);
+    if (!url) return;
+    var key = ref.id ? ref.kind + ':' + ref.id : 'u:' + url;
+    var name = l.label && l.label !== l.url ? String(l.label).slice(0, 120) : '';
+    if (seen[key]) { if (fromTab && name) seen[key].name = name; return; }
+    if (out.length >= ATTACH_FILES_MAX) return;
+    out.push(seen[key] = { kind: ref.kind, id: ref.id, name: name, url: url });
+  };
+  if (tab) {
+    (tab.folders || []).forEach(function (l) { put(l, true); });
+    (tab.files || []).forEach(function (l) { put(l, true); });
+  }
+  (colLinks || []).forEach(function (l) { put(l, false); });
+  var rank = { folder: 0, file: 1, link: 2 };
+  return out.map(function (x, i) { return [x, i]; })
+    .sort(function (a, b) { return rank[a[0].kind] - rank[b[0].kind] || a[1] - b[1]; })
+    .map(function (p) { return p[0]; });
+}
+
+function readRequests_(ss, out, owners, hidden, shots, attachTab) {
   hidden = hidden || {};
   shots = shots || {};
+  attachTab = attachTab || {};
   var sh = ss.getSheetByName(REQ_SHEET);
   if (!sh) {
     out.warnings.push('「' + REQ_SHEET + '」 탭이 없습니다.');
@@ -254,7 +334,7 @@ function readRequests_(ss, out, owners, hidden, shots) {
       stage: cellStr_(s, idx.stage),
       rework: cellInt_(v, s, idx.rework),
       feedback: mask_(cellStr_(s, idx.feedback)).slice(0, 60),
-      reviewed: cellBool_(v, idx.reviewed),
+      reviewMode: idx.reviewed < 0 ? '' : reviewMode_(v[idx.reviewed]),   // 'marketing' · 'close' · ''
       reviewer: person_(cellStr_(s, idx.reviewer)),
       reviewedAt: cellTime_(v, s, idx.reviewedAt),
       approved: cellBool_(v, idx.approved),
@@ -275,14 +355,17 @@ function readRequests_(ss, out, owners, hidden, shots) {
       accepter: person_(cellStr_(s, idx.accepter))
     };
     // 접수가 프로덕트 오너의 것인가(접수자 메일이 명단에 있음) — 임무 ID 가 붙기 전 「곧 접수됨」 · 「확인 필요」를 가르는 데만 쓴다
+    row.reviewed = !!row.reviewMode;
     row.acceptOk = !!(row.accepted && ownerOf_(owners, cellStr_(s, idx.accepter)));
     row.publicHidden = !!(mid && hidden[mid]);   // 「공개 제외」 — 공개 보기에서 빠진 임무
     row.shots = mid && shots[mid] ? shots[mid] : [];
     row.decisions = decisionLinks_(row.decision, row.at);
     if (row.body === row.text) row.body = ''; // 한 줄짜리 요청은 제목과 같다 — 두 번 보내지 않는다(캐시 100KB)
     LINK_KEYS.forEach(function (k) {
-      row[k] = idx[k] < 0 ? [] : cellLinks_(links[k], i, cellStr_(s, idx[k]));
+      row[k] = idx[k] < 0 ? [] : cellLinks_(links[k], i, cellStr_(s, idx[k]), k === 'attach' ? ATTACH_MAX : MAX_LINKS_PER_CELL);
     });
+    // 첨부: 그 행의 「첨부」 칸 + 「첨부」 탭의 그 임무 행(드라이브 폴더 · 파일 이름)
+    row.attachments = mergeAttach_(row.attach, mid ? attachTab[mid] : null);
     out.rows.push(row);
   }
 }
@@ -552,16 +635,19 @@ function markAccept(req) {
 }
 
 /**
- * 「검수 완료」 · 「마케팅 승인」 단추 → 그 건(임무 ID)의 체크를 켜고, 비어 있으면 검수자 · 승인자(누른 사람의 계정 이름 — 시트에서 체크할 때와
- * 같은 이름이라 「검수자별 건수」가 한 줄로 모인다)와 시각을 적고, 「단계 기록」에 한 행: 검수 → 단계 「마케팅 준비」 · 메모 「검수함」,
- * 승인 → 단계는 그대로 · 메모 「승인함」(홈페이지 반영은 실제로 반영한 뒤 sheet.py 가 적는다). 이미 켜져 있으면 아무것도 바꾸지 않는다.
- * → {ok, row, already?} 또는 {ok: false, error}
+ * 「검수 후 마케팅 작업」 · 「검수 후 종료」 · 「마케팅 승인」 단추 → 그 건(임무 ID)의 「검수」에 그 값(시트 v6 드롭다운 — 예전 체크 칸이면 체크)을,
+ * 또는 「마케팅 승인」 체크를 켜고, 비어 있으면 검수자 · 승인자(누른 사람의 계정 이름 — 시트에서 고를 때와 같은 이름이라 「검수자별 건수」가 한 줄로
+ * 모인다)와 시각을 적고, 「단계 기록」에 한 행: 검수 후 마케팅 작업 → 단계 「마케팅 준비」 · 메모 「검수함」, 검수 후 종료 → 단계 「종료」 · 메모 「검수 후 종료」,
+ * 승인 → 단계는 그대로 · 메모 「승인함」(홈페이지 반영은 실제로 반영한 뒤 sheet.py 가 적는다). 이미 그 값이면 아무것도 바꾸지 않고, 다른 값으로 검수돼
+ * 있으면 바꾸지 않는다(시트에서 고른다). req.mode = 'marketing'(기본) · 'close'. → {ok, row, already?} 또는 {ok: false, error}
  */
 function markReview(req) { return markCheck_('review', req); }
 function markApprove(req) { return markCheck_('approve', req); }
 function markCheck_(kind, req) {
   req = req || {};
   var mid = String(req.mid == null ? '' : req.mid).trim();
+  var mode = req.mode === 'close' ? 'close' : 'marketing';
+  if (kind === 'review' && req.mode != null && !REVIEW_MODES[req.mode]) return { ok: false, error: '검수 결과(마케팅 작업 · 종료)를 알 수 없어요.' };
   if (!mid) return { ok: false, error: '접수된 건(임무 ID 가 있는 건)에만 할 수 있어요.' };
   var who = editorName_(null);
   if (!who) return { ok: false, error: '누가 눌렀는지 알 수 없어요 — 회사 계정으로 로그인해 주세요.' };
@@ -590,9 +676,16 @@ function markCheck_(kind, req) {
     for (var i = 0; r < 0 && i < mids.length; i++) if (String(mids[i][0]).trim() === mid) r = i + 2;
     if (r < 0) return { ok: false, error: '그 건(' + mid + ')을 시트에서 찾지 못했어요.' };
     var cell = sh.getRange(r, col + 1);
-    if (isTrue_(cell.getValue())) return { ok: true, row: r, already: true };
+    var cur = cell.getValue();
+    if (kind === 'review') {
+      var have = reviewMode_(cur);
+      if (have === mode) return { ok: true, row: r, already: true };
+      if (have) return { ok: false, error: '이미 「' + REVIEW_MODES[have] + '」로 검수됐어요 — 바꾸려면 시트의 「검수」 칸에서 고르세요.' };
+      // 예전 모양(v5 이하)의 체크 칸: 마케팅 작업은 체크로, 종료는 적을 수 없다
+      if (typeof cur === 'boolean' && mode === 'close') return { ok: false, error: '시트가 아직 예전 모양(검수 체크 칸)이라 「검수 후 종료」를 적을 수 없어요 — 작업 보드가 시트를 새 모양(v6)으로 바꾸면 돼요.' };
+    } else if (isTrue_(cur)) return { ok: true, row: r, already: true };
     var when = fmtTime_(new Date());
-    cell.setValue(true);
+    cell.setValue(kind === 'review' && typeof cur !== 'boolean' ? REVIEW_MODES[mode] : true);
     if (nameCol >= 0) {
       var nCell = sh.getRange(r, nameCol + 1);
       if (String(nCell.getDisplayValue()).trim() === '') nCell.setValue(who);
@@ -604,7 +697,7 @@ function markCheck_(kind, req) {
     var cellStage = idx.stage >= 0 ? String(sh.getRange(r, idx.stage + 1).getDisplayValue()).trim() : '';
     var log = ensureLog_(ss);
     var lastStage = lastLoggedStage_(log, mid, r) || cellStage;
-    if (kind === 'review') appendLog_(log, { at: when, mid: mid, row: r, stage: '마케팅 준비', prev: lastStage, who: who, memo: '검수함' });
+    if (kind === 'review') appendLog_(log, { at: when, mid: mid, row: r, stage: REVIEW_LOG[mode].stage, prev: lastStage, who: who, memo: REVIEW_LOG[mode].memo });
     else appendLog_(log, { at: when, mid: mid, row: r, stage: lastStage, prev: lastStage, who: who, memo: '승인함' });
     try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
     return { ok: true, row: r };
@@ -617,7 +710,7 @@ function markCheck_(kind, req) {
 
 /**
  * 폼 한 번 → 「요청」 한 행. 마지막으로 쓰인 행 다음에 행을 끼워 넣어(사람이 적은 행을 덮어쓰지 않는다) 사람 칸만 쓴다:
- * 요청 · 요청자 · 첨부(http 주소만, 한 줄에 하나) · 영상 만들기 · 설명 영상 만들기 · 입력 완료(체크) · 적은 시각.
+ * 요청 · 요청자(늘 로그인한 계정의 이름) · 첨부(웹 판이 드라이브에 올린 폴더 · 파일 링크 — http 주소만, 한 줄에 하나) · 영상 만들기 · 설명 영상 만들기 · 입력 완료(체크) · 적은 시각.
  * 임무 ID · 상태 같은 자동 칸은 비워 둔다 — sheet.py poll 이 새 요청으로 읽고 접수한다(구글 폼 응답과 같은 길).
  * → {ok, row} 또는 {ok: false, error}
  */
@@ -626,7 +719,10 @@ function addRequest(req) {
   var text = String(req.text == null ? '' : req.text).replace(/\r\n?/g, '\n').trim();
   if (text.length < 4) return { ok: false, error: '요청 내용을 네 글자 이상 적어 주세요.' };
   if (text.length > REQUEST_MAX) return { ok: false, error: '요청은 ' + REQUEST_MAX + '자까지 적을 수 있어요.' };
-  var who = String(req.requester == null ? '' : req.requester).replace(/\s+/g, ' ').trim().slice(0, 60) || viewerName_();
+  // 요청자는 늘 로그인한 계정의 이름 — 폼이 보낸 이름(req.requester)은 쓰지 않는다(2026-12-02 사용자 「요청자의 이름은 로그인된 현재 구글 계정 유저
+  // 이름으로 자동으로 채워져야 되고 직접 넣을 수는 없어야 돼」)
+  var who = viewerName_();
+  if (!who) return { ok: false, error: '누가 적는지 알 수 없어요 — 회사 계정으로 로그인해 주세요.' };
   var urls = [];
   String(req.attach == null ? '' : req.attach).split(/[\s,]+/).forEach(function (u) {
     u = safeUrl_(u);
@@ -747,7 +843,9 @@ function lastUsedRow_(sh, idx) {
 /* ───────────────────────── onEdit: 검수 · 마케팅 승인 체크 ───────────────────────── */
 
 /**
- * 단순 트리거. 사람이 「요청」의 「검수」 · 「마케팅 승인」 · 「접수」 체크를 바꿨을 때만 움직인다.
+ * 단순 트리거. 사람이 「요청」의 「검수」(시트 v6 드롭다운 — 예전 체크 칸도) · 「마케팅 승인」 · 「접수」 체크를 바꿨을 때만 움직인다.
+ * - 「검수」에 값을 고름: 빈 값이 아니면 예전의 체크처럼(검수자 · 검수 시각), 「단계 기록」은 검수 후 마케팅 작업 → 「마케팅 준비」 · 「검수함」,
+ *   검수 후 종료 → 「종료」 · 「검수 후 종료」. 값을 다른 것으로 바꾸면 그 값의 행을 한 번 더(검수자 · 시각은 그대로). 지우면 「체크 해제」.
  * - 「접수」 켬: 「접수자」 = 체크한 사람의 메일 전체(누가 접수했는지 — sheet.py 가 「프로덕트 오너」 명단과 맞춰 본다. 접수 칸은 편집 보호로
  *   프로덕트 오너 · 시트 주인만 고칠 수 있다), 「단계 기록」 한 행(임무 전이면 단계 「접수」 · 이전 「접수 대기」, 메모 「접수함」 —
  *   프로덕트 오너가 아니면 메모에 그렇게 적는다). 「접수」 끔: 「체크 해제」 한 행만(임무가 붙은 뒤에는 접수에 영향이 없다).
@@ -813,13 +911,18 @@ function handleEdit_(e) {
       var vals = sh.getRange(startRow, w.col + 1, count, 1).getValues();
       for (var i = 0; i < count; i++) {
         var rowNum = startRow + i;
-        var nowTrue = isTrue_(single && e.value !== undefined ? e.value : vals[i][0]);
+        var nowVal = single && e.value !== undefined ? e.value : vals[i][0];
+        // 「검수」는 드롭다운(검수 후 마케팅 작업 · 검수 후 종료) — 빈 값이 아니면 켜짐. 예전 체크 칸의 TRUE 는 마케팅 작업.
+        var on = function (x) { return w.kind === 'review' ? !!reviewMode_(x) : isTrue_(x); };
+        var nowTrue = on(nowVal);
+        var mode = w.kind === 'review' ? reviewMode_(nowVal) : '';
         var nameCell = w.nameCol >= 0 ? sh.getRange(rowNum, w.nameCol + 1) : null;
         var nameEmpty = !nameCell || String(nameCell.getDisplayValue()).trim() === '';
         var turnedOn, turnedOff;
         if (single) {
-          var wasTrue = isTrue_(e.oldValue);
-          turnedOn = nowTrue && !wasTrue;
+          var wasTrue = on(e.oldValue);
+          // (마케팅 작업 ↔ 종료로 바꾼 것도 새 검수 — 그 값의 단계 기록 한 행)
+          turnedOn = nowTrue && (!wasTrue || (w.kind === 'review' && reviewMode_(e.oldValue) !== mode));
           turnedOff = !nowTrue && wasTrue;
         } else {
           // 여러 칸을 한꺼번에 바꾼 경우 예전 값을 알 수 없다: 이름이 빈 채 켜진 칸만 새 체크로 본다.
@@ -854,7 +957,8 @@ function handleEdit_(e) {
             if (String(tCell.getDisplayValue()).trim() === '') tCell.setNumberFormat('@').setValue(when);
           }
           if (w.kind === 'review') {
-            appendLog_(log, { at: when, mid: mid, row: rowNum, stage: '마케팅 준비', prev: lastStage, who: who, memo: '검수함' });
+            var L = REVIEW_LOG[mode] || REVIEW_LOG.marketing;
+            appendLog_(log, { at: when, mid: mid, row: rowNum, stage: L.stage, prev: lastStage, who: who, memo: L.memo });
           } else {
             appendLog_(log, { at: when, mid: mid, row: rowNum, stage: lastStage, prev: lastStage, who: who, memo: '승인함' });
           }
@@ -988,6 +1092,16 @@ function cellBool_(row, c) {
   return isTrue_(row[c]);
 }
 
+/** 「검수」 칸의 값 → 'marketing' · 'close' · ''(아직). 드롭다운 글(v6) · 예전 체크(TRUE = 마케팅 작업) 둘 다. */
+function reviewMode_(v) {
+  if (v === true) return 'marketing';
+  if (v === false || v == null) return '';
+  var t = String(v).trim();
+  if (!t || t.toUpperCase() === 'FALSE') return '';
+  if (t.toUpperCase() === 'TRUE') return 'marketing';
+  return /종료/.test(t) ? 'close' : 'marketing';
+}
+
 function isTrue_(v) {
   if (v === true) return true;
   return String(v == null ? '' : v).trim().toUpperCase() === 'TRUE';
@@ -1091,13 +1205,14 @@ function safeUrl_(u) {
   return u.length > 2000 ? '' : u;
 }
 
-/** 링크 칸 한 개 → [{label, url}]. */
-function cellLinks_(src, i, shownText) {
+/** 링크 칸 한 개 → [{label, url}] (max 개까지, 기본 MAX_LINKS_PER_CELL). */
+function cellLinks_(src, i, shownText, max) {
   var out = [];
   var seen = {};
+  max = max || MAX_LINKS_PER_CELL;
   var add = function (label, url) {
     url = safeUrl_(url);
-    if (!url || seen[url] || out.length >= MAX_LINKS_PER_CELL) return;
+    if (!url || seen[url] || out.length >= max) return;
     seen[url] = true;
     label = mask_(String(label || '').replace(/\s+/g, ' ').trim()).slice(0, 80);
     out.push({ label: label, url: url });

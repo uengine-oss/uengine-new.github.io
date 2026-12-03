@@ -18,13 +18,21 @@
 // 거는 읽기 전용」): without a sign-in the page shows the public snapshot (DASH_CONFIG.publicUrl — public.json that sheet.py publishes:
 // names masked, no emails · attachments · feedback · private links) read-only, with a bar to sign in. Signed-in company users get the live
 // sheet as before; one whose account cannot open the sheet falls back to the snapshot. No write ever happens in the public view.
+// Files with a request (2026-12-02 사용자 「대시보드에서 이슈 등록할때도 파일들을 드래그앤드롭해서 넣으면 업로드 해서 이슈 등록도 할수 있게」):
+// window.WD_UPLOAD — only this version can upload. The sign-in itself carries drive.file (one consent); a token without it (unticked, or
+// kept from before) asks for it on 「등록」 with files (GIS, incremental, from the click). It then claims a free folder of the pool (tab 「첨부 폴더」, made by sheet.py inside the shared 「작업 요청 첨부」 folder — drive.file
+// may create files in a folder it did not create when the person can write there), uploads each file there (Drive resumable upload, 8 MiB
+// chunks, retries) and puts the folder and file links in the request's 「첨부」. The Drive token stays in memory only and never goes in a URL.
 (function () {
   'use strict'
   var CFG = window.DASH_CONFIG || {}
-  var SCOPES = 'https://www.googleapis.com/auth/spreadsheets openid email profile'
+  // one sign-in for the sheet and for files (2026-12-02 사용자 「드래그 앤 드롭으로 구글 드라이브에 바로 올릴 수 있는 기능을 싱글 사인원으로 안되나?」):
+  // drive.file (only the files this page itself uploads) is asked together with the sheet — the same Google consent, once. Someone who
+  // unticks it (granular consent) still signs in; their first upload asks for it again (driveToken below).
+  var SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file openid email profile'
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var TABS = ['요청', '단계 기록']
-  var OPTIONAL_TABS = ['프로덕트 오너', '공개 제외', '스크린샷'] // (read when there — a sheet without one still opens)
+  var OPTIONAL_TABS = ['프로덕트 오너', '공개 제외', '스크린샷', '첨부'] // (read when there — a sheet without one still opens)
   var FNS = ['getData', 'addRequest', 'addFeedback', 'markReview', 'markApprove', 'markAccept', 'requestVideo', 'whoAmI', 'setPublic']
   var KEY = 'wd-auth'
   var auth = null // {access_token, exp, me: {email, name}}
@@ -67,7 +75,7 @@
   }
   function onToken(r) {
     if (!r || r.error || !r.access_token) { say('로그인하지 못했어요 — ' + ((r && (r.error_description || r.error)) || '알 수 없는 오류'), true); return }
-    var t = { access_token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 }
+    var t = { access_token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000, scope: String(r.scope || '') }
     fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + t.access_token } })
       .then(function (x) { if (!x.ok) throw new Error('사용자 정보를 읽지 못했어요(' + x.status + ')'); return x.json() })
       .then(function (u) {
@@ -87,11 +95,11 @@
   // ---------- the redirect flow (iOS home-screen app) ----------
   var IOS_STANDALONE = (function () { try { return window.navigator.standalone === true } catch (e) { return false } })()
   var STATE_KEY = 'wd-oauth-state'
-  function redirectSignIn() {
+  function redirectSignIn(extra) {
     var st = ''
     try { var a = new Uint8Array(16); crypto.getRandomValues(a); st = Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2) }).join('') } catch (e) { st = String(Math.random()).slice(2) + String(Date.now()) }
     try { sessionStorage.setItem(STATE_KEY, st) } catch (e) {}
-    var q = { client_id: CFG.clientId, redirect_uri: location.origin + location.pathname, response_type: 'token', scope: SCOPES,
+    var q = { client_id: CFG.clientId, redirect_uri: location.origin + location.pathname, response_type: 'token', scope: SCOPES + (extra ? ' ' + extra : ''),
       include_granted_scopes: 'true', state: st, prompt: 'select_account' }
     if (CFG.domain) q.hd = CFG.domain
     location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + Object.keys(q).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(q[k]) }).join('&'))
@@ -106,7 +114,7 @@
     try { want = sessionStorage.getItem(STATE_KEY); sessionStorage.removeItem(STATE_KEY) } catch (e) { want = null }
     try { history.replaceState(null, '', location.pathname + location.search) } catch (e) {}
     if (!want || p.state !== want) { gateMsg('로그인 응답을 확인하지 못했어요 — 다시 로그인해 주세요.', true); return true }
-    onToken(p.error ? { error: p.error, error_description: p.error_description } : { access_token: p.access_token, expires_in: p.expires_in })
+    onToken(p.error ? { error: p.error, error_description: p.error_description } : { access_token: p.access_token, expires_in: p.expires_in, scope: p.scope })
     return true
   }
   function signIn() {
@@ -315,6 +323,237 @@
       return api(id + '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'RAW', data: data } })
     })
   }
+
+  // ---------- files with a request: Drive (drive.file), the pool of folders, resumable uploads ----------
+  var DRIVE = 'https://www.googleapis.com/auth/drive.file'
+  var UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size'
+  var POOL = '첨부 폴더'
+  var POOL_COLS = { id: '폴더 ID', state: '상태', req: '요청', who: '쓴 사람', at: '시각' }
+  var MAX_FILES = 20, MAX_BYTES = 5 * 1024 * 1024 * 1024
+  // a chunk is a multiple of 256 KiB (Drive's rule): 8 MiB; tests may make it smaller (window.WD_UPLOAD_CHUNK) and the waits shorter
+  function chunkSize() { var c = Number(window.WD_UPLOAD_CHUNK); var q = 256 * 1024; return c >= q && c % q === 0 ? c : 32 * q }
+  function backoff(n) { var b = Number(window.WD_UPLOAD_BACKOFF) || 1000; return Math.min(16 * b, b * Math.pow(2, n - 1)) + Math.random() * b / 4 }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms) }) }
+  function uerr(code, msg, extra) { var e = new Error(msg); e.code = code; if (extra) Object.keys(extra).forEach(function (k) { e[k] = extra[k] }); return e }
+  var MSG = {
+    'drive-off': '드라이브 업로드가 아직 켜지지 않았어요. 관리자에게 알려 주세요. 파일 없이 등록할 수는 있어요.',
+    consent: '드라이브에 파일을 올리도록 허락하지 않았어요. 다시 「등록」을 누르면 다시 물어요. 파일 없이 등록할 수는 있어요.',
+    popup: '권한을 묻는 창이 막혔어요 — 이 사이트의 팝업을 허용한 뒤 다시 「등록」을 눌러 주세요. 파일 없이 등록할 수는 있어요.',
+    'no-pool': '파일을 올릴 폴더가 아직 준비되지 않았어요(작업 PC 가 곧 만듭니다). 파일 없이 등록할 수는 있어요.',
+    'pool-busy': '다른 사람과 같은 폴더를 동시에 잡았어요 — 잠시 뒤 다시 「등록」을 눌러 주세요. 파일 없이 등록할 수는 있어요.',
+    ios: '아이폰 홈 화면 앱에서는 드라이브 권한을 처음 한 번 Google 에 다녀와서 받아요 — 「드라이브 권한 받기」를 누르면 적던 글은 남고, 돌아와서 파일만 다시 고르면 돼요. 파일 없이 등록할 수는 있어요.',
+    gis: 'Google 로그인을 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요.',
+  }
+  var driveAuth = null // {access_token, exp} — in memory only
+  var driveClient = null, driveWait = null
+  function hasScope(scope, want) { return String(scope || '').split(/\s+/).indexOf(want) >= 0 }
+  function settleDrive(fn, v) { var w = driveWait; driveWait = null; if (w) w[fn](v) }
+  function onDriveToken(r) {
+    if (!r || r.error || !r.access_token) { settleDrive('reject', uerr('consent', MSG.consent)); return }
+    var g = window.google && google.accounts && google.accounts.oauth2
+    // (granular consent: the person may untick Drive and still send a token back — then it has no drive.file)
+    var granted = g && typeof g.hasGrantedAllScopes === 'function' ? g.hasGrantedAllScopes(r, DRIVE) : r.scope ? hasScope(r.scope, DRIVE) : true
+    if (!granted) { settleDrive('reject', uerr('consent', MSG.consent)); return }
+    driveAuth = { access_token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 }
+    settleDrive('resolve', driveAuth.access_token)
+  }
+  function onDriveError(e) {
+    var t = (e && e.type) || ''
+    settleDrive('reject', t === 'popup_failed_to_open' ? uerr('popup', MSG.popup) : uerr('consent', MSG.consent))
+  }
+  // a Drive token — call it from the click (a user gesture), so Google's consent popup may open. Already granted: no popup worth noticing.
+  function driveToken() {
+    if (publicMode || !auth) return Promise.reject(uerr('fail', '회사 계정으로 로그인해야 파일을 올릴 수 있어요.'))
+    if (driveAuth && driveAuth.exp > Date.now() + 120000) return Promise.resolve(driveAuth.access_token)
+    // (include_granted_scopes: once Drive is granted, a fresh sign-in token carries it too)
+    if (hasScope(auth.scope, DRIVE) && auth.exp > Date.now() + 120000) return Promise.resolve(auth.access_token)
+    if (IOS_STANDALONE || CFG.signIn === 'redirect') return Promise.reject(uerr('ios', MSG.ios))
+    var g = window.google && google.accounts && google.accounts.oauth2
+    if (!g || !CFG.clientId) return Promise.reject(uerr('gis', MSG.gis))
+    if (driveWait) settleDrive('reject', uerr('consent', MSG.consent)) // (an earlier ask left unanswered)
+    return new Promise(function (resolve, reject) {
+      driveWait = { resolve: resolve, reject: reject }
+      if (!driveClient) {
+        driveClient = g.initTokenClient({ client_id: CFG.clientId, scope: DRIVE, hd: CFG.domain || undefined, include_granted_scopes: true,
+          callback: onDriveToken, error_callback: onDriveError })
+      }
+      driveClient.requestAccessToken({ prompt: '', login_hint: auth.me.email })
+    })
+  }
+  // the iPhone home-screen app: a popup cannot hand a token back — sign in again by redirect, this time with drive.file
+  function grantByRedirect() { redirectSignIn(DRIVE) }
+
+  // the pool: tab 「첨부 폴더」 (폴더 ID · 상태 · 요청 · 쓴 사람 · 시각), read and written with the viewer's own Sheets access
+  function normHead(s) { return String(s == null ? '' : s).replace(/[·•‧・･∙]/g, '·').replace(/\s+/g, '').toLowerCase() }
+  function poolRead() {
+    return api(encodeURIComponent(CFG.sheetId) + '/values/' + encodeURIComponent("'" + POOL + "'") + '?valueRenderOption=FORMATTED_VALUE').then(function (j) {
+      var rows = (j && j.values) || []
+      var head = (rows[0] || []).map(normHead), idx = {}
+      Object.keys(POOL_COLS).forEach(function (k) { idx[k] = head.indexOf(normHead(POOL_COLS[k])) })
+      if (idx.id < 0 || idx.state < 0) throw uerr('no-pool', MSG['no-pool'])
+      return { rows: rows, idx: idx }
+    }, function (e) {
+      if (/시트 API 400/.test(String(e && e.message))) throw uerr('no-pool', MSG['no-pool']) // (no such tab)
+      throw e
+    })
+  }
+  function cellAt(row, c) { return c >= 0 ? String((row || [])[c] == null ? '' : row[c]).trim() : '' }
+  function poolWrite(r, idx, vals) {
+    var data = Object.keys(vals).filter(function (k) { return idx[k] >= 0 }).map(function (k) {
+      return { range: "'" + POOL + "'!" + colName(idx[k] + 1) + r, values: [[vals[k]]] }
+    })
+    return api(encodeURIComponent(CFG.sheetId) + '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'RAW', data: data } })
+  }
+  var FOLDER_ID_RE = /^[A-Za-z0-9_-]{10,}$/
+  // claim a free folder: a random 「빈」 row → 사용 · 요청 · 쓴 사람 · 시각, read it back after a moment; if someone else's write won, another (3 tries)
+  function claim(text) {
+    var me = auth && auth.me ? auth.me.email : ''
+    var tried = {}
+    var attempt = function (n) {
+      return poolRead().then(function (P) {
+        var free = []
+        P.rows.forEach(function (row, i) {
+          var id = cellAt(row, P.idx.id)
+          if (i > 0 && cellAt(row, P.idx.state) === '빈' && FOLDER_ID_RE.test(id) && !tried[id]) free.push({ r: i + 1, id: id })
+        })
+        if (!free.length) throw uerr(n > 1 ? 'pool-busy' : 'no-pool', n > 1 ? MSG['pool-busy'] : MSG['no-pool'])
+        var pick = free[Math.floor(Math.random() * free.length)]
+        tried[pick.id] = true
+        var stamp = new Date().toISOString()
+        return poolWrite(pick.r, P.idx, { state: '사용', req: String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40), who: me, at: stamp })
+          .then(function () { return wait(300 + Math.random() * 500) })
+          .then(poolRead)
+          .then(function (Q) {
+            // (found again by its folder ID, not by the row — rows may have moved)
+            var row = Q.rows.filter(function (x, i) { return i > 0 && cellAt(x, Q.idx.id) === pick.id })[0]
+            var mine = row && cellAt(row, Q.idx.state) === '사용' && (Q.idx.who < 0 || cellAt(row, Q.idx.who) === me) && (Q.idx.at < 0 || cellAt(row, Q.idx.at) === stamp)
+            if (mine) return { id: pick.id, url: folderUrl(pick.id), stamp: stamp }
+            if (n >= 3) throw uerr('pool-busy', MSG['pool-busy'])
+            return attempt(n + 1)
+          })
+      })
+    }
+    return attempt(1)
+  }
+  // nothing was uploaded and the person registers without files: give the folder back (only if the row is still ours)
+  function release(folder) {
+    if (!folder) return Promise.resolve(false)
+    var me = auth && auth.me ? auth.me.email : ''
+    return poolRead().then(function (P) {
+      for (var i = 1; i < P.rows.length; i++) {
+        var row = P.rows[i]
+        if (cellAt(row, P.idx.id) !== folder.id) continue
+        if (cellAt(row, P.idx.state) !== '사용' || (P.idx.who >= 0 && cellAt(row, P.idx.who) !== me) || (P.idx.at >= 0 && cellAt(row, P.idx.at) !== folder.stamp)) return false
+        return poolWrite(i + 1, P.idx, { state: '빈', req: '', who: '', at: '' }).then(function () { return true })
+      }
+      return false
+    }).catch(function () { return false })
+  }
+  function folderUrl(id) { return 'https://drive.google.com/drive/folders/' + id }
+  function fileUrl(id) { return 'https://drive.google.com/file/d/' + id + '/view' }
+
+  // a Drive error → the code the form speaks about (Drive API off for the project, sign-in over, a folder not there, retry, …)
+  function driveFail(status, j) {
+    var err = (j && j.error) || {}
+    var reasons = [].concat((err.errors || []).map(function (x) { return x && x.reason }), (err.details || []).map(function (x) { return x && x.reason }), [err.status])
+    var has = function (r) { return reasons.indexOf(r) >= 0 }
+    var msg = String(err.message || '')
+    if (status === 403 && (has('accessNotConfigured') || has('SERVICE_DISABLED') || /has not been used in project|is disabled/i.test(msg))) return uerr('drive-off', MSG['drive-off'])
+    if (status === 401) return uerr('auth', '로그인한 지 오래돼 드라이브가 받지 않았어요 — 다시 올려 주세요.')
+    if (status === 429 || status >= 500 || (status === 403 && (has('rateLimitExceeded') || has('userRateLimitExceeded')))) return uerr('retry', '드라이브가 잠시 바빠요(' + status + ')', { retry: true })
+    if (status === 404) return uerr('folder', '올릴 폴더를 찾지 못했어요(지워졌거나 쓸 권한이 없어요) — 관리자에게 알려 주세요.')
+    if (status === 403 && has('storageQuotaExceeded')) return uerr('quota', '드라이브 저장 공간이 모자라요 — 관리자에게 알려 주세요.')
+    return uerr('fail', '드라이브가 받지 않았어요(' + status + (msg ? ' · ' + msg.slice(0, 100) : '') + ')')
+  }
+  function readJson(r) { return r.text().then(function (t) { try { return JSON.parse(t) } catch (e) { return null } }) }
+  function startSession(job) {
+    return driveToken().then(function (tok) {
+      return fetch(UPLOAD_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json; charset=UTF-8',
+        'X-Upload-Content-Type': job.file.type || 'application/octet-stream', 'X-Upload-Content-Length': String(job.file.size) },
+        body: JSON.stringify({ name: job.file.name, parents: [job.folder] }) })
+    }).then(function (r) {
+      if (r.ok) {
+        var loc = r.headers.get('Location')
+        if (!loc) throw uerr('retry', '업로드 주소를 받지 못했어요', { retry: true })
+        job.session = loc; job.offset = 0
+        return
+      }
+      return readJson(r).then(function (j) { throw driveFail(r.status, j) })
+    }, function (e) { if (e && e.code) throw e; throw uerr('retry', '네트워크가 끊겼어요', { retry: true }) })
+  }
+  // one PUT to the session: a chunk (Content-Range bytes a-b/size) or, with no body, the question 「how much do you have?」 (bytes */size)
+  function putChunk(job, from, to, onSent) {
+    return new Promise(function (resolve) {
+      var x = new XMLHttpRequest()
+      x.open('PUT', job.session)
+      var size = job.file.size
+      x.setRequestHeader('Content-Range', from == null ? 'bytes */' + size : 'bytes ' + from + '-' + (to - 1) + '/' + size)
+      if (from != null && onSent) x.upload.onprogress = function (e) { onSent(e.loaded) }
+      x.onload = function () {
+        var body = null
+        try { body = JSON.parse(x.responseText || 'null') } catch (e) { body = null }
+        resolve({ status: x.status, range: x.getResponseHeader('Range'), body: body })
+      }
+      x.onerror = x.ontimeout = function () { resolve({ status: 0 }) }
+      x.send(from == null ? null : job.file.slice(from, to))
+    })
+  }
+  function nextOffset(range) { var m = /bytes=\d+-(\d+)/.exec(range || ''); return m ? Number(m[1]) + 1 : 0 }
+  // upload one file into the claimed folder; job keeps its session and offset, so a retry continues where it stopped
+  function put(job, folderId, onProgress) {
+    job.folder = folderId
+    var size = job.file.size, tries = 0, restarts = 0
+    var tell = function (sent) { job.sent = Math.min(size, sent); if (onProgress) onProgress(job) }
+    var done = function (body) {
+      if (!body || !body.id) throw uerr('fail', '드라이브의 답을 읽지 못했어요')
+      job.result = { id: body.id, name: body.name || job.file.name, mimeType: body.mimeType || job.file.type || '', size: Number(body.size) || size, url: fileUrl(body.id) }
+      tell(size)
+      return job.result
+    }
+    var again = function (e) {
+      // a retryable failure: wait (1 s, 2 s, 4 s … 16 s), ask the session how much it has, go on from there — five times, then give up
+      tries++
+      if (tries > 5) throw uerr('net', '여러 번 다시 해 봐도 안 됐어요 · ' + e.message)
+      return wait(backoff(tries)).then(function () {
+        if (!job.session) return step()
+        return putChunk(job, null).then(function (q) {
+          if (q.status === 200 || q.status === 201) return done(q.body)
+          if (q.status === 308) { job.offset = nextOffset(q.range); tell(job.offset); return step() }
+          if (q.status === 404 || q.status === 410) { job.session = null; return step() }
+          return again(uerr('retry', '드라이브가 잠시 바빠요(' + (q.status || '연결 끊김') + ')'))
+        })
+      })
+    }
+    var step = function () {
+      if (!job.session) {
+        if (restarts++ > 2) throw uerr('net', '업로드를 다시 시작하지 못했어요')
+        return startSession(job).then(step, function (e) { if (e.retry) return again(e); throw e })
+      }
+      var from = job.offset || 0
+      if (from >= size && size > 0) return putChunk(job, null).then(handle)
+      var to = Math.min(size, from + chunkSize())
+      if (size === 0) return putChunk(job, null).then(handle)
+      return putChunk(job, from, to, function (n) { tell(from + n) }).then(handle)
+    }
+    var handle = function (res) {
+      if (res.status === 200 || res.status === 201) return done(res.body)
+      if (res.status === 308) { job.offset = nextOffset(res.range); tries = 0; tell(job.offset); return step() }
+      if (res.status === 404 || res.status === 410) { job.session = null; job.offset = 0; return step() } // (the session ran out — start over)
+      if (res.status === 0 || res.status === 429 || res.status >= 500) return again(uerr('retry', res.status ? '드라이브가 잠시 바빠요(' + res.status + ')' : '네트워크가 끊겼어요'))
+      throw driveFail(res.status, res.body)
+    }
+    tell(job.offset || 0)
+    return Promise.resolve().then(step)
+  }
+  // a file uploaded and then taken off the list before 「등록」: delete it again (best effort — drive.file may delete what this app made)
+  function removeFile(id) {
+    if (!id || !(driveAuth && driveAuth.exp > Date.now())) return Promise.resolve(false)
+    return fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + driveAuth.access_token } })
+      .then(function (r) { return r.ok }, function () { return false })
+  }
+  window.WD_UPLOAD = { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, token: driveToken, claim: claim, release: release, put: put, remove: removeFile,
+    grantByRedirect: grantByRedirect, folderUrl: folderUrl, fileUrl: fileUrl, MSG: MSG,
+    available: function () { return !publicMode && !!CFG.clientId }, ios: function () { return IOS_STANDALONE } }
 
   // ---------- Code.gs, here ----------
   var codeText = null
