@@ -15,6 +15,9 @@
  *   (「검수」 드롭다운 값 또는 승인 체크 · 검수자 · 승인자 = 누른 사람의 계정 이름 · 시각 · 「단계 기록」 한 행). 시트 밖에서(대시보드 · Sheets API) 바꾼 값에는
  *   onEdit 가 돌지 않으므로 여기서 한다. 2026-12-02 사용자 「시트에서 검수된 모든 이슈가 마케팅으로 넘어가지는 않는다. "검수후 마케팅 작업" 이라는 버튼이
  *   있고 검수 후 종료가 있다」 — 시트 v6 의 「검수」(X)는 드롭다운(검수 후 마케팅 작업 · 검수 후 종료, 빈 값 = 아직). 예전 체크(TRUE)는 「검수 후 마케팅 작업」.
+ *   2026-12-03 사용자 「검수 종류가 있는데 이슈로 등록 이런 걸로도 좀 해야 될 것 같아 "이슈제기" 상태로 누가 제기했는지도」 — 시트 v7 의 셋째 값 「이슈 제기」:
+ *   markReview({mode: 'issue', text}) 는 「검수」 = 이슈 제기 · 「검수자」 = 누른 사람(제기한 사람 — 앞서 남은 이름이 있어도 바꿈) · 「검수 시각」 · 「피드백」 칸 = 「이름: 내용」
+ *   (아직 읽히지 않은 피드백이 있으면 그 아래에 덧붙임) · 「단계 기록」 단계 「이슈 제기」 · 메모 「이슈 제기: 첫 줄」. 내용 없이는 적지 않는다.
  * - requestVideo: 자세히 보기의 「데모 영상 만들기 요청」 · 「설명 영상 만들기 요청」 → 그 건(임무 ID)의 「영상 만들기」 · 「설명 영상 만들기」 체크와
  *   「단계 기록」 한 행(메모 「영상 요청 · 누가」). 대시보드를 쓸 수 있는 누구나. 다음 poll 이 그 체크를 원장(만들 영상)으로 옮긴다.
  * - addRequest: 대시보드의 「요청 추가」 폼 → 「요청」의 마지막으로 쓰인 행 다음에 한 행(구글 폼 응답과 같은 모양:
@@ -26,6 +29,10 @@
  * - 첨부(2026-12-02 「내가올린 이미지 및 영상을 구글 드라이브에 항상 이슈 넘버에 맞춰서 폴더 만들어서 올려놔 … 대시보드나 엑셀에서 url 로
  *   연결해서 보게」): getData 가 행마다 attachments 를 돌려준다 — 그 행의 「첨부」 칸 링크와 「첨부」 탭(임무 ID · 폴더 · 파일, sheet.py 가
  *   씀)의 그 임무 행을 드라이브 ID 로 합친 것(폴더 먼저, 이름은 탭의 파일 이름). 자세히 보기의 「첨부」가 그린다.
+ *
+ * - 유형 · 검수자 평가(시트 v8, 2026-12-04 M-1203-15 · M-1203-14): getData 가 행마다 type(「요청」 「유형」 칸 — TYPES 가운데 하나, 없는 열 · 모르는 값은 빈 값)과
+ *   reviewers(「검수자 평가」 탭 — sheet.py 가 원장에서 셈해 쓰는 읽기 전용 탭: 검수자마다 승인 · 놓침 · 잡아냄 · 지켜보는 중 · 유지율 · 잡아낸 비율 ·
+ *   점수(하한) · 마지막 검수)와 reviewerTab(탭이 있는지)을 돌려준다. 탭이 없으면(v6 · v7) reviewers 는 빈 목록.
  *
  * 열은 위치가 아니라 1행 머리글 이름으로 찾는다. 없는 열은 빈 값으로 본다.
  */
@@ -42,6 +49,16 @@ var SHOTS_MAX = 12;
 var ATTACH_SHEET = '첨부';         // 임무 ID · 폴더(임무 폴더 링크) · 파일(한 줄에 하나, 글 = 파일 이름 · 링크 = 드라이브 파일) — sheet.py push 가 씀
 var ATTACH_COLS = { mid: '임무 ID', folder: '폴더', files: '파일' };
 var ATTACH_FILES_MAX = 40;        // 임무마다 자세히 보기에 싣는 첨부(폴더 · 파일 · 링크)
+// 임무 유형(시트 v8 「요청」 「유형」 — 오케스트레이터가 고르고 사람이 드롭다운으로 바꿀 수 있다). 「유형」 열이 없는 시트(v6 · v7)는 빈 값.
+var TYPE_HEAD = '유형';
+var TYPES = ['결함 수정', '기능 추가', '개선', '운영', '문서 · 영상', '조사'];
+// 검수자 평가(시트 v8 — sheet.py 가 원장의 검수 기록으로 셈해 다시 쓰는 읽기 전용 탭). 1행 머리글, 2행부터 검수자마다 한 행 — 첫 빈 「검수자」에서 끝
+// (그 아래는 「읽는 법」 설명). 비율 · 점수는 0~1 숫자(셀 서식 0%) 또는 빈칸(셈할 수 없음). 「알 수 없음」 = 검수자 이름 없이 받은 승인(점수에서 뺌).
+var REVIEWERS_SHEET = '검수자 평가';
+var REVIEWERS_COLS = { name: '검수자', approvals: '승인', escaped: '놓침', caught: '잡아냄', watching: '지켜보는 중',
+  held: '유지율', catchRate: '잡아낸 비율', score: '점수(하한)', last: '마지막 검수' };
+var REVIEWER_UNKNOWN = '알 수 없음';
+var REVIEWERS_MAX = 100;
 var SHOT_URL_RE = /^https:\/\/raw\.githubusercontent\.com\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[0-9a-f]{7,40}\/[^\s?#]+\.(?:png|jpe?g|webp|gif)$/i;
 var TZ = 'Asia/Seoul';
 
@@ -102,8 +119,10 @@ var LOG_COLS = { at: '시각', mid: '임무 ID', row: '행', stage: '단계', pr
 
 var LINK_KEYS = ['marketing', 'pr', 'commit', 'spec', 'video', 'live', 'attach'];
 // 「검수」(X) 드롭다운의 두 값(시트 v6). 예전 체크 칸의 TRUE 는 marketing 으로 읽는다.
-var REVIEW_MODES = { marketing: '검수 후 마케팅 작업', close: '검수 후 종료' };
-var REVIEW_LOG = { marketing: { stage: '마케팅 준비', memo: '검수함' }, close: { stage: '종료', memo: '검수 후 종료' } };
+var REVIEW_MODES = { marketing: '검수 후 마케팅 작업', close: '검수 후 종료', issue: '이슈 제기' };
+var REVIEW_LOG = { marketing: { stage: '마케팅 준비', memo: '검수함' }, close: { stage: '종료', memo: '검수 후 종료' },
+  issue: { stage: '이슈 제기', memo: '이슈 제기' } };
+var ISSUE_MAX = 2000;
 // 보는 사람이 여럿이어도 시트를 1분에 한 번만 읽는다(onEdit 가 체크를 적으면 지운다).
 var CACHE_KEY = 'dash:data:v2';
 var CACHE_SECONDS = 60;
@@ -152,6 +171,8 @@ function readAll_() {
     rows: [],
     owners: [],
     events: [],
+    reviewers: [],
+    reviewerTab: false,
     missing: [],
     warnings: []
   };
@@ -163,6 +184,7 @@ function readAll_() {
     out.owners = owners.map(function (o) { return o.name; });
     readRequests_(ss, out, owners, readHidden_(ss), readShots_(ss), readAttachTab_(ss));
     readLog_(ss, out);
+    readReviewers_(ss, out);
   } catch (err) {
     out.ok = false;
     out.error = String((err && err.message) || err).slice(0, 300);
@@ -300,6 +322,8 @@ function readRequests_(ss, out, owners, hidden, shots, attachTab) {
   Object.keys(REQ_COLS).forEach(function (k) {
     if (idx[k] < 0) out.missing.push(REQ_COLS[k]);
   });
+  // 「유형」은 시트 v8 부터 — 없는 열을 「시트에 없는 열」로 알리지 않는다(v6 · v7 시트도 그대로 쓴다)
+  var typeCol = headerIndex_(header, { type: TYPE_HEAD }).type;
   if (lastRow < 2) return;
 
   var n = lastRow - 1;
@@ -334,7 +358,7 @@ function readRequests_(ss, out, owners, hidden, shots, attachTab) {
       stage: cellStr_(s, idx.stage),
       rework: cellInt_(v, s, idx.rework),
       feedback: mask_(cellStr_(s, idx.feedback)).slice(0, 60),
-      reviewMode: idx.reviewed < 0 ? '' : reviewMode_(v[idx.reviewed]),   // 'marketing' · 'close' · ''
+      reviewMode: idx.reviewed < 0 ? '' : reviewMode_(v[idx.reviewed]),   // 'marketing' · 'close' · 'issue' · ''
       reviewer: person_(cellStr_(s, idx.reviewer)),
       reviewedAt: cellTime_(v, s, idx.reviewedAt),
       approved: cellBool_(v, idx.approved),
@@ -352,7 +376,8 @@ function readRequests_(ss, out, owners, hidden, shots, attachTab) {
       explain: cellBool_(v, idx.explain),
       videoOwed: { demo: /데모 영상 \(만들 예정\)/.test(cellStr_(s, idx.video)), explain: /설명 영상 \(만들 예정\)/.test(cellStr_(s, idx.video)) },
       accepted: cellBool_(v, idx.accepted),
-      accepter: person_(cellStr_(s, idx.accepter))
+      accepter: person_(cellStr_(s, idx.accepter)),
+      type: typeOf_(cellStr_(s, typeCol))
     };
     // 접수가 프로덕트 오너의 것인가(접수자 메일이 명단에 있음) — 임무 ID 가 붙기 전 「곧 접수됨」 · 「확인 필요」를 가르는 데만 쓴다
     row.reviewed = !!row.reviewMode;
@@ -400,6 +425,68 @@ function readLog_(ss, out) {
       prev: cellStr_(s, idx.prev),
       who: person_(cellStr_(s, idx.who)),
       memo: mask_(cellStr_(s, idx.memo)).slice(0, 200)
+    });
+  }
+}
+
+/** 「유형」 칸의 글 → TYPES 가운데 하나(띄어쓰기 · 가운뎃점 모양은 가리지 않음) 또는 빈 값. */
+function typeOf_(s) {
+  var k = normHead_(s);
+  if (!k) return '';
+  for (var i = 0; i < TYPES.length; i++) if (normHead_(TYPES[i]) === k) return TYPES[i];
+  return '';
+}
+
+/** 비율 칸(0~1 숫자, 셀 서식 0%) → 0~1 또는 null(빈칸 · 셈할 수 없음). 글로 적힌 「49%」 · 「0.49」도 읽는다. */
+function ratio_(v, shown) {
+  var x = NaN;
+  if (typeof v === 'number') x = v;
+  else {
+    var t = String(v == null || v === '' ? shown || '' : v).trim();
+    if (!t) return null;
+    var m = t.match(/^(-?\d+(?:\.\d+)?)\s*%$/);
+    x = m ? parseFloat(m[1]) / 100 : parseFloat(t);
+  }
+  if (!isFinite(x)) return null;
+  return Math.max(0, Math.min(1, x));
+}
+
+/**
+ * 「검수자 평가」(시트 v8) → out.reviewers: [{name, approvals, escaped, caught, watching, held, catchRate, score, last, unknown}] ·
+ * out.reviewerTab. 2행부터 첫 빈 「검수자」까지(그 아래 「읽는 법」은 읽지 않음). 시트가 정한 순서(점수 높은 순, 「알 수 없음」은 끝) 그대로.
+ * 「알 수 없음」(검수자 이름 없이 받은 승인)은 건수만 — 비율 · 점수는 null. 탭이 없으면 빈 목록(v6 · v7).
+ */
+function readReviewers_(ss, out) {
+  var sh = ss && ss.getSheetByName(REVIEWERS_SHEET);
+  if (!sh) return;
+  var lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+  if (lastRow < 1 || lastCol < 1) return;
+  var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], REVIEWERS_COLS);
+  if (idx.name < 0) {
+    out.warnings.push('「' + REVIEWERS_SHEET + '」 머리글(검수자)을 찾지 못했습니다.');
+    return;
+  }
+  out.reviewerTab = true;
+  if (lastRow < 2) return;
+  var range = sh.getRange(2, 1, lastRow - 1, lastCol);
+  var values = range.getValues(), shown = range.getDisplayValues();
+  for (var i = 0; i < values.length && out.reviewers.length < REVIEWERS_MAX; i++) {
+    var v = values[i], s = shown[i];
+    var raw = cellStr_(s, idx.name);
+    if (!raw) break;
+    var unknown = raw === REVIEWER_UNKNOWN;
+    var rate = function (k) { return unknown || idx[k] < 0 || idx[k] >= v.length ? null : ratio_(v[idx[k]], s[idx[k]]); };
+    out.reviewers.push({
+      name: unknown ? REVIEWER_UNKNOWN : person_(raw),
+      approvals: cellInt_(v, s, idx.approvals),
+      escaped: cellInt_(v, s, idx.escaped),
+      caught: cellInt_(v, s, idx.caught),
+      watching: cellInt_(v, s, idx.watching),
+      held: rate('held'),
+      catchRate: rate('catchRate'),
+      score: rate('score'),
+      last: cellTime_(v, s, idx.last),
+      unknown: unknown
     });
   }
 }
@@ -639,16 +726,22 @@ function markAccept(req) {
  * 또는 「마케팅 승인」 체크를 켜고, 비어 있으면 검수자 · 승인자(누른 사람의 계정 이름 — 시트에서 고를 때와 같은 이름이라 「검수자별 건수」가 한 줄로
  * 모인다)와 시각을 적고, 「단계 기록」에 한 행: 검수 후 마케팅 작업 → 단계 「마케팅 준비」 · 메모 「검수함」, 검수 후 종료 → 단계 「종료」 · 메모 「검수 후 종료」,
  * 승인 → 단계는 그대로 · 메모 「승인함」(홈페이지 반영은 실제로 반영한 뒤 sheet.py 가 적는다). 이미 그 값이면 아무것도 바꾸지 않고, 다른 값으로 검수돼
- * 있으면 바꾸지 않는다(시트에서 고른다). req.mode = 'marketing'(기본) · 'close'. → {ok, row, already?} 또는 {ok: false, error}
+ * 있으면 바꾸지 않는다(시트에서 고른다). req.mode = 'marketing'(기본) · 'close' · 'issue'(req.text 필수 — 「피드백」 칸에 「이름: 내용」, 「검수자」 ·
+ * 「검수 시각」은 늘 누른 사람 · 지금으로, 「단계 기록」 「이슈 제기」 · 메모 「이슈 제기: 첫 줄」). → {ok, row, already?} 또는 {ok: false, error}
  */
 function markReview(req) { return markCheck_('review', req); }
 function markApprove(req) { return markCheck_('approve', req); }
 function markCheck_(kind, req) {
   req = req || {};
   var mid = String(req.mid == null ? '' : req.mid).trim();
-  var mode = req.mode === 'close' ? 'close' : 'marketing';
-  if (kind === 'review' && req.mode != null && !REVIEW_MODES[req.mode]) return { ok: false, error: '검수 결과(마케팅 작업 · 종료)를 알 수 없어요.' };
+  var mode = req.mode === 'close' || req.mode === 'issue' ? req.mode : 'marketing';
+  if (kind === 'review' && req.mode != null && !REVIEW_MODES[req.mode]) return { ok: false, error: '검수 결과(마케팅 작업 · 종료 · 이슈 제기)를 알 수 없어요.' };
   if (!mid) return { ok: false, error: '접수된 건(임무 ID 가 있는 건)에만 할 수 있어요.' };
+  var issueText = kind === 'review' && mode === 'issue' ? String(req.text == null ? '' : req.text).replace(/\r\n?/g, '\n').trim() : '';
+  if (kind === 'review' && mode === 'issue') {
+    if (issueText.length < 2) return { ok: false, error: '이슈 내용을 적어 주세요.' };
+    if (issueText.length > ISSUE_MAX) return { ok: false, error: '이슈 내용은 ' + ISSUE_MAX + '자까지 적을 수 있어요.' };
+  }
   var who = editorName_(null);
   if (!who) return { ok: false, error: '누가 눌렀는지 알 수 없어요 — 회사 계정으로 로그인해 주세요.' };
   var lock = null;
@@ -681,23 +774,34 @@ function markCheck_(kind, req) {
       var have = reviewMode_(cur);
       if (have === mode) return { ok: true, row: r, already: true };
       if (have) return { ok: false, error: '이미 「' + REVIEW_MODES[have] + '」로 검수됐어요 — 바꾸려면 시트의 「검수」 칸에서 고르세요.' };
-      // 예전 모양(v5 이하)의 체크 칸: 마케팅 작업은 체크로, 종료는 적을 수 없다
-      if (typeof cur === 'boolean' && mode === 'close') return { ok: false, error: '시트가 아직 예전 모양(검수 체크 칸)이라 「검수 후 종료」를 적을 수 없어요 — 작업 보드가 시트를 새 모양(v6)으로 바꾸면 돼요.' };
+      // 예전 모양(v5 이하)의 체크 칸: 마케팅 작업은 체크로, 종료 · 이슈 제기는 적을 수 없다
+      if (typeof cur === 'boolean' && mode !== 'marketing') return { ok: false, error: '시트가 아직 예전 모양(검수 체크 칸)이라 「' + REVIEW_MODES[mode] + '」를 적을 수 없어요 — 작업 보드가 시트를 새 모양으로 바꾸면 돼요.' };
+      if (mode === 'issue' && idx.fbText < 0) return { ok: false, error: '「피드백」 머리글을 찾지 못해 이슈 내용을 적을 수 없어요.' };
     } else if (isTrue_(cur)) return { ok: true, row: r, already: true };
     var when = fmtTime_(new Date());
+    var fresh = kind === 'review' && mode === 'issue';   // 이슈 제기: 제기한 사람 · 시각은 늘 지금 누른 사람(남아 있던 이름이 있어도)
     cell.setValue(kind === 'review' && typeof cur !== 'boolean' ? REVIEW_MODES[mode] : true);
     if (nameCol >= 0) {
       var nCell = sh.getRange(r, nameCol + 1);
-      if (String(nCell.getDisplayValue()).trim() === '') nCell.setValue(who);
+      if (fresh || String(nCell.getDisplayValue()).trim() === '') nCell.setValue(who);
     }
     if (timeCol >= 0) {
       var tCell = sh.getRange(r, timeCol + 1);
-      if (String(tCell.getDisplayValue()).trim() === '') tCell.setNumberFormat('@').setValue(when);
+      if (fresh || String(tCell.getDisplayValue()).trim() === '') tCell.setNumberFormat('@').setValue(when);
+    }
+    if (fresh) {
+      // 이슈 내용 → 「피드백」 칸(「이름: 내용」). 아직 읽히지 않은 피드백(보내기 체크가 그대로)이 있으면 그 아래에 덧붙인다
+      var fCell = sh.getRange(r, idx.fbText + 1);
+      var pending = idx.fbSend >= 0 && isTrue_(sh.getRange(r, idx.fbSend + 1).getValue());
+      var before = String(fCell.getDisplayValue() || '').trim();
+      var vname = viewerName_() || who;
+      fCell.setValue((pending && before ? before + '\n' : '') + vname + ': ' + issueText);
     }
     var cellStage = idx.stage >= 0 ? String(sh.getRange(r, idx.stage + 1).getDisplayValue()).trim() : '';
     var log = ensureLog_(ss);
     var lastStage = lastLoggedStage_(log, mid, r) || cellStage;
-    if (kind === 'review') appendLog_(log, { at: when, mid: mid, row: r, stage: REVIEW_LOG[mode].stage, prev: lastStage, who: who, memo: REVIEW_LOG[mode].memo });
+    if (kind === 'review') appendLog_(log, { at: when, mid: mid, row: r, stage: REVIEW_LOG[mode].stage, prev: lastStage, who: who,
+      memo: fresh ? '이슈 제기: ' + firstLine_(mask_(issueText)).slice(0, 80) : REVIEW_LOG[mode].memo });
     else appendLog_(log, { at: when, mid: mid, row: r, stage: lastStage, prev: lastStage, who: who, memo: '승인함' });
     try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
     return { ok: true, row: r };
@@ -951,10 +1055,12 @@ function handleEdit_(e) {
           continue;
         }
         if (turnedOn) {
-          if (nameCell && nameEmpty && who) nameCell.setValue(who);
+          // 이슈 제기: 제기한 사람 · 시각은 늘 지금 고른 사람(앞서 남은 이름이 있어도) — 「누가 제기했는지」
+          var fresh = w.kind === 'review' && mode === 'issue';
+          if (nameCell && (nameEmpty || fresh) && who) nameCell.setValue(who);
           if (w.timeCol >= 0) {
             var tCell = sh.getRange(rowNum, w.timeCol + 1);
-            if (String(tCell.getDisplayValue()).trim() === '') tCell.setNumberFormat('@').setValue(when);
+            if (fresh || String(tCell.getDisplayValue()).trim() === '') tCell.setNumberFormat('@').setValue(when);
           }
           if (w.kind === 'review') {
             var L = REVIEW_LOG[mode] || REVIEW_LOG.marketing;
@@ -1092,14 +1198,14 @@ function cellBool_(row, c) {
   return isTrue_(row[c]);
 }
 
-/** 「검수」 칸의 값 → 'marketing' · 'close' · ''(아직). 드롭다운 글(v6) · 예전 체크(TRUE = 마케팅 작업) 둘 다. */
+/** 「검수」 칸의 값 → 'marketing' · 'close' · 'issue' · ''(아직). 드롭다운 글(v6 · v7) · 예전 체크(TRUE = 마케팅 작업) 둘 다. */
 function reviewMode_(v) {
   if (v === true) return 'marketing';
   if (v === false || v == null) return '';
   var t = String(v).trim();
   if (!t || t.toUpperCase() === 'FALSE') return '';
   if (t.toUpperCase() === 'TRUE') return 'marketing';
-  return /종료/.test(t) ? 'close' : 'marketing';
+  return /이슈/.test(t) ? 'issue' : /종료/.test(t) ? 'close' : 'marketing';
 }
 
 function isTrue_(v) {
