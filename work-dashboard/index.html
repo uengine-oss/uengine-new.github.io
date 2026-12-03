@@ -441,6 +441,55 @@ body.is-loading main { opacity: .55; }
 .att-tile span { font-size: 11.5px; color: var(--ink-2); padding: 0 7px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 560px) { .att-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+/* 보기 바꾸기 · 목록 보기(카드 — 누르면 그 자리에서 펼침) */
+.view-seg button { display: inline-flex; align-items: center; gap: 5px; }
+.view-seg svg { width: 15px; height: 15px; flex: none; }
+.lv { margin-bottom: 16px; min-width: 0; }
+.lv-head { margin: 2px 2px 10px; }
+.lv-tools { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.lv-search { flex: 1 1 280px; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+.lv-search:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; }
+.lv-search svg { width: 16px; height: 16px; color: var(--ink-3); flex: none; }
+.lv-search input { flex: 1; min-width: 0; height: 32px; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ink); outline: none; }
+.lv-search input::placeholder { color: var(--ink-3); }
+.lv-tools .sel select { max-width: 150px; }
+/* 단계 칩 — 꽉 차면 줄이지 않고 옆으로 민다 */
+.lv-chips { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; padding: 2px 2px 8px; margin: 0 0 2px; }
+.lv-chips::-webkit-scrollbar { display: none; }
+.lv-chip { flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+.lv-chip:hover { background: var(--surface-2); }
+.lv-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+.lv-chip.done i { background: var(--green); }
+.lv-chip.hold i { background: var(--gray-bar); }
+.lv-chip b { color: var(--ink); font-weight: 650; }
+.lv-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.lv-chip[aria-pressed="true"] b { color: inherit; }
+.lv-sum { margin: 0 2px 8px; font-size: 12.5px; color: var(--ink-2); }
+.lv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.lv-list > .state-msg { padding: 48px 10px; }
+.lv-card { min-width: 0; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+.lv-card.is-open { border-color: var(--axis); }
+.lv-toggle { display: grid; grid-template-columns: minmax(0, 1fr) 20px; align-items: start; gap: 4px 12px; width: 100%; padding: 12px 12px 12px 14px;
+  border: 0; border-radius: 12px; background: transparent; text-align: left; }
+.lv-toggle:hover { background: var(--surface-2); }
+.lv-card.is-open .lv-toggle { border-radius: 12px 12px 0 0; }
+.lv-main { display: grid; gap: 4px; min-width: 0; }
+.lv-top { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; }
+.lv-id { font-weight: 600; }
+.lv-title { font-size: 14.5px; font-weight: 600; line-height: 1.45; }
+.lv-card:not(.is-open) .lv-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lv-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--ink-2); }
+.lv-meta b { color: var(--ink); font-weight: 600; }
+.lv-chev { width: 20px; height: 20px; margin-top: 1px; color: var(--ink-3); transition: transform .15s; }
+.lv-card.is-open .lv-chev { transform: rotate(180deg); }
+.lv-body { min-width: 0; padding: 2px 14px 14px; border-top: 1px solid var(--line); }
+.lv-body .req-body { margin: 12px 0 4px; }
+.lv-body .kv { margin: 12px 0 0; }
+.lv-body .sec-title { margin: 14px 0 8px; }
+.lv-more { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
 /* 좁은 화면 */
 @media (max-width: 1180px) {
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -477,6 +526,14 @@ body.is-loading main { opacity: .55; }
   .sel select { max-width: 120px; }
   .drawer { width: 100vw; }
   .kv, .link-groups { grid-template-columns: 78px minmax(0, 1fr); }
+  .lv-search { flex-basis: 150px; }
+  .lv-tools .sel { padding-left: 8px; }
+  .lv-tools .sel span { display: none; }
+  .lv-tools .sel select { max-width: 132px; }
+  .lv-chips { margin-right: -16px; padding-right: 28px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  .lv-toggle { padding: 11px 10px 11px 12px; gap: 4px 8px; }
+  .lv-body { padding: 2px 12px 12px; }
+  .lv-body .vthumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
@@ -545,6 +602,12 @@ body.is-loading main { opacity: .55; }
   <div class="banner" id="banner" role="status" hidden></div>
 
   <div class="filters" role="toolbar" aria-label="필터">
+    <div class="seg view-seg" role="radiogroup" aria-label="보기" id="viewSeg">
+      <button type="button" role="radio" data-view="board" aria-checked="true" title="지표 · 단계 · 사람 · 재작업을 한눈에">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>보드</button>
+      <button type="button" role="radio" data-view="list" aria-checked="false" title="모든 건을 카드 목록으로 — 누르면 그 자리에서 내용이 펼쳐집니다">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>목록</button>
+    </div>
     <div class="seg" role="radiogroup" aria-label="기간" id="periodSeg">
       <button type="button" role="radio" data-period="all" aria-checked="true">전체</button>
       <button type="button" role="radio" data-period="month" aria-checked="false">이번 달</button>
@@ -556,6 +619,7 @@ body.is-loading main { opacity: .55; }
   </div>
 
   <main id="main">
+    <div id="boardView">
     <section class="kpis" id="kpis" aria-label="핵심 지표"><div class="state-msg" style="grid-column:1/-1">시트를 읽는 중…</div></section>
 
     <section class="card" aria-labelledby="flowTitle">
@@ -613,6 +677,25 @@ body.is-loading main { opacity: .55; }
     </section>
 
     <p class="footnote" id="footnote"></p>
+    </div>
+
+    <!-- 목록 보기(2026-12-03 M-1203-11): 모든 건을 카드로, 누르면 그 자리에서 내용이 펼쳐진다 -->
+    <section class="lv" id="listView" aria-labelledby="lvTitle" hidden>
+      <div class="card-head lv-head">
+        <h2 id="lvTitle">전체 목록</h2>
+        <p id="lvNote">카드를 누르면 그 자리에서 내용이 펼쳐집니다. 단계 기록 · 피드백 · 검수는 「자세히 보기」에서.</p>
+      </div>
+      <div class="lv-tools">
+        <label class="lv-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+          <input id="lvQuery" type="search" autocomplete="off" placeholder="임무 ID · 제목 · 요청자로 찾기" aria-label="목록에서 찾기">
+        </label>
+        <label class="sel"><span>정렬</span><select id="lvSort" aria-label="정렬"></select></label>
+      </div>
+      <div class="lv-chips" id="lvChips" role="group" aria-label="단계로 거르기"></div>
+      <p class="lv-sum" id="lvSum" aria-live="polite"></p>
+      <ul class="lv-list" id="lvList"><li class="state-msg">시트를 읽는 중…</li></ul>
+    </section>
   </main>
 </div>
 
@@ -636,12 +719,13 @@ body.is-loading main { opacity: .55; }
   /* ── 약속(계약) ── */
   // 「접수 대기」는 시트의 단계 이름이 아니다: 임무 ID 가 아직 없는 행(프로덕트 오너의 접수를 기다림)을 이 화면이 그렇게 부른다
   // 2026-12-02 사용자 「시트에서 검수된 모든 이슈가 마케팅으로 넘어가지는 않는다 … 검수 후 종료가 있다」: 「종료」 = 검수 후 마케팅 없이 끝(홈페이지 반영처럼 끝난 단계)
-  var STAGES = ['접수 대기', '접수', '작업 중', '검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '종료', '보류'];
+  var STAGES = ['접수 대기', '접수', '작업 중', '결정 대기', '검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '종료', '보류'];
   var DONE_STAGES = ['홈페이지 반영', '종료'];
   var STAGE_DESC = {
     '접수 대기': '프로덕트 오너의 접수를 기다림(임무 ID 전)',
     '접수': '프로덕트 오너가 접수해 임무가 생김',
     '작업 중': '일을 하는 중',
+    '결정 대기': '사람의 결정(승인 · 선택)을 기다림 — 시트 상태 「기다림」',
     '검수 대기': '결과가 나와 사람의 검수를 기다림',
     '마케팅 준비': '검수 끝 · 소개 자료와 홈페이지 바뀐 부분을 만드는 중',
     '마케팅 확인': '미리보기 · diff 링크가 있고 마케팅 승인을 기다림',
@@ -649,7 +733,7 @@ body.is-loading main { opacity: .55; }
     '종료': '검수 후 종료 — 마케팅 없이 끝',
     '보류': '상태가 보류'
   };
-  var ACTIVE = ['접수 대기', '접수', '작업 중', '검수 대기', '마케팅 준비', '마케팅 확인'];
+  var ACTIVE = ['접수 대기', '접수', '작업 중', '결정 대기', '검수 대기', '마케팅 준비', '마케팅 확인'];
   var RESULT_STAGES = ['검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '종료'];
   // 재작업(2026-12-02 사용자 「피드백이 들어가서 작업 내용에 대하여 뭔가 추가작업이 들어가면 재작업횟수이 올라가는것이다」): 피드백을 읽는 동안의
   // 「작업 중」(확인 중 · 답함)은 세지 않는다 — 「단계 기록」 메모가 재작업이라고 말한 행(sheet.py 「피드백 → 재작업 N」)만
@@ -846,7 +930,8 @@ body.is-loading main { opacity: .55; }
   /* ── 데이터 → 모델 ── */
   function fromState(state) {
     state = str(state);
-    if (state === '진행' || state === '기다림') return '작업 중';
+    if (state === '기다림') return '결정 대기';
+    if (state === '진행') return '작업 중';
     if (state === '검토') return '검수 대기';
     if (state === '완료') return LEGACY_DONE;
     if (state === '보류') return '보류';
@@ -939,6 +1024,9 @@ body.is-loading main { opacity: .55; }
     it.legacy = false;
     if (!stage) { stage = fromState(it.state); it.legacy = stage === LEGACY_DONE; }
     // 임무 ID 가 없으면 아직 접수 전(프로덕트 오너가 「접수」를 체크하면 sheet.py 가 임무 ID 를 붙인다)
+    // 시트의 상태가 「기다림」이면(단계 칸은 「작업 중」 · 「접수」 그대로) 사람의 결정을 기다리는 것 — 「결정 대기」로 보인다
+    // (2026-12-03 사용자 「결정 기다림에 걸려있는건들은 "작업중"에 걸려있으면 안되고, 시트에 있는거 처럼 "결정대기중" 으로」)
+    if (it.state === '기다림' && (stage === '작업 중' || stage === '접수')) stage = '결정 대기';
     it.waitAccept = !it.mid;
     if (it.waitAccept) { stage = '접수 대기'; it.legacy = false; }
     it.stage = stage;
@@ -974,6 +1062,10 @@ body.is-loading main { opacity: .55; }
     it.doneAt = DONE_STAGES.indexOf(stage) >= 0 ? it.since : it.legacy ? it.updated : NaN;
     it.fb = fbState(it.feedback);
     if (!isFinite(it.created)) it.created = evs.length ? evs[0].t : it.updated;
+    // 최근 변경(목록 보기): 갱신 시각 · 「단계 기록」 마지막 행 · 적은 시각 가운데 가장 늦은 것
+    var lastT = evs.length ? evs[evs.length - 1].t : NaN;
+    var ts = [it.updated, lastT, it.created].filter(isFinite);
+    it.changed = ts.length ? Math.max.apply(null, ts) : NaN;
     return it;
   }
 
@@ -1036,11 +1128,14 @@ body.is-loading main { opacity: .55; }
     var A = aggregate(items, now);
     S.items = items; S.agg = A;
     $('clearFilter').hidden = S.period === 'all' && !S.requester;
-    renderKpis(A);
-    renderStages(A);
-    renderPeople(items);
-    renderRework(items, now);
-    renderFootnote(A);
+    if (S.view === 'list') renderList();   // (보드는 돌아올 때 다시 그린다 — 숨긴 채로는 주별 그래프 폭을 잴 수 없다)
+    else {
+      renderKpis(A);
+      renderStages(A);
+      renderPeople(items);
+      renderRework(items, now);
+      renderFootnote(A);
+    }
     if (S.drawer) renderDrawer();
   }
 
@@ -1280,6 +1375,144 @@ body.is-loading main { opacity: .55; }
     if (d.public === true) add(f, [el('br'), el('b', null, '공개 보기 '), '누구나 볼 수 있는 읽기 전용 스냅숏(15분마다 새로 고침)입니다. 사람 이름은 첫 글자만 보이고, 메일 · 첨부 · 피드백 글 · 공개되지 않은 저장소와 문서 링크는 뺐으며, 접수 전 요청은 글을 숨깁니다.']);
     if (d.missing && d.missing.length) add(f, [el('br'), el('b', null, '시트에 없는 열 '), d.missing.join(' · ') + ' — 빈 값으로 봅니다.']);
     (d.warnings || []).forEach(function (w) { add(f, [el('br'), String(w)]); });
+  }
+
+  /* ── 목록 보기 ── */
+  // 2026-12-03 사용자 「대시보드에서 그냥 단순 목록보기도 제공.」 · 「카드 형태로... 열면 내용까지 나오게 하여..」(M-1203-11): 보드와 나란히 고르는 보기.
+  // 기간 · 요청자 필터 안의 모든 건을 카드 한 장씩(ID · 제목 · 요청자 · 단계 · 재작업 · 최근 변경 · PR · 영상), 누르면 그 자리에서 내용(요청 전문 ·
+  // 지금 하는 일 · 결정 · 피드백 · 첨부 · 영상 · 산출물 링크)이 펼쳐지고 「자세히 보기」가 서랍(단계 기록 · 피드백 · 검수 단추)을 연다.
+  // 보기 · 정렬은 이 브라우저에 남는다. 2분마다 다시 그려도 찾는 글 · 단계 칩 · 펼친 카드는 그대로.
+  var VIEW_KEY = 'workflow-dash-view', LSORT_KEY = 'workflow-dash-lsort';
+  var LIST_SORTS = [['new', '최근에 적은 순'], ['changed', '최근에 바뀐 순'], ['old', '오래된 순'], ['stage', '단계 순'], ['rework', '재작업 많은 순']];
+  var LEGACY_LABEL = '완료(예전)';
+  S.view = 'board'; S.lvSort = 'new'; S.lvQuery = ''; S.lvStage = ''; S.lvOpen = {};
+  try {
+    if (localStorage.getItem(VIEW_KEY) === 'list') S.view = 'list';
+    var ls0 = localStorage.getItem(LSORT_KEY);
+    if (LIST_SORTS.some(function (o) { return o[0] === ls0; })) S.lvSort = ls0;
+  } catch (e) {}
+  try { var qv = new URLSearchParams(location.search).get('view'); if (qv === 'list' || qv === 'board') S.view = qv; } catch (e) {}
+  function applyView() {
+    var list = S.view === 'list';
+    $('boardView').hidden = list;
+    $('listView').hidden = !list;
+    document.body.classList.toggle('view-list', list);
+    Array.prototype.forEach.call(document.querySelectorAll('#viewSeg button'), function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-view') === S.view)); });
+  }
+  function setView(v) {
+    if (v !== 'list' && v !== 'board') return;
+    S.view = v;
+    try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
+    applyView();
+    hideTip();
+    render();
+  }
+  function stageRank(it) {
+    if (it.legacy) return STAGES.indexOf('종료') + 0.5;
+    var i = STAGES.indexOf(it.stage);
+    return i < 0 ? 99 : i;
+  }
+  function lvSorted(list) {
+    var byNew = function (a, b) { return (b.created || 0) - (a.created || 0) || b.row - a.row; };
+    var cmp = {
+      new: byNew,
+      changed: function (a, b) { return (b.changed || 0) - (a.changed || 0) || byNew(a, b); },
+      old: function (a, b) { return (a.created || 0) - (b.created || 0) || a.row - b.row; },
+      stage: function (a, b) { return stageRank(a) - stageRank(b) || byNew(a, b); },
+      rework: function (a, b) { return b.rework - a.rework || byNew(a, b); }
+    }[S.lvSort] || byNew;
+    return list.slice().sort(cmp);
+  }
+  // 찾기: 띄어 쓴 낱말이 모두 들어 있는 건(임무 ID · 요청 · 요청자 · 단계 · 지금 하는 일 · 결정) — 글자 그대로 찾는다
+  function lvMatch(it, words) {
+    if (!words.length) return true;
+    var hay = [it.mid, '행 ' + it.row, it.title, it.body, it.requester, stageLabel(it), it.doing, it.decision].join('\n').toLowerCase();
+    return words.every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function renderList() {
+    var items = S.items || [];
+    $('lvNote').textContent = '카드를 누르면 그 자리에서 내용이 펼쳐집니다. ' + (S.readOnly ? '단계 기록 · 스크린샷은' : '단계 기록 · 피드백 · 검수는') + ' 「자세히 보기」에서.';
+    // 단계 칩: 「전체」 + 건이 있는 단계(고른 단계는 0건이어도 남긴다)
+    var counts = {};
+    items.forEach(function (it) { var s = stageLabel(it); counts[s] = (counts[s] || 0) + 1; });
+    var chips = $('lvChips'), keep = chips.scrollLeft;
+    clear(chips);
+    [['', '전체', items.length]].concat(STAGES.concat([LEGACY_LABEL]).filter(function (s) { return counts[s] || s === S.lvStage; })
+      .map(function (s) { return [s, s, counts[s] || 0]; })).forEach(function (c) {
+      var cls = 'lv-chip' + (DONE_STAGES.indexOf(c[0]) >= 0 || c[0] === LEGACY_LABEL ? ' done' : c[0] === '보류' ? ' hold' : '');
+      chips.appendChild(el('button', { type: 'button', class: cls, 'aria-pressed': String(S.lvStage === c[0]), 'data-stage': c[0] },
+        [c[0] ? el('i') : null, c[1] + ' ', el('b', { class: 'num', text: c[2] })]));
+    });
+    chips.scrollLeft = keep;
+    var words = S.lvQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    var shown = lvSorted(items.filter(function (it) { return (!S.lvStage || stageLabel(it) === S.lvStage) && lvMatch(it, words); }));
+    var scope = [S.period === 'month' ? '이번 달' : S.period === '4w' ? '최근 4주' : '', S.requester ? '요청자 ' + S.requester : ''].filter(Boolean);
+    var sortName = LIST_SORTS.filter(function (o) { return o[0] === S.lvSort; })[0][1];
+    $('lvSum').textContent = (shown.length === items.length ? items.length + '건' : items.length + '건 중 ' + shown.length + '건') + ' · ' + sortName +
+      (scope.length ? ' · 필터 ' + scope.join(' · ') : '');
+    var ul = clear($('lvList'));
+    if (!items.length) { ul.appendChild(el('li', { class: 'state-msg', text: '해당하는 건이 없습니다.' })); return; }
+    if (!shown.length) { ul.appendChild(el('li', { class: 'state-msg', text: '찾는 건이 없어요 — 찾는 글이나 단계를 바꿔 보세요.' })); return; }
+    shown.forEach(function (it) { ul.appendChild(lvCard(it)); });
+  }
+  var CHEVRON = 'M6 9l6 6 6-6';
+  function lvCard(it) {
+    var open = !!S.lvOpen[it.key];
+    var bodyId = 'lv-' + it.key.replace(/[^A-Za-z0-9_-]/g, '_');
+    var nPr = it.links.pr.length, nVid = it.links.video.length, nAtt = S.readOnly ? 0 : it.attachments.length;
+    var chev = svg('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: 'lv-chev' });
+    chev.appendChild(svg('path', { d: CHEVRON }));
+    var toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': bodyId }, [
+      el('span', { class: 'lv-main' }, [
+        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-id', text: it.mid || '행 ' + it.row }), stageChip(it, true), reworkPill(it), fbCheckPill(it)]),
+        el('span', { class: 'lv-title', text: it.title }),
+        el('span', { class: 'lv-meta' }, [
+          el('span', null, '요청자 ' + it.requester),
+          el('span', { 'data-lv': 'changed', title: '갱신 시각 · 단계 기록 · 적은 시각 가운데 가장 늦은 때' }, '최근 변경 ' + fmtWhen(it.changed)),
+          nPr ? el('span', { 'data-lv': 'pr' }, ['PR ', el('b', { class: 'num', text: nPr })]) : null,
+          nVid ? el('span', { 'data-lv': 'video' }, ['영상 ', el('b', { class: 'num', text: nVid })]) : null,
+          nAtt ? el('span', { 'data-lv': 'attach' }, ['첨부 ', el('b', { class: 'num', text: nAtt })]) : null
+        ])
+      ]),
+      chev
+    ]);
+    var body = el('div', { class: 'lv-body', id: bodyId, hidden: !open });
+    var li = el('li', { class: 'lv-card' + (open ? ' is-open' : ''), 'data-key': it.key }, [toggle, body]);
+    if (open) add(body, cardBody(it));
+    toggle.addEventListener('click', function () {
+      var on = !S.lvOpen[it.key];
+      if (on) S.lvOpen[it.key] = 1; else delete S.lvOpen[it.key];
+      toggle.setAttribute('aria-expanded', String(on));
+      li.classList.toggle('is-open', on);
+      clear(body);
+      if (on) add(body, cardBody(it));   // (펼칠 때만 만든다 — 썸네일도 그때 읽음)
+      body.hidden = !on;
+    });
+    return li;
+  }
+  // 펼친 카드의 내용 — 자세히 보기와 같은 조각(쓰는 단추 · 단계 기록 · 사진 모음은 「자세히 보기」에)
+  function cardBody(it) {
+    var kv = kvList();
+    kv.put('지금 단계', stageNow(it));
+    kv.put('요청자', it.requester);
+    kv.put('적은 시각', whenCreated(it));
+    kv.put('최근 변경', fmtWhen(it.changed));
+    kv.put('재작업', it.rework ? it.rework + '회' : '없음');
+    if (it.feedback) kv.put('피드백 상태', fbPill(it.fb));
+    if (it.doing) kv.put('지금 하는 일', it.doing);
+    if (it.decision) kv.put('결정 · 기다림', it.decision);
+    var att = S.readOnly ? [] : it.attachments, nLinks = linkTotal(it);
+    var out = [it.body && it.body !== it.title ? el('p', { class: 'req-body', text: it.body }) : null, kv];
+    if (!S.readOnly && it.fbText) out.push(el('div', { class: 'sec-title', text: '피드백' + (it.fbPending ? ' · 보냄, 아직 읽기 전' : '') }), el('p', { class: 'fb-text', text: it.fbText }));
+    if (att.length) out.push(el('div', { class: 'sec-title', text: '첨부 · ' + att.length + '개' }), attachBox(att));
+    if (it.links.video.length) out.push(el('div', { class: 'sec-title', text: '영상 · ' + it.links.video.length + '편' }), videoThumbs(it));
+    out.push(el('div', { class: 'sec-title', text: '산출물 · 링크' + (nLinks ? ' · ' + nLinks + '개' : '') }),
+      nLinks ? linkGroups(it, true) : el('p', { class: 'faint small', text: '아직 없음' }));
+    out.push(el('div', { class: 'lv-more' }, [
+      el('button', { class: 'btn', type: 'button', 'data-lv-detail': it.key, onclick: function (e) { openItem(it.key, e.currentTarget); } }, '자세히 보기'),
+      el('span', { class: 'faint small', text: S.readOnly ? '단계 기록 · 스크린샷' : '단계 기록 · 스크린샷 · 피드백 · 검수' })
+    ]));
+    return out;
   }
 
   /* ── 드릴다운 ── */
@@ -1616,7 +1849,13 @@ body.is-loading main { opacity: .55; }
     S.drawer = null;
     $('drawer').hidden = true;
     hideTip();
-    if (S.opener && document.body.contains(S.opener)) S.opener.focus();
+    var op = S.opener;
+    // (목록 카드의 「자세히 보기」: 그사이 목록을 다시 그렸으면 같은 건의 새 단추로)
+    if (op && !document.body.contains(op) && op.getAttribute && op.getAttribute('data-lv-detail')) {
+      var k = op.getAttribute('data-lv-detail');
+      op = [].filter.call(document.querySelectorAll('[data-lv-detail]'), function (n) { return n.getAttribute('data-lv-detail') === k; })[0] || null;
+    }
+    if (op && document.body.contains(op)) op.focus();
   }
   function renderDrawer() {
     var dr = S.drawer, body = clear($('drawerBody')), title = clear($('drawerTitle'));
@@ -1675,6 +1914,32 @@ body.is-loading main { opacity: .55; }
     if (v.length > 2) kids.push(el('span', { class: 'faint small', text: '영상 +' + (v.length - 2) }));
     return kids.length ? el('span', { class: 'links' }, kids) : null;
   }
+  function reworkPill(it) { return it.rework ? el('span', { class: 'pill rw', title: '재작업 횟수' }, ['↺ 재작업 ', el('b', { text: it.rework })]) : null; }
+  function fbCheckPill(it) { return it.fb && it.fb.kind === 'check' ? el('span', { class: 'pill fbs fbs-check', title: it.fb.note }, '피드백 확인 중') : null; }
+  // 자세히 보기 · 목록 카드가 함께 쓰는 조각
+  function kvList() {
+    var kv = el('dl', { class: 'kv' });
+    kv.put = function (k, v) { kv.appendChild(el('dt', { text: k })); kv.appendChild(el('dd', null, v)); };
+    return kv;
+  }
+  function stageNow(it) { return [stageChip(it, false), it.done ? '' : '  ' + (it.estimated ? '≈' : '') + fmtDur(it.age) + '째']; }
+  var LINK_GROUPS = [['운영 반영', 'live'], ['PR', 'pr'], ['커밋', 'commit'], ['스펙', 'spec'], ['ADR', 'adr'], ['설계 · 계획', 'design'],
+    ['마케팅 · 홈페이지', 'marketing'], ['결정 기록', 'decision']];   // (요청 첨부는 「첨부」에 — 드라이브 폴더 · 파일)
+  // 산출물 · 링크: 시트 칸에 걸린 실제 주소(리치 텍스트 링크 · =HYPERLINK · 글 속 주소). 빈 칸은 「없음」(filledOnly 면 빼고)
+  function linkGroups(it, filledOnly) {
+    var lg = el('dl', { class: 'link-groups' });
+    LINK_GROUPS.forEach(function (g) {
+      var ls = it.links[g[1]];
+      if (filledOnly && !ls.length) return;
+      lg.appendChild(el('dt', { text: g[0] }));
+      lg.appendChild(el('dd', null, ls.length ? el('span', { class: 'links' }, ls.map(function (l) { return linkChip(l, true); })) : el('span', { class: 'faint', text: '없음' })));
+    });
+    return lg;
+  }
+  function linkTotal(it) { return Object.keys(it.links).reduce(function (n, k) { return n + (k === 'attach' ? 0 : it.links[k].length); }, 0); }
+  function videoThumbs(it) {
+    return it.links.video.length ? el('div', { class: 'vthumbs' }, it.links.video.map(videoCard)) : el('p', { class: 'faint small', text: '영상 없음' });
+  }
   function listItem(it, fromKey) {
     var open = function () { openItem(it.key, null, fromKey); };
     return el('div', { class: 'li', role: 'button', tabindex: 0, 'aria-label': (it.mid || '행 ' + it.row) + ' ' + it.title + ' 자세히',
@@ -1682,8 +1947,8 @@ body.is-loading main { opacity: .55; }
       el('div', { class: 'li-top' }, [
         el('span', { class: 'mono', text: it.mid || '행 ' + it.row }),
         stageChip(it, true),
-        it.rework ? el('span', { class: 'pill rw', title: '재작업 횟수' }, ['↺ 재작업 ', el('b', { text: it.rework })]) : null,
-        it.fb && it.fb.kind === 'check' ? el('span', { class: 'pill fbs fbs-check', title: it.fb.note }, '피드백 확인 중') : null
+        reworkPill(it),
+        fbCheckPill(it)
       ]),
       el('div', { class: 'li-title', text: it.title }),
       el('div', { class: 'li-meta' }, [
@@ -1701,9 +1966,9 @@ body.is-loading main { opacity: .55; }
       return el('span', null, [on ? el('span', { class: 'ok', text: '✓ ' }) : el('span', { class: 'faint', text: '체크 풀림 · ' }),
         (who || '이름 없음') + (isFinite(at) ? ' · ' + fmtWhen(at) : '')]);
     };
-    var kv = el('dl', { class: 'kv' });
-    var put = function (k, v) { kv.appendChild(el('dt', { text: k })); kv.appendChild(el('dd', null, v)); };
-    put('지금 단계', [stageChip(it, false), it.done ? '' : '  ' + (it.estimated ? '≈' : '') + fmtDur(it.age) + '째']);
+    var kv = kvList();
+    var put = kv.put;
+    put('지금 단계', stageNow(it));
     put('요청자', it.requester);
     put('적은 시각', whenCreated(it));
     put('상태', it.state || '—');
@@ -1727,16 +1992,9 @@ body.is-loading main { opacity: .55; }
     if (it.doing) put('지금 하는 일', it.doing);
     if (it.decision) put('결정 · 기다림', it.decision);
 
-    // 산출물 · 링크: 시트 칸에 걸린 실제 주소(리치 텍스트 링크 · =HYPERLINK · 글 속 주소). 빈 칸은 「없음」
     var L = it.links;
-    var groups = [['운영 반영', L.live], ['PR', L.pr], ['커밋', L.commit], ['스펙', L.spec], ['ADR', L.adr], ['설계 · 계획', L.design], ['마케팅 · 홈페이지', L.marketing],
-      ['결정 기록', L.decision]];   // (요청 첨부는 위의 「첨부」에 — 드라이브 폴더 · 파일)
-    var lg = el('dl', { class: 'link-groups' });
-    groups.forEach(function (g) {
-      lg.appendChild(el('dt', { text: g[0] }));
-      lg.appendChild(el('dd', null, g[1].length ? el('span', { class: 'links' }, g[1].map(function (l) { return linkChip(l, true); })) : el('span', { class: 'faint', text: '없음' })));
-    });
-    var vids = L.video.length ? el('div', { class: 'vthumbs' }, L.video.map(videoCard)) : el('p', { class: 'faint small', text: '영상 없음' });
+    var lg = linkGroups(it, false);
+    var vids = videoThumbs(it);
     // 아직 없는 종류: 만들기로 했으면 「만들 예정」, 아니면 「… 만들기 요청」(2026-12-02 사용자 「영상없는 상태에서 영상 제작 요청을 할 수 있음」)
     var have = { demo: L.video.some(function (l) { return l.short === '데모 영상'; }), explain: L.video.some(function (l) { return l.short === '설명 영상'; }) };
     var missing = ['demo', 'explain'].filter(function (k) { return !have[k]; });
@@ -1744,7 +2002,7 @@ body.is-loading main { opacity: .55; }
     var vreq = wants.length ? el('div', { class: 'vreq' }, wants) : null;
     var pics = shotItems(it);
 
-    var total = Object.keys(L).reduce(function (n, k) { return n + (k === 'attach' ? 0 : L[k].length); }, 0);
+    var total = linkTotal(it);
     var att = S.readOnly ? [] : it.attachments;   // (공개 보기에는 첨부를 싣지 않는다)
     return el('div', { class: 'detail' }, [
       el('div', { class: 'req', text: it.title }),
@@ -2151,7 +2409,10 @@ body.is-loading main { opacity: .55; }
   }
   function onFail(err) {
     banner('시트를 읽지 못했습니다 — ' + ((err && err.message) || err || '알 수 없는 오류') + '. 잠시 뒤 다시 읽습니다.');
-    if (!S.model) clear($('kpis')).appendChild(el('div', { class: 'state-msg', style: 'grid-column:1/-1', text: '데이터를 아직 읽지 못했습니다.' }));
+    if (!S.model) {
+      clear($('kpis')).appendChild(el('div', { class: 'state-msg', style: 'grid-column:1/-1', text: '데이터를 아직 읽지 못했습니다.' }));
+      clear($('lvList')).appendChild(el('li', { class: 'state-msg', text: '데이터를 아직 읽지 못했습니다.' }));
+    }
   }
   function fetchData(force) {
     if (S.loading) return;
@@ -2197,6 +2458,28 @@ body.is-loading main { opacity: .55; }
   });
 
   /* ── 이벤트 ── */
+  $('viewSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-view]');
+    if (b && b.getAttribute('data-view') !== S.view) setView(b.getAttribute('data-view'));
+  });
+  LIST_SORTS.forEach(function (o) { $('lvSort').appendChild(el('option', { value: o[0] }, o[1])); });
+  $('lvSort').value = S.lvSort;
+  $('lvSort').addEventListener('change', function () {
+    S.lvSort = this.value;
+    try { localStorage.setItem(LSORT_KEY, S.lvSort); } catch (e) {}
+    if (S.model) renderList();
+  });
+  $('lvQuery').addEventListener('input', function () { S.lvQuery = this.value; if (S.model) renderList(); });
+  $('lvChips').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-stage]');
+    if (!b) return;
+    var s = b.getAttribute('data-stage');
+    S.lvStage = S.lvStage === s ? '' : s;
+    renderList();
+    var on = this.querySelector('[aria-pressed="true"]');
+    if (on) { on.focus(); if (on.scrollIntoView) { try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) {} } }
+  });
+  applyView();
   $('periodSeg').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-period]');
     if (!b) return;
@@ -2249,7 +2532,7 @@ body.is-loading main { opacity: .55; }
     if (e.key === 'Escape' && S.drawer) closeDrawer();
   });
   var rt = null;
-  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.model) drawWeekChart(S.items, S.model.now); }, 150); });
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (S.model && S.view !== 'list') drawWeekChart(S.items, S.model.now); }, 150); });
   setInterval(function () { if (!document.hidden) fetchData(); }, REFRESH_MS);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && Date.now() - S.lastFetch > REFRESH_MS) fetchData();
