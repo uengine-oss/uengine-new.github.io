@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1f6b3a">
+  <title>골프가 좋아</title>
+  <link rel="icon" href="media/icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The intro: what the game is, the title music, Google sign-in; then 혼자 / 친구 방. -->
+  <main id="intro">
+    <header class="hero">
+      <img class="icon" src="media/icon.png" alt="">
+      <h1>골프가 좋아</h1>
+      <p class="tag">스와이프 한 번으로 치는 3D 골프<br>캐디, 사투리 동반자, 그리고 내기까지</p>
+      <button id="musicBtn" class="chip" type="button">♪ 음악 켜기</button>
+    </header>
+
+    <section class="card" id="authCard">
+      <div id="signedOut">
+        <p class="lead">구글 로그인 후 플레이할 수 있어요</p>
+        <button id="loginBtn" class="primary google" type="button"><span class="g">G</span> 구글 계정으로 로그인</button>
+        <p id="authNote" class="note"></p>
+      </div>
+      <div id="signedIn" hidden>
+        <p class="lead">반가워요, <b id="userName"></b>님!</p>
+        <button id="soloBtn" class="primary" type="button">⛳ 혼자 라운드</button>
+        <div class="row">
+          <button id="makeRoomBtn" class="secondary" type="button">👥 친구 방 만들기</button>
+        </div>
+        <div class="row join">
+          <input id="joinCode" maxlength="6" placeholder="방 코드" autocomplete="off" autocapitalize="characters">
+          <button id="joinBtn" class="secondary" type="button">참가</button>
+        </div>
+        <p id="roomNote" class="note"></p>
+        <button id="logoutBtn" class="link" type="button">로그아웃</button>
+      </div>
+    </section>
+
+    <section class="card" id="roomCard" hidden>
+      <p class="small">친구 방</p>
+      <p class="code" id="roomCode"></p>
+      <button id="shareBtn" class="chip" type="button">🔗 초대 링크 보내기</button>
+      <ol id="seatList" class="seats"></ol>
+      <p class="note" id="roomHelp">게임을 열고 방장이 <b>라운드 시작</b>을 누르면 다같이 시작해요 · 스트로크 내기 · 빈자리는 김부장·박사장·최프로가 채워요</p>
+      <button id="openGameBtn" class="primary" type="button">게임 열기 ▶</button>
+      <button id="leaveBtn" class="link" type="button">방 나가기</button>
+    </section>
+
+    <section class="shots" aria-label="게임 화면">
+      <img src="media/08-title.jpg" alt="타이틀">
+      <img src="media/01-tee-swipe-hint.jpg" alt="티샷">
+      <img src="media/lady.jpg" alt="예쁜 여자 골퍼">
+      <img src="media/02-live-distance.jpg" alt="비거리">
+      <img src="media/caddie.jpg" alt="캐디">
+      <img src="media/06-bunker-explosion.jpg" alt="벙커샷">
+      <img src="media/05-draw-sticks.jpg" alt="뽑기">
+      <img src="media/04-hole-in-one.jpg" alt="홀인원">
+    </section>
+
+    <section class="card features">
+      <h2>이런 게임이에요</h2>
+      <ul>
+        <li><b>스와이프 스윙</b> — 손가락으로 쓸어 올렸다 내리면 그대로 샷</li>
+        <li><b>골프장 네 곳</b> — 기본 코스 · 산악 코스 · 솔숲 CC · 남해 바다 CC, 18홀 전략 코스</li>
+        <li><b>캐디</b> — 클럽 추천, 바람 읽기, 힌트, 버디 땐 노래까지</li>
+        <li><b>사투리 동반자</b> — 김부장 · 박사장 · 최프로가 옆에서 떠들어요</li>
+        <li><b>내기</b> — 스트로크(타당) · 4인 뽑기, 배판, 버디피</li>
+        <li><b>친구 방</b> — 친구끼리 같은 코스를 돌며 스트로크 내기</li>
+      </ul>
+      <p class="note">지인에게만 공유된 테스트 버전이에요. 폰에서는 세로로, PC에서는 마우스로 플레이해요.</p>
+    </section>
+  </main>
+
+  <!-- The game. -->
+  <div id="game" hidden>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading">
+      <img class="icon" src="media/icon.png" alt="">
+      <p>골프장 가는 중…</p>
+      <div class="bar"><div id="barFill"></div></div>
+      <p class="note" id="loadNote">처음엔 조금 걸려요 (약 40MB)</p>
+    </div>
+  </div>
+
+  <audio id="theme" src="media/theme.mp3" loop preload="auto"></audio>
+
+  <script>
+    // Unity fills these in (WebGLTemplates); golf-web.js loads the game with them after sign-in.
+    window.GOLF_UNITY = {
+      loaderUrl: "Build/WebGL.loader.js",
+      config: {
+        dataUrl: "Build/WebGL.data.unityweb",
+        frameworkUrl: "Build/WebGL.framework.js.unityweb",
+        codeUrl: "Build/WebGL.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "GolfPro",
+        productName: "골프가 좋아",
+        productVersion: "0.1.0",
+      }
+    };
+  </script>
+  <script src="config.js"></script>
+  <script type="module" src="golf-web.js"></script>
+</body>
+</html>
