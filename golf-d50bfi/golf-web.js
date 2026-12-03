@@ -2,8 +2,11 @@
 // game itself (Unity WebGL), which talks to this page through GolfWeb.jslib (game → page: window.golfWeb.fromGame)
 // and SendMessage("GolfGame", "FromPage", json) (page → game). The game is loaded only after sign-in.
 //
-// A room: rooms/{CODE} = { host, created, status: lobby|playing, start: {course, holes, unit, seed},
-//   seats: {uid: "s0".."s3"} (the host seats people as they come), players: {uid: {name, female, here}},
+// A room: rooms/{CODE} = { host, created, status: lobby|playing, settings: {course, holes, unit, concede} (the host's
+//   choice, shown to the others while the room waits), start: {course, holes, unit, concede, seed},
+//   seats: {uid: "s0".."s3"} (the host seats people as they come),
+//   players: {uid: {name, female, here, game (the game is open: ready to start), seen (server time, every 15 s),
+//   app: web|app}},
 //   scores/{seed}/{seat}/{hole}: {s, p}, ai/{seed}/{hole}: {s: [4], p: [4]} (the empty seats, rolled by the host),
 //   progress/{seat}: {h, st, x, z, in, sd} (where that ball lies after each shot; in = holed; sd = the round's seed) }.
 
@@ -20,6 +23,9 @@ let unity = null, gameReady = false, gameOpen = false;
 const toGameQueue = [];
 const sent = new Set();     // what the game has been told already (scores, ai, start)
 let lastRoomMsg = '';
+const HEARTBEAT = 15000, GONE_AFTER = 50000;
+const seenAt = {};          // uid → [seen, when this page saw it change]
+let beat = null;
 
 // ───────────── music ─────────────
 const theme = $('theme');
@@ -119,7 +125,7 @@ async function makeRoom() {
       await fb.update(fb.ref(db, `rooms/${code}`), {
         host: user.uid, created: fb.serverTimestamp(), status: 'lobby',
         [`seats/${user.uid}`]: 's0',
-        [`players/${user.uid}`]: { name: user.name, female: false, here: true },
+        [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' },
       });
       return enterRoom(code);
     } catch (e) { if (tries === 3) note('방을 만들지 못했어요 (' + (e.code || e.message) + ')'); }
@@ -136,16 +142,23 @@ async function joinRoom(code) {
   const seated = r.seats && r.seats[user.uid];
   if (r.status !== 'lobby' && !seated) return note('이미 라운드를 시작한 방이에요');
   if (!seated && Object.keys(r.seats || {}).length >= 4) return note('방이 꽉 찼어요 (4명)');
-  await fb.update(fb.ref(db, `rooms/${code}/players/${user.uid}`), { name: user.name, here: true });
+  await fb.update(fb.ref(db, `rooms/${code}/players/${user.uid}`), { name: user.name, here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' });
   enterRoom(code);
 }
 
 function enterRoom(code) {
-  room = { code, data: null };
+  room = { code, data: null, entered: Date.now() };
   history.replaceState(null, '', '?room=' + code);
-  const here = fb.ref(db, `rooms/${code}/players/${user.uid}/here`);
-  fb.onDisconnect(here).set(false);
-  fb.set(here, true);
+  const me = fb.ref(db, `rooms/${code}/players/${user.uid}`);
+  fb.onDisconnect(me).update({ here: false, game: false });
+  fb.update(me, { here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' });
+  clearInterval(beat);
+  // Still here (for the app, which cannot see a page close), and a look at who has gone quiet.
+  beat = setInterval(() => {
+    if (!room) return;
+    fb.update(rref(`players/${user.uid}`), { seen: fb.serverTimestamp(), here: true });
+    if (room.data) roomChanged();
+  }, HEARTBEAT);
   room.unsub = fb.onValue(fb.ref(db, `rooms/${code}`), (snap) => { room.data = snap.val() || {}; roomChanged(); });
   $('roomCode').textContent = code;
   $('roomCard').hidden = false;
@@ -154,7 +167,8 @@ function enterRoom(code) {
 
 function leaveRoom() {
   if (!room) return;
-  fb.set(rref(`players/${user.uid}/here`), false);
+  fb.update(rref(`players/${user.uid}`), { here: false, game: false });
+  clearInterval(beat);
   room.unsub && room.unsub();
   room = null;
   history.replaceState(null, '', location.pathname);
@@ -163,6 +177,18 @@ function leaveRoom() {
 
 const PERSONA = ['', '김부장', '박사장', '최프로'];
 
+/// Gone: left the room, or quiet for too long (a page that closed without a word, an app put away).
+function gone(d, uid) {
+  const p = (d.players || {})[uid];
+  if (!p || p.here === false) return true;
+  if (uid === user.uid || p.seen === undefined) return false;
+  const now = Date.now(), s = seenAt[uid];
+  if (!s || s[0] !== p.seen) { seenAt[uid] = [p.seen, now]; return false; }
+  return now - s[1] > GONE_AFTER && now - room.entered > GONE_AFTER;
+}
+/// Ready to start: here, with the game open.
+const ready = (d, uid) => !gone(d, uid) && (uid === user.uid ? gameReady : (d.players[uid].game !== undefined ? !!d.players[uid].game : true));
+
 /// The room, as the game sees it: four seats, a friend or an empty one (the game's 김부장 · 박사장 · 최프로).
 function seatsOf(d) {
   const bySeat = {};
@@ -170,20 +196,25 @@ function seatsOf(d) {
   return [0, 1, 2, 3].map((n) => {
     const uid = bySeat['s' + n];
     const p = uid && (d.players || {})[uid];
-    return p ? { seat: n, name: p.name || '친구', female: !!p.female, human: true, here: p.here !== false }
-             : { seat: n, name: PERSONA[n], female: n === 3, human: false, here: true };
+    return p ? { seat: n, name: p.name || '친구', female: !!p.female, human: true, here: !gone(d, uid), ready: ready(d, uid), app: p.app === 'app' }
+             : { seat: n, name: PERSONA[n], female: n === 3, human: false, here: true, ready: true };
   });
 }
+
+const COURSES = ['좋아 CC', '산악 코스', '솔숲 CC', '바다 CC'];
+const won = (u) => u >= 10000 ? `${u / 10000}만원` : `${u / 1000}천원`;
 
 function roomChanged() {
   const d = room.data;
   const isHost = d.host === user.uid;
-  // The host seats newcomers in the free chairs while the room is waiting.
+  // The host seats newcomers in the free chairs while the room is waiting, and frees the chairs of those who have gone.
   if (isHost && d.status === 'lobby') {
     const taken = new Set(Object.values(d.seats || {}));
     const add = {};
+    for (const [uid, sn] of Object.entries(d.seats || {}))
+      if (uid !== user.uid && gone(d, uid)) { add[uid] = null; taken.delete(sn); }
     for (const uid of Object.keys(d.players || {})) {
-      if ((d.seats || {})[uid] || !(d.players[uid].here)) continue;
+      if ((d.seats || {})[uid] || gone(d, uid)) continue;
       const free = ['s1', 's2', 's3'].find((s) => !taken.has(s));
       if (!free) break;
       taken.add(free); add[uid] = free;
@@ -200,13 +231,23 @@ function roomChanged() {
   seats.forEach((s) => {
     const li = document.createElement('li');
     li.className = (s.human ? '' : 'ai') + (s.here ? '' : ' away');
-    const tag = !s.human ? '빈자리' : (s.seat === 0 ? '방장' : '') + ('s' + s.seat === mine ? ' (나)' : '') + (s.here ? '' : ' · 나감');
+    const state = !s.here ? ' · 나감' : s.ready ? ' · 준비됨' : ' · 게임 여는 중';
+    const tag = !s.human ? '빈자리' : (s.seat === 0 ? '방장' : '') + ('s' + s.seat === mine ? ' (나)' : '') + (s.app ? ' · 앱' : '') + state;
     li.innerHTML = `<span class="n">${s.seat + 1}</span><span class="who"></span><span class="tag"></span>`;
     li.querySelector('.who').textContent = s.name;
     li.querySelector('.tag').textContent = tag.trim();
     list.appendChild(li);
   });
-  if (!mine) $('roomHelp').textContent = d.status === 'lobby' ? '자리를 잡는 중이에요…' : '이 방은 이미 시작했어요';
+  const set = d.settings;
+  $('roomSettings').textContent = set && set.holes
+    ? `${COURSES[set.course] || COURSES[3]} · ${set.holes}홀 · 타당 ${won(set.unit || 1000)} · 컨시드 ${set.concede > 0 ? set.concede + 'm' : '없음'}`
+    : (isHost ? '게임을 열고 골프장·타당을 고르세요' : '방장이 골프장을 고르는 중…');
+  const waiting = seats.filter((s) => s.human && !s.ready).map((s) => s.name);
+  $('roomHelp').textContent = !mine ? (d.status === 'lobby' ? '자리를 잡는 중이에요…' : '이 방은 이미 시작했어요')
+    : d.status === 'playing' ? '라운드 중이에요 · 게임을 열면 같이 쳐요'
+    : seats.filter((s) => s.human).length < 2 ? '친구가 들어오면 방장이 시작할 수 있어요'
+    : waiting.length ? `모두 게임을 열면 시작할 수 있어요 (기다리는 중: ${waiting.join(', ')})`
+    : isHost ? '모두 들어왔어요! 게임에서 다같이 시작을 누르세요' : '모두 들어왔어요! 방장이 시작하면 같이 출발해요';
   // The game, if it is open.
   tellGameRoom();
 }
@@ -215,7 +256,7 @@ function tellGameRoom() {
   if (!room || !room.data || !gameReady) return;
   const d = room.data, mine = (d.seats || {})[user.uid];
   if (!mine) return;
-  const msg = { t: 'room', code: room.code, me: +mine.slice(1), host: d.host === user.uid, seats: seatsOf(d), name: user.name };
+  const msg = { t: 'room', code: room.code, me: +mine.slice(1), host: d.host === user.uid, seats: seatsOf(d), name: user.name, ...(d.settings || {}) };
   const json = JSON.stringify(msg);
   if (json !== lastRoomMsg) { lastRoomMsg = json; toGame(msg); }
   const st = d.start;
@@ -257,14 +298,19 @@ window.golfWeb = {
       gameReady = true;
       while (toGameQueue.length) unity.SendMessage('GolfGame', 'FromPage', JSON.stringify(toGameQueue.shift()));
       lastRoomMsg = '';
-      if (room && db) fb.update(rref(`players/${user.uid}`), { name: m.name || user.name, female: !!m.female });
+      // (the game's default name gives way to the Google one: the game takes that up from the room message)
+      const nm = !m.name || m.name === '김골프' || m.name === '이골프' ? user.name : m.name;
+      if (room && db) fb.update(rref(`players/${user.uid}`), { name: nm, female: !!m.female, game: true });
       tellGameRoom();
       return;
     }
     if (!room || !db) return;
     const mine = (room.data.seats || {})[user.uid];
     if (m.t === 'player') fb.update(rref(`players/${user.uid}`), { name: m.name, female: !!m.female });
-    else if (m.t === 'start' && room.data.host === user.uid) fb.update(rref(''), { status: 'playing', start: { course: m.course, holes: m.holes, unit: m.unit, seed: m.seed } });
+    else if (m.t === 'settings' && room.data.host === user.uid && room.data.status === 'lobby')
+      fb.set(rref('settings'), { course: m.course, holes: m.holes, unit: m.unit, concede: m.concede || 0 });
+    else if (m.t === 'start' && room.data.host === user.uid)
+      fb.update(rref(''), { status: 'playing', start: { course: m.course, holes: m.holes, unit: m.unit, concede: m.concede || 0, seed: m.seed } });
     else if (m.t === 'score' && mine && room.data.start) fb.set(rref(`scores/${room.data.start.seed}/${mine}/h${m.hole}`), { s: m.strokes, p: m.pen || 0 });
     else if (m.t === 'ai' && room.data.host === user.uid && room.data.start) fb.set(rref(`ai/${room.data.start.seed}/h${m.hole}`), { s: m.ai, p: m.aiPen });
     else if (m.t === 'progress' && mine && room.data.start)
@@ -297,6 +343,9 @@ function openGame() {
 }
 
 function note(t) { $('roomNote').textContent = t; }
+
+// The app (Android, Mac: RoomLink.cs) plays in the same rooms over Firebase's REST API. It cannot leave an "on
+// disconnect" note, so everyone writes `seen` every 15 s, and one whose `seen` has stood still for 50 s has gone.
 
 // The emulator test (this computer only): golfTest(holes) lets this phone play its own ball as the caddie shows.
 if (emuName) window.golfTest = (holes, shots) => toGame({ t: 'test', name: 'on', holes: holes || 1, stroke: shots || 0 });
