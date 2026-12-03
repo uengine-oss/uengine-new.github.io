@@ -29,7 +29,8 @@ Capture rules, same as the Korean set:
 | 11 | `processgptlite-vault.jpg` | Capabilities 06 "Security" | A browser agent at a test checkout page with the card fields masked; "Card saved · Visa •••• 4242" | The same flow in English, card shown only as Visa •••• 4242 |
 | 12 | `processgptlite-skills.jpg` | Capabilities 07 "Team collaboration" | A skill variation ("add risk and issue extraction" to `weekly-report-summary`) with Request merge, the diff of `SKILL.md`, and the note that only the author and the agent's owner can merge | The same variation and diff in English (Request merge, Merged after verification) |
 | 13 | `processgptlite-prls.jpg` | Capabilities 08 "Panel apps" | Access rules of the "Team shared calendar" panel app: security and privacy defaults, field sensitivity, row access per role (view / create / edit / delete) | The same rules dialog in English (Security & privacy defaults, Row access) |
-| 14 | `processgptlite-android.jpg` | Capabilities 09 "Anywhere" | The Android app on a phone: Home with a request card and the weather panel, plus a Korean text slide listing the app's features | The Android app in English; the text slide in English or dropped |
+| 14 | `processgptlite-android.jpg` | Capabilities 10 "Anywhere" | The Android app on a phone: Home with a request card and the weather panel, plus a Korean text slide listing the app's features | The Android app in English; the text slide in English or dropped |
+| 15 | `processgptlite-sheetpanel.jpg` | Capabilities 09 "Google Sheets panels" | A frame of the Korean demo video (APVPtpRllKE): the "작업 요청" panel on Home connected to a Google Sheet (counts by status, recent rows, "+ 새 행 적기", "Google 시트에서 열기") next to the chat that created it from the sheet link | The same panel in English mode (counts by status, recent rows, New row, Open in Google Sheets) with the chat that created it; the Google side may be the test stand-in, as in the Korean demo |
 
 Not on this page:
 
