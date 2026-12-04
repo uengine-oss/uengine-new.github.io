@@ -30,6 +30,7 @@ Capture rules, same as the Korean set:
 | 12 | `processgptlite-skills.jpg` | Capabilities 07 "Team collaboration" | A skill variation ("add risk and issue extraction" to `weekly-report-summary`) with Request merge, the diff of `SKILL.md`, and the note that only the author and the agent's owner can merge | The same variation and diff in English (Request merge, Merged after verification) |
 | 13 | `processgptlite-prls.jpg` | Capabilities 08 "Panel apps" | Access rules of the "Team shared calendar" panel app: security and privacy defaults, field sensitivity, row access per role (view / create / edit / delete) | The same rules dialog in English (Security & privacy defaults, Row access) |
 | 14 | `processgptlite-android.jpg` | Capabilities 09 "Anywhere" | The Android app on a phone: Home with a request card and the weather panel, plus a Korean text slide listing the app's features | The Android app in English; the text slide in English or dropped |
+| 15 | `processgptlite-formal.jpg` | Capabilities 10 "Formal processes" | From the process-map-formal e2e run (fictional company Hanbit Precision): "견적 요청 처리" in the BPMN tab with lane badges (정하윤 · AI 초안 먼저 · Claude Code → Codex → 업무 에이전트 · 폴더 1, a "넘길 사람 없음" warning on the AI lane) and the simulation panel on the right (checkpoint and lane warnings, the six steps with 멈춤) — the top 1280×720 of a 1280×860 capture | The same BPMN tab and simulation panel in English mode (Quote request handling, AI drafts first, Business agent, Checkpoints (definition of done)), same framing |
 
 Not on this page:
 
