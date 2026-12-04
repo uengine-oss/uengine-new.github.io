@@ -43,12 +43,83 @@ let firstTouch = true;
 document.addEventListener('pointerdown', (e) => {
   if (!firstTouch || gameOpen) return;
   firstTouch = false;
-  if (e.target !== $('musicBtn')) setMusic(true);
+  // (not when the touch is for a song: that one plays instead)
+  if (e.target !== $('musicBtn') && !e.target.closest('.song, #playAllBtn, #player, #channelLink')) setMusic(true);
 }, { capture: true });
 function fadeMusic() {
   const step = () => { theme.volume = Math.max(0, theme.volume - 0.08); if (theme.volume > 0.01) setTimeout(step, 60); else theme.pause(); };
   step();
 }
+
+// ───────────── 골프가 좋아 노래 ─────────────
+// The songs of the YouTube channel 「골프가 좋아」 (@golfgajoa), played over the page one after another. The YouTube
+// player API moves to the next song at the end; if it cannot load, a plain embed with the rest queued behind it.
+const songs = [...document.querySelectorAll('#songList .song')].map((b) => ({ id: b.dataset.id, title: b.querySelector('b').textContent, el: b }));
+let songAt = 0, yt = null, ytMaking = null, ytLoaded = '', ytApi = null, plainPlayer = false;
+function loadYtApi() {
+  if (!ytApi) ytApi = new Promise((res, rej) => {
+    if (window.YT && window.YT.Player) { res(window.YT); return; }
+    const before = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (before) before(); res(window.YT); };
+    const sc = document.createElement('script');
+    sc.src = 'https://www.youtube.com/iframe_api';
+    sc.onerror = () => rej(new Error('YouTube API'));
+    document.head.appendChild(sc);
+    setTimeout(() => rej(new Error('YouTube API timeout')), 9000);
+  });
+  return ytApi;
+}
+function makeYt(id) {
+  return loadYtApi().then((YT) => new Promise((res) => {
+    const p = new YT.Player('ytFrame', {
+      videoId: id, host: 'https://www.youtube-nocookie.com',
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+      events: {
+        onReady: () => res(p),
+        onStateChange: (e) => { if (e.data === 0 && !$('player').hidden) playSong(songAt + 1); },   // ended: the next one
+      },
+    });
+  }));
+}
+function plainFrame(i) {
+  const rest = songs.slice(i + 1).concat(songs.slice(0, i)).map((x) => x.id).join(',');
+  document.querySelector('.pframe').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${songs[i].id}?autoplay=1&playsinline=1&rel=0&playlist=${rest}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="골프가 좋아 노래"></iframe>`;
+  plainPlayer = true;
+}
+async function playSong(i) {
+  songAt = (i + songs.length) % songs.length;
+  const s = songs[songAt];
+  setMusic(false);   // the title music stops for the song
+  $('player').hidden = false;
+  $('playerTitle').textContent = `♪ ${s.title}`;
+  $('ytLink').href = `https://www.youtube.com/watch?v=${s.id}`;
+  songs.forEach((x, k) => x.el.classList.toggle('on', k === songAt));
+  if (plainPlayer) { plainFrame(songAt); return; }
+  try {
+    if (!ytMaking) { ytLoaded = s.id; ytMaking = makeYt(s.id); }
+    yt = await ytMaking;
+    if ($('player').hidden) return;
+    const want = songs[songAt].id;
+    if (ytLoaded !== want) { ytLoaded = want; yt.loadVideoById(want); } else yt.playVideo();
+  } catch (e) {
+    console.warn('song player:', e);
+    plainFrame(songAt);
+  }
+}
+function closePlayer() {
+  if ($('player').hidden) return;
+  $('player').hidden = true;
+  songs.forEach((x) => x.el.classList.remove('on'));
+  if (plainPlayer) document.querySelector('.pframe').innerHTML = '<div id="ytFrame"></div>';   // (stops it)
+  else if (yt) try { yt.pauseVideo(); } catch (e) { /* not ready */ }
+}
+songs.forEach((x, k) => { x.el.onclick = () => playSong(k); });
+$('playAllBtn').onclick = () => playSong(0);
+$('nextSong').onclick = () => playSong(songAt + 1);
+$('prevSong').onclick = () => playSong(songAt - 1);
+$('closePlayer').onclick = closePlayer;
+$('player').addEventListener('click', (e) => { if (e.target === $('player')) closePlayer(); });   // the dark around it
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePlayer(); });
 
 // ───────────── sign-in ─────────────
 async function startFirebase() {
@@ -379,6 +450,7 @@ function openGame() {
   if (!user || gameOpen) return;
   gameOpen = true;
   fadeMusic();
+  closePlayer();   // no song over the game
   $('intro').hidden = true;
   $('game').hidden = false;
   const canvas = $('unity-canvas');
