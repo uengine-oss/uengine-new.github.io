@@ -5,7 +5,7 @@
 // its activate deletes the old ones.
 /* eslint-env serviceworker */
 'use strict'
-const VERSION = 'fabb0a6d58d3'
+const VERSION = '2e0c3795ef02'
 const PREFIX = 'work-dashboard-'
 const CACHE = PREFIX + VERSION
 const SHELL = ["./","index.html","web.js","Code.gs","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png"]

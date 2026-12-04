@@ -289,6 +289,7 @@ body.is-loading main { opacity: .55; }
 .chip-stage.done i { background: var(--green); }
 .chip-stage.hold i { background: var(--gray-bar); }
 .chip-stage.issue i { background: var(--crit); }
+.chip-stage.fail i { background: var(--warn); }
 .pill.issue { background: var(--warn-soft); color: var(--warn-ink); }
 /* 유형(시트 v8 「유형」 — M-1203-15) */
 .pill.type { background: transparent; color: var(--ink-2); border: 1px solid var(--line); font-weight: 500; }
@@ -358,12 +359,20 @@ body.is-loading main { opacity: .55; }
 .fb { display: grid; gap: 8px; padding: 0 0 4px; }
 .mark-wrap { display: inline-flex; align-items: center; gap: 8px; margin-left: 10px; flex-wrap: wrap; }
 .btn.mark { height: 26px; padding: 0 10px; font-size: 12.5px; }
+/* 버림(병합 안 함): 한 번 더 눌러야 적는다(시트 v9) */
+.btn.mark.confirm, .btn.mark.confirm:hover { background: var(--crit); border-color: var(--crit); color: #fff; }
 .mark-note.ok { color: var(--good-ink); } .mark-note.bad { color: var(--crit); }
 .warn-ink { color: var(--warn-ink); }
 .vreq { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 8px; }
 .fb textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; resize: vertical; }
 .fb textarea:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: transparent; }
 .fb-now { display: grid; gap: 4px; }
+.plan { font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.plan-intent p { margin: 0 0 2px; }
+.plan-not { margin: 4px 0 0; }
+.plan-steps { margin: 6px 0 2px; padding-left: 22px; }
+.plan-steps li { margin: 1px 0; }
+.plan-when { margin-top: 4px; }
 .fb-text { margin: 0; white-space: pre-wrap; font-size: 13px; line-height: 1.55; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); overflow-wrap: anywhere; }
 .nr-done { padding: 18px 8px; display: grid; gap: 10px; }
 .nr-done .ok-big { font-size: 17px; font-weight: 600; margin: 0; }
@@ -382,6 +391,7 @@ body.is-loading main { opacity: .55; }
 .tl li.done .dot { background: var(--green); }
 .tl li.hold .dot { background: var(--gray-bar); }
 .tl li.issue .dot { background: var(--crit); }
+.tl li.fail .dot { background: var(--warn); }
 .tl li.note .dot { width: 8px; height: 8px; left: 2px; top: 6px; background: var(--ink-3); }
 .tl .t-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .tl .t-stage { font-weight: 600; font-size: 13.5px; }
@@ -491,6 +501,7 @@ body.is-loading main { opacity: .55; }
 .lv-chip.done i { background: var(--green); }
 .lv-chip.hold i { background: var(--gray-bar); }
 .lv-chip.issue i { background: var(--crit); }
+.lv-chip.fail i { background: var(--warn); }
 .lv-chip b { color: var(--ink); font-weight: 650; }
 .lv-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .lv-chip[aria-pressed="true"] b { color: inherit; }
@@ -676,7 +687,7 @@ body.is-loading main { opacity: .55; }
         </div>
         <div>
           <h3>검수자별 검수 건수</h3>
-          <p class="sub-note">「검수」를 고른 사람(마케팅 작업 · 종료 · 이슈 제기)</p>
+          <p class="sub-note">「검수」를 고른 사람(마케팅 작업 · 종료 · 이슈 제기 · 버림)</p>
           <div class="hbar-list" id="byReviewer"></div>
         </div>
         <div>
@@ -779,9 +790,31 @@ body.is-loading main { opacity: .55; }
   // 2026-12-02 사용자 「시트에서 검수된 모든 이슈가 마케팅으로 넘어가지는 않는다 … 검수 후 종료가 있다」: 「종료」 = 검수 후 마케팅 없이 끝(홈페이지 반영처럼 끝난 단계)
   // 2026-12-03 사용자 「검수 종류가 있는데 이슈로 등록 이런 걸로도 좀 해야 될 것 같아 "이슈제기" 상태로 누가 제기했는지도」: 「이슈 제기」 = 검수에서
   // 결과에 문제가 있다고 함(시트 v7 「검수」의 셋째 값 — 이슈 내용은 「피드백」 칸, 제기한 사람은 「검수자」). 담당자가 읽고 고치면 「작업 중 · 이슈 → 재작업 N」
-  var STAGES = ['접수 대기', '접수', '작업 중', '결정 대기', '검수 대기', '이슈 제기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '종료', '보류'];
+  // 2026-12-04 병합 전 · 검수로 병합 · 버림(시트 v9): PR 이 있는 결과는 「병합 전」에서 프로덕트 오너의 검수를 기다리고, 검수하면 1분 안에 작업 보드가
+  // 병합한다(운영 SQL 이 필요하면 「병합 대기 · 운영 SQL 승인 필요」, 못 하면 「병합 실패」). 「검수」의 넷째 값 「버림(병합 안 함)」은 PR 을 닫고
+  // 「버림 · 정리 필요」 → 작업 트리를 지우면 「버림 · 정리됨」(PR 이 없으면 바로 「종료」). 버림 두 단계는 보류처럼(끝도 결과도 아님) 보인다.
+  // (시트의 단계 순서는 … 홈페이지 반영 · 보류 · 종료 · 버림 … — 이 화면은 예전처럼 끝난 단계 둘을 붙여 두고 보류 · 버림을 그 뒤에 둔다)
+  var STAGES = ['접수 대기', '접수', '작업 중', '결정 대기', '병합 전', '병합 대기 · 운영 SQL 승인 필요', '병합 실패', '검수 대기', '이슈 제기',
+    '마케팅 준비', '마케팅 확인', '홈페이지 반영', '종료', '보류', '버림 · 정리 필요', '버림 · 정리됨'];
   var ISSUE = '이슈 제기';
   var DONE_STAGES = ['홈페이지 반영', '종료'];
+  var MERGE_STAGES = ['병합 전', '병합 대기 · 운영 SQL 승인 필요', '병합 실패'];
+  var MERGE_FAIL = '병합 실패';
+  var DROP_STAGES = ['버림 · 정리 필요', '버림 · 정리됨'];
+  var HOLD_STAGES = ['보류'].concat(DROP_STAGES);            // 회색(보류처럼)
+  var ENDED_STAGES = DONE_STAGES.concat(['버림 · 정리됨']);   // 더 할 일이 없는 단계 — 머문 시간을 재지 않는다
+  var REVIEW_STAGES = ['검수 대기', '병합 전'];              // 자세히 보기의 검수 단추(프로덕트 오너에게만)
+  // 「검수」 칸의 값(Code.gs REVIEW_MODES 와 같은 글)
+  var REVIEW_LABEL = { marketing: '검수 후 마케팅 작업', close: '검수 후 종료', issue: '이슈 제기', drop: '버림(병합 안 함)', hold: '보류' };
+  // 보류(시트 v10, 2026-12-04 M-1204-16): 끝난 단계에는 걸지 않는다(Code.gs HOLD_FINAL 과 같음)
+  var HOLD_FINAL_STAGES = ['종료', '홈페이지 반영', '버림 · 정리 필요', '버림 · 정리됨'];
+  // 단계 이름은 띄어쓰기 · 가운뎃점 모양을 가리지 않고 맞춘다(Code.gs normHead_ 와 같음 — 「병합 대기·운영 SQL 승인 필요」도 그 단계)
+  var STAGE_BY_KEY = {};
+  function stageKey(s) { return String(s == null ? '' : s).replace(/[·•‧・･∙]/g, '·').replace(/\s+/g, ''); }
+  STAGES.forEach(function (s) { STAGE_BY_KEY[stageKey(s)] = s; });
+  function canonStage(s) { s = String(s == null ? '' : s).trim(); return STAGE_BY_KEY[stageKey(s)] || s; }
+  // 단계의 색: 끝(초록) · 보류와 버림(회색) · 이슈 제기(빨강) · 병합 실패(노랑)
+  function stageKind(s) { return DONE_STAGES.indexOf(s) >= 0 ? 'done' : HOLD_STAGES.indexOf(s) >= 0 ? 'hold' : s === ISSUE ? 'issue' : s === MERGE_FAIL ? 'fail' : ''; }
   // 임무 유형(2026-12-04 M-1203-15 — 시트 v8 「요청」 「유형」 드롭다운의 값 그대로). 모르는 값 · 빈 값은 유형 없음
   var TYPES = ['결함 수정', '기능 추가', '개선', '운영', '문서 · 영상', '조사'];
   var STAGE_DESC = {
@@ -789,16 +822,22 @@ body.is-loading main { opacity: .55; }
     '접수': '프로덕트 오너가 접수해 임무가 생김',
     '작업 중': '일을 하는 중',
     '결정 대기': '사람의 결정(승인 · 선택)을 기다림 — 시트 상태 「기다림」',
-    '검수 대기': '결과가 나와 사람의 검수를 기다림',
+    '병합 전': '결과(PR)가 나와 프로덕트 오너의 검수를 기다림 — 검수하면 1분 안에 작업 보드가 병합',
+    '병합 대기 · 운영 SQL 승인 필요': '검수 끝 · 운영 SQL 승인을 받아야 병합',
+    '병합 실패': '검수 끝 · 작업 보드가 병합하지 못함 — 살펴봐야 함',
+    '검수 대기': '결과가 나와 프로덕트 오너의 검수를 기다림',
     '이슈 제기': '검수에서 이슈가 제기됨 — 누가 · 언제 · 무엇',
-    '마케팅 준비': '검수 끝 · 소개 자료와 홈페이지 바뀐 부분을 만드는 중',
-    '마케팅 확인': '미리보기 · diff 링크가 있고 마케팅 승인을 기다림',
+    '마케팅 준비': '검수 끝 · 소개 자료와 홈페이지 바뀐 부분을 만드는 중 — 프로덕트 오너가 미리 「홈페이지에 반영」하거나 「반영하지 않고 종결」할 수 있음',
+    '마케팅 확인': '미리보기 · diff 링크가 있고 프로덕트 오너의 「홈페이지에 반영」(마케팅 승인) 또는 「반영하지 않고 종결」을 기다림',
     '홈페이지 반영': '마케팅 승인 · 홈페이지 반영 끝',
-    '종료': '검수 후 종료 — 마케팅 없이 끝',
-    '보류': '상태가 보류'
+    '종료': '검수 후 종료 — 마케팅 없이 끝(마케팅 단계에서 「반영하지 않고 종결」한 건 포함)',
+    '보류': '프로덕트 오너가 검수에서 보류함(또는 상태가 보류) — 풀 때까지 담당자는 손대지 않음(병합 · PR 은 그대로)',
+    '버림 · 정리 필요': '버림(병합 안 함) — PR 을 닫았고 작업 트리 정리를 기다림',
+    '버림 · 정리됨': '버림(병합 안 함) — PR 을 닫고 작업 트리도 정리함'
   };
-  var ACTIVE = ['접수 대기', '접수', '작업 중', '결정 대기', '검수 대기', '이슈 제기', '마케팅 준비', '마케팅 확인'];
-  var RESULT_STAGES = ['검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '종료'];
+  var ACTIVE = ['접수 대기', '접수', '작업 중', '결정 대기', '병합 전', '병합 대기 · 운영 SQL 승인 필요', '병합 실패', '검수 대기', '이슈 제기',
+    '마케팅 준비', '마케팅 확인', '버림 · 정리 필요'];
+  var RESULT_STAGES = ['병합 전', '병합 대기 · 운영 SQL 승인 필요', '병합 실패', '검수 대기', '마케팅 준비', '마케팅 확인', '홈페이지 반영', '종료'];
   // 재작업(2026-12-02 사용자 「피드백이 들어가서 작업 내용에 대하여 뭔가 추가작업이 들어가면 재작업횟수이 올라가는것이다」): 피드백을 읽는 동안의
   // 「작업 중」(확인 중 · 답함)은 세지 않는다 — 「단계 기록」 메모가 재작업이라고 말한 행(sheet.py 「피드백 → 재작업 N」)만
   var REWORK_MEMO = /재작업\s*\d|→\s*재작업/;
@@ -950,7 +989,9 @@ body.is-loading main { opacity: .55; }
     return out;
   }
   function isSpecDoc(l) { return /\/openspec\/specs\//.test(l.url) || /^스펙/.test(l.label); }
-  // 아키텍처 결정 기록(「ADR · …」 — openspec/adr): 「스펙」 칸에 함께 있다(2026-12-02 사용자 「ADR 내용들도 … 시트에 연결하고 대시보드에 반영」)
+  // 아키텍처 결정 기록(「ADR · …」 — 12-04 부터 OpenSpec 변경의 design.md 는 board.py 가 「ADR · 변경」 라벨로 줌 · 예전 openspec/adr · docs/adr):
+  // 「스펙」 칸에 함께 있다. 그 전에 「설계 · 변경」으로 받은 design.md 는 그대로 설계 줄에 둔다
+  // (2026-12-02 사용자 「ADR 내용들도 … 시트에 연결하고 대시보드에 반영」 · 12-04 D-1204-08)
   function isAdrDoc(l) { return /\/(?:openspec|docs)\/adr\//.test(l.url) || /^ADR\b/.test(l.label); }
   // 스크린샷: 연결된 PR 이 바꾼 그림(공개 저장소 · 그 PR 의 커밋에 고정한 raw 주소 — 「스크린샷」 탭 · 공개 스냅숏)
   var SHOT_RE = /^https:\/\/raw\.githubusercontent\.com\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[0-9a-f]{7,40}\/[^\s?#]+\.(?:png|jpe?g|webp|gif)$/i;
@@ -1027,7 +1068,7 @@ body.is-loading main { opacity: .55; }
     (Array.isArray(d.events) ? d.events : []).forEach(function (e, i) {
       var t = parseKst(e && e.at);
       if (!isFinite(t)) return;
-      var ev = { t: t, mid: str(e.mid), row: +e.row || 0, stage: str(e.stage), prev: str(e.prev), who: person(e.who), memo: mask(e.memo), i: i };
+      var ev = { t: t, mid: str(e.mid), row: +e.row || 0, stage: canonStage(str(e.stage)), prev: str(e.prev), who: person(e.who), memo: mask(e.memo), i: i };
       var k = ev.mid ? 'm:' + ev.mid : 'r:' + ev.row;
       (evMap[k] = evMap[k] || []).push(ev);
     });
@@ -1042,13 +1083,14 @@ body.is-loading main { opacity: .55; }
       title: mask(r.text).slice(0, 120) || '(요청 글 없음)',
       requester: person(r.requester) || '(비어 있음)',
       state: str(r.state),
-      cellStage: str(r.stage),
+      cellStage: canonStage(str(r.stage)),
       feedback: mask(r.feedback),
       reviewed: !!r.reviewed || !!r.reviewMode, reviewer: person(r.reviewer), reviewedAt: parseKst(r.reviewedAt),
-      reviewMode: r.reviewMode === 'close' ? 'close' : r.reviewMode === 'issue' ? 'issue' : r.reviewMode === 'marketing' || r.reviewed ? 'marketing' : '',   // (예전 데이터 · 공개 스냅숏: 체크 = 마케팅 작업)
+      reviewMode: r.reviewMode === 'close' || r.reviewMode === 'issue' || r.reviewMode === 'drop' || r.reviewMode === 'hold' ? r.reviewMode : r.reviewMode === 'marketing' || r.reviewed ? 'marketing' : '',   // (예전 데이터 · 공개 스냅숏: 체크 = 마케팅 작업 · v10 hold = 보류)
       approved: !!r.approved, approver: person(r.approver), approvedAt: parseKst(r.approvedAt),
       created: parseKst(r.at), updated: parseKst(r.updated), createdDateOnly: /^\d{4}-\d{1,2}-\d{1,2}$/.test(str(r.at)),
       body: mask(r.body), doing: mask(r.doing), decision: mask(r.decision), fbText: mask(r.fbText), fbPending: !!r.fbPending,
+      plan: parsePlan(mask(r.plan)),   // 파악한 의도 · 작업 계획(시트 v10 AK — 없으면 null)
       inputDone: !!r.done, accepted: !!r.accepted, accepter: person(r.accepter), acceptOk: !!r.acceptOk,
       want: { demo: !!r.demo || !!(r.videoOwed && r.videoOwed.demo), explain: !!r.explain || !!(r.videoOwed && r.videoOwed.explain) },
       links: {
@@ -1129,12 +1171,15 @@ body.is-loading main { opacity: .55; }
       firstRes = [it.reviewedAt, it.updated, it.created].filter(isFinite)[0];
     }
     it.firstResultAt = firstRes;
-    // 결과까지: 지금 검수 대기 이후 단계(또는 단계 없이 끝난 예전 건). 그 단계에 처음 들어간 때(어림 포함)가 reachedAt.
+    // 결과까지: 지금 결과가 나온 단계(RESULT_STAGES — 병합 전 · 병합 대기 · 병합 실패 · 검수 대기 이후, 또는 단계 없이 끝난 예전 건). 그 단계에 처음 들어간 때(어림 포함)가 reachedAt.
     it.reached = RESULT_STAGES.indexOf(stage) >= 0 || it.legacy;
     it.reachedAt = it.reached ? firstRes : NaN;
     it.done = DONE_STAGES.indexOf(stage) >= 0 || it.legacy;
     it.closed = stage === '종료';
-    it.doneAt = DONE_STAGES.indexOf(stage) >= 0 ? it.since : it.legacy ? it.updated : NaN;
+    // 버림 · 정리됨도 더 할 일이 없는 단계(끝으로 세지는 않는다 — 머문 시간 · 「지금까지」만 재지 않음)
+    it.ended = it.done || ENDED_STAGES.indexOf(stage) >= 0;
+    it.dropped = DROP_STAGES.indexOf(stage) >= 0;
+    it.doneAt = ENDED_STAGES.indexOf(stage) >= 0 ? it.since : it.legacy ? it.updated : NaN;
     it.fb = fbState(it.feedback);
     issuesOf(it);
     if (!isFinite(it.created)) it.created = evs.length ? evs[0].t : it.updated;
@@ -1189,13 +1234,14 @@ body.is-loading main { opacity: .55; }
   }
 
   function aggregate(items, now) {
-    var A = { total: items.length, done: [], reached: [], wip: [], hold: [], legacy: [], results: [], reworked: [], week: [], lastWeek: [],
+    var A = { total: items.length, done: [], reached: [], wip: [], hold: [], dropped: [], legacy: [], results: [], reworked: [], week: [], lastWeek: [],
       byStage: {}, dur: {}, durEst: {}, stats: {}, loops: {}, loopCount: 0, anyEst: false, issues: 0, issued: [] };
     STAGES.forEach(function (s) { A.byStage[s] = []; A.dur[s] = []; });
     var wk = weekStart(now), lwk = wk - 7 * D;
     items.forEach(function (it) {
       if (it.legacy) A.legacy.push(it); else if (A.byStage[it.stage]) A.byStage[it.stage].push(it);
       if (it.stage === '보류') A.hold.push(it);
+      if (it.dropped) A.dropped.push(it);
       if (ACTIVE.indexOf(it.stage) >= 0) A.wip.push(it);
       if (it.done) A.done.push(it);
       if (it.reached) {
@@ -1207,7 +1253,7 @@ body.is-loading main { opacity: .55; }
       if (it.issues.length) { A.issues += it.issues.length; A.issued.push(it); }
       it.segs.forEach(function (s) {
         if (s.rework) { A.loopCount++; A.loops[s.from || '?'] = (A.loops[s.from || '?'] || 0) + 1; }
-        if (DONE_STAGES.indexOf(s.stage) >= 0 || !A.dur[s.stage]) return;
+        if (ENDED_STAGES.indexOf(s.stage) >= 0 || !A.dur[s.stage]) return;
         A.dur[s.stage].push(Math.max(0, (s.end != null ? s.end : now) - s.start));
         if (s.estimated) { A.durEst[s.stage] = true; A.anyEst = true; }
       });
@@ -1258,13 +1304,16 @@ body.is-loading main { opacity: .55; }
     var tiles = [
       { key: 'reached', label: '진행률 · 결과까지', value: pct(A.reached.length, A.total), unit: '%', hero: true, meter: A.total ? A.reached.length / A.total : 0,
         sub: '홈페이지 반영 ' + A.stats['홈페이지 반영'].count + '건 · 검수 대기 ' + A.stats['검수 대기'].count + '건' +
+          (A.stats['병합 전'].count ? ' · 병합 전 ' + A.stats['병합 전'].count + '건' : '') +
           (A.stats['종료'].count ? ' · 검수 후 종료 ' + A.stats['종료'].count + '건' : '') +
           (A.stats['마케팅 준비'].count + A.stats['마케팅 확인'].count ? ' · 마케팅 ' + (A.stats['마케팅 준비'].count + A.stats['마케팅 확인'].count) + '건' : '') +
           (A.legacy.length ? ' · 예전 완료 ' + A.legacy.length + '건' : '') },
-      { key: 'all', label: '전체 건수', value: A.total, unit: '건', sub: '요청자 ' + Object.keys(people).length + '명 · 보류 ' + A.hold.length + '건' },
+      { key: 'all', label: '전체 건수', value: A.total, unit: '건', sub: '요청자 ' + Object.keys(people).length + '명 · 보류 ' + A.hold.length + '건' + (A.dropped.length ? ' · 버림 ' + A.dropped.length + '건' : '') },
       { key: 'wip', label: '지금 진행 중', value: A.wip.length, unit: '건',
         sub: (bn ? '병목 「' + bn + '」 ' + A.stats[bn].count + '건' : '진행 중인 건 없음') +
-          (A.stats[ISSUE].count ? ' · 이슈 제기 ' + A.stats[ISSUE].count + '건' : '') },
+          (A.stats[ISSUE].count ? ' · 이슈 제기 ' + A.stats[ISSUE].count + '건' : '') +
+          (A.stats[MERGE_STAGES[1]].count ? ' · 운영 SQL 승인 대기 ' + A.stats[MERGE_STAGES[1]].count + '건' : '') +
+          (A.stats[MERGE_FAIL].count ? ' · 병합 실패 ' + A.stats[MERGE_FAIL].count + '건' : '') },
       { key: 'rework', label: '재작업률', value: pct(A.reworked.length, A.results.length), unit: '%',
         sub: '결과 나온 ' + A.results.length + '건 중 ' + A.reworked.length + '건' + (A.issues ? ' · 이슈 제기 ' + A.issues + '번' : '') },
       { key: 'reworkAvg', label: '평균 재작업 횟수', value: A.results.length ? (A.reworkSum / A.results.length).toFixed(1) : '0', unit: '회',
@@ -1296,18 +1345,19 @@ body.is-loading main { opacity: .55; }
     STAGES.forEach(function (s) { max = Math.max(max, A.stats[s].count); });
     STAGES.forEach(function (s, i) {
       var st = A.stats[s];
-      var isDone = DONE_STAGES.indexOf(s) >= 0, isHold = s === '보류', isBn = s === A.bottleneck;
+      // isEnded: 끝(홈페이지 반영 · 종료)과 버림 · 정리됨 — 머문 시간은 재지 않고 「최근」만. isHold: 보류 · 버림(회색, 번호 없음)
+      var isDone = DONE_STAGES.indexOf(s) >= 0, isEnded = ENDED_STAGES.indexOf(s) >= 0, isHold = HOLD_STAGES.indexOf(s) >= 0, isBn = s === A.bottleneck;
       var nameKids = [el('span', { class: 'st-title' }, [s,
         isBn ? el('span', { class: 'pill warn', title: '지금 건수 × 지금 머문 시간 중앙값이 가장 큰 단계' }, '⚠ 병목') : null,
         isDone ? el('span', { class: 'pill done' }, '✓ 끝') : null]),
         el('span', { class: 'st-desc', text: STAGE_DESC[s] })];
       var w = st.count ? Math.max(1.5, (st.count / max) * 100) : 0;
       var bar = el('div', { class: 'bar' + (isDone ? ' green' : isHold ? ' gray' : '') + (st.count ? '' : ' zero'), style: 'width:' + w + '%' });
-      var durTxt = isDone ? '—' : (A.durEst[s] && st.n ? '≈' : '') + fmtDur(st.medDur);
-      var durSub = isDone ? '끝난 단계' : st.n ? '평균 ' + fmtDur(st.avgDur) + ' · ' + st.n + '번 머묾' : '기록 없음';
+      var durTxt = isEnded ? '—' : (A.durEst[s] && st.n ? '≈' : '') + fmtDur(st.medDur);
+      var durSub = isEnded ? '끝난 단계' : st.n ? '평균 ' + fmtDur(st.avgDur) + ' · ' + st.n + '번 머묾' : '기록 없음';
       var old = st.oldest;
-      var oldTxt = isDone || !old ? '—' : (old.estimated ? '≈' : '') + fmtDur(old.age);
-      var oldSub = isDone ? (st.count ? '최근 ' + fmtWhen(latestDone(A.byStage[s])) : '') : old ? (old.mid || '행 ' + old.row) + ' · ' + old.title : '';
+      var oldTxt = isEnded || !old ? '—' : (old.estimated ? '≈' : '') + fmtDur(old.age);
+      var oldSub = isEnded ? (st.count ? '최근 ' + fmtWhen(latestDone(A.byStage[s])) : '') : old ? (old.mid || '행 ' + old.row) + ' · ' + old.title : '';
       var row = el('button', {
         type: 'button', class: 'stage-row' + (isBn ? ' is-bottleneck' : '') + (s === DONE_STAGES[0] ? ' sep' : ''),
         'aria-label': s + ' ' + st.count + '건' + (isBn ? ', 병목' : '') + '. 눌러서 목록 보기',
@@ -1321,7 +1371,7 @@ body.is-loading main { opacity: .55; }
       ]);
       tip(row.querySelector('.st-bar'), function () {
         var lines = [[st.count + '건', s]];
-        if (!isDone) lines.push(['지금 머문 시간 중앙값', (A.durEst[s] ? '≈' : '') + fmtDur(st.medAge)]);
+        if (!isEnded) lines.push(['지금 머문 시간 중앙값', (A.durEst[s] ? '≈' : '') + fmtDur(st.medAge)]);
         if (isBn) lines.push(['병목', '건수 × 머문 시간이 가장 큼']);
         return lines;
       });
@@ -1331,6 +1381,7 @@ body.is-loading main { opacity: .55; }
     add(foot, [
       el('span', null, ['진행 중 ', el('b', { class: 'num', text: A.wip.length + '건' })]),
       el('span', null, ['보류 ', el('b', { class: 'num', text: A.hold.length + '건' })]),
+      A.dropped.length ? el('span', null, ['버림 ', el('b', { class: 'num', text: A.dropped.length + '건' })]) : null,
       el('span', null, ['끝 ', el('b', { class: 'num', text: A.done.length + '건' })]),
       el('span', null, ['↺ 피드백으로 재작업한 일 ', el('b', { class: 'num', text: A.loopCount + '번' }),
         A.loopCount ? ' (' + STAGES.concat(['?']).filter(function (s) { return A.loops[s]; }).map(function (s) { return (s === '?' ? '그 밖' : s) + '에서 ' + A.loops[s]; }).join(' · ') + ')' : ''])
@@ -1357,7 +1408,7 @@ body.is-loading main { opacity: .55; }
       }
       var val = opts.split
         ? [el('b', { class: 'num', text: r.n }), '건', r.rw ? ' · 재작업 ' + r.rw : '']
-        : [el('b', { class: 'num', text: r.n }), '건', opts.modes && r.cl ? ' · 종료 ' + r.cl : '', opts.modes && r.is ? ' · 이슈 ' + r.is : ''];
+        : [el('b', { class: 'num', text: r.n }), '건', opts.modes && r.cl ? ' · 종료 ' + r.cl : '', opts.modes && r.is ? ' · 이슈 ' + r.is : '', opts.modes && r.dr ? ' · 버림 ' + r.dr : ''];
       var b = el('button', { type: 'button', class: 'hbar' + (on ? ' is-on' : ''), 'aria-pressed': opts.isOn ? String(!!on) : null,
         'aria-label': r.name + ' ' + r.n + '건' + (opts.split ? ', 재작업 있는 건 ' + r.rw : ''),
         onclick: function (e) { opts.onClick(r.name, e.currentTarget); } }, [
@@ -1365,7 +1416,7 @@ body.is-loading main { opacity: .55; }
       ]);
       tip(track, function () {
         return opts.split ? [[r.n + '건', r.name + ' 요청'], ['재작업 있음', r.rw + '건'], ['재작업 없음', (r.n - r.rw) + '건']]
-          : opts.modes ? [[r.n + '건', r.name + ' 검수'], ['검수 후 마케팅 작업', (r.n - (r.cl || 0) - (r.is || 0)) + '건'], ['검수 후 종료', (r.cl || 0) + '건'], ['이슈 제기(지금 열린 것)', (r.is || 0) + '건']] : [[r.n + '건', r.name]];
+          : opts.modes ? [[r.n + '건', r.name + ' 검수'], ['검수 후 마케팅 작업', (r.n - (r.cl || 0) - (r.is || 0) - (r.dr || 0)) + '건'], ['검수 후 종료', (r.cl || 0) + '건'], ['이슈 제기(지금 열린 것)', (r.is || 0) + '건']].concat(r.dr ? [['버림(병합 안 함)', r.dr + '건']] : []) : [[r.n + '건', r.name]];
       });
       box.appendChild(b);
     });
@@ -1378,16 +1429,18 @@ body.is-loading main { opacity: .55; }
       if (!k) return;
       var g = m[k] = m[k] || { name: k, n: 0, rw: 0 };
       g.n++; if (it.rework > 0) g.rw++; if (it.reviewMode === 'close') g.cl = (g.cl || 0) + 1; if (it.reviewMode === 'issue') g.is = (g.is || 0) + 1;
+      if (it.reviewMode === 'drop') g.dr = (g.dr || 0) + 1;
     });
     return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n || b.rw - a.rw || a.name.localeCompare(b.name, 'ko'); });
   }
   function renderPeople(items) {
+    // (검수자 막대에는 「보류」를 넣지 않는다 — 검수 결과가 아니라 멈춘 것)
     hbars('byRequester', groupBy(items, function (it) { return it.requester; }), {
       split: true, empty: '요청이 없습니다.',
       isOn: function (n) { return S.requester === n; },
       onClick: function (n) { setRequester(S.requester === n ? '' : n); }
     });
-    hbars('byReviewer', groupBy(items, function (it) { return it.reviewer; }), {
+    hbars('byReviewer', groupBy(items, function (it) { return it.reviewMode === 'hold' ? '' : it.reviewer; }), {
       modes: true, empty: '아직 검수한 사람이 없습니다.', onClick: function (n, b) { openList('reviewer:' + n, b); }
     });
     hbars('byApprover', groupBy(items, function (it) { return it.approver; }), {
@@ -1586,9 +1639,10 @@ body.is-loading main { opacity: .55; }
     var d = S.data || {};
     add(f, [
       el('b', null, '읽는 법 '),
-      '진행률(결과까지) = 검수 대기 이후 단계(검수 대기 · 마케팅 준비 · 마케팅 확인 · 홈페이지 반영 · 종료) ÷ 전체. 이번 주 완료 = 이번 주에 결과까지 간 건. ',
-      '검수는 세 갈래 — 「검수 후 마케팅 작업」은 마케팅 준비 → 마케팅 확인 → 홈페이지 반영, 「검수 후 종료」는 마케팅 없이 「종료」, 「이슈 제기」는 결과에 문제가 있다는 것(누가 · 언제 · 무엇 — 담당자가 읽고 고치면 재작업, 고쳐서 결과가 다시 나오면 해결). 이슈 제기는 진행 중으로 세고 진행률(결과까지)에는 넣지 않습니다. ',
-      '지금 진행 중 = 접수 대기~마케팅 확인(이슈 제기 포함 · 보류 · 끝난 건 빼고). 접수 대기 = 임무 ID 전 — 프로덕트 오너가 「접수」를 체크해야 시작합니다. ',
+      '진행률(결과까지) = 결과가 나온 단계(병합 전 · 병합 대기 · 병합 실패 · 검수 대기 · 마케팅 준비 · 마케팅 확인 · 홈페이지 반영 · 종료) ÷ 전체. 이번 주 완료 = 이번 주에 결과까지 간 건. ',
+      '검수는 프로덕트 오너만, 네 갈래 — 「검수 후 마케팅 작업」은 마케팅 준비 → 마케팅 확인 → 홈페이지 반영, 「검수 후 종료」는 마케팅 없이 「종료」, 「이슈 제기」는 결과에 문제가 있다는 것(누가 · 언제 · 무엇 — 담당자가 읽고 고치면 재작업, 고쳐서 결과가 다시 나오면 해결), 「버림(병합 안 함)」은 결과를 쓰지 않는 것. 이슈 제기는 진행 중으로 세고 진행률(결과까지)에는 넣지 않습니다. 「보류」(시트 v10)는 검수 결과가 아니라 그 건을 멈추는 것 — 끝나기 전 어느 단계에서든 오너가 고르고, 풀 때까지 보류로 셉니다(검수자 막대에는 넣지 않음). ',
+      '병합 전 = PR 이 있는 결과 — 프로덕트 오너가 검수하면 1분 안에 작업 보드가 병합합니다(운영 SQL 이 필요하면 「병합 대기 · 운영 SQL 승인 필요」, 병합하지 못하면 「병합 실패」). 버림은 PR 을 닫고 「버림 · 정리 필요」 → 작업 트리를 지우면 「버림 · 정리됨」(PR 이 없으면 바로 「종료」) — 버림은 보류처럼 끝으로도 결과로도 세지 않습니다. ',
+      '지금 진행 중 = 접수 대기~마케팅 확인(병합 단계 · 이슈 제기 · 버림 · 정리 필요 포함, 보류 · 끝난 건 · 버림 · 정리됨 빼고). 접수 대기 = 임무 ID 전 — 프로덕트 오너가 「접수」를 체크해야 시작합니다. ',
       '재작업률 = 재작업 1번 이상 ÷ 결과가 한 번이라도 나온 건 — 재작업은 피드백 · 이슈 제기를 읽고 결과에 일을 더 하기로 한 때만 셉니다(답만 한 것은 세지 않음). 병목 = 지금 건수 × 그 단계에 머문 시간 중앙값이 가장 큰 단계. ',
       '머문 시간은 「단계 기록」의 다음 행 시각 − 이 행 시각(마지막 단계는 지금까지).'
     ]);
@@ -1650,7 +1704,7 @@ body.is-loading main { opacity: .55; }
   // 찾기: 띄어 쓴 낱말이 모두 들어 있는 건(임무 ID · 요청 · 요청자 · 단계 · 유형 · 지금 하는 일 · 결정) — 글자 그대로 찾는다
   function lvMatch(it, words) {
     if (!words.length) return true;
-    var hay = [it.mid, '행 ' + it.row, it.title, it.body, it.requester, stageLabel(it), it.type, it.doing, it.decision,
+    var hay = [it.mid, '행 ' + it.row, it.title, it.body, it.requester, stageLabel(it), it.type, it.doing, it.decision, it.plan && it.plan.text,
       it.issueOpen ? '이슈 ' + it.issueOpen.who + ' ' + it.issueOpen.text : ''].join('\n').toLowerCase();
     return words.every(function (w) { return hay.indexOf(w) >= 0; });
   }
@@ -1664,7 +1718,8 @@ body.is-loading main { opacity: .55; }
     clear(chips);
     [['', '전체', items.length]].concat(STAGES.concat([LEGACY_LABEL]).filter(function (s) { return counts[s] || s === S.lvStage; })
       .map(function (s) { return [s, s, counts[s] || 0]; })).forEach(function (c) {
-      var cls = 'lv-chip' + (DONE_STAGES.indexOf(c[0]) >= 0 || c[0] === LEGACY_LABEL ? ' done' : c[0] === '보류' ? ' hold' : c[0] === ISSUE ? ' issue' : '');
+      var kind = c[0] === LEGACY_LABEL ? 'done' : stageKind(c[0]);
+      var cls = 'lv-chip' + (kind ? ' ' + kind : '');
       chips.appendChild(el('button', { type: 'button', class: cls, 'aria-pressed': String(S.lvStage === c[0]), 'data-stage': c[0] },
         [c[0] ? el('i') : null, c[1] + ' ', el('b', { class: 'num', text: c[2] })]));
     });
@@ -1757,9 +1812,9 @@ body.is-loading main { opacity: .55; }
       case 'done': return { title: '끝(홈페이지 반영 · 검수 후 종료)', sub: '', order: '최근에 끝난 순', list: A.done.slice().sort(byDone) };
       case 'wip': return { title: '지금 진행 중', sub: '', order: '그 단계에 오래 머문 순', list: A.wip.slice().sort(byAge) };
       case 'rework': case 'reworkAvg': return { title: '재작업한 건', sub: '결과 나온 ' + A.results.length + '건 중', order: '재작업 많은 순', list: A.reworked.slice().sort(byRw) };
-      case 'reached': return { title: '결과까지 간 건', sub: '검수 대기 이후 단계', order: '최근에 결과가 나온 순', list: A.reached.slice().sort(byReach) };
-      case 'week': return { title: '이번 주 완료', sub: '월요일부터 결과까지 간 건(검수 대기 이후)', order: '최근에 결과가 나온 순', list: A.week.slice().sort(byReach) };
-      case 'stage': var fin = DONE_STAGES.indexOf(arg) >= 0;
+      case 'reached': return { title: '결과까지 간 건', sub: '병합 전 · 검수 대기 이후 단계', order: '최근에 결과가 나온 순', list: A.reached.slice().sort(byReach) };
+      case 'week': return { title: '이번 주 완료', sub: '월요일부터 결과까지 간 건(병합 전 · 검수 대기 이후)', order: '최근에 결과가 나온 순', list: A.week.slice().sort(byReach) };
+      case 'stage': var fin = ENDED_STAGES.indexOf(arg) >= 0;
         return { title: arg, sub: STAGE_DESC[arg] || '', order: fin ? '최근에 끝난 순' : '오래 머문 순', list: (A.byStage[arg] || []).slice().sort(fin ? byDone : byAge) };
       case 'reviewer': return { title: '검수자 ' + arg, sub: '검수한 건', order: '', list: items.filter(function (it) { return it.reviewer === arg; }).sort(byNew) };
       case 'approver': return { title: '마케팅 승인자 ' + arg, sub: '승인한 건', order: '', list: items.filter(function (it) { return it.approver === arg; }).sort(byNew) };
@@ -2130,9 +2185,10 @@ body.is-loading main { opacity: .55; }
     body.appendChild(detail(it));
   }
   function stageChip(it, withAge) {
-    var cls = 'chip-stage' + (it.done ? ' done' : it.stage === '보류' ? ' hold' : it.stage === ISSUE ? ' issue' : '');
+    var kind = it.done ? 'done' : stageKind(it.stage);
+    var cls = 'chip-stage' + (kind ? ' ' + kind : '');
     return el('span', { class: cls, title: it.estimated ? '「단계 기록」 전부터 있던 건 — 머문 시간은 어림' : null },
-      [el('i'), stageLabel(it) + (withAge && !it.done && isFinite(it.age) ? ' · ' + (it.estimated ? '≈' : '') + fmtDur(it.age) : '')]);
+      [el('i'), stageLabel(it) + (withAge && !it.ended && isFinite(it.age) ? ' · ' + (it.estimated ? '≈' : '') + fmtDur(it.age) : '')]);
   }
   function allLinks(it, full) {
     // 목록 한 줄에는 운영 · PR · 마케팅 · 영상(앞 두 개 + 나머지 수)만 — 전부는 자세히에서
@@ -2167,22 +2223,48 @@ body.is-loading main { opacity: .55; }
     }));
   }
   // 자세히 보기 · 목록 카드가 함께 쓰는 조각
+  // 파악한 의도 · 작업 계획(2026-12-04 M-1204-15 사용자 「… 파악한 의도가 어떻게 되고 어떻게 작업할 건지 같이 기입을 해주셨으면」):
+  // sheet.py 가 AK 에 쓰는 글 「의도: …」(1~3줄) · 「하지 않는 것: …」 · 「계획:」 · 「1. …」 · 끝 줄 「(적은 때 · N번째 계획)」을 나눠 읽는다
+  function parsePlan(raw) {
+    var lines = String(raw || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    if (!lines.length) return null;
+    var out = { intent: [], not: '', steps: [], when: '', text: lines.join('\n') };
+    if (lines.length > 1 && /^\(.*\)$/.test(lines[lines.length - 1])) out.when = lines.pop().slice(1, -1);
+    lines.forEach(function (t) {
+      var m;
+      if (/^계획\s*[:：]?$/.test(t)) return;
+      if ((m = /^(\d{1,2})[.)]\s*(.+)$/.exec(t))) { out.steps.push(m[2]); return; }
+      if ((m = /^하지 않는 것\s*[:：]\s*(.*)$/.exec(t))) { out.not = m[1]; return; }
+      out.intent.push(t.replace(/^의도\s*[:：]\s*/, ''));
+    });
+    return out;
+  }
+  function planCell(p) {
+    return el('div', { class: 'plan', 'data-plan': '1' }, [
+      p.intent.length ? el('div', { class: 'plan-intent' }, p.intent.map(function (x) { return el('p', { text: x }); })) : null,
+      p.not ? el('p', { class: 'plan-not faint small', text: '하지 않는 것: ' + p.not }) : null,
+      p.steps.length ? el('ol', { class: 'plan-steps' }, p.steps.map(function (x) { return el('li', { text: x }); })) : null,
+      p.when ? el('div', { class: 'plan-when faint small', text: p.when }) : null
+    ]);
+  }
   function kvList() {
     var kv = el('dl', { class: 'kv' });
     kv.put = function (k, v) { kv.appendChild(el('dt', { text: k })); kv.appendChild(el('dd', null, v)); };
     return kv;
   }
-  function stageNow(it) { return [stageChip(it, false), it.done ? '' : '  ' + (it.estimated ? '≈' : '') + fmtDur(it.age) + '째']; }
+  function stageNow(it) { return [stageChip(it, false), it.ended ? '' : '  ' + (it.estimated ? '≈' : '') + fmtDur(it.age) + '째']; }
   var LINK_GROUPS = [['운영 반영', 'live'], ['PR', 'pr'], ['커밋', 'commit'], ['스펙', 'spec'], ['ADR', 'adr'], ['설계 · 계획', 'design'],
     ['마케팅 · 홈페이지', 'marketing'], ['결정 기록', 'decision']];   // (요청 첨부는 「첨부」에 — 드라이브 폴더 · 파일)
-  // 산출물 · 링크: 시트 칸에 걸린 실제 주소(리치 텍스트 링크 · =HYPERLINK · 글 속 주소). 빈 칸은 「없음」(filledOnly 면 빼고)
-  function linkGroups(it, filledOnly) {
+  // 산출물 · 링크: 시트 칸에 걸린 실제 주소(리치 텍스트 링크 · =HYPERLINK · 글 속 주소). 빈 칸은 「없음」(filledOnly 면 빼고).
+  // extra = {종류: 노드} — 그 줄의 링크 뒤에 붙인다(자세히 보기 「마케팅 · 홈페이지」의 「홈페이지에 반영」 · 「반영하지 않고 종결」)
+  function linkGroups(it, filledOnly, extra) {
     var lg = el('dl', { class: 'link-groups' });
     LINK_GROUPS.forEach(function (g) {
       var ls = it.links[g[1]];
-      if (filledOnly && !ls.length) return;
+      var more = extra && extra[g[1]] || null;
+      if (filledOnly && !ls.length && !more) return;
       lg.appendChild(el('dt', { text: g[0] }));
-      lg.appendChild(el('dd', null, ls.length ? el('span', { class: 'links' }, ls.map(function (l) { return linkChip(l, true); })) : el('span', { class: 'faint', text: '없음' })));
+      lg.appendChild(el('dd', { 'data-group': g[1] }, [ls.length ? el('span', { class: 'links' }, ls.map(function (l) { return linkChip(l, true); })) : el('span', { class: 'faint', text: '없음' }), more]));
     });
     return lg;
   }
@@ -2206,7 +2288,7 @@ body.is-loading main { opacity: .55; }
       el('div', { class: 'li-meta' }, [
         el('span', null, '요청자 ' + it.requester),
         el('span', null, '적은 시각 ' + whenCreated(it)),
-        it.reviewer ? el('span', null, '검수 ' + it.reviewer) : null,
+        it.reviewer ? el('span', null, (it.reviewMode === 'hold' ? '보류 ' : '검수 ') + it.reviewer) : null,
         it.approver ? el('span', null, '승인 ' + it.approver) : null,
         allLinks(it, false)
       ])
@@ -2222,6 +2304,7 @@ body.is-loading main { opacity: .55; }
     var put = kv.put;
     put('지금 단계', stageNow(it));
     if (it.type) put('유형', typePill(it));
+    if (it.plan) put('파악한 의도 · 작업 계획', planCell(it.plan));
     put('요청자', it.requester);
     put('적은 시각', whenCreated(it));
     put('상태', it.state || '—');
@@ -2232,12 +2315,24 @@ body.is-loading main { opacity: .55; }
     // 「검수 완료」 · 「마케팅 승인」 (2026-12-01 사용자 「… 검수자의 계정이 자동으로 등록되는 거 그렇게 만들어주자」): the sheet's check, its
     // checker = the signed-in account, its time and a 「단계 기록」 row — Code.gs markReview · markApprove
     var rw = !S.readOnly;   // 공개 보기에서는 쓰는 단추가 없다
-    // 검수 두 갈래(2026-12-02 사용자 「"검수후 마케팅 작업" 이라는 버튼이 있고 검수 후 종료가 있다」) — Code.gs markReview({mode})
-    var reviewed = it.reviewMode ? el('span', { 'data-review': it.reviewMode }, [el('span', { class: 'ok', text: '✓ ' }),
-      (it.reviewMode === 'close' ? '검수 후 종료' : it.reviewMode === 'issue' ? '이슈 제기' : '검수 후 마케팅 작업') + ' · ' + (it.reviewer || '이름 없음') + (isFinite(it.reviewedAt) ? ' · ' + fmtWhen(it.reviewedAt) : '')])
+    // 검수 갈래(2026-12-02 사용자 「"검수후 마케팅 작업" 이라는 버튼이 있고 검수 후 종료가 있다」 · v7 이슈 제기 · v9 버림(병합 안 함)) — Code.gs markReview({mode})
+    var reviewed = it.reviewMode ? el('span', { 'data-review': it.reviewMode }, [el('span', { class: it.reviewMode === 'drop' || it.reviewMode === 'hold' ? 'faint' : 'ok', text: it.reviewMode === 'drop' ? '✕ ' : it.reviewMode === 'hold' ? '‖ ' : '✓ ' }),
+      (REVIEW_LABEL[it.reviewMode] || REVIEW_LABEL.marketing) + ' · ' + (it.reviewer || '이름 없음') + (isFinite(it.reviewedAt) ? ' · ' + fmtWhen(it.reviewedAt) : '')])
       : it.reviewer ? el('span', null, [el('span', { class: 'faint', text: '검수 지움 · ' }), it.reviewer]) : el('span', { class: 'faint', text: '아직' });
-    put('검수', [reviewed, rw && !it.reviewed && it.mid && it.stage === '검수 대기' ? reviewButtons(it) : null]);
-    put('마케팅 승인', [check(it.approved, it.approver, it.approvedAt), rw && !it.approved && it.mid && it.stage === '마케팅 확인' ? markButton(it, 'approve') : null]);
+    // 검수 단추(시트 v9): 검수 대기 · 병합 전에서, 프로덕트 오너에게만(「검수」 · 「검수자」는 오너만 고칠 수 있게 보호돼 있다 — Code.gs 도 오너만 받는다)
+    var reviewTool = null;
+    if (rw && !it.reviewed && it.mid && REVIEW_STAGES.indexOf(it.stage) >= 0) {
+      var poNames = (S.data && S.data.owners) || [];
+      reviewTool = S.owner ? reviewButtons(it) : el('span', { class: 'mark-wrap' }, el('span', { class: 'faint small', 'data-review-owner-only': '1',
+        text: '검수는 프로덕트 오너가 해요' + (poNames.length ? '(' + poNames.join(', ') + ')' : '') + ' — 의견은 「피드백 보내기」로 보내 주세요' }));
+    } else if (rw && it.reviewMode && it.reviewMode !== 'issue' && MERGE_STAGES.indexOf(it.stage) >= 0) {
+      // 병합 단계에서 검수 · 버림을 마친 건: 작업 보드가 병합 · PR 닫기를 하고 단계를 바꾼다
+      reviewTool = el('span', { class: 'mark-wrap' }, el('span', { class: 'faint small', 'data-merge-hint': it.stage,
+        text: it.stage !== '병합 전' ? STAGE_DESC[it.stage] : it.reviewMode === 'drop' ? '1분 안에 작업 보드가 PR 을 닫아요' : '1분 안에 작업 보드가 병합해요' }));
+    }
+    put('검수', [reviewed, reviewTool, rw ? holdTool(it) : null]);
+    // 마케팅 승인 단추는 「마케팅 · 홈페이지」 줄의 「홈페이지에 반영」으로 옮겼다(2026-12-04 M-1204-14 — homeTool)
+    put('마케팅 승인', check(it.approved, it.approver, it.approvedAt));
     put('갱신 시각', fmtWhen(it.updated));
     // 공개 보기(2026-12-02 사용자 「일반 유저 에버리원이 이제 볼 수 있게 해주되 다 모든 거는 읽기 전용」): 프로덕트 오너는 임무마다 숨길 수 있다
     if (rw && it.mid && window.google && google.script && google.script.run) put('공개 보기', publicCell(it));
@@ -2246,7 +2341,7 @@ body.is-loading main { opacity: .55; }
     if (it.decision) put('결정 · 기다림', it.decision);
 
     var L = it.links;
-    var lg = linkGroups(it, false);
+    var lg = linkGroups(it, false, { marketing: homeTool(it) });
     var vids = videoThumbs(it);
     // 아직 없는 종류: 만들기로 했으면 「만들 예정」, 아니면 「… 만들기 요청」(2026-12-02 사용자 「영상없는 상태에서 영상 제작 요청을 할 수 있음」)
     var have = { demo: L.video.some(function (l) { return l.short === '데모 영상'; }), explain: L.video.some(function (l) { return l.short === '설명 영상'; }) };
@@ -2465,14 +2560,27 @@ body.is-loading main { opacity: .55; }
   var ISSUE_KEY = 'workflow-dash-issue';
   function issueDrafts() { try { return JSON.parse(localStorage.getItem(ISSUE_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function issueSave(key, v) { try { var d = issueDrafts(); if (v) d[key] = v; else delete d[key]; localStorage.setItem(ISSUE_KEY, JSON.stringify(d)); } catch (e) {} }
+  // 2026-12-04 시트 v9: 넷째 단추 「버림(병합 안 함)」(한 번 더 눌러야 적는다 — 창을 띄우지 않고 단추가 「한 번 더 누르면 버려요」로 바뀜, 6초 뒤 되돌아감).
+  // 「병합 전」에서는 마케팅 작업 · 종료가 곧 병합 승인이다 — 1분 안에 작업 보드가 PR 을 병합한다(운영 SQL 이 필요하면 승인을 기다림). 버림은 PR 을 닫는다.
+  var DROP_ARM_MS = 6000;
   function reviewButtons(it) {
     var live = !!(window.google && google.script && google.script.run);
+    var merge = MERGE_STAGES.indexOf(it.stage) >= 0;
+    var me = '(검수자로 내 계정이 적혀요)';
     var note = el('span', { class: 'mark-note small', role: 'status' });
-    var bs = [['marketing', '검수 후 마케팅 작업', '결과를 확인했어요 — 제품 소개 자료 · 홈페이지 바뀔 부분을 만드는 마케팅 작업으로 넘어가요(검수자로 내 계정이 적혀요)'],
-      ['close', '검수 후 종료', '결과를 확인했어요 — 마케팅 작업 없이 이 건을 끝내요(검수자로 내 계정이 적혀요)'],
-      ['issue', '이슈 제기', '결과에 문제가 있어요 — 무엇이 문제인지 적으면 담당자가 읽고 고쳐요(제기한 사람으로 내 계정이 적혀요)']].map(function (m) {
+    var bs = [['marketing', REVIEW_LABEL.marketing, merge
+        ? '결과를 확인했어요 — 1분 안에 작업 보드가 PR 을 병합하고 마케팅 작업(제품 소개 자료 · 홈페이지 바뀔 부분)으로 넘어가요' + me
+        : '결과를 확인했어요 — 제품 소개 자료 · 홈페이지 바뀔 부분을 만드는 마케팅 작업으로 넘어가요' + me],
+      ['close', REVIEW_LABEL.close, merge
+        ? '결과를 확인했어요 — 1분 안에 작업 보드가 PR 을 병합하고 마케팅 작업 없이 이 건을 끝내요' + me
+        : '결과를 확인했어요 — 마케팅 작업 없이 이 건을 끝내요' + me],
+      ['issue', REVIEW_LABEL.issue, '결과에 문제가 있어요 — 무엇이 문제인지 적으면 담당자가 읽고 고쳐요(제기한 사람으로 내 계정이 적혀요)' + (merge ? ' · 병합하지 않아요' : '')],
+      ['drop', REVIEW_LABEL.drop, (merge
+        ? '이 결과를 쓰지 않아요 — 병합하지 않고 1분 안에 작업 보드가 PR 을 닫아요(작업 트리는 정리할 때까지 남아요)'
+        : '이 결과를 쓰지 않아요 — 열린 PR 이 있으면 작업 보드가 닫고, 없으면 이 건을 끝내요') + me + ' · 한 번 더 눌러야 적혀요']].map(function (m) {
       return el('button', { class: 'btn mark', type: 'button', 'data-mark': 'review', 'data-mode': m[0], title: m[2], 'aria-expanded': m[0] === 'issue' ? 'false' : null }, m[1]);
     });
+    var dropBtn = bs[3];
     var formId = 'iss-' + it.key.replace(/[^A-Za-z0-9_-]/g, '_');
     var ta = el('textarea', { rows: 3, maxlength: 2000, placeholder: '무엇이 문제인지 적어 주세요 — 담당자가 읽고 결과를 고쳐요', 'aria-label': (it.mid || '') + ' 이슈 내용' });
     ta.value = issueDrafts()[it.key] || '';
@@ -2483,6 +2591,14 @@ body.is-loading main { opacity: .55; }
       el('span', { class: 'faint small', text: '다시 작업해 달라는 요청이에요(승인 아님)' })])]);
     bs[2].setAttribute('aria-controls', formId);
     var lock = function (on) { bs.concat([send, cancel]).forEach(function (x) { x.disabled = on; }); };
+    // 버림: 첫 누름은 확인 상태로만(시트에 쓰지 않음), 둘째 누름에 적는다
+    var armed = null;
+    var disarm = function () {
+      if (!armed) return;
+      clearTimeout(armed); armed = null;
+      dropBtn.classList.remove('confirm'); dropBtn.removeAttribute('data-confirm'); dropBtn.textContent = REVIEW_LABEL.drop;
+      if (/\bwarn-ink\b/.test(note.className)) { note.className = 'mark-note small'; note.textContent = ''; }
+    };
     var write = function (mode, text) {
       lock(true);
       note.className = 'mark-note small'; note.textContent = '시트에 적는 중…';
@@ -2491,8 +2607,13 @@ body.is-loading main { opacity: .55; }
         note.className = 'mark-note small ok';
         if (mode === 'issue') { ta.value = ''; issueSave(it.key, ''); form.hidden = true; }
         note.textContent = res.preview ? '미리 보기 — 시트에는 쓰지 않았습니다.' : res.already ? '이미 그렇게 검수되어 있었어요.'
-          : mode === 'close' ? '「검수 후 종료」로 적었어요 — 이 건은 마케팅 없이 끝나요.'
-          : mode === 'issue' ? '「이슈 제기」로 적었어요 — 1분 안에 담당자에게 넘어가요.' : '「검수 후 마케팅 작업」으로 적었어요 — 마케팅 준비로 넘어가요.';
+          : mode === 'drop' ? (merge ? '「버림(병합 안 함)」으로 적었어요 — 1분 안에 작업 보드가 PR 을 닫아요(병합하지 않아요).'
+            : '「버림(병합 안 함)」으로 적었어요 — 1분 안에 작업 보드가 열린 PR 을 닫아요(PR 이 없으면 이 건을 끝내요).')
+          : mode === 'close' ? (merge ? '「검수 후 종료」로 적었어요 — 1분 안에 작업 보드가 병합하고 이 건을 끝내요(운영 SQL 이 필요하면 승인을 기다려요).'
+            : '「검수 후 종료」로 적었어요 — 이 건은 마케팅 없이 끝나요.')
+          : mode === 'issue' ? '「이슈 제기」로 적었어요 — 1분 안에 담당자에게 넘어가요.'
+          : merge ? '「검수 후 마케팅 작업」으로 적었어요 — 1분 안에 작업 보드가 병합하고 마케팅 준비로 넘어가요(운영 SQL 이 필요하면 승인을 기다려요).'
+          : '「검수 후 마케팅 작업」으로 적었어요 — 마케팅 준비로 넘어가요.';
         if (!res.preview) fetchData(true);
       };
       var req = { mid: it.mid, row: it.row, mode: mode };
@@ -2505,6 +2626,19 @@ body.is-loading main { opacity: .55; }
     bs.forEach(function (b) {
       b.addEventListener('click', function () {
         var mode = b.getAttribute('data-mode');
+        if (mode === 'drop') {
+          if (!armed) {
+            dropBtn.classList.add('confirm'); dropBtn.setAttribute('data-confirm', '1'); dropBtn.textContent = '한 번 더 누르면 버려요';
+            note.className = 'mark-note small warn-ink';
+            note.textContent = merge ? '병합하지 않고 PR 을 닫아요 — 맞으면 한 번 더 눌러 주세요.' : '이 결과를 쓰지 않아요 — 맞으면 한 번 더 눌러 주세요.';
+            armed = setTimeout(disarm, DROP_ARM_MS);
+            return;
+          }
+          disarm();
+          write('drop');
+          return;
+        }
+        disarm();
         if (mode === 'issue') {     // 이슈 제기는 내용부터
           form.hidden = !form.hidden;
           b.setAttribute('aria-expanded', String(!form.hidden));
@@ -2516,31 +2650,133 @@ body.is-loading main { opacity: .55; }
     });
     send.addEventListener('click', function () {
       var text = ta.value.trim();
+      disarm();
       if (text.length < 2) { note.className = 'mark-note small bad'; note.textContent = '이슈 내용을 적어 주세요.'; ta.focus(); return; }
       write('issue', text);
     });
     cancel.addEventListener('click', function () { form.hidden = true; bs[2].setAttribute('aria-expanded', 'false'); bs[2].focus(); });
     return el('span', { class: 'mark-wrap' }, bs.concat([note, form]));
   }
-  function markButton(it, kind) {
+  // 보류(2026-12-04 M-1204-16 사용자 「검수에서 "보류" 버튼을 줘서 보류상태로 바로 보내기 (이건 그냥 시트업데이트만 하면 됨.」 · 시트 v10):
+  // 「검수」 줄의 「보류」 단추 — 프로덕트 오너에게만, 끝나지 않은 건(HOLD_FINAL_STAGES 밖)에 어느 단계에서든. Code.gs markReview({mode: 'hold'}) →
+  // 「검수」 = 보류 · 검수자 = 내 계정 · 「단계 기록」 「검수에서 보류 · 이름」, 1분 안에 작업 보드가 상태 · 단계를 「보류」로(모델 회차 없음 —
+  // 병합 · PR · 작업 트리는 그대로). 검수에서 건 보류는 오너에게 「보류 풀기」(markReview({mode: 'release'}) — 「검수」 칸을 비움), 다른 사람에게는 안내만.
+  function holdTool(it) {
+    if (!it.mid || it.stage === '접수 대기') return null;
+    var held = it.reviewMode === 'hold';
+    if (!held && (HOLD_FINAL_STAGES.indexOf(it.stage) >= 0 || it.stage === '보류')) return null;
+    if (!S.owner) {
+      return held ? el('span', { class: 'mark-wrap' }, el('span', { class: 'faint small', 'data-hold-owner-only': '1',
+        text: '프로덕트 오너가 보류했어요 — 풀 때까지 담당자는 손대지 않아요' })) : null;
+    }
     var live = !!(window.google && google.script && google.script.run);
-    var label = kind === 'review' ? '검수 완료' : '마케팅 승인';
-    var b = el('button', { class: 'btn mark', type: 'button', 'data-mark': kind, title: kind === 'review' ? '결과를 확인했어요 — 검수자로 내 계정이 적히고 마케팅 준비로 넘어가요' : '홈페이지에 반영해도 돼요 — 승인자로 내 계정이 적혀요' }, label);
+    var mode = held ? 'release' : 'hold';
+    var b = el('button', { class: 'btn mark', type: 'button', 'data-mark': 'hold', 'data-mode': mode,
+      title: held ? '보류를 풀어요 — 「검수」 칸을 비우고, 1분 안에 보류 전 상태로 돌아가요(검수는 다시 골라 주세요)'
+        : '이 건을 잠시 멈춰요 — 1분 안에 상태 · 단계가 「보류」가 되고 담당자는 손대지 않아요(병합 · PR 은 그대로, 검수자로 내 계정이 적혀요)' },
+      held ? '보류 풀기' : REVIEW_LABEL.hold);
     var note = el('span', { class: 'mark-note small', role: 'status' });
     b.addEventListener('click', function () {
-      b.disabled = true; note.textContent = '시트에 적는 중…';
+      b.disabled = true;
+      note.className = 'mark-note small'; note.textContent = '시트에 적는 중…';
       var done = function (res) {
         if (!res || res.ok !== true) { b.disabled = false; note.className = 'mark-note small bad'; note.textContent = (res && res.error) || '적지 못했습니다.'; return; }
         note.className = 'mark-note small ok';
-        note.textContent = res.preview ? '미리 보기 — 시트에는 쓰지 않았습니다.' : res.already ? '이미 되어 있었어요.' : '적었어요 — 이름과 시각이 시트에 남았어요.';
+        note.textContent = res.preview ? '미리 보기 — 시트에는 쓰지 않았습니다.' : res.already ? (held ? '이미 풀려 있었어요.' : '이미 보류돼 있었어요.')
+          : held ? '보류를 풀었어요 — 1분 안에 보류 전 상태로 돌아가요. 검수는 다시 골라 주세요.'
+          : '「보류」로 적었어요 — 1분 안에 상태 · 단계가 「보류」가 돼요(병합 · PR 은 그대로).';
+        if (!res.preview) fetchData(true);
+      };
+      var req = { mid: it.mid, row: it.row, mode: mode };
+      if (live) {
+        google.script.run.withSuccessHandler(done).withFailureHandler(function (err) { done({ ok: false, error: '적지 못했습니다 — ' + ((err && err.message) || err) }); })
+          .markReview(req);
+      } else setTimeout(function () { done({ ok: true, preview: true }); }, 300);
+    });
+    return el('span', { class: 'mark-wrap', 'data-hold-tool': mode }, [b, note]);
+  }
+  // 2026-12-04 M-1204-14 사용자 「마케팅 준비가 완료된 건이다. 마케팅.홈페이지 부분에 홈페이지에 반영 버튼이 있거나 홈페이지에 반영하지 않고 종결처리
+  // 버튼이 있어야」: 「마케팅 · 홈페이지」 줄에 두 단추. 「마케팅 준비」 · 「마케팅 확인」에서 프로덕트 오너에게만 보이고, 다른 사람에게는 누가 고르는지만 보인다.
+  // 「홈페이지에 반영」 = 마케팅 승인(Code.gs markApprove — 「마케팅 준비」에서 고르면 미리 한 승인: 준비되면 바로 반영). 「반영하지 않고 종결」 =
+  // 「검수」를 「검수 후 종료」로 바꿈(Code.gs markReview({mode: 'close'}) — 단계 「종료」 · 「홈페이지 반영 없이 종결」). 종결은 한 번 더 눌러야 적는다.
+  var MKT_STAGES = ['마케팅 준비', '마케팅 확인'];
+  var NO_HOME_MEMO = '홈페이지 반영 없이 종결';
+  var HOME_LABEL = { approve: '홈페이지에 반영', close: '반영하지 않고 종결' };
+  function noHomeEvent(it) {
+    for (var i = it.events.length - 1; i >= 0; i--) {
+      var ev = it.events[i];
+      if (ev.stage === '종료') return ev.memo.indexOf(NO_HOME_MEMO) === 0 ? ev : null;
+    }
+    return null;
+  }
+  function homeTool(it) {
+    if (S.readOnly || !it.mid) return null;
+    var who = function (name, at) { return (name || '이름 없음') + (isFinite(at) ? ' · ' + fmtWhen(at) : ''); };
+    if (it.stage === '종료' && it.reviewMode === 'close') {
+      var ev = noHomeEvent(it);
+      return ev ? el('span', { class: 'mark-wrap' }, el('span', { class: 'faint small', 'data-home-state': 'closed',
+        text: NO_HOME_MEMO + ' · ' + who(ev.who, ev.t) })) : null;
+    }
+    if (MKT_STAGES.indexOf(it.stage) < 0) return null;
+    if (it.approved) {
+      return el('span', { class: 'mark-wrap' }, el('span', { class: 'small', 'data-home-state': 'approved' }, [el('span', { class: 'ok', text: '✓ ' }),
+        HOME_LABEL.approve + ' · ' + who(it.approver, it.approvedAt) + (it.stage === '마케팅 준비' ? ' — 바뀔 부분이 준비되면 바로 반영해요' : ' — 곧 반영해요')]));
+    }
+    if (!S.owner) {
+      var poNames = (S.data && S.data.owners) || [];
+      return el('span', { class: 'mark-wrap' }, el('span', { class: 'faint small', 'data-home-owner-only': '1',
+        text: '프로덕트 오너가 고릅니다' + (poNames.length ? '(' + poNames.join(', ') + ')' : '') + ' — 홈페이지에 반영하거나 반영하지 않고 종결해요' }));
+    }
+    return homeButtons(it);
+  }
+  function homeButtons(it) {
+    var live = !!(window.google && google.script && google.script.run);
+    var early = it.stage === '마케팅 준비';
+    var note = el('span', { class: 'mark-note small', role: 'status' });
+    var ok = el('button', { class: 'btn mark', type: 'button', 'data-home': 'approve', title: early
+      ? '미리 승인해요 — 바뀔 부분이 준비되면 바로 홈페이지에 반영해요(승인자로 내 계정이 적혀요)'
+      : '미리보기 · 바뀐 부분대로 홈페이지에 반영해요(승인자로 내 계정이 적혀요)' }, HOME_LABEL.approve);
+    var no = el('button', { class: 'btn mark', type: 'button', 'data-home': 'close',
+      title: '홈페이지에 반영하지 않고 이 건을 끝내요 — 「검수」가 「검수 후 종료」로 바뀌어요(검수자로 내 계정이 적혀요) · 한 번 더 눌러야 적혀요' }, HOME_LABEL.close);
+    var lock = function (on) { ok.disabled = on; no.disabled = on; };
+    var armed = null;
+    var disarm = function () {
+      if (!armed) return;
+      clearTimeout(armed); armed = null;
+      no.classList.remove('confirm'); no.removeAttribute('data-confirm'); no.textContent = HOME_LABEL.close;
+      if (/\bwarn-ink\b/.test(note.className)) { note.className = 'mark-note small'; note.textContent = ''; }
+    };
+    var write = function (kind) {
+      lock(true);
+      note.className = 'mark-note small'; note.textContent = '시트에 적는 중…';
+      var done = function (res) {
+        if (!res || res.ok !== true) { lock(false); note.className = 'mark-note small bad'; note.textContent = (res && res.error) || '적지 못했습니다.'; return; }
+        note.className = 'mark-note small ok';
+        note.textContent = res.preview ? '미리 보기 — 시트에는 쓰지 않았습니다.'
+          : kind === 'close' ? (res.already ? '이미 종결돼 있었어요.' : '홈페이지에 반영하지 않고 종결했어요.')
+          : res.already ? '이미 승인돼 있었어요.'
+          : early ? '미리 승인했어요 — 바뀔 부분이 준비되면 바로 홈페이지에 반영해요.' : '승인했어요 — 곧 홈페이지에 반영해요.';
         if (!res.preview) fetchData(true);
       };
       if (live) {
         var r = google.script.run.withSuccessHandler(done).withFailureHandler(function (err) { done({ ok: false, error: '적지 못했습니다 — ' + ((err && err.message) || err) }); });
-        if (kind === 'review') r.markReview({ mid: it.mid, row: it.row }); else r.markApprove({ mid: it.mid, row: it.row });
+        if (kind === 'close') r.markReview({ mid: it.mid, row: it.row, mode: 'close' }); else r.markApprove({ mid: it.mid, row: it.row });
       } else setTimeout(function () { done({ ok: true, preview: true }); }, 300);
+    };
+    ok.addEventListener('click', function () { disarm(); write('approve'); });
+    // 종결: 첫 누름은 확인 상태로만(시트에 쓰지 않음), 둘째 누름에 적는다 — 「버림(병합 안 함)」과 같은 모양
+    no.addEventListener('click', function () {
+      if (!armed) {
+        no.classList.add('confirm'); no.setAttribute('data-confirm', '1'); no.textContent = '한 번 더 누르면 종결해요';
+        note.className = 'mark-note small warn-ink';
+        note.textContent = '홈페이지에 반영하지 않고 이 건을 끝내요 — 맞으면 한 번 더 눌러 주세요.';
+        armed = setTimeout(disarm, DROP_ARM_MS);
+        return;
+      }
+      disarm();
+      write('close');
     });
-    return el('span', { class: 'mark-wrap' }, [b, note]);
+    return el('span', { class: 'mark-wrap', 'data-home-tool': it.stage }, [ok, no, note]);
   }
   // 2026-12-01 사용자 「대시보드의 각 세부건을 열어서 피드백을 줄 수 있는 입력창이 있는게 좋겠어 피드백을 줄 수 있잖아 엑셀을 통해서」:
   // the same two cells a person fills in the sheet (「피드백」 + 「피드백 보내기」) — Code.gs addFeedback. What was typed stays per item
@@ -2599,7 +2835,7 @@ body.is-loading main { opacity: .55; }
     rows.sort(function (a, b) { return a.t - b.t; });
     rows.forEach(function (ev) {
       var seg = ev.synthetic ? ev.seg : segByEv.get(ev);
-      var cls = seg ? (seg.rework ? 'rw' : DONE_STAGES.indexOf(seg.stage) >= 0 ? 'done' : seg.stage === '보류' ? 'hold' : seg.stage === ISSUE ? 'issue' : '') : 'note';
+      var cls = seg ? (seg.rework ? 'rw' : stageKind(seg.stage)) : 'note';
       // 「이슈 제기 · 제기한 사람」
       var who = seg && seg.stage === ISSUE ? (ev.synthetic ? (it.issueOpen && it.issueOpen.who) : ev.who) : '';
       var head = [el('span', { class: 't-stage', text: (seg ? seg.stage : (ev.stage || '기록')) + (who ? ' · ' + who : '') })];
@@ -2607,7 +2843,7 @@ body.is-loading main { opacity: .55; }
       var est = seg && seg.estimated && (ev.synthetic || seg.events[0] === ev);
       var estWhen = seg && seg.start === it.created ? whenCreated(it) : fmtWhen(seg && seg.start);
       head.push(el('span', { class: 't-time num', text: est ? '≈' + estWhen : fmtWhen(ev.t), title: est ? '어림한 시작 시각' : null }));
-      if (seg && DONE_STAGES.indexOf(seg.stage) < 0) {
+      if (seg && ENDED_STAGES.indexOf(seg.stage) < 0) {
         var a = seg.estimated ? '≈' : '';
         head.push(el('span', { class: 't-dur', text: seg.end != null ? a + fmtDur(seg.end - seg.start) + ' 머묾' : '지금까지 ' + a + fmtDur(now - seg.start) }));
       }

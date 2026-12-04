@@ -11,7 +11,7 @@
  *   「접수」 체크 · 「접수자」 = 누른 사람의 메일 · 「단계 기록」 한 행(메모 「접수함」). 그 뒤 임무 ID 는 sheet.py poll 이 붙인다.
  * - addFeedback: 자세히 보기의 피드백 입력창 → 그 건(임무 ID)의 「피드백」에 적고 「피드백 보내기」를 체크(시트에서 사람이 하는 것과
  *   같은 두 칸 — 다음 읽기 때 poll 이 피드백으로 읽고, 결과가 나온 뒤면 재작업으로 센다).
- * - markReview · markApprove: 자세히 보기의 「검수 후 마케팅 작업」 · 「검수 후 종료」 · 「마케팅 승인」 단추 → onEdit 가 시트에서 하는 것과 같은 일
+ * - markReview · markApprove: 자세히 보기의 「검수 후 마케팅 작업」 · 「검수 후 종료」 단추와 「마케팅 · 홈페이지」의 「홈페이지에 반영」(승인) 단추 → onEdit 가 시트에서 하는 것과 같은 일
  *   (「검수」 드롭다운 값 또는 승인 체크 · 검수자 · 승인자 = 누른 사람의 계정 이름 · 시각 · 「단계 기록」 한 행). 시트 밖에서(대시보드 · Sheets API) 바꾼 값에는
  *   onEdit 가 돌지 않으므로 여기서 한다. 2026-12-02 사용자 「시트에서 검수된 모든 이슈가 마케팅으로 넘어가지는 않는다. "검수후 마케팅 작업" 이라는 버튼이
  *   있고 검수 후 종료가 있다」 — 시트 v6 의 「검수」(X)는 드롭다운(검수 후 마케팅 작업 · 검수 후 종료, 빈 값 = 아직). 예전 체크(TRUE)는 「검수 후 마케팅 작업」.
@@ -34,6 +34,31 @@
  *   reviewers(「검수자 평가」 탭 — sheet.py 가 원장에서 셈해 쓰는 읽기 전용 탭: 검수자마다 승인 · 놓침 · 잡아냄 · 지켜보는 중 · 유지율 · 잡아낸 비율 ·
  *   점수(하한) · 마지막 검수)와 reviewerTab(탭이 있는지)을 돌려준다. 탭이 없으면(v6 · v7) reviewers 는 빈 목록.
  *
+ * - 병합 전 · 검수로 병합 · 버림(시트 v9, 2026-12-04): Claude 는 PR 을 스스로 병합하지 않는다. PR 작업이 끝나면 단계 「병합 전」이 되고 프로덕트 오너의 검수를
+ *   기다린다. 「검수」(X) 드롭다운의 넷째 값 「버림(병합 안 함)」(REVIEW_MODES.drop)이 생기고, X~Y(검수 · 검수자)는 H~I(접수 · 접수자)처럼 편집 제한 보호로
+ *   프로덕트 오너 + 시트 주인만 고칠 수 있다. 그래서 markReview 는 모든 갈래(마케팅 작업 · 종료 · 이슈 제기 · 버림)에서 누른 사람이 「프로덕트 오너」 탭에
+ *   있는지 먼저 보고, 아니면 아무것도 쓰지 않는다(탭이 비어 있어도 거절 — markAccept 와 같음). markApprove(마케팅 승인)도 아래처럼 프로덕트 오너만.
+ *   병합 단계(병합 전 · 병합 대기 · 운영 SQL 승인 필요 · 병합 실패)에서 이슈 제기가 아닌 검수는 「단계 기록」에 단계를 바꾸지 않고(지금 단계 그대로) 메모만 남긴다
+ *   (MERGE_REVIEW_MEMO) — 병합 · 마케팅 준비 · 종료 · 버림 · 정리 필요 같은 실제 바뀜은 작업 보드(sheet.py · 수신기)가 병합하거나 PR 을 닫은 뒤에 적는다.
+ *   버림은 다른 단계에서도 단계 그대로 · 메모 「버림(병합 안 함)」. 병합 단계의 검수와 버림은 검수자 · 검수 시각을 늘 지금 누른(고른) 사람 · 지금으로 적는다
+ *   (수신기가 그 검수자가 프로덕트 오너인지 보고 병합하므로, 앞서 남은 이름이 있으면 바꾼다). onEdit 도 같은 기록을 남긴다.
+ *
+
+ * - 홈페이지에 반영 · 반영하지 않고 종결(2026-12-04 M-1204-14 사용자 「마케팅 준비가 완료된 건이다. 마케팅.홈페이지 부분에 홈페이지에 반영 버튼이
+ *   있거나 홈페이지에 반영하지 않고 종결처리 버튼이 있어야」): 자세히 보기 「마케팅 · 홈페이지」 줄의 두 단추. 단계가 「마케팅 준비」 · 「마케팅 확인」
+ *   (MKT_STAGES)일 때 프로덕트 오너만 고른다. 「홈페이지에 반영」 = markApprove(마케팅 승인 체크 · 승인자 · 시각 · 「단계 기록」 「승인함」 —
+ *   「마케팅 준비」에서 고르면 미리 한 승인, 메모 「미리 승인함 — 준비되면 바로 반영」). 「반영하지 않고 종결」 = markReview({mode: 'close'}) —
+ *   마케팅 단계에서만 「검수 후 마케팅 작업」을 「검수 후 종료」로 바꿀 수 있고(승인 전 · 반영 전), 검수자 · 시각은 누른 오너 · 지금,
+ *   「단계 기록」 단계 「종료」 · 메모 「홈페이지 반영 없이 종결」. 시트에서 같은 값을 고르면 onEdit 도 같은 기록을 남긴다.
+ *
+ * - 보류(시트 v10, 2026-12-04 M-1204-16 사용자 「검수에서 "보류" 버튼을 줘서 보류상태로 바로 보내기 (이건 그냥 시트업데이트만 하면 됨.」):
+ *   「검수」(X) 드롭다운의 다섯째 값 「보류」(REVIEW_MODES.hold). markReview({mode: 'hold'}) — 프로덕트 오너만, 끝난 건(HOLD_FINAL — 종료 ·
+ *   홈페이지 반영 · 버림 · 정리 필요 · 버림 · 정리됨)이 아니면 어느 단계에서든(이미 고른 검수 값이 있어도 바꾼다): X 「보류」 · 검수자 · 시각은
+ *   누른 오너 · 지금, 「단계 기록」 단계 「보류」 · 메모 「검수에서 보류 · 이름」. markReview({mode: 'release'}) = 「보류 풀기」 — X 가 「보류」일 때만
+ *   X~Z 를 비우고 「단계 기록」에 단계 그대로 「보류 풀림 · 이름」. 상태 · 단계를 실제로 바꾸는 것은 작업 보드(수신기 — 모델 회차 없이 받기만,
+ *   병합 · PR · 작업 트리는 그대로). 「보류」 값은 v10 시트(「파악한 의도 · 작업 계획」 머리글이 있음)에만 적는다 — 예전 드롭다운에는 그 값이 없다.
+ *   시트에서 「보류」를 고르거나 비우면 onEdit 도 같은 기록을 남긴다.
+ *
  * 열은 위치가 아니라 1행 머리글 이름으로 찾는다. 없는 열은 빈 값으로 본다.
  */
 
@@ -51,6 +76,11 @@ var ATTACH_COLS = { mid: '임무 ID', folder: '폴더', files: '파일' };
 var ATTACH_FILES_MAX = 40;        // 임무마다 자세히 보기에 싣는 첨부(폴더 · 파일 · 링크)
 // 임무 유형(시트 v8 「요청」 「유형」 — 오케스트레이터가 고르고 사람이 드롭다운으로 바꿀 수 있다). 「유형」 열이 없는 시트(v6 · v7)는 빈 값.
 var TYPE_HEAD = '유형';
+// 파악한 의도 · 작업 계획(시트 v10 「요청」 AK — 2026-12-04 M-1204-15): 담당자가 접수한 뒤 일을 시작하기 전에 적은 의도(「의도: …」 1~3줄 ·
+// 「하지 않는 것: …」)와 번호 붙인 단계(「계획:」 아래 「1. …」), 끝 줄 「(적은 때 · N번째 계획)」 — sheet.py push 가 원장(board.py plan)에서 쓴다.
+// 이 열이 없는 시트(v9 까지)는 빈 값이고 「시트에 없는 열」로 알리지 않는다.
+var PLAN_HEAD = '파악한 의도 · 작업 계획';
+var PLAN_MAX = 1800;
 var TYPES = ['결함 수정', '기능 추가', '개선', '운영', '문서 · 영상', '조사'];
 // 검수자 평가(시트 v8 — sheet.py 가 원장의 검수 기록으로 셈해 다시 쓰는 읽기 전용 탭). 1행 머리글, 2행부터 검수자마다 한 행 — 첫 빈 「검수자」에서 끝
 // (그 아래는 「읽는 법」 설명). 비율 · 점수는 0~1 숫자(셀 서식 0%) 또는 빈칸(셈할 수 없음). 「알 수 없음」 = 검수자 이름 없이 받은 승인(점수에서 뺌).
@@ -118,10 +148,27 @@ var LOG_HEAD = ['시각', '임무 ID', '행', '단계', '이전 단계', '누가
 var LOG_COLS = { at: '시각', mid: '임무 ID', row: '행', stage: '단계', prev: '이전 단계', who: '누가', memo: '메모' };
 
 var LINK_KEYS = ['marketing', 'pr', 'commit', 'spec', 'video', 'live', 'attach'];
-// 「검수」(X) 드롭다운의 두 값(시트 v6). 예전 체크 칸의 TRUE 는 marketing 으로 읽는다.
-var REVIEW_MODES = { marketing: '검수 후 마케팅 작업', close: '검수 후 종료', issue: '이슈 제기' };
+// 「검수」(X) 드롭다운의 값 — v6 두 값, v7 「이슈 제기」, v9 「버림(병합 안 함)」, v10 「보류」. 예전 체크 칸의 TRUE 는 marketing 으로 읽는다.
+var REVIEW_MODES = { marketing: '검수 후 마케팅 작업', close: '검수 후 종료', issue: '이슈 제기', drop: '버림(병합 안 함)', hold: '보류' };
+// 보류(시트 v10, M-1204-16): 끝난 건에는 걸지 않는다. 「단계 기록」 메모는 「검수에서 보류 · 이름」 · 「보류 풀림 · 이름」
+var HOLD_STAGE = '보류';
+var HOLD_FINAL = ['종료', '홈페이지 반영', '버림 · 정리 필요', '버림 · 정리됨'];
+var HOLD_MEMO = '검수에서 보류';
+var HOLD_RELEASE_MEMO = '보류 풀림';
+// 「단계 기록」에 남기는 행. 버림은 단계를 바꾸지 않는다(stage 빈 값 = 지금 단계 그대로 — PR 을 닫는 것은 작업 보드).
 var REVIEW_LOG = { marketing: { stage: '마케팅 준비', memo: '검수함' }, close: { stage: '종료', memo: '검수 후 종료' },
-  issue: { stage: '이슈 제기', memo: '이슈 제기' } };
+  issue: { stage: '이슈 제기', memo: '이슈 제기' }, drop: { stage: '', memo: '버림(병합 안 함)' } };
+// 병합 단계(시트 v9): 여기서 이슈 제기가 아닌 검수는 단계를 바꾸지 않는다 — 병합은 작업 보드(수신기)가 하고 실제 바뀜을 그때 적는다
+var MERGE_STAGES = ['병합 전', '병합 대기 · 운영 SQL 승인 필요', '병합 실패'];
+var MERGE_REVIEW_MEMO = { marketing: '검수함(검수 후 마케팅 작업) — 병합은 작업 보드가 함', close: '검수함(검수 후 종료) — 병합은 작업 보드가 함',
+  drop: '버림(병합 안 함) — PR 을 닫고 작업 트리는 남김' };
+// 마케팅 단계(2026-12-04 M-1204-14): 프로덕트 오너가 「마케팅 · 홈페이지」에서 「홈페이지에 반영」(= 마케팅 승인) 또는
+// 「반영하지 않고 종결」(= 「검수」를 「검수 후 종료」로 바꿈)을 고르는 단계. 「마케팅 준비」에서 고른 반영은 미리 한 승인이다.
+var MKT_STAGES = ['마케팅 준비', '마케팅 확인'];
+var LIVE_STAGE = '홈페이지 반영';
+var APPROVE_MEMO = '승인함';
+var APPROVE_EARLY_MEMO = '미리 승인함 — 준비되면 바로 반영';
+var NO_HOME_MEMO = '홈페이지 반영 없이 종결';
 var ISSUE_MAX = 2000;
 // 보는 사람이 여럿이어도 시트를 1분에 한 번만 읽는다(onEdit 가 체크를 적으면 지운다).
 var CACHE_KEY = 'dash:data:v2';
@@ -324,6 +371,7 @@ function readRequests_(ss, out, owners, hidden, shots, attachTab) {
   });
   // 「유형」은 시트 v8 부터 — 없는 열을 「시트에 없는 열」로 알리지 않는다(v6 · v7 시트도 그대로 쓴다)
   var typeCol = headerIndex_(header, { type: TYPE_HEAD }).type;
+  var planCol = headerIndex_(header, { plan: PLAN_HEAD }).plan;   // v10 부터(없으면 -1 → 빈 값)
   if (lastRow < 2) return;
 
   var n = lastRow - 1;
@@ -358,7 +406,7 @@ function readRequests_(ss, out, owners, hidden, shots, attachTab) {
       stage: cellStr_(s, idx.stage),
       rework: cellInt_(v, s, idx.rework),
       feedback: mask_(cellStr_(s, idx.feedback)).slice(0, 60),
-      reviewMode: idx.reviewed < 0 ? '' : reviewMode_(v[idx.reviewed]),   // 'marketing' · 'close' · 'issue' · ''
+      reviewMode: idx.reviewed < 0 ? '' : reviewMode_(v[idx.reviewed]),   // 'marketing' · 'close' · 'issue' · 'drop' · 'hold'(v10 보류) · ''
       reviewer: person_(cellStr_(s, idx.reviewer)),
       reviewedAt: cellTime_(v, s, idx.reviewedAt),
       approved: cellBool_(v, idx.approved),
@@ -377,7 +425,8 @@ function readRequests_(ss, out, owners, hidden, shots, attachTab) {
       videoOwed: { demo: /데모 영상 \(만들 예정\)/.test(cellStr_(s, idx.video)), explain: /설명 영상 \(만들 예정\)/.test(cellStr_(s, idx.video)) },
       accepted: cellBool_(v, idx.accepted),
       accepter: person_(cellStr_(s, idx.accepter)),
-      type: typeOf_(cellStr_(s, typeCol))
+      type: typeOf_(cellStr_(s, typeCol)),
+      plan: clip_(mask_(cellStr_(s, planCol)), PLAN_MAX)
     };
     // 접수가 프로덕트 오너의 것인가(접수자 메일이 명단에 있음) — 임무 ID 가 붙기 전 「곧 접수됨」 · 「확인 필요」를 가르는 데만 쓴다
     row.reviewed = !!row.reviewMode;
@@ -725,17 +774,22 @@ function markAccept(req) {
  * 「검수 후 마케팅 작업」 · 「검수 후 종료」 · 「마케팅 승인」 단추 → 그 건(임무 ID)의 「검수」에 그 값(시트 v6 드롭다운 — 예전 체크 칸이면 체크)을,
  * 또는 「마케팅 승인」 체크를 켜고, 비어 있으면 검수자 · 승인자(누른 사람의 계정 이름 — 시트에서 고를 때와 같은 이름이라 「검수자별 건수」가 한 줄로
  * 모인다)와 시각을 적고, 「단계 기록」에 한 행: 검수 후 마케팅 작업 → 단계 「마케팅 준비」 · 메모 「검수함」, 검수 후 종료 → 단계 「종료」 · 메모 「검수 후 종료」,
- * 승인 → 단계는 그대로 · 메모 「승인함」(홈페이지 반영은 실제로 반영한 뒤 sheet.py 가 적는다). 이미 그 값이면 아무것도 바꾸지 않고, 다른 값으로 검수돼
- * 있으면 바꾸지 않는다(시트에서 고른다). req.mode = 'marketing'(기본) · 'close' · 'issue'(req.text 필수 — 「피드백」 칸에 「이름: 내용」, 「검수자」 ·
- * 「검수 시각」은 늘 누른 사람 · 지금으로, 「단계 기록」 「이슈 제기」 · 메모 「이슈 제기: 첫 줄」). → {ok, row, already?} 또는 {ok: false, error}
+ * 승인 → 단계는 그대로 · 메모 「승인함」(「마케팅 준비」면 「미리 승인함 — 준비되면 바로 반영」 — 홈페이지 반영은 실제로 반영한 뒤 sheet.py 가 적는다).
+ * 이미 그 값이면 아무것도 바꾸지 않고, 다른 값으로 검수돼 있으면 바꾸지 않는다(시트에서 고른다) — 하나만 예외: 마케팅 단계(MKT_STAGES)에서
+ * 「검수 후 마케팅 작업」 → 「검수 후 종료」(반영하지 않고 종결 — 마케팅 승인 체크가 없을 때만, 「단계 기록」 「종료」 · 「홈페이지 반영 없이 종결」).
+ * 승인(markApprove)은 마케팅 단계에서만, 「검수 후 종료」인 건에는 하지 않는다. req.mode = 'marketing'(기본) · 'close' · 'issue'(req.text 필수 — 「피드백」 칸에 「이름: 내용」, 「검수자」 ·
+ * 「검수 시각」은 늘 누른 사람 · 지금으로, 「단계 기록」 「이슈 제기」 · 메모 「이슈 제기: 첫 줄」) · 'drop'(버림(병합 안 함) — 시트 v9).
+ * 검수(markReview)는 어느 갈래든, 승인(markApprove)도 「프로덕트 오너」 탭에 있는 사람만(시트 v9 의 X~Y 편집 보호와 같은 사람 — 아니면 아무것도 쓰지 않음).
+ * 병합 단계(MERGE_STAGES)의 검수 · 버림은 단계를 그대로 두고 메모만(reviewLog_), 검수자 · 검수 시각은 늘 지금 누른 사람 · 지금.
+ * → {ok, row, already?} 또는 {ok: false, error}
  */
 function markReview(req) { return markCheck_('review', req); }
 function markApprove(req) { return markCheck_('approve', req); }
 function markCheck_(kind, req) {
   req = req || {};
   var mid = String(req.mid == null ? '' : req.mid).trim();
-  var mode = req.mode === 'close' || req.mode === 'issue' ? req.mode : 'marketing';
-  if (kind === 'review' && req.mode != null && !REVIEW_MODES[req.mode]) return { ok: false, error: '검수 결과(마케팅 작업 · 종료 · 이슈 제기)를 알 수 없어요.' };
+  var mode = req.mode === 'close' || req.mode === 'issue' || req.mode === 'drop' || req.mode === 'hold' || req.mode === 'release' ? req.mode : 'marketing';
+  if (kind === 'review' && req.mode != null && !REVIEW_MODES[req.mode] && req.mode !== 'release') return { ok: false, error: '검수 결과(마케팅 작업 · 종료 · 이슈 제기 · 버림 · 보류)를 알 수 없어요.' };
   if (!mid) return { ok: false, error: '접수된 건(임무 ID 가 있는 건)에만 할 수 있어요.' };
   var issueText = kind === 'review' && mode === 'issue' ? String(req.text == null ? '' : req.text).replace(/\r\n?/g, '\n').trim() : '';
   if (kind === 'review' && mode === 'issue') {
@@ -753,10 +807,19 @@ function markCheck_(kind, req) {
   }
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
+    // 검수는 프로덕트 오너만(시트 v9 — 「검수」 · 「검수자」도 「접수」처럼 편집 보호). 명단이 비어 있으면 아무도 못 한다(markAccept 와 같음).
+    // 마케팅 승인(「홈페이지에 반영」 단추)도 프로덕트 오너만(2026-12-04 M-1204-14 — 반영할지 종결할지는 오너가 고른다).
+    var owners = readOwners_(ss);
+    if (!ownerOf_(owners, editorEmail_(null))) {
+      return { ok: false, error: (kind === 'review' ? '검수는' : '홈페이지 반영은') + ' 프로덕트 오너만 할 수 있어요(' +
+        (owners.length ? owners.map(function (o) { return o.name; }).join(', ') : '「' + PO_SHEET + '」 탭이 비어 있어요') +
+        ') — 의견은 「피드백 보내기」로 보내 주세요.' };
+    }
     var sh = ss.getSheetByName(REQ_SHEET);
     if (!sh) return { ok: false, error: '「' + REQ_SHEET + '」 탭이 없습니다.' };
     var lastCol = sh.getLastColumn(), lastRow = sh.getLastRow();
-    var idx = headerIndex_(sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0], REQ_COLS);
+    var header = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
+    var idx = headerIndex_(header, REQ_COLS);
     var col = kind === 'review' ? idx.reviewed : idx.approved;
     var nameCol = kind === 'review' ? idx.reviewer : idx.approver;
     var timeCol = kind === 'review' ? idx.reviewedAt : idx.approvedAt;
@@ -770,16 +833,44 @@ function markCheck_(kind, req) {
     if (r < 0) return { ok: false, error: '그 건(' + mid + ')을 시트에서 찾지 못했어요.' };
     var cell = sh.getRange(r, col + 1);
     var cur = cell.getValue();
+    var cellStage = idx.stage >= 0 ? String(sh.getRange(r, idx.stage + 1).getDisplayValue()).trim() : '';
+    var log = null, lastStage = null;
+    // 지금 단계(「단계 기록」의 마지막 것, 없으면 「단계」 칸) — 필요할 때만 읽는다(이미 그 값이면 「단계 기록」을 만들지도 않는다)
+    var stageNow = function () {
+      if (lastStage === null) { log = ensureLog_(ss); lastStage = lastLoggedStage_(log, mid, r) || cellStage; }
+      return lastStage;
+    };
+    var approvedNow = idx.approved >= 0 && isTrue_(sh.getRange(r, idx.approved + 1).getValue());
+    if (kind === 'review' && (mode === 'hold' || mode === 'release')) return holdMark_(ss, sh, r, idx, header, cur, mid, who, mode, cellStage, stageNow);
     if (kind === 'review') {
       var have = reviewMode_(cur);
       if (have === mode) return { ok: true, row: r, already: true };
-      if (have) return { ok: false, error: '이미 「' + REVIEW_MODES[have] + '」로 검수됐어요 — 바꾸려면 시트의 「검수」 칸에서 고르세요.' };
+      // 「반영하지 않고 종결」: 마케팅 단계에서만 「검수 후 마케팅 작업」 → 「검수 후 종료」로 바꿀 수 있다(홈페이지에 반영하기로 고르기 전 · 반영 전)
+      var noHome = have === 'marketing' && mode === 'close' && typeof cur !== 'boolean';
+      if (noHome && normHead_(stageNow()) === normHead_(LIVE_STAGE)) return { ok: false, error: '이미 홈페이지에 반영된 건이라 「반영하지 않고 종결」로 바꿀 수 없어요.' };
+      if (noHome && !mktStageOf_(stageNow())) noHome = false;
+      if (noHome && approvedNow) return { ok: false, error: '이미 「홈페이지에 반영」을 골랐어요 — 종결하려면 시트의 「마케팅 승인」 체크를 먼저 풀어 주세요.' };
+      if (have && !noHome) return { ok: false, error: '이미 「' + REVIEW_MODES[have] + '」로 검수됐어요 — 바꾸려면 시트의 「검수」 칸에서 고르세요.' };
       // 예전 모양(v5 이하)의 체크 칸: 마케팅 작업은 체크로, 종료 · 이슈 제기는 적을 수 없다
       if (typeof cur === 'boolean' && mode !== 'marketing') return { ok: false, error: '시트가 아직 예전 모양(검수 체크 칸)이라 「' + REVIEW_MODES[mode] + '」를 적을 수 없어요 — 작업 보드가 시트를 새 모양으로 바꾸면 돼요.' };
       if (mode === 'issue' && idx.fbText < 0) return { ok: false, error: '「피드백」 머리글을 찾지 못해 이슈 내용을 적을 수 없어요.' };
-    } else if (isTrue_(cur)) return { ok: true, row: r, already: true };
+    } else {
+      if (isTrue_(cur)) return { ok: true, row: r, already: true };
+      // 「홈페이지에 반영」: 「검수 후 종료」로 끝난 건 · 마케팅 단계가 아닌 건에는 적지 않는다
+      if (idx.reviewed >= 0 && reviewMode_(sh.getRange(r, idx.reviewed + 1).getValue()) === 'close') {
+        return { ok: false, error: '이미 「' + REVIEW_MODES.close + '」로 끝난 건이에요 — 홈페이지에 반영하지 않아요.' };
+      }
+      if (!mktStageOf_(stageNow())) {
+        return { ok: false, error: normHead_(stageNow()) === normHead_(LIVE_STAGE) ? '이미 홈페이지에 반영된 건이에요.' :
+          '홈페이지 반영은 「' + MKT_STAGES.join('」 · 「') + '」 단계에서만 고를 수 있어요' + (stageNow() ? '(지금 「' + stageNow() + '」)' : '') + '.' };
+      }
+    }
     var when = fmtTime_(new Date());
-    var fresh = kind === 'review' && mode === 'issue';   // 이슈 제기: 제기한 사람 · 시각은 늘 지금 누른 사람(남아 있던 이름이 있어도)
+    stageNow();
+    var RL = kind === 'review' ? reviewLog_(mode, cellStage, lastStage) : null;
+    var issue = kind === 'review' && mode === 'issue';
+    // 이슈 제기 · 버림 · 병합 단계의 검수: 검수자 · 시각은 늘 지금 누른 사람(남아 있던 이름이 있어도) — 누가 제기했는지, 누가 병합 · 버림을 정했는지
+    var fresh = issue || !!(RL && RL.fresh);
     cell.setValue(kind === 'review' && typeof cur !== 'boolean' ? REVIEW_MODES[mode] : true);
     if (nameCol >= 0) {
       var nCell = sh.getRange(r, nameCol + 1);
@@ -789,7 +880,7 @@ function markCheck_(kind, req) {
       var tCell = sh.getRange(r, timeCol + 1);
       if (fresh || String(tCell.getDisplayValue()).trim() === '') tCell.setNumberFormat('@').setValue(when);
     }
-    if (fresh) {
+    if (issue) {
       // 이슈 내용 → 「피드백」 칸(「이름: 내용」). 아직 읽히지 않은 피드백(보내기 체크가 그대로)이 있으면 그 아래에 덧붙인다
       var fCell = sh.getRange(r, idx.fbText + 1);
       var pending = idx.fbSend >= 0 && isTrue_(sh.getRange(r, idx.fbSend + 1).getValue());
@@ -797,12 +888,9 @@ function markCheck_(kind, req) {
       var vname = viewerName_() || who;
       fCell.setValue((pending && before ? before + '\n' : '') + vname + ': ' + issueText);
     }
-    var cellStage = idx.stage >= 0 ? String(sh.getRange(r, idx.stage + 1).getDisplayValue()).trim() : '';
-    var log = ensureLog_(ss);
-    var lastStage = lastLoggedStage_(log, mid, r) || cellStage;
-    if (kind === 'review') appendLog_(log, { at: when, mid: mid, row: r, stage: REVIEW_LOG[mode].stage, prev: lastStage, who: who,
-      memo: fresh ? '이슈 제기: ' + firstLine_(mask_(issueText)).slice(0, 80) : REVIEW_LOG[mode].memo });
-    else appendLog_(log, { at: when, mid: mid, row: r, stage: lastStage, prev: lastStage, who: who, memo: '승인함' });
+    if (kind === 'review') appendLog_(log, { at: when, mid: mid, row: r, stage: RL.stage, prev: lastStage, who: who,
+      memo: issue ? '이슈 제기: ' + firstLine_(mask_(issueText)).slice(0, 80) : RL.memo });
+    else appendLog_(log, { at: when, mid: mid, row: r, stage: lastStage, prev: lastStage, who: who, memo: approveMemo_(lastStage) });
     try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
     return { ok: true, row: r };
   } catch (err) {
@@ -810,6 +898,40 @@ function markCheck_(kind, req) {
   } finally {
     try { lock.releaseLock(); } catch (eR) {}
   }
+}
+
+/**
+ * 보류 · 보류 풀기(markReview mode hold · release — 잠금 · 프로덕트 오너 확인은 markCheck_ 가 이미 했다). → {ok, row[, already]} 또는 {ok: false, error}
+ * 보류: v10 시트(「파악한 의도 · 작업 계획」 머리글)만 · 끝난 건 거절 · 이미 「보류」면 already. 이미 고른 검수 값이 있어도 「보류」로 바꾼다.
+ * 풀기: X 가 「보류」일 때만 X~Z 를 비운다. 둘 다 「단계 기록」 한 행(보류 = 단계 「보류」, 풀기 = 단계 그대로).
+ */
+function holdMark_(ss, sh, r, idx, header, cur, mid, who, mode, cellStage, stageNow) {
+  var have = reviewMode_(cur);
+  var when = fmtTime_(new Date());
+  if (mode === 'release') {
+    if (have !== 'hold') return normHead_(stageNow()) === normHead_(HOLD_STAGE)
+      ? { ok: false, error: '검수에서 건 보류가 아니에요 — 채팅에서 상태를 바꿔 주세요.' } : { ok: true, row: r, already: true };
+    sh.getRange(r, idx.reviewed + 1).setValue('');
+    if (idx.reviewer >= 0) sh.getRange(r, idx.reviewer + 1).setValue('');
+    if (idx.reviewedAt >= 0) sh.getRange(r, idx.reviewedAt + 1).setValue('');
+    var st = stageNow() || cellStage;
+    appendLog_(ensureLog_(ss), { at: when, mid: mid, row: r, stage: st, prev: st, who: who, memo: HOLD_RELEASE_MEMO + ' · ' + who });
+    try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
+    return { ok: true, row: r };
+  }
+  if (have === 'hold') return { ok: true, row: r, already: true };
+  if (headerIndex_(header, { plan: PLAN_HEAD }).plan < 0 || typeof cur === 'boolean') {
+    return { ok: false, error: '시트가 아직 「보류」를 고를 수 없는 모양이에요 — 작업 보드가 시트를 새 모양(v10)으로 바꾸면 돼요.' };
+  }
+  var now = stageNow();
+  if (holdFinal_(now)) return { ok: false, error: '이미 끝난 건이라 보류할 수 없어요(지금 「' + now + '」).' };
+  var RL = reviewLog_('hold', cellStage, now, who);
+  sh.getRange(r, idx.reviewed + 1).setValue(REVIEW_MODES.hold);
+  if (idx.reviewer >= 0) sh.getRange(r, idx.reviewer + 1).setValue(who);
+  if (idx.reviewedAt >= 0) sh.getRange(r, idx.reviewedAt + 1).setNumberFormat('@').setValue(when);
+  appendLog_(ensureLog_(ss), { at: when, mid: mid, row: r, stage: RL.stage, prev: now, who: who, memo: RL.memo });
+  try { CacheService.getScriptCache().remove(CACHE_KEY); } catch (eC) {}
+  return { ok: true, row: r };
 }
 
 /**
@@ -949,13 +1071,16 @@ function lastUsedRow_(sh, idx) {
 /**
  * 단순 트리거. 사람이 「요청」의 「검수」(시트 v6 드롭다운 — 예전 체크 칸도) · 「마케팅 승인」 · 「접수」 체크를 바꿨을 때만 움직인다.
  * - 「검수」에 값을 고름: 빈 값이 아니면 예전의 체크처럼(검수자 · 검수 시각), 「단계 기록」은 검수 후 마케팅 작업 → 「마케팅 준비」 · 「검수함」,
- *   검수 후 종료 → 「종료」 · 「검수 후 종료」. 값을 다른 것으로 바꾸면 그 값의 행을 한 번 더(검수자 · 시각은 그대로). 지우면 「체크 해제」.
+ *   검수 후 종료 → 「종료」 · 「검수 후 종료」, 이슈 제기 → 「이슈 제기」. 값을 다른 것으로 바꾸면 그 값의 행을 한 번 더(검수자 · 시각은 그대로). 지우면 「체크 해제」.
+ *   시트 v9: 병합 단계(병합 전 · 병합 대기 · 운영 SQL 승인 필요 · 병합 실패)의 검수 · 버림(병합 안 함)은 markReview 와 같게 — 단계 그대로 · 메모만(reviewLog_),
+ *   검수자 · 시각은 고른 사람 · 지금으로 바꿈. X~Y 는 편집 보호로 프로덕트 오너만 고를 수 있다(여기서 따로 막지 않는다).
  * - 「접수」 켬: 「접수자」 = 체크한 사람의 메일 전체(누가 접수했는지 — sheet.py 가 「프로덕트 오너」 명단과 맞춰 본다. 접수 칸은 편집 보호로
  *   프로덕트 오너 · 시트 주인만 고칠 수 있다), 「단계 기록」 한 행(임무 전이면 단계 「접수」 · 이전 「접수 대기」, 메모 「접수함」 —
  *   프로덕트 오너가 아니면 메모에 그렇게 적는다). 「접수」 끔: 「체크 해제」 한 행만(임무가 붙은 뒤에는 접수에 영향이 없다).
  * - 켬: 체크한 사람의 계정 이름(메일의 @ 앞)과 시각(KST)을 「검수자」 · 「검수 시각」(또는 「마케팅 승인자」 ·
  *   「마케팅 승인 시각」)에 적는다(이미 적혀 있으면 그대로). 그리고 「단계 기록」에 한 행.
- *     검수 → 단계 「마케팅 준비」, 메모 「검수함」 / 마케팅 승인 → 단계는 그대로, 메모 「승인함」
+ *     검수 → 단계 「마케팅 준비」, 메모 「검수함」 / 마케팅 승인 → 단계는 그대로, 메모 「승인함」(「마케팅 준비」면 「미리 승인함 — 준비되면 바로 반영」)
+ *     마케팅 단계에서 「검수 후 종료」로 바꿈 → 단계 「종료」, 메모 「홈페이지 반영 없이 종결」(검수자 · 시각은 고른 사람 · 지금)
  * - 끔: 이름 · 시각은 그대로 두고(기록) 「단계 기록」에 메모 「체크 해제」 한 행.
  * Sheets API(sheet.py)로 바뀐 값에는 단순 트리거가 돌지 않는다.
  */
@@ -1055,19 +1180,22 @@ function handleEdit_(e) {
           continue;
         }
         if (turnedOn) {
-          // 이슈 제기: 제기한 사람 · 시각은 늘 지금 고른 사람(앞서 남은 이름이 있어도) — 「누가 제기했는지」
-          var fresh = w.kind === 'review' && mode === 'issue';
+          // 이슈 제기 · 버림 · 병합 단계의 검수: 고른 사람 · 시각은 늘 지금 고른 사람(앞서 남은 이름이 있어도) — 「누가 제기했는지」 · 「누가 병합 · 버림을 정했는지」
+          var L = w.kind === 'review' ? reviewLog_(mode, cellStage, lastStage, who) : null;
+          var fresh = !!(L && L.fresh);
           if (nameCell && (nameEmpty || fresh) && who) nameCell.setValue(who);
           if (w.timeCol >= 0) {
             var tCell = sh.getRange(rowNum, w.timeCol + 1);
             if (fresh || String(tCell.getDisplayValue()).trim() === '') tCell.setNumberFormat('@').setValue(when);
           }
           if (w.kind === 'review') {
-            var L = REVIEW_LOG[mode] || REVIEW_LOG.marketing;
             appendLog_(log, { at: when, mid: mid, row: rowNum, stage: L.stage, prev: lastStage, who: who, memo: L.memo });
           } else {
-            appendLog_(log, { at: when, mid: mid, row: rowNum, stage: lastStage, prev: lastStage, who: who, memo: '승인함' });
+            appendLog_(log, { at: when, mid: mid, row: rowNum, stage: lastStage, prev: lastStage, who: who, memo: approveMemo_(lastStage) });
           }
+        } else if (w.kind === 'review' && single && reviewMode_(e.oldValue) === 'hold') {
+          // 「보류」를 비움 = 보류 풀기(작업 보드가 1분 안에 보류 전 상태로) — 단계는 그대로 두고 누가 풀었는지만
+          appendLog_(log, { at: when, mid: mid, row: rowNum, stage: lastStage || cellStage, prev: lastStage, who: who, memo: HOLD_RELEASE_MEMO + ' · ' + (who || '이름 없음') });
         } else {
           appendLog_(log, { at: when, mid: mid, row: rowNum, stage: cellStage || lastStage, prev: lastStage, who: who, memo: '체크 해제' });
         }
@@ -1198,14 +1326,66 @@ function cellBool_(row, c) {
   return isTrue_(row[c]);
 }
 
-/** 「검수」 칸의 값 → 'marketing' · 'close' · 'issue' · ''(아직). 드롭다운 글(v6 · v7) · 예전 체크(TRUE = 마케팅 작업) 둘 다. */
+/** 「검수」 칸의 값 → 'marketing' · 'close' · 'issue' · 'drop' · ''(아직). 드롭다운 글(v6 · v7 · v9) · 예전 체크(TRUE = 마케팅 작업) 둘 다. */
 function reviewMode_(v) {
   if (v === true) return 'marketing';
   if (v === false || v == null) return '';
   var t = String(v).trim();
   if (!t || t.toUpperCase() === 'FALSE') return '';
   if (t.toUpperCase() === 'TRUE') return 'marketing';
-  return /이슈/.test(t) ? 'issue' : /종료/.test(t) ? 'close' : 'marketing';
+  return /보류/.test(t) ? 'hold' : /버림/.test(t) ? 'drop' : /이슈/.test(t) ? 'issue' : /종료/.test(t) ? 'close' : 'marketing';
+}
+
+/** 그 건의 지금 단계가 병합 단계(MERGE_STAGES)면 그 이름(「단계 기록」의 마지막 단계 먼저, 다음 「단계」 칸), 아니면 ''. */
+function mergeStageOf_(cellStage, lastStage) {
+  var pick = function (s) {
+    var k = normHead_(s);
+    for (var i = 0; k && i < MERGE_STAGES.length; i++) if (normHead_(MERGE_STAGES[i]) === k) return MERGE_STAGES[i];
+    return '';
+  };
+  return pick(lastStage) || pick(cellStage);
+}
+
+/** 단계 이름이 마케팅 단계(MKT_STAGES)면 그 정식 이름, 아니면 ''(가운뎃점 · 빈칸 모양은 보지 않는다). */
+function mktStageOf_(stage) {
+  var k = normHead_(stage);
+  for (var i = 0; k && i < MKT_STAGES.length; i++) if (normHead_(MKT_STAGES[i]) === k) return MKT_STAGES[i];
+  return '';
+}
+
+/** 단계 이름이 끝난 단계(HOLD_FINAL — 보류를 걸지 않음)인가. */
+function holdFinal_(stage) {
+  var k = normHead_(stage);
+  for (var i = 0; k && i < HOLD_FINAL.length; i++) if (normHead_(HOLD_FINAL[i]) === k) return true;
+  return false;
+}
+
+/** 마케팅 승인 한 번의 「단계 기록」 메모 — 「마케팅 준비」(링크 전)면 미리 한 승인. */
+function approveMemo_(stage) {
+  return mktStageOf_(stage) === MKT_STAGES[0] ? APPROVE_EARLY_MEMO : APPROVE_MEMO;
+}
+
+/**
+ * 검수 한 번이 「단계 기록」에 남기는 단계 · 메모 → {stage, memo, fresh}. fresh = 검수자 · 검수 시각을 지금 사람 · 지금으로 바꿈.
+ * - 병합 단계에서 이슈 제기가 아닌 검수: 단계 그대로 · MERGE_REVIEW_MEMO(병합 · PR 닫기는 작업 보드가 하고 실제 바뀜은 그때 적는다)
+ * - 다른 단계의 버림: 단계 그대로 · 「버림(병합 안 함)」
+ * - 마케팅 단계(마케팅 준비 · 마케팅 확인)의 「검수 후 종료」: 단계 「종료」 · 「홈페이지 반영 없이 종결」(반영하지 않고 종결)
+ * - 그 밖: REVIEW_LOG(마케팅 작업 → 마케팅 준비 · 종료 → 종료 · 이슈 제기 → 이슈 제기)
+ * - 보류(v10): 단계 「보류」 · 「검수에서 보류 · 이름」(who) — 끝난 건(HOLD_FINAL)이면 단계 그대로
+ */
+function reviewLog_(mode, cellStage, lastStage, who) {
+  if (mode === 'hold') {          // 보류: 끝난 건이면 단계 그대로(작업 보드도 받지 않는다)
+    var now = lastStage || cellStage;
+    if (holdFinal_(now)) return { stage: now, memo: REVIEW_MODES.hold + ' — 끝난 건이라 걸지 않음', fresh: true };
+    return { stage: HOLD_STAGE, memo: HOLD_MEMO + ' · ' + (who || '이름 없음'), fresh: true };
+  }
+  var merge = mode !== 'issue' ? mergeStageOf_(cellStage, lastStage) : '';
+  if (merge && MERGE_REVIEW_MEMO[mode]) return { stage: merge, memo: MERGE_REVIEW_MEMO[mode], fresh: true };
+  if (mode === 'drop') return { stage: lastStage || cellStage, memo: REVIEW_LOG.drop.memo, fresh: true };
+  // 마케팅 단계에서 「검수 후 종료」로 바꿈 = 「반영하지 않고 종결」 — 누가 종결했는지 남기도록 검수자 · 시각도 지금으로
+  if (mode === 'close' && mktStageOf_(lastStage || cellStage)) return { stage: REVIEW_LOG.close.stage, memo: NO_HOME_MEMO, fresh: true };
+  var L = REVIEW_LOG[mode] || REVIEW_LOG.marketing;
+  return { stage: L.stage, memo: L.memo, fresh: mode === 'issue' };
 }
 
 function isTrue_(v) {

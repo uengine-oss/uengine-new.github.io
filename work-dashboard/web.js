@@ -7,8 +7,13 @@
 //     changes is sent back as Sheets API requests (rows inserted after the row above — its format and checkboxes inherited —, text
 //     formats, values)
 //   · google.script.run: the page (index.html) calls it as in Apps Script — getData · addRequest · addFeedback · markReview · markApprove ·
-//     markAccept · requestVideo · whoAmI. 「접수」 (markAccept) is for product owners only: Code.gs checks the 「프로덕트 오너」 tab, and the sheet's edit
-//     protection on 접수 · 접수자 refuses anyone else's write here, since this page writes with the viewer's own Google access
+//     markAccept · requestVideo · whoAmI. 「접수」 (markAccept) and, from sheet v9, 「검수」 (markReview — every value, 버림(병합 안 함) included) are for
+//     product owners only: Code.gs checks the 「프로덕트 오너」 tab, and the sheet's edit protection on 접수 · 접수자 and 검수 · 검수자 (X~Y)
+//     refuses anyone else's write here, since this page writes with the viewer's own Google access. From 2026-12-04 (M-1204-14) the
+//     「마케팅 · 홈페이지」 row's two buttons are the owners' too: 「홈페이지에 반영」 = markApprove (Code.gs checks the tab — 마케팅 승인 ·
+//     승인자 · 승인 시각 are not protected, as before) and 「반영하지 않고 종결」 = markReview({mode: 'close'}) — the same two functions,
+//     nothing new to call. From M-1204-16 (sheet v10) the 「검수」 row's 「보류」 · 「보류 풀기」 are markReview({mode: 'hold' | 'release'}) —
+//     owners only, the same protected X~Y, nothing new to call either
 // DASH_CONFIG = { clientId, sheetId, domain, code: 'Code.gs' }. The access token stays in this tab only (sessionStorage), for its hour.
 // Installed on a phone (manifest · sw.js — 2026-12-02 사용자 「내 대시보드도 모바일에서 앱등록 가능하게 해줘」): the service worker keeps only the
 // app shell. Sign-in is the Google popup everywhere except an iPhone/iPad home-screen app (navigator.standalone), where a popup cannot
@@ -198,7 +203,7 @@
         body: opts.body ? JSON.stringify(opts.body) : undefined })
     }).then(function (r) {
       if (r.status === 401) { auth = null; try { sessionStorage.removeItem(KEY) } catch (e) {} return api(path, opts) }
-      if (r.status === 403 && opts.method === 'POST') throw new Error('시트가 이 변경을 막았어요 — 보호된 칸이에요(접수는 프로덕트 오너만 할 수 있어요).')
+      if (r.status === 403 && opts.method === 'POST') throw new Error('시트가 이 변경을 막았어요 — 보호된 칸이에요(접수 · 검수는 프로덕트 오너만 할 수 있어요).')
       if (r.status === 403 || r.status === 404) throw new Error('이 시트를 볼 권한이 없어요 — 시트 주인에게 공유를 부탁해 주세요.')
       if (!r.ok) return r.text().then(function (t) { throw new Error('시트 API ' + r.status + ': ' + t.slice(0, 160)) })
       return r.json()
