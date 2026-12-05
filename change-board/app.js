@@ -1,0 +1,1322 @@
+// change 보드 — 화면(docs/CONTRACT.md 「대시보드」). 옛 작업 흐름 대시보드의 보드 · 목록 보기 · 그 자리에서 펼치는 카드 · 서랍(자세히 보기) ·
+// 영상 썸네일 · 밝기 · 말투를 이어받은 새 파일이다. 데이터는 이 파일이 가져오지 않는다: 빌드가 붙인 출처(window.CB_SOURCE)를 부른다.
+//   CB_SOURCE.read()      → { kind: 'sheet', change: [[…]], info: [[…]], events: [[…]], title } (sheets.js — 로그인한 사람 권한으로 「변경」 · 「정보」 · 「받은 사건」)
+//                         | { kind: 'snapshot', snapshot }                       (preview.js — 빌드 인자 --preview 로만, 로컬 미리 보기)
+//   CB_SOURCE.docs(c)     → [{ doc: 'proposal' | 'design' | 'spec:<capability>' | 'tasks' | 'record', body }] (시트 「문서」 — 자세히 보기를 열 때만)
+//   CB_SOURCE.access()    → { write: true | false | null }  (「받은 사건」에 덧붙일 수 있는지 — 모르면 null, 미리 보기판에는 없음)
+//   CB_SOURCE.send(ev)    → 「받은 사건」에 A~E 한 줄(시각 · 누가 · key · 종류 · 글) — 처리(「처리 시각」 · 「처리 결과」)는 수집기가 채운다
+// 1분마다 다시 읽고(보이는 탭일 때), 헤더에 「N분 전 수집」(시트 「정보」의 마지막 수집 시각)을 보인다.
+(function () {
+  'use strict'
+  const CFG = window.CB_CONFIG || {}
+  const SRC = window.CB_SOURCE
+  const REFRESH_MS = Number(window.CB_REFRESH_MS || CFG.refreshMs) || 60000
+  // 수집기는 1분마다 돌지만 바뀐 게 없으면 「정보」의 마지막 수집 시각을 10분마다만 고친다(약속 v1.1) — 그보다 넉넉히 넘으면 「작업 PC 가 조용함」
+  const STALE_MIN = 15
+  const CONTRACT_MAJOR = '1'
+  const KST = 9 * 3600 * 1000
+  // Mermaid(문서 안 그림): 고정 판 + SRI. 문서에 그림이 있을 때만 읽는다.
+  const MERMAID = CFG.mermaid || {
+    src: 'https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js',
+    integrity: 'sha384-1ggI9FC3CkghppRD/XCR4aD+jp4DxwXlJIW0wxhyTLNKuiZEW3c4BwcjKXl0iVAJ',
+  }
+
+  /* ── 약속: 단계(CONTRACT 「단계」 — 수집기가 계산한 이름 그대로) ── */
+  const STAGES = [
+    { name: '작업 중', cls: 'st-work', desc: '작업 트리에만 있거나 PR 이 초안' },
+    { name: '검수 대기', cls: 'st-review', desc: '열린 PR — 검수를 기다림(코드 없는 change 는 record.md 가 있으면)' },
+    { name: '병합 실패', cls: 'st-fail', desc: '열린 PR 이 충돌하거나 필수 CI 가 실패' },
+    { name: '스펙 반영 대기', cls: 'st-spec', desc: 'PR 병합됨 — archive(스펙 반영)를 기다림' },
+    { name: '종료', cls: 'st-done', desc: 'archive 끝 — 30일 동안 보임', end: true },
+    { name: '버림', cls: 'st-drop', desc: 'PR 이 병합 없이 닫힘 — 30일 동안 보임', end: true },
+  ]
+  const STAGE_BY = {}
+  const skey = (s) => String(s == null ? '' : s).replace(/\s+/g, '')
+  STAGES.forEach((s, i) => { s.i = i; STAGE_BY[skey(s.name)] = s })
+  function stageOf(name) {
+    return STAGE_BY[skey(name)] || { name: String(name || '단계 없음'), cls: 'st-drop', desc: '약속에 없는 단계 — 수집기가 적은 값 그대로', i: 50, unknown: true }
+  }
+  // 시트 「변경」의 칸(순서 고정 — 머리 이름으로 찾고, 머리가 없으면 이 순서)
+  const COLS = ['key', '저장소', '이름', '제목', '단계', '만든 때', '바뀐 때', '작업 트리', '브랜치', '미커밋', '안 올린 커밋', 'PR', 'PR 상태', 'CI', '문서', '진행', '영상', '요청',
+    '미커밋(작업 트리 전체)', 'archive 된 때', // (약속 v1.1)
+    'PR head', '보류', '사건 진행'] // (약속 v1.2 — PR 마지막 커밋 sha · 보류 사건의 시각 · 「accept: <처리 결과>」)
+  // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
+  const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
+  const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림' }
+  // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남
+  function resultClass(r) {
+    r = str(r)
+    if (!r) return 'pending'
+    if (/^진행\s*중/.test(r)) return 'progress'
+    if (/^(실패|거절|먼저 병합 필요|작업 트리에 미커밋|이미 진행 중|모르는)/.test(r)) return 'bad'
+    return 'ok'
+  }
+  const EV_SHOW_MS = 24 * 3600 * 1000 // 카드에는 처리 중이거나 하루 안에 처리된 마지막 사건만
+  const SOURCE_KO = { worktree: '작업 트리', pr: 'PR 브랜치', main: 'main' }
+  const DOC_ORDER = { proposal: 0, design: 1, spec: 2, tasks: 3, record: 4 }
+  const DOC_KO = { proposal: '제안 · 요청', design: '설계', spec: '스펙 델타', tasks: '할 일', record: '기록' }
+
+  const S = {
+    changes: [], info: {}, title: '', preview: !!(SRC && SRC.preview), sig: '',
+    view: 'board', repo: '', q: '', lvStage: '', lvSort: 'changed', lvOpen: {}, kbAll: {},
+    open: null, opener: null, loading: false, lastRead: 0, readOk: false, docCache: {}, docTab: {},
+    // 2단계(검수 · 피드백): 시트 「받은 사건」 · 방금 보낸 것(시트에 보일 때까지) · 쓸 수 있는지(null = 모름) · 보내는 중 · 알림 · 피드백 초안
+    events: [], localEv: [], evSig: '', write: null, me: null, sending: {}, actMsg: {}, fb: {},
+  }
+  const $ = (id) => document.getElementById(id)
+
+  /* ── 작은 도구 ── */
+  function el(tag, attrs, kids) {
+    const n = document.createElement(tag)
+    if (attrs) {
+      for (const k of Object.keys(attrs)) {
+        const v = attrs[k]
+        if (v == null || v === false) continue
+        if (k === 'text') n.textContent = v
+        else if (k === 'class') n.className = v
+        else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v)
+        else if (k === 'hidden') n.hidden = !!v
+        else n.setAttribute(k, v === true ? '' : String(v))
+      }
+    }
+    add(n, kids)
+    return n
+  }
+  function add(n, kids) {
+    if (kids == null) return n
+    if (!Array.isArray(kids)) kids = [kids]
+    for (const k of kids) {
+      if (k == null || k === false) continue
+      if (Array.isArray(k)) add(n, k)
+      else n.appendChild(typeof k === 'object' ? k : document.createTextNode(String(k)))
+    }
+    return n
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n }
+  function svgIcon(d, cls) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2')
+    s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true')
+    if (cls) s.setAttribute('class', cls)
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.appendChild(p)
+    return s
+  }
+  const str = (v) => (v == null ? '' : String(v).trim())
+  function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]) }
+  function int(v) { const n = parseInt(String(v == null ? '' : v).replace(/[^\d-]/g, ''), 10); return isFinite(n) ? n : null }
+
+  /* ── 시각(한국 시각으로 보인다) ── */
+  // ISO(+09:00 · Z) · 「2026-12-05 21:00(:00)」(한국 시각) · 「2026. 12. 5 오후 9:00:00」(시트 표시 형식) · 시트 날짜 일련번호
+  function parseTime(v) {
+    if (v == null || v === '') return NaN
+    if (typeof v === 'number') return v > 1e11 ? v : (v - 25569) * 86400000 - KST
+    const s = String(v).trim()
+    if (!s) return NaN
+    if (/^\d+(\.\d+)?$/.test(s)) return parseTime(Number(s))
+    if (/[zZ]$|[+-]\d\d:?\d\d$/.test(s)) { const t = Date.parse(s.replace(' ', 'T')); if (isFinite(t)) return t }
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s)
+    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) - KST
+    m = /^(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?(?:\s*(오전|오후)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s)
+    if (m) {
+      let h = +(m[5] || 0)
+      if (m[4] === '오후' && h < 12) h += 12
+      if (m[4] === '오전' && h === 12) h = 0
+      return Date.UTC(+m[1], +m[2] - 1, +m[3], h, +(m[6] || 0), +(m[7] || 0)) - KST
+    }
+    const t = Date.parse(s)
+    return isFinite(t) ? t : NaN
+  }
+  const p2 = (n) => (n < 10 ? '0' : '') + n
+  function kst(ms) { return new Date(ms + KST) }
+  function fmtFull(ms) {
+    if (!isFinite(ms)) return '—'
+    const k = kst(ms), now = kst(Date.now())
+    return (k.getUTCFullYear() !== now.getUTCFullYear() ? k.getUTCFullYear() + '-' : '') + p2(k.getUTCMonth() + 1) + '-' + p2(k.getUTCDate()) + ' ' + p2(k.getUTCHours()) + ':' + p2(k.getUTCMinutes())
+  }
+  function dayOf(ms) { return kst(ms).toISOString().slice(0, 10) }
+  const isDateOnly = (v) => /^\d{4}-\d{2}-\d{2}$/.test(str(v))
+  function fmtDay(ms) { if (!isFinite(ms)) return '—'; const k = kst(ms); return k.getUTCFullYear() + '-' + p2(k.getUTCMonth() + 1) + '-' + p2(k.getUTCDate()) }
+  function relDay(ms) {
+    if (!isFinite(ms)) return '—'
+    if (dayOf(ms) === dayOf(Date.now())) return '오늘'
+    if (dayOf(ms) === dayOf(Date.now() - 86400000)) return '어제'
+    const k = kst(ms)
+    return (k.getUTCMonth() + 1) + '/' + k.getUTCDate()
+  }
+  function rel(ms) {
+    if (!isFinite(ms)) return '—'
+    const d = Date.now() - ms
+    if (d < 60000) return '방금'
+    if (d < 3600000) return Math.floor(d / 60000) + '분 전'
+    if (d < 86400000 && dayOf(ms) === dayOf(Date.now())) return Math.floor(d / 3600000) + '시간 전'
+    if (dayOf(ms) === dayOf(Date.now() - 86400000)) { const k = kst(ms); return '어제 ' + p2(k.getUTCHours()) + ':' + p2(k.getUTCMinutes()) }
+    const k = kst(ms)
+    return (k.getUTCMonth() + 1) + '/' + k.getUTCDate()
+  }
+
+  /* ── 데이터 → 모델 ── */
+  function parsePr(cell, stateCell, ciCell, repo) {
+    cell = str(cell); stateCell = str(stateCell); ciCell = str(ciCell)
+    let number = null, url = ''
+    const u = /https:\/\/github\.com\/[^\s"'<>]+?\/pull\/(\d+)/.exec(cell)
+    if (u) { url = u[0]; number = +u[1] } else { const n = /(?:^|#|\s)(\d{1,7})\b/.exec(cell); if (n) number = +n[1] }
+    if (!url && number && /^[\w.-]+\/[\w.-]+$/.test(repo)) url = 'https://github.com/' + repo + '/pull/' + number
+    if (!number && !stateCell) return null
+    return normPr({ number, url, state: stateCell, ci: ciCell, text: stateCell })
+  }
+  function normPr(p) {
+    if (!p) return null
+    const t = String(p.state || '') + ' ' + String(p.text || '')
+    const state = /MERGED|병합됨|병합/.test(t) ? 'MERGED' : /CLOSED|닫힘/.test(t) ? 'CLOSED' : /OPEN|열림|초안|DRAFT/i.test(t) ? 'OPEN' : ''
+    const draft = p.draft === true || /DRAFT|초안/i.test(t)
+    const conflict = p.mergeable === 'CONFLICTING' || /CONFLICT|충돌/i.test(t)
+    const c = String(p.ci || '').toUpperCase()
+    const ci = /SUCCESS|PASS|통과|성공/.test(c) ? 'SUCCESS' : /FAIL|ERROR|실패/.test(c) ? 'FAILURE' : /PENDING|RUNNING|QUEUED|EXPECTED|진행|도는/.test(c) ? 'PENDING' : ''
+    const url = /^https:\/\//.test(String(p.url || '')) ? String(p.url) : ''
+    const h = str(p.head || p.headSha || p.headRefOid)
+    return { number: p.number == null ? null : +p.number, url, state, draft, conflict, ci, mergedAt: parseTime(p.mergedAt), head: /^[0-9a-f]{7,40}$/i.test(h) ? h.toLowerCase() : '' }
+  }
+  function parseTasks(v) {
+    if (Array.isArray(v)) return v.length === 2 && isFinite(v[0]) && isFinite(v[1]) && +v[1] > 0 ? [+v[0], +v[1]] : null
+    const m = /(\d+)\s*\/\s*(\d+)/.exec(str(v))
+    return m && +m[2] > 0 ? [+m[1], +m[2]] : null
+  }
+  const YT = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/
+  function parseVideos(v) {
+    if (Array.isArray(v)) return v.map((x) => ({ id: str(x && x.id), label: str(x && x.label) })).filter((x) => /^[A-Za-z0-9_-]{11}$/.test(x.id))
+    const out = []
+    for (const line of str(v).split(/\n+/)) {
+      let id = '', rest = line
+      const m = YT.exec(line)
+      if (m) { id = m[1]; rest = line.replace(/https?:\/\/\S+/, '') } else {
+        const b = /(?:^|[\s(])([A-Za-z0-9_-]{11})(?=$|[\s)·|,])/.exec(line)
+        if (b) { id = b[1]; rest = line.replace(b[1], '') }
+      }
+      if (!id || out.some((x) => x.id === id)) continue
+      out.push({ id, label: rest.replace(/^[\s·|:,()\-–—]+|[\s·|:,()\-–—]+$/g, '') })
+    }
+    return out
+  }
+  function normChange(c) {
+    const key = str(c.key)
+    const repo = str(c.repo)
+    const tasks = parseTasks(c.tasks)
+    return {
+      key, repo,
+      repoShort: str(c.repoShort) || key.split('/')[0] || repo,
+      name: str(c.name) || key.split('/').slice(1).join('/') || key,
+      title: str(c.title),
+      stage: stageOf(c.stage).name,
+      createdAt: parseTime(c.createdAt), updatedAt: parseTime(c.updatedAt), createdDay: isDateOnly(c.createdAt),
+      request: String(c.request == null ? '' : c.request).replace(/\r\n?/g, '\n').trim(),
+      worktree: str(c.worktree), branch: str(c.branch), dirty: int(c.dirty), dirtyAll: int(c.dirtyAll), ahead: int(c.ahead),
+      sources: Array.isArray(c.sources) ? c.sources.map(str).filter(Boolean) : [],
+      pr: c.pr, tasks, videos: parseVideos(c.videos),
+      docsText: str(c.docsText), docsFlags: c.docsFlags || null,
+      archivedAt: parseTime(c.archivedAt),
+      held: c.held == null ? null : !!c.held, heldAt: parseTime(c.heldAt),
+      action: c.action && str(c.action.result) ? { kind: str(c.action.kind) || 'accept', result: str(c.action.result), step: str(c.action.step), at: parseTime(c.action.at) } : null,
+    }
+  }
+  // 「사건 진행」 칸: 「accept: 진행 중 — CI 기다림」
+  function parseAction(v) {
+    const m = /^\s*([a-z]+)\s*:\s*([\s\S]+)$/.exec(str(v))
+    return m ? { kind: m[1], result: m[2].trim() } : str(v) ? { kind: 'accept', result: str(v) } : null
+  }
+  function fromSnapshot(snap) {
+    snap = snap || {}
+    const changes = (snap.changes || []).map((c) => {
+      const w = c.where || {}
+      const d = c.docs || null
+      return normChange({ key: c.key, repo: c.repo, repoShort: c.repoShort, name: c.name, title: c.title, stage: c.stage, createdAt: c.createdAt,
+        updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
+        pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
+        held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null })
+    }).filter((c) => c.key)
+    return { changes, events: [], info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length }, title: '' }
+  }
+  function fromSheet(raw) {
+    const rows = raw.change || []
+    const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase()
+    const head = rows[0] || []
+    const hasHead = norm(head[0]) === 'key'
+    const idx = {}
+    COLS.forEach((c, i) => { const j = head.map(norm).indexOf(norm(c)); idx[c] = hasHead ? j : i })
+    const changes = []
+    rows.slice(hasHead ? 1 : 0).forEach((row) => {
+      const g = (n) => { const j = idx[n]; return j >= 0 && row[j] != null ? String(row[j]) : '' }
+      if (!str(g('key'))) return
+      const repo = str(g('저장소'))
+      const pr = parsePr(g('PR'), g('PR 상태'), g('CI'), repo)
+      if (pr) { const h = str(g('PR head')); if (/^[0-9a-f]{7,40}$/i.test(h)) pr.head = h.toLowerCase() }
+      changes.push(normChange({ key: g('key'), repo, name: g('이름'), title: g('제목'), stage: g('단계'), createdAt: g('만든 때'), updatedAt: g('바뀐 때'),
+        worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
+        docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
+        held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')) }))
+    })
+    return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), title: str(raw.title) }
+  }
+  // 「받은 사건」: 머리 이름으로 칸을 찾는다(없으면 약속 순서). 처리 결과는 수집기가 쓴 글 그대로 — 「실패: …」로 시작하면 실패
+  function parseEvents(rows) {
+    const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, '')
+    const head = rows[0] || []
+    const hasHead = norm(head[0]) === norm(EVENT_COLS[0])
+    const idx = {}
+    EVENT_COLS.forEach((c, i) => { const j = head.map(norm).indexOf(norm(c)); idx[c] = hasHead ? j : i })
+    const out = []
+    rows.slice(hasHead ? 1 : 0).forEach((row, i) => {
+      const g = (n) => { const j = idx[n]; return j >= 0 && row[j] != null ? String(row[j]) : '' }
+      const key = str(g('key')), kind = str(g('종류')).toLowerCase()
+      if (!key || !kind) return
+      out.push({ n: i, at: parseTime(g('시각')), atText: str(g('시각')), who: str(g('누가')), key, kind, text: String(g('글')).replace(/\r\n?/g, '\n').trim(),
+        doneAt: parseTime(g('처리 시각')), result: str(g('처리 결과')) })
+    })
+    return out
+  }
+  // 「정보」: 머리 한 줄 + 값 한 줄, 또는 한 줄에 [이름, 값]
+  function parseInfo(rows) {
+    const kv = {}
+    const r0 = rows[0] || []
+    if (r0.length > 2 && rows[1]) r0.forEach((h, i) => { kv[str(h)] = rows[1][i] })
+    else rows.forEach((r) => { if (r && str(r[0])) kv[str(r[0])] = r[1] })
+    const find = (re) => { const k = Object.keys(kv).find((x) => re.test(x.replace(/\s+/g, ''))); return k ? kv[k] : '' }
+    return { collectedAt: parseTime(find(/^마지막수집시각$|generatedAt/i)), wroteAt: parseTime(find(/^마지막반영시각$/)), host: str(find(/^수집한맥$|^host$/i)),
+      version: str(find(/^수집기판$|^version$/i)), count: int(find(/^change수$/i)), stages: str(find(/^단계별수$/)), contract: str(find(/^약속판$/)) }
+  }
+  // 문서: 순서 proposal · design · spec:* · tasks · record
+  function normDocs(list) {
+    return (list || []).map((d) => {
+      const id = str(d.doc), base = id.split(':')[0]
+      return { id, base, cap: id.includes(':') ? id.slice(id.indexOf(':') + 1) : '', body: String(d.body == null ? '' : d.body) }
+    }).filter((d) => d.id).sort((a, b) => (DOC_ORDER[a.base] ?? 9) - (DOC_ORDER[b.base] ?? 9) || a.id.localeCompare(b.id))
+  }
+
+  /* ── 거르기 ── */
+  function matches(c, words) {
+    if (!words.length) return true
+    const hay = [c.key, c.title, c.repo, c.branch, c.worktree, c.stage, c.request, c.pr && c.pr.number ? '#' + c.pr.number : ''].join('\n').toLowerCase()
+    return words.every((w) => hay.includes(w))
+  }
+  function visible() {
+    const words = S.q.toLowerCase().split(/\s+/).filter(Boolean)
+    return S.changes.filter((c) => (!S.repo || c.repoShort === S.repo) && matches(c, words))
+  }
+  const KB_LIMIT = 12
+  const byChanged = (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) || a.key.localeCompare(b.key)
+
+  /* ── 그리기 ── */
+  function render() {
+    const list = visible()
+    $('clearFilter').hidden = !(S.repo || S.q)
+    renderKpis(list)
+    if (S.view === 'list') renderList(list); else renderBoard(list)
+    renderFoot()
+  }
+  function renderKpis(list) {
+    const box = clear($('kpis'))
+    if (!S.readOk) return
+    const open = list.filter((c) => !stageOf(c.stage).end)
+    const n = (st) => list.filter((c) => c.stage === st).length
+    const dirty = list.filter((c) => c.dirty > 0), ahead = list.filter((c) => c.ahead > 0)
+    const today = list.filter((c) => isFinite(c.updatedAt) && dayOf(c.updatedAt) === dayOf(Date.now()))
+    const last = list.reduce((m, c) => Math.max(m, c.updatedAt || 0), 0)
+    const tile = (o) => el(o.go ? 'button' : 'div', { class: 'kpi' + (o.hero ? ' kpi-hero' : '') + (o.alert ? ' alert' : '') + (o.cls ? ' ' + o.cls : ''),
+      type: o.go ? 'button' : null, 'data-kpi': o.id, title: o.go ? '목록에서 이것만 보기' : null, onclick: o.go || null }, [
+      el('span', { class: 'kpi-label' }, [o.dot ? el('i', { style: 'background:var(--st)' }) : null, o.label]),
+      el('span', { class: 'kpi-value num' }, [String(o.value), el('span', { class: 'kpi-unit', text: '건' })]),
+      o.sub ? el('span', { class: 'kpi-sub', text: o.sub }) : null,
+    ])
+    const toList = (st) => () => { S.lvStage = st; setView('list') }
+    add(box, [
+      tile({ id: 'open', hero: true, label: '열린 change', value: open.length, sub: '종료 ' + n('종료') + ' · 버림 ' + n('버림') + '(30일 동안 보임)' }),
+      tile({ id: 'review', cls: 'st-review', dot: true, label: '검수 대기', value: n('검수 대기'), sub: '열린 PR · 기록 있는 문서 change', go: toList('검수 대기') }),
+      tile({ id: 'fail', cls: 'st-fail', dot: true, label: '병합 실패', value: n('병합 실패'), alert: n('병합 실패') > 0, sub: '충돌 · 필수 CI 실패', go: toList('병합 실패') }),
+      tile({ id: 'dirty', label: '미커밋 있음', value: dirty.length, sub: '안 올린 커밋 있는 곳 ' + ahead.length, go: toList('@dirty') }),
+      tile({ id: 'today', label: '오늘 바뀐 것', value: today.length, sub: last ? '마지막 ' + rel(last) : '' }),
+    ])
+  }
+  function stageChip(c) {
+    const st = stageOf(c.stage)
+    return el('span', { class: 'chip-stage ' + st.cls, title: st.desc }, [el('i'), st.name])
+  }
+  function prPill(pr, long) {
+    if (!pr || !pr.number) return null
+    const cls = pr.conflict ? 'pill bad' : pr.state === 'MERGED' ? 'pill good' : pr.draft ? 'pill draft' : pr.state === 'CLOSED' ? 'pill' : 'pill wait'
+    const ci = pr.ci ? el('i', { class: 'ci ' + (pr.ci === 'SUCCESS' ? 'ok' : pr.ci === 'FAILURE' ? 'bad' : 'wait'), title: ciLabel(pr.ci) }) : null
+    return el('span', { class: cls, 'data-pr': pr.number, title: prLabel(pr) + (pr.ci ? ' · ' + ciLabel(pr.ci) : '') }, ['#' + pr.number, long ? ' ' + prLabel(pr) : '', ci])
+  }
+  function prLabel(pr) {
+    const s = pr.state === 'MERGED' ? '병합됨' : pr.state === 'CLOSED' ? '닫힘(병합 안 함)' : pr.draft ? '초안' : pr.state === 'OPEN' ? '열림' : '상태 모름'
+    return s + (pr.conflict ? ' · 충돌' : '')
+  }
+  function ciLabel(ci) { return ci === 'SUCCESS' ? 'CI 통과' : ci === 'FAILURE' ? 'CI 실패' : ci === 'PENDING' ? 'CI 도는 중' : 'CI 없음' }
+  function meter(t) {
+    const pct = Math.round((t[0] / t[1]) * 100)
+    return el('span', { class: 'meter' + (t[0] >= t[1] ? ' full' : ''), title: '할 일(tasks.md) ' + t[0] + '/' + t[1] + ' · ' + pct + '%' },
+      [el('span', { class: 'bar' }, [el('i', { style: 'width:' + pct + '%' })]), el('b', { class: 'num', text: t[0] + '/' + t[1] })])
+  }
+  function vidPill(c) { return c.videos.length ? el('span', { class: 'pill', title: '영상 ' + c.videos.length + '편', 'data-videos': c.videos.length }, ['▶ ', String(c.videos.length)]) : null }
+  function dirtyPill(c) { return c.dirty > 0 ? el('span', { class: 'pill dirty', title: '작업 트리에 커밋하지 않은 파일 ' + c.dirty + '개', 'data-dirty': c.dirty, text: '미커밋 ' + c.dirty }) : null }
+
+  /* ── 받은 사건(2단계) — 시트의 줄 + 방금 보내 아직 시트에서 못 읽은 줄 ── */
+  function eventsOf(key) {
+    const list = S.events.filter((e) => e.key === key)
+    S.localEv.forEach((e) => { if (e.key === key) list.push(e) })
+    return list.sort((a, b) => (a.at || 0) - (b.at || 0) || (a.n || 0) - (b.n || 0))
+  }
+  function evStatus(e) { return !e.result && !isFinite(e.doneAt) ? 'pending' : resultClass(e.result || '처리됨') }
+  const busyStatus = (st) => st === 'pending' || st === 'progress'
+  const pillCls = (st) => (busyStatus(st) ? 'wait' : st === 'bad' ? 'bad' : 'good')
+  // 보류: 「변경」의 보류 칸(v1.2), 없으면 받은 사건에서. 아직 처리되지 않은 hold · unhold 가 있으면 그쪽(누르자마자 바뀌어 보이게)
+  function isHeld(c) {
+    let h = c.held != null ? c.held : false
+    const hu = eventsOf(c.key).filter((e) => e.kind === 'hold' || e.kind === 'unhold')
+    if (c.held == null) hu.forEach((e) => { if (evStatus(e) === 'ok') h = e.kind === 'hold' })
+    const last = hu[hu.length - 1]
+    if (last && evStatus(last) === 'pending') h = last.kind === 'hold'
+    return h
+  }
+  function pendingOf(c, kind) { return eventsOf(c.key).some((e) => busyStatus(evStatus(e)) && (!kind || e.kind === kind)) }
+  function acceptBusy(c) { return pendingOf(c, 'accept') || !!(c.action && c.action.kind === 'accept' && resultClass(c.action.result) === 'progress') }
+  function evLabel(e) {
+    return evStatus(e) === 'pending' ? '처리 중 · ' + (KIND_KO[e.kind] || e.kind) : e.result || (KIND_KO[e.kind] || e.kind) + ' 처리됨'
+  }
+  function evTitle(e) {
+    return (KIND_KO[e.kind] || e.kind) + ' · ' + (e.who || '?') + ' · ' + fmtFull(e.at) + ' → ' + (evStatus(e) === 'pending' ? '처리 중(수집기가 다음 회차에 처리)' : (e.result || '처리됨') + (isFinite(e.doneAt) ? ' · ' + fmtFull(e.doneAt) : ''))
+  }
+  const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
+  // 카드: accept 진행(「사건 진행」 칸) · 다른 마지막 사건(처리 중이거나 하루 안) · 보류
+  function evPills(c) {
+    const out = []
+    const list = eventsOf(c.key)
+    const held = isHeld(c)
+    const acc = list.filter((e) => e.kind === 'accept').pop()
+    if (acc && evStatus(acc) === 'pending') out.push(el('span', { class: 'pill ev wait', 'data-ev': 'pending', 'data-ev-kind': 'accept', title: evTitle(acc), text: evLabel(acc) }))
+    else if (c.action) {
+      const st = resultClass(c.action.result)
+      out.push(el('span', { class: 'pill ev ' + pillCls(st), 'data-ev': st, 'data-ev-kind': c.action.kind, title: (KIND_KO[c.action.kind] || c.action.kind) + ' — ' + c.action.result, text: cut(c.action.result, 26) }))
+    }
+    const other = list.filter((e) => e.kind !== 'accept' && !(e.kind === 'hold' && held && evStatus(e) !== 'bad')).pop()
+    if (other) {
+      const st = evStatus(other)
+      const t = isFinite(other.doneAt) ? other.doneAt : other.at
+      if (busyStatus(st) || (isFinite(t) && Date.now() - t < EV_SHOW_MS)) {
+        out.push(el('span', { class: 'pill ev ' + pillCls(st), 'data-ev': st, 'data-ev-kind': other.kind, title: evTitle(other), text: cut(evLabel(other), 26) }))
+      }
+    }
+    if (held) out.push(el('span', { class: 'pill held', 'data-held': '1', title: '보류 중' + (isFinite(c.heldAt) ? '(' + fmtFull(c.heldAt) + '부터)' : '') + ' — 「보류 풀기」 전까지 Accept 를 받지 않아요', text: '보류' }))
+    return out
+  }
+  function evSlot(c) { return el('span', { class: 'ev-slot', 'data-ev-key': c.key }, evPills(c)) }
+
+  function emptyMsg(tag, filtered) {
+    return el(tag, { class: 'state-msg', style: tag === 'div' ? 'grid-column:1/-1' : null }, filtered
+      ? [el('b', { text: '찾는 change 가 없어요' }), '찾는 글이나 저장소를 바꿔 보세요.']
+      : [el('b', { text: '열린 change 가 없어요' }), '수집기가 모은 change 가 아직 없거나, 끝난 지 30일이 지나 빠졌어요.'])
+  }
+  function renderBoard(list) {
+    const host = clear($('board'))
+    if (!S.readOk) { host.appendChild(el('div', { class: 'state-msg', style: 'grid-column:1/-1', text: '데이터를 아직 읽지 못했습니다.' })); return }
+    if (!list.length) { host.appendChild(emptyMsg('div', S.changes.length > 0)); return }
+    const cols = STAGES.slice()
+    list.forEach((c) => { const st = stageOf(c.stage); if (st.unknown && !cols.some((x) => x.name === st.name)) cols.push(st) })
+    for (const st of cols) {
+      const items = list.filter((c) => c.stage === st.name).sort(byChanged)
+      const ul = el('ul', { class: 'kb-cards' })
+      if (!items.length) ul.appendChild(el('li', { class: 'kb-empty', text: '없음' }))
+      // 한 열이 길면 앞 KB_LIMIT 장만 — 나머지는 「N개 더 보기」(찾기 · 저장소로 좁히면 다 보일 때가 많다)
+      const shown = S.kbAll[st.name] || items.length <= KB_LIMIT + 2 ? items : items.slice(0, KB_LIMIT)
+      shown.forEach((c) => ul.appendChild(el('li', null, [kcCard(c, st)])))
+      if (shown.length < items.length) {
+        ul.appendChild(el('li', null, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
+          onclick: () => { S.kbAll[st.name] = 1; render() } }, (items.length - shown.length) + '개 더 보기')]))
+      }
+      host.appendChild(el('section', { class: 'kb-col ' + st.cls, 'data-stage': st.name, 'aria-label': st.name + ' ' + items.length + '건' }, [
+        el('div', { class: 'kb-head' }, [el('i', { class: 'dot' }), el('h2', { text: st.name }), el('span', { class: 'kb-count num', text: String(items.length) })]),
+        el('p', { class: 'kb-desc', text: st.desc }),
+        ul,
+      ]))
+    }
+  }
+  function kcCard(c, st) {
+    return el('button', { type: 'button', class: 'kc ' + st.cls + (st.end ? ' compact' : ''), 'data-key': c.key, 'aria-haspopup': 'dialog',
+      onclick: (e) => openDetail(c.key, e.currentTarget) }, [
+      el('span', { class: 'mono kc-key', text: c.key, title: c.key }),
+      el('span', { class: 'kc-title', text: c.title || c.name }),
+      el('span', { class: 'kc-meta' }, [
+        el('span', { class: 'kc-when', 'data-t': c.updatedAt, title: '바뀐 때 ' + fmtFull(c.updatedAt), text: rel(c.updatedAt) }),
+        prPill(c.pr),
+        st.end ? null : dirtyPill(c),
+        st.end || !c.tasks ? null : meter(c.tasks),
+        vidPill(c),
+        evSlot(c),
+      ]),
+    ])
+  }
+
+  /* ── 목록 보기 ── */
+  const LIST_SORTS = [['changed', '바뀐 때 최근 순'], ['created', '만든 때 최근 순'], ['stage', '단계 순'], ['key', '저장소 · 이름 순']]
+  function lvSorted(list) {
+    const cmp = {
+      changed: byChanged,
+      created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0) || byChanged(a, b),
+      stage: (a, b) => stageOf(a.stage).i - stageOf(b.stage).i || byChanged(a, b),
+      key: (a, b) => a.key.localeCompare(b.key),
+    }[S.lvSort] || byChanged
+    return list.slice().sort(cmp)
+  }
+  function renderList(list) {
+    const chips = $('lvChips'), keep = chips.scrollLeft
+    clear(chips)
+    const counts = {}
+    list.forEach((c) => { counts[c.stage] = (counts[c.stage] || 0) + 1 })
+    const nDirty = list.filter((c) => c.dirty > 0).length
+    const opts = [['', '전체', list.length, '']].concat(STAGES.filter((s) => counts[s.name] || S.lvStage === s.name).map((s) => [s.name, s.name, counts[s.name] || 0, s.cls]))
+    Object.keys(counts).filter((k) => stageOf(k).unknown).forEach((k) => opts.push([k, k, counts[k], 'st-drop']))
+    if (nDirty || S.lvStage === '@dirty') opts.push(['@dirty', '미커밋 있음', nDirty, ''])
+    opts.forEach((o) => chips.appendChild(el('button', { type: 'button', class: 'lv-chip ' + o[3], 'aria-pressed': String(S.lvStage === o[0]), 'data-stage': o[0] },
+      [o[3] ? el('i', { class: 'dot' }) : null, o[1] + ' ', el('b', { class: 'num', text: String(o[2]) })])))
+    chips.scrollLeft = keep
+    const shown = lvSorted(list.filter((c) => !S.lvStage || (S.lvStage === '@dirty' ? c.dirty > 0 : c.stage === S.lvStage)))
+    const sortName = (LIST_SORTS.find((o) => o[0] === S.lvSort) || LIST_SORTS[0])[1]
+    $('lvSum').textContent = S.readOk ? (shown.length === S.changes.length ? shown.length + '건' : S.changes.length + '건 중 ' + shown.length + '건') + ' · ' + sortName : ''
+    const ul = clear($('lvList'))
+    if (!S.readOk) { ul.appendChild(el('li', { class: 'state-msg', text: '데이터를 아직 읽지 못했습니다.' })); return }
+    if (!shown.length) { ul.appendChild(emptyMsg('li', S.changes.length > 0)); return }
+    shown.forEach((c) => ul.appendChild(lvCard(c)))
+  }
+  function lvCard(c) {
+    const open = !!S.lvOpen[c.key]
+    const bodyId = 'lv-' + c.key.replace(/[^A-Za-z0-9_-]/g, '_')
+    const st = stageOf(c.stage)
+    const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': bodyId }, [
+      el('span', { class: 'lv-main' }, [
+        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), prPill(c.pr, true), dirtyPill(c), evSlot(c)]),
+        el('span', { class: 'lv-title', text: c.title || c.name }),
+        el('span', { class: 'lv-meta' }, [
+          el('span', null, '저장소 ' + (c.repo || c.repoShort)),
+          el('span', { title: fmtFull(c.updatedAt), 'data-t': c.updatedAt, 'data-pre': '바뀐 때 ' }, '바뀐 때 ' + rel(c.updatedAt)),
+          c.createdDay ? el('span', { title: fmtDay(c.createdAt) }, '만든 때 ' + relDay(c.createdAt))
+            : el('span', { title: fmtFull(c.createdAt), 'data-t': c.createdAt, 'data-pre': '만든 때 ' }, '만든 때 ' + rel(c.createdAt)),
+          c.tasks ? el('span', null, ['진행 ', meter(c.tasks)]) : null,
+          c.videos.length ? el('span', null, ['영상 ', el('b', { class: 'num', text: String(c.videos.length) })]) : null,
+          c.branch ? el('span', { class: 'mono' }, c.branch) : null,
+        ]),
+      ]),
+      svgIcon('M6 9l6 6 6-6', 'lv-chev'),
+    ])
+    const body = el('div', { class: 'lv-body', id: bodyId, hidden: !open })
+    const li = el('li', { class: 'lv-card ' + st.cls + (open ? ' is-open' : ''), 'data-key': c.key }, [toggle, body])
+    if (open) body.appendChild(detail(c))
+    toggle.addEventListener('click', () => {
+      const on = !S.lvOpen[c.key]
+      if (on) S.lvOpen[c.key] = 1; else delete S.lvOpen[c.key]
+      toggle.setAttribute('aria-expanded', String(on))
+      li.classList.toggle('is-open', on)
+      clear(body)
+      if (on) body.appendChild(detail(c)) // (펼칠 때만 만든다 — 문서 · 썸네일도 그때 읽음)
+      body.hidden = !on
+    })
+    return li
+  }
+
+  /* ── 자세히 보기(서랍 · 목록 카드 안 — 같은 조각) ── */
+  function secTitle(t, extra) { return el('div', { class: 'sec-title' }, [t, extra || null]) }
+  function copyBtn(text, label) {
+    return el('button', { type: 'button', class: 'copy', title: label + ' 복사', onclick: (e) => {
+      const b = e.currentTarget
+      e.stopPropagation()
+      const done = () => { b.textContent = '복사함'; setTimeout(() => { b.textContent = '복사' }, 1500) }
+      try { navigator.clipboard.writeText(text).then(done, () => { b.textContent = '복사 못 함' }) } catch (x) { b.textContent = '복사 못 함' }
+    } }, '복사')
+  }
+  function detail(c) {
+    const st = stageOf(c.stage)
+    const box = el('div', { class: 'detail', 'data-key': c.key })
+    add(box, [
+      el('div', { class: 'd-stage' }, [stageChip(c), el('span', { text: st.desc })]),
+      secTitle('요청'),
+      c.request ? mdBox(c.request, 'req-body md') : el('p', { class: 'faint small', text: '요청 글이 없어요 — proposal 의 「## 요청」 절이 비어 있습니다.' }),
+      secTitle('정보'),
+      infoKv(c),
+      secTitle('출처 · 산출물'),
+      provBox(c),
+      c.videos.length ? [secTitle('영상 · ' + c.videos.length + '편'), videoThumbs(c)] : null,
+      secTitle('문서'),
+      docsBox(c),
+      st.end && !eventsOf(c.key).length ? null : [secTitle('검수 · 피드백'), actsBox(c)],
+    ])
+    return box
+  }
+  function infoKv(c) {
+    const dl = el('dl', { class: 'kv info-kv' })
+    const put = (k, v) => { if (v == null || v === '') return; dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', null, v)) }
+    const gh = /^[\w.-]+\/[\w.-]+$/.test(c.repo) ? 'https://github.com/' + c.repo : ''
+    put('저장소', gh ? el('a', { class: 'lnk', href: gh, target: '_blank', rel: 'noopener noreferrer', text: c.repo }) : c.repo || c.repoShort)
+    put('change', [el('span', { class: 'mono', text: c.name })])
+    put('만든 때', c.createdDay ? fmtDay(c.createdAt) + ' · ' + relDay(c.createdAt) : fmtFull(c.createdAt) + ' · ' + rel(c.createdAt))
+    put('바뀐 때', fmtFull(c.updatedAt) + ' · ' + rel(c.updatedAt))
+    put('작업 트리', c.worktree ? [el('span', { class: 'mono', text: c.worktree }), copyBtn(c.worktree, '작업 트리 경로')] : el('span', { class: 'faint', text: '없음(PR 브랜치 · main 에서 읽음)' }))
+    if (c.branch) put('브랜치', [el('span', { class: 'mono', text: c.branch }), copyBtn(c.branch, '브랜치 이름')])
+    if (c.worktree) {
+      put('로컬 상태', [c.dirty > 0 ? el('span', { class: 'pill dirty', text: '미커밋 ' + c.dirty + '개 파일' }) : el('span', { class: 'faint', text: '미커밋 없음' }),
+        c.ahead > 0 ? el('span', { class: 'pill', text: '안 올린 커밋 ' + c.ahead + '개' }) : null,
+        c.dirtyAll > (c.dirty || 0) ? el('span', { class: 'faint small', 'data-dirty-all': c.dirtyAll, text: '작업 트리 전체 미커밋 ' + c.dirtyAll + '개' }) : null])
+    }
+    if (c.sources.length) put('찾은 곳', c.sources.map((x) => el('span', { class: 'pill', text: SOURCE_KO[x] || x })))
+    if (c.pr && c.pr.number) {
+      put('PR', [c.pr.url ? el('a', { class: 'lnk', href: c.pr.url, target: '_blank', rel: 'noopener noreferrer', 'data-pr-link': c.pr.number, text: '#' + c.pr.number + ' 열기' }) : '#' + c.pr.number,
+        el('span', { class: c.pr.conflict ? 'pill bad' : c.pr.state === 'MERGED' ? 'pill good' : c.pr.draft ? 'pill draft' : 'pill wait', text: prLabel(c.pr) })])
+      put('CI', el('span', { class: 'pill ' + (c.pr.ci === 'SUCCESS' ? 'good' : c.pr.ci === 'FAILURE' ? 'bad' : c.pr.ci === 'PENDING' ? 'dirty' : ''), 'data-ci': c.pr.ci || 'none', text: ciLabel(c.pr.ci) }))
+      if (isFinite(c.pr.mergedAt)) put('병합된 때', fmtFull(c.pr.mergedAt))
+    } else put('PR', el('span', { class: 'faint', text: '없음' }))
+    put('진행', c.tasks ? [meter(c.tasks), el('span', { class: 'faint small', text: 'tasks.md 체크 ' + c.tasks[0] + ' / ' + c.tasks[1] })] : el('span', { class: 'faint', text: 'tasks.md 없음' }))
+    if (c.docsFlags) {
+      const f = c.docsFlags
+      const names = [f.proposal && 'proposal', f.design && 'design'].concat((f.specs || []).map((s) => 'spec · ' + s), [f.tasks && 'tasks', f.record && 'record']).filter(Boolean)
+      put('문서', names.length ? names.map((n) => el('span', { class: 'pill', text: n })) : el('span', { class: 'faint', text: '없음' }))
+    } else if (c.docsText) put('문서', c.docsText.split(/\s+·\s+/).filter(Boolean).map((n) => el('span', { class: 'pill', text: n })))
+    if (isFinite(c.archivedAt)) put('archive', fmtFull(c.archivedAt))
+    return dl
+  }
+  function videoThumbs(c) {
+    return el('div', { class: 'vthumbs' }, c.videos.map((v) => el('a', { class: 'vcard', href: 'https://www.youtube.com/watch?v=' + v.id, target: '_blank', rel: 'noopener noreferrer',
+      'data-video': v.id, title: (v.label || '영상') + ' — 유튜브에서 열기' }, [
+      el('img', { src: 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg', alt: '', loading: 'lazy' }),
+      el('span', { class: 'vplay', 'aria-hidden': 'true' }),
+      el('span', { class: 'vcap', text: (v.label || '영상') + ' · 유튜브' }),
+    ])))
+  }
+  /* ── 출처 · 산출물 링크: 요청의 첨부(드라이브 파일 · 첨부 폴더) · record.md 의 PR · 영상 · (종료) 본 스펙 ──
+     요청 글(「변경」의 요청 칸)로 먼저 그리고, 문서(proposal · record — 「문서」 탭)를 읽으면 채운다. 링크는 http(s) 만. */
+  const MD_LINK = /\[([^\]]+)\]\(\s*<?(https?:\/\/[^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g
+  const BARE_URL = /https?:\/\/[^\s<>"'`)\]|]*[^\s<>"'`)\]|.,;:!?」』]/g
+  const trimCtx = (t) => t.replace(/^\s*(?:[-*+>]|\d+[.)])\s+/, '').replace(/[\s:：·(（\-–—]+$/, '').replace(/^[\s:：·)）\-–—]+/, '').trim()
+  // 한 줄의 링크들 — 표 줄은 링크 없는 첫 칸이 이름, 나머지는 「 · 」로 나눈 조각마다 링크 앞 글이 이름
+  function lineLinks(line) {
+    const t = String(line).trim()
+    const out = []
+    if (/^\|.*\|$/.test(t)) {
+      const cells = t.slice(1, -1).split('|').map((x) => x.trim())
+      const name = cells.find((x) => x && !/https?:\/\//.test(x) && !/^:?-{3,}:?$/.test(x)) || ''
+      cells.forEach((x) => segLinks(x).forEach((l) => out.push({ url: l.url, text: l.text, ctx: name })))
+      return out
+    }
+    t.replace(/^\s*(?:[-*+>]|\d+[.)])\s+/, '').split(/\s+·\s+/).forEach((seg) => segLinks(seg).forEach((l) => out.push(l)))
+    return out
+  }
+  function segLinks(seg) {
+    const found = []
+    seg.replace(MD_LINK, (m, text, url, at) => { found.push({ at, end: at + m.length, url, text: text.trim() }); return m })
+    seg.replace(BARE_URL, (url, at) => { if (!found.some((f) => at >= f.at && at < f.end)) found.push({ at, end: at + url.length, url, text: '' }); return url })
+    found.sort((a, b) => a.at - b.at)
+    return found.map((f, i) => ({ url: f.url, text: f.text, ctx: trimCtx(seg.slice(i ? found[i - 1].end : 0, f.at).replace(MD_LINK, '')) }))
+  }
+  function mdSection(body, name) {
+    const lines = String(body || '').split('\n')
+    const i = lines.findIndex((l) => new RegExp('^##\\s+' + name + '\\s*$').test(l.trim()))
+    if (i < 0) return ''
+    const j = lines.findIndex((l, k) => k > i && /^#{1,2}\s/.test(l))
+    return lines.slice(i + 1, j < 0 ? lines.length : j).join('\n')
+  }
+  // 요청의 첨부: 드라이브 · 문서 주소는 모두, 그 밖의 주소는 「첨부」로 시작하는 줄에서. 폴더 주소 · 「첨부 폴더」 조각은 폴더
+  function attachments(text) {
+    const out = []
+    String(text || '').split('\n').forEach((line) => {
+      const head = trimCtx(line.replace(/^\s*>\s*/, ''))
+      lineLinks(line).forEach((l) => {
+        let host = ''
+        try { host = new URL(l.url).hostname } catch (e) { return }
+        const drive = /(^|\.)(drive|docs)\.google\.com$/.test(host)
+        if (!drive && !/^첨부/.test(head)) return
+        const folder = /\/folders\//.test(l.url) || /^첨부\s*폴더/.test(l.ctx)
+        if (!out.some((x) => x.url === l.url)) out.push({ kind: folder ? 'folder' : 'file', url: l.url, label: l.text || (folder ? '첨부 폴더' : l.ctx && !/^첨부$/.test(l.ctx) ? l.ctx : '첨부 파일'), host })
+      })
+    })
+    return out
+  }
+  // record.md 의 PR · 유튜브 링크(이름은 링크 앞 글 · 표의 첫 칸)
+  function recordLinks(body) {
+    const prs = [], videos = []
+    String(body || '').split('\n').forEach((line) => lineLinks(line).forEach((l) => {
+      const pm = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/.exec(l.url)
+      if (pm) { if (!prs.some((x) => x.url === pm[0])) prs.push({ url: pm[0], repo: pm[1] + '/' + pm[2], number: +pm[3], label: l.text && !/^#?\d+$/.test(l.text) && !/^https?:/.test(l.text) ? l.text : l.ctx }); return }
+      const ym = YT.exec(l.url)
+      if (ym && !videos.some((x) => x.id === ym[1])) videos.push({ url: 'https://www.youtube.com/watch?v=' + ym[1], id: ym[1], label: l.text && !/^https?:/.test(l.text) ? l.text : l.ctx })
+    }))
+    return { prs, videos }
+  }
+  function specCaps(c) {
+    if (c.docsFlags && Array.isArray(c.docsFlags.specs)) return c.docsFlags.specs.map(str).filter(Boolean)
+    const m = /specs\(([^)]*)\)/.exec(c.docsText || '')
+    return m ? m[1].split(',').map(str).filter(Boolean) : []
+  }
+  function provLink(kind, url, label, sub) {
+    return el('a', { class: 'prov-link', href: url, target: '_blank', rel: 'noopener noreferrer', 'data-prov': kind, title: url }, [
+      el('span', { class: 'prov-kind', text: { file: '파일', folder: '폴더', pr: 'PR', video: '영상', spec: '스펙' }[kind] }),
+      el('span', { class: 'prov-label', text: label }), sub ? el('span', { class: 'prov-sub', text: sub }) : null])
+  }
+  function provBox(c) {
+    const box = el('div', { class: 'prov', 'data-prov-key': c.key })
+    const fill = (docs, settled) => {
+      clear(box)
+      const prop = docs && docs.find((d) => d.base === 'proposal')
+      const rec = docs && docs.find((d) => d.base === 'record')
+      const att = attachments([c.request, prop ? mdSection(prop.body, '요청') : ''].join('\n'))
+      const r = rec ? recordLinks(rec.body) : { prs: [], videos: [] }
+      const gh = /^[\w.-]+\/[\w.-]+$/.test(c.repo) ? c.repo : ''
+      const caps = c.stage === '종료' && gh ? specCaps(c) : []
+      const dl = el('dl', { class: 'kv prov-kv' })
+      const put = (k, v) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', null, v)) }
+      if (att.length) put('요청 첨부', att.map((a) => provLink(a.kind, a.url, a.label, /(^|\.)(drive|docs)\.google\.com$/.test(a.host) ? '구글 드라이브' : a.host)))
+      if (r.prs.length) put('PR(기록)', r.prs.map((p) => provLink('pr', p.url, (p.repo === c.repo ? '' : p.repo.split('/')[1] + ' ') + '#' + p.number, p.label && p.label !== 'PR' ? p.label : '')))
+      if (r.videos.length) put('영상(기록)', r.videos.map((v) => provLink('video', v.url, v.label || '영상', '유튜브')))
+      if (caps.length) put('본 스펙', caps.map((cap) => provLink('spec', 'https://github.com/' + gh + '/blob/HEAD/openspec/specs/' + encodeURIComponent(cap) + '/spec.md', cap, 'openspec/specs')))
+      if (dl.children.length) box.appendChild(dl)
+      else box.appendChild(el('p', { class: 'faint small', text: settled ? '요청 첨부 · 기록(record.md)의 PR · 영상 링크가 없어요.' : '문서를 읽는 중…' }))
+    }
+    fill(null, !(SRC && SRC.docs))
+    if (SRC && SRC.docs) loadDocs(c).then((docs) => fill(docs, true), () => fill(null, true))
+    return box
+  }
+
+  /* ── 검수 · 피드백: 「받은 사건」에 한 줄(시각 · 누가 · key · 종류 · 글)을 덧붙인다. 처리는 수집기가 하고 결과를 그 줄 뒤 두 칸에 쓴다 ── */
+  function canSend() { return !S.preview && !!(SRC && SRC.send) }
+  // Accept 를 받을 수 있는 때(약속 v1.2 의 확인 걸음을 미리): 검수 대기 · 보류 아님 · 진행 중인 accept 없음 ·
+  // 열린 PR 이면 초안 아님 · 충돌 없음 · 지금 head 를 앎(검수한 그 커밋만 병합하도록 head=<sha> 를 실어 보낸다).
+  // PR 없는 검수 대기(원격 없는 저장소 · 코드 없는 change)는 head 없이 보낸다 — 수집기가 로컬 archive · 병합
+  function acceptWhy(c) {
+    if (c.stage === '병합 실패') return '충돌 · CI 실패를 먼저 풀어야 병합할 수 있어요'
+    if (c.stage !== '검수 대기') return '검수 대기일 때 보낼 수 있어요'
+    if (isHeld(c)) return '보류 중이에요 — 먼저 보류를 풀어 주세요'
+    if (acceptBusy(c)) return '보낸 Accept 를 처리하는 중이에요'
+    const pr = c.pr
+    if (pr && pr.number && pr.state === 'OPEN') {
+      if (pr.draft) return 'PR 이 초안이에요'
+      if (pr.conflict) return 'PR 이 충돌해요'
+      if (!pr.head) return 'PR 의 지금 커밋(head)을 아직 몰라요 — 수집기가 5분 안에 시트에 적어요'
+    } else if (pr && pr.number && pr.state === 'MERGED') return 'PR 이 이미 병합됐어요'
+    return ''
+  }
+  const acceptPr = (c) => (c.pr && c.pr.number && c.pr.state === 'OPEN' && c.pr.head ? c.pr : null)
+  function actsBox(c) {
+    const root = el('div', { class: 'acts', 'data-acts': c.key })
+    const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
+    const ta = el('textarea', { 'aria-label': '피드백 글', maxlength: '4000', placeholder: '무엇을 고치면 좋을지 적어 주세요 — 그 change 의 작업자에게 그대로 전해져요.' })
+    ta.value = fb.text
+    ta.addEventListener('input', () => { fb.text = ta.value; const b = root.querySelector('[data-fb-send]'); if (b) b.disabled = !ta.value.trim() || !!S.sending[c.key] })
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && ta.value.trim()) { e.preventDefault(); sendFeedback(c, ta) } })
+    const fbBox = el('div', { class: 'fb-box', 'data-fb': c.key, hidden: true }, [
+      ta,
+      el('div', { class: 'fb-foot' }, [
+        el('span', { class: 'faint', text: '시트 「받은 사건」에 한 줄로 남아요(⌘/Ctrl + Enter 로 보내기).' }),
+        el('button', { type: 'button', class: 'btn sm', onclick: () => { fb.open = false; fillActs(root, findChange(c.key) || c) } }, '접기'),
+        el('button', { type: 'button', class: 'btn sm primary', 'data-fb-send': '1', onclick: () => sendFeedback(c, ta) }, '피드백 보내기'),
+      ]),
+    ])
+    add(root, [el('div', { class: 'acts-top' }), fbBox, el('p', { class: 'act-msg', role: 'status', 'aria-live': 'polite' }), el('ol', { class: 'ev-list', 'aria-label': '이 change 에 보낸 사건' })])
+    fillActs(root, c)
+    return root
+  }
+  // 단추 · 알림 · 지난 사건만 다시 그린다(피드백 글 칸은 그대로 — 1분마다 읽어도 쓰던 글 · 커서가 흔들리지 않게)
+  function fillActs(root, c) {
+    const key = c.key
+    const st = stageOf(c.stage)
+    const top = clear(root.querySelector('.acts-top'))
+    const fbBox = root.querySelector('.fb-box')
+    const fb = S.fb[key] || (S.fb[key] = { open: false, text: '' })
+    const busy = S.sending[key] || ''
+    let open = false
+    if (!canSend()) {
+      top.appendChild(el('p', { class: 'act-note', 'data-write': 'preview', text: S.preview ? '미리 보기에서는 보내지 않아요 — 배포판에서 로그인하면 Accept · 피드백 · 보류 · 버림을 보낼 수 있어요.' : '이 화면에서는 보낼 수 없어요.' }))
+    } else if (S.write === false) {
+      top.appendChild(el('p', { class: 'act-note', 'data-write': 'no' }, [el('b', { text: '소유자만' }), ' — Accept · 피드백 · 보류 · 버림은 시트 「받은 사건」에 쓸 수 있는 사람(지금은 시트 소유자)만 보낼 수 있어요. 보는 것은 그대로 됩니다.']))
+    } else if (!st.end) {
+      const held = isHeld(c)
+      const why = acceptWhy(c)
+      const btn = (kind, cls, label, sub, dis, title) => el('button', { type: 'button', class: 'btn ' + cls, 'data-act': kind, disabled: !!(busy || dis), title: title || null,
+        'aria-expanded': kind === 'feedback' ? String(!!fb.open) : null, onclick: () => act(c, kind) },
+        [el('b', { text: busy === kind ? '보내는 중…' : label }), sub ? el('span', { class: 'act-sub', text: sub }) : null])
+      top.appendChild(el('div', { class: 'act-row' }, [
+        btn('accept', 'primary', 'Accept', '검수 통과 → 병합 · archive', !!why, why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
+        btn('feedback', fb.open ? 'on' : '', '피드백 보내기', '작업자에게 글로', false),
+        held ? btn('unhold', 'on', '보류 풀기', '다시 병합할 수 있게', pendingOf(c, 'unhold')) : btn('hold', '', '보류', '병합을 멈춰 둠', pendingOf(c, 'hold')),
+        btn('drop', 'danger', '버림', '병합 안 함 · PR 닫기', pendingOf(c, 'drop')),
+      ]))
+      if (why) top.appendChild(el('p', { class: 'act-why', 'data-why': 'accept', text: 'Accept — ' + why + '.' }))
+      const me = S.me || (SRC && SRC.me && SRC.me())
+      top.appendChild(el('p', { class: 'act-who', text: '누르면 시트 「받은 사건」에 한 줄을 덧붙이고(보내는 사람 ' + (me && me.email ? me.email : '로그인한 계정') + '), 수집기가 1분 안에 처리해 결과를 여기에 보여 줘요.' +
+        (S.write == null ? ' 처음 보낼 때 시트 편집 권한을 한 번 물어요.' : '') }))
+      open = fb.open
+    }
+    fbBox.hidden = !open
+    const sendB = fbBox.querySelector('[data-fb-send]')
+    if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : '피드백 보내기' }
+    const m = S.actMsg[key]
+    const msg = root.querySelector('.act-msg')
+    msg.textContent = m ? m.text : ''
+    msg.className = 'act-msg' + (m && m.bad ? ' bad' : '')
+    const ol = clear(root.querySelector('.ev-list'))
+    const list = eventsOf(key).slice().reverse()
+    ol.hidden = !list.length
+    list.slice(0, 20).forEach((e) => {
+      const stt = evStatus(e)
+      const hm = e.kind === 'accept' ? /(?:^|\s)head=([0-9a-f]{7,40})(?=\s|$)/i.exec(e.text) : null
+      const text = hm ? '커밋 ' + hm[1].slice(0, 7) : e.kind === 'accept' ? '' : e.text
+      ol.appendChild(el('li', { 'data-ev-kind': e.kind, 'data-ev': stt }, [
+        el('span', { class: 'ev-when', title: fmtFull(e.at), 'data-t': isFinite(e.at) ? e.at : null }, rel(e.at)),
+        el('span', { class: 'ev-what' }, [el('b', { text: KIND_KO[e.kind] || e.kind }), ' · ' + (e.who ? e.who.split('@')[0] : '?')]),
+        el('span', { class: 'pill ev ' + pillCls(stt), title: evTitle(e), text: stt === 'pending' ? '처리 중' : e.result || '처리됨' }),
+        text ? el('span', { class: 'ev-text', text: text.length > 400 ? text.slice(0, 400) + '…' : text }) : null,
+      ]))
+    })
+  }
+  function act(c, kind) {
+    c = findChange(c.key) || c
+    if (kind === 'feedback') {
+      const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
+      fb.open = !fb.open
+      refreshEvents()
+      if (fb.open) setTimeout(() => { const t = document.querySelector('.acts[data-acts="' + CSS.escape(c.key) + '"] textarea'); if (t) t.focus() }, 20)
+      return
+    }
+    if (kind === 'accept') {
+      const why = acceptWhy(c)
+      if (why) return
+      const pr = acceptPr(c)
+      confirmBox({ title: 'Accept — 검수 통과', ok: 'Accept 보내기',
+        body: pr
+          ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 수집기가 change 를 archive 하고 CI 를 기다려 그 커밋을 병합해요(그 사이 PR 에 새 커밋이 오면 멈춰요). 걸음마다 이 카드에 보여 줘요.']
+          : [el('b', { text: c.key }), ' — PR 이 없는 change 예요. 수집기가 change 를 archive 하고 main 에 합친 뒤 결과를 이 카드에 보여 줘요.'] })
+        .then((r) => { if (r) send(c, 'accept', pr ? 'head=' + pr.head : '') })
+      return
+    }
+    if (kind === 'drop') {
+      confirmBox({ title: '버림 — 병합하지 않음', ok: '버림 보내기', danger: true, input: '까닭(선택 — 작업자에게 전해져요)',
+        body: [el('b', { text: c.key }), ' 를 병합하지 않고 버립니다. 수집기가 ' + (c.pr && c.pr.number ? 'PR #' + c.pr.number + ' 을 닫고' : '') + ' 결과를 이 카드에 보여 줘요.'] })
+        .then((r) => { if (r) send(c, 'drop', r.text) })
+      return
+    }
+    send(c, kind, '') // hold · unhold — 확인 없이(되돌릴 수 있다)
+  }
+  function sendFeedback(c, ta) {
+    const text = ta.value.trim()
+    if (!text || S.sending[c.key]) return
+    send(c, 'feedback', text)
+  }
+  function send(c, kind, text) {
+    const key = c.key
+    if (S.sending[key] || !canSend()) return
+    S.sending[key] = kind
+    S.actMsg[key] = null
+    refreshEvents()
+    Promise.resolve().then(() => SRC.send({ key, kind, text: text || '' })).then((r) => {
+      const row = (r && r.row) || []
+      S.localEv.push({ local: true, at: parseTime(row[0]) || Date.now(), atText: str(row[0]), who: str(row[1]) || (S.me && S.me.email) || '', key, kind, text: text || '', doneAt: NaN, result: '', sentAt: Date.now() })
+      S.write = true
+      S.me = S.me || (SRC.me && SRC.me())
+      if (kind === 'feedback') S.fb[key] = { open: false, text: '' }
+      S.actMsg[key] = { text: '「' + (KIND_KO[kind] || kind) + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
+    }, (err) => {
+      if (err && err.code === 'forbidden') S.write = false
+      S.actMsg[key] = { text: '보내지 못했어요 — ' + ((err && err.message) || err), bad: true }
+    }).then(() => {
+      delete S.sending[key]
+      refreshEvents()
+      if (S.localEv.some((e) => e.key === key)) setTimeout(load, 300) // (덧붙인 줄을 곧바로 다시 읽는다)
+    })
+  }
+  // 확인 창 — Accept · 버림만. 결과: null(취소) | { text }
+  function confirmBox(o) {
+    return new Promise((resolve) => {
+      const prev = document.activeElement
+      const ta = o.input ? el('textarea', { 'aria-label': o.input, maxlength: '2000', placeholder: o.input }) : null
+      const finish = (v) => { document.removeEventListener('keydown', onKey, true); wrap.remove(); if (prev && prev.isConnected) prev.focus(); resolve(v) }
+      const okB = el('button', { type: 'button', class: 'btn primary' + (o.danger ? ' danger' : ''), 'data-confirm': 'ok', onclick: () => finish({ text: ta ? ta.value.trim() : '' }) }, o.ok || '보내기')
+      const wrap = el('div', { class: 'cf-wrap' }, [
+        el('div', { class: 'scrim', onclick: () => finish(null) }),
+        el('div', { class: 'cf-box', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cfTitle' }, [
+          el('h4', { id: 'cfTitle', text: o.title }),
+          el('p', null, o.body),
+          ta ? [el('label', { text: o.input }), ta] : null,
+          el('div', { class: 'cf-foot' }, [el('button', { type: 'button', class: 'btn', 'data-confirm': 'cancel', onclick: () => finish(null) }, '취소'), okB]),
+        ]),
+      ])
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(null) }
+        if (e.key === 'Tab') { const f = Array.prototype.filter.call(wrap.querySelectorAll('button, textarea'), (n) => !n.disabled); const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus() } }
+      }
+      document.addEventListener('keydown', onKey, true)
+      document.body.appendChild(wrap)
+      setTimeout(() => (ta || okB).focus(), 20)
+    })
+  }
+  // 사건만 바뀌었을 때: 카드의 사건 표시 · 자세히 보기의 단추 · 지난 사건만 그 자리에서 고친다
+  function refreshEvents() {
+    document.querySelectorAll('.ev-slot[data-ev-key]').forEach((n) => { const c = findChange(n.getAttribute('data-ev-key')); clear(n); if (c) add(n, evPills(c)) })
+    document.querySelectorAll('.acts[data-acts]').forEach((n) => { const c = findChange(n.getAttribute('data-acts')); if (c) fillActs(n, c) })
+  }
+
+  /* ── 문서(시트 「문서」 — 열 때 읽고, 그 change 의 바뀐 때가 같으면 다시 읽지 않는다) ── */
+  function loadDocs(c) {
+    const hit = S.docCache[c.key]
+    if (hit && hit.at === c.updatedAt) return hit.p
+    const p = Promise.resolve().then(() => SRC.docs(c)).then(normDocs)
+    S.docCache[c.key] = { at: c.updatedAt, p }
+    p.catch(() => { if (S.docCache[c.key] && S.docCache[c.key].p === p) delete S.docCache[c.key] })
+    return p
+  }
+  function docsBox(c) {
+    const tabs = el('div', { class: 'tabs', role: 'tablist', 'aria-label': '문서' })
+    const panel = el('div', { class: 'doc-panel', role: 'tabpanel' }, [el('p', { class: 'doc-msg', text: '문서를 읽는 중…' })])
+    const box = el('div', { class: 'docs', 'data-docs': c.key }, [tabs, panel])
+    const show = (docs, id) => {
+      S.docTab[c.key] = id
+      Array.prototype.forEach.call(tabs.children, (t) => { const on = t.getAttribute('data-doc') === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1 })
+      const d = docs.find((x) => x.id === id)
+      clear(panel)
+      if (!d) return
+      panel.setAttribute('aria-label', d.id)
+      if (!d.body.trim()) { panel.appendChild(el('p', { class: 'doc-msg', text: '빈 문서예요.' })); return }
+      const cut = /…\(잘림\)\s*$/.test(d.body)
+      panel.appendChild(mdBox(d.body.replace(/…\(잘림\)\s*$/, ''), 'md'))
+      if (cut) panel.appendChild(el('p', { class: 'doc-msg', text: '…(잘림) — 시트 칸 하나에 45000자까지라 뒤가 잘렸어요. 전체는 작업 트리나 PR 에서 보세요.' }))
+    }
+    const go = () => {
+      loadDocs(c).then((docs) => {
+        if (!docs.length) { clear(panel).appendChild(el('p', { class: 'doc-msg', text: '시트 「문서」에 이 change 의 문서가 아직 없어요.' })); return }
+        clear(tabs)
+        docs.forEach((d) => tabs.appendChild(el('button', { type: 'button', class: 'tab', role: 'tab', 'data-doc': d.id, title: DOC_KO[d.base] || d.id,
+          onclick: () => show(docs, d.id) }, d.base === 'spec' ? 'spec · ' + d.cap : d.id)))
+        tabs.onkeydown = (e) => {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+          const i = docs.findIndex((x) => x.id === S.docTab[c.key])
+          const j = (i + (e.key === 'ArrowRight' ? 1 : docs.length - 1)) % docs.length
+          show(docs, docs[j].id); tabs.children[j].focus()
+        }
+        const want = S.docTab[c.key]
+        show(docs, docs.some((d) => d.id === want) ? want : docs[0].id)
+      }, (err) => {
+        clear(panel).appendChild(el('p', { class: 'doc-msg bad' }, ['문서를 읽지 못했어요 — ' + ((err && err.message) || err) + ' ',
+          el('button', { type: 'button', class: 'btn sm', onclick: () => { clear(panel).appendChild(el('p', { class: 'doc-msg', text: '문서를 읽는 중…' })); go() } }, '다시 읽기')]))
+      })
+    }
+    go()
+    return box
+  }
+
+  /* ── 마크다운(글은 모두 이스케이프 — 원 HTML 은 그대로 글자로 보인다) · Mermaid ── */
+  function safeHref(u) { return /^https?:\/\/[^\s"'<>]+$/i.test(u) }
+  function inline(s) {
+    const keep = []
+    const put = (h) => '\u0000' + (keep.push(h) - 1) + '\u0000'
+    s = String(s)
+    s = s.replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, (_, t, code) => put('<code>' + esc(code.replace(/^ ([\s\S]*) $/, '$1')) + '</code>'))
+    s = s.replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, (_, alt, url) => safeHref(url)
+      ? put('<img src="' + esc(url) + '" alt="' + esc(alt) + '" loading="lazy" referrerpolicy="no-referrer">') : put('<span class="faint">[그림' + (alt ? ': ' + esc(alt) : '') + ']</span>'))
+    s = s.replace(/\[([^\]]+)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, (_, text, url) => safeHref(url)
+      ? put('<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">') + text + put('</a>')
+      : put('<span class="rel-link" title="' + esc(url) + '">') + text + put('</span>'))
+    s = s.replace(/https?:\/\/[^\s<>"'`\u0000]*[^\s<>"'`\u0000.,;:!?)\]」』>]/g, (u) => put('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u) + '</a>'))
+    s = esc(s)
+    s = s.replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>').replace(/(^|[^\w])__(?=\S)([\s\S]*?\S)__(?!\w)/g, '$1<strong>$2</strong>')
+    s = s.replace(/(^|[^*\w])\*(?=[^\s*])([^*]*?[^\s*])\*(?!\*)/g, '$1<em>$2</em>')
+    s = s.replace(/(^|[^_\w])_(?=[^\s_])([^_]*?[^\s_])_(?![_\w])/g, '$1<em>$2</em>')
+    s = s.replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<del>$1</del>')
+    return s.replace(/\u0000(\d+)\u0000/g, (_, n) => keep[+n])
+  }
+  const RE_FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)/
+  const RE_LIST = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/
+  const RE_TSEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/
+  const indentOf = (l) => /^\s*/.exec(l)[0].length
+  function isBlockStart(lines, i) {
+    const l = lines[i]
+    return RE_FENCE.test(l) || /^ {0,3}#{1,6}\s/.test(l) || /^ {0,3}>/.test(l) || RE_LIST.test(l) || /^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(l) ||
+      (l.includes('|') && i + 1 < lines.length && RE_TSEP.test(lines[i + 1]))
+  }
+  function cells(l) { return l.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map((x) => x.trim().replace(/\\\|/g, '|')) }
+  function blocks(lines, codes) {
+    let out = '', i = 0
+    while (i < lines.length) {
+      const line = lines[i]
+      let m = RE_FENCE.exec(line)
+      if (m) {
+        const fence = m[1], lang = m[2].toLowerCase(), ind = indentOf(line), buf = []
+        const close = new RegExp('^ {0,3}' + (fence[0] === '`' ? '`' : '~') + '{' + fence.length + ',}\\s*$')
+        i++
+        while (i < lines.length && !close.test(lines[i])) { buf.push(lines[i].slice(Math.min(ind, indentOf(lines[i])))); i++ }
+        i++
+        const code = buf.join('\n')
+        if (lang === 'mermaid') { codes.push(code); out += '<div class="mmd" data-state="todo" data-i="' + (codes.length - 1) + '"></div>' }
+        else out += '<pre><code' + (lang ? ' data-lang="' + esc(lang) + '"' : '') + '>' + esc(code) + '</code></pre>'
+        continue
+      }
+      if (/^\s*$/.test(line)) { i++; continue }
+      m = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line)
+      if (m) { const n = m[1].length; out += '<h' + n + '>' + inline(m[2]) + '</h' + n + '>'; i++; continue }
+      if (/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) { out += '<hr>'; i++; continue }
+      if (/^ {0,3}>/.test(line)) {
+        const buf = []
+        while (i < lines.length && /^ {0,3}>/.test(lines[i])) { buf.push(lines[i].replace(/^ {0,3}> ?/, '')); i++ }
+        out += '<blockquote>' + blocks(buf, codes) + '</blockquote>'
+        continue
+      }
+      if (line.includes('|') && i + 1 < lines.length && RE_TSEP.test(lines[i + 1])) {
+        const head = cells(line)
+        const al = cells(lines[i + 1]).map((a) => (/^:-+:$/.test(a) ? ' style="text-align:center"' : /-:$/.test(a) ? ' style="text-align:right"' : ''))
+        i += 2
+        const rows = []
+        while (i < lines.length && lines[i].includes('|') && !/^\s*$/.test(lines[i])) { rows.push(cells(lines[i])); i++ }
+        out += '<div class="tbl"><table><thead><tr>' + head.map((h, k) => '<th' + (al[k] || '') + '>' + inline(h) + '</th>').join('') + '</tr></thead><tbody>' +
+          rows.map((r) => '<tr>' + head.map((_, k) => '<td' + (al[k] || '') + '>' + inline(r[k] || '') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>'
+        continue
+      }
+      if (RE_LIST.test(line)) { const r = list(lines, i, codes); out += r.html; i = r.next; continue }
+      const buf = [line.trim()]
+      i++
+      while (i < lines.length && !/^\s*$/.test(lines[i]) && !isBlockStart(lines, i)) { buf.push(lines[i].trim()); i++ }
+      out += '<p>' + buf.map(inline).join('<br>') + '</p>'
+    }
+    return out
+  }
+  function list(lines, i, codes) {
+    const first = RE_LIST.exec(lines[i])
+    const base = first[1].length, ordered = /\d/.test(first[2])
+    const start = ordered ? parseInt(first[2], 10) : 1
+    let html = ordered ? '<ol' + (start !== 1 ? ' start="' + start + '"' : '') + '>' : '<ul>'
+    while (i < lines.length) {
+      const m = RE_LIST.exec(lines[i])
+      if (!m || m[1].length !== base || /\d/.test(m[2]) !== ordered) break
+      const contentIndent = m[1].length + m[2].length + 1
+      const item = [m[3]]
+      i++
+      while (i < lines.length) {
+        const l = lines[i]
+        if (/^\s*$/.test(l)) {
+          let j = i + 1
+          while (j < lines.length && /^\s*$/.test(lines[j])) j++
+          if (j < lines.length && indentOf(lines[j]) > base && !(RE_LIST.test(lines[j]) && indentOf(lines[j]) === base)) { item.push(''); i++; continue }
+          break
+        }
+        const ind = indentOf(l)
+        if (ind > base) { item.push(l.slice(Math.min(ind, contentIndent))); i++; continue }
+        if (!isBlockStart(lines, i)) { item.push(l.trim()); i++; continue }
+        break
+      }
+      let task = null
+      const t = /^\[([ xX])\]\s+([\s\S]*)$/.exec(item[0])
+      if (t) { task = t[1] !== ' '; item[0] = t[2] }
+      let k = 0
+      const para = []
+      while (k < item.length && item[k] !== '' && !(k > 0 && isBlockStart(item, k))) { para.push(item[k].trim()); k++ }
+      const inner = para.map(inline).join('<br>') + (k < item.length ? blocks(item.slice(k), codes) : '')
+      html += task === null ? '<li>' + inner + '</li>' : '<li class="task"><input type="checkbox" disabled' + (task ? ' checked' : '') + ' aria-label="' + (task ? '끝남' : '안 끝남') + '">' + inner + '</li>'
+      // 항목 사이 빈 줄: 다음이 같은 깊이의 항목이면 이어 간다
+      let j = i
+      while (j < lines.length && /^\s*$/.test(lines[j])) j++
+      if (j > i && j < lines.length) { const n = RE_LIST.exec(lines[j]); if (n && n[1].length === base && /\d/.test(n[2]) === ordered) i = j }
+    }
+    return { html: html + (ordered ? '</ol>' : '</ul>'), next: i }
+  }
+  function mdBox(text, cls) {
+    const codes = []
+    const box = el('div', { class: cls })
+    box.innerHTML = blocks(String(text).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n'), codes)
+    box.querySelectorAll('.mmd').forEach((n) => { n.__code = codes[+n.getAttribute('data-i')] })
+    if (codes.length) setTimeout(() => drawMermaid(box), 0)
+    return box
+  }
+  let mmdP = null, mmdQueue = Promise.resolve(), mmdN = 0, mmdTheme = ''
+  function isDark() {
+    const t = document.documentElement.getAttribute('data-theme')
+    return t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
+  }
+  function mermaidLib() {
+    if (window.mermaid && window.mermaid.render) return Promise.resolve(window.mermaid)
+    if (mmdP) return mmdP
+    mmdP = new Promise((resolve, reject) => {
+      const s = document.createElement('script')
+      s.src = MERMAID.src
+      if (MERMAID.integrity) { s.integrity = MERMAID.integrity; s.crossOrigin = 'anonymous' }
+      s.referrerPolicy = 'no-referrer'
+      s.onload = () => (window.mermaid && window.mermaid.render ? resolve(window.mermaid) : reject(new Error('Mermaid 가 없어요')))
+      s.onerror = () => { mmdP = null; s.remove(); reject(new Error('그림 도구(Mermaid)를 불러오지 못했어요 — 네트워크나 무결성 확인(SRI)이 막았습니다')) }
+      document.head.appendChild(s)
+    })
+    return mmdP
+  }
+  function drawMermaid(root) {
+    const nodes = Array.prototype.filter.call(root.querySelectorAll('.mmd'), (n) => n.getAttribute('data-state') === 'todo')
+    if (!nodes.length) return
+    nodes.forEach((n) => { n.setAttribute('data-state', 'wait'); n.classList.add('wait') })
+    mermaidLib().then((m) => { nodes.forEach((n) => { mmdQueue = mmdQueue.then(() => drawOne(m, n)) }) },
+      (err) => nodes.forEach((n) => mmdFallback(n, err.message)))
+  }
+  async function drawOne(m, n) {
+    if (!n.isConnected) { n.setAttribute('data-state', 'todo'); return }
+    const theme = isDark() ? 'dark' : 'default'
+    if (mmdTheme !== theme) {
+      m.initialize({ startOnLoad: false, securityLevel: 'strict', theme, fontFamily: 'system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif' })
+      mmdTheme = theme
+    }
+    const id = 'cb-mmd-' + (++mmdN)
+    try {
+      const r = await m.render(id, n.__code || '')
+      n.innerHTML = r.svg
+      // 칸보다 넓은 그림은 맞춰 줄여 보이고(한눈에), 「크게 보기」로 원래 크기 · 옆으로 밀어 보기(긴 시퀀스의 작은 글씨)
+      const svg = n.querySelector('svg')
+      const natural = svg ? parseFloat(svg.style.maxWidth) || (svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal.width : 0) : 0
+      const prev = n.previousElementSibling
+      if (prev && prev.classList.contains('mmd-bar')) prev.remove()
+      n.classList.remove('wide')
+      if (natural && natural > n.clientWidth - 26) {
+        const b = el('button', { type: 'button', class: 'mmd-zoom', 'aria-pressed': 'false', text: '크게 보기' })
+        b.addEventListener('click', () => {
+          const on = !n.classList.contains('wide')
+          n.classList.toggle('wide', on)
+          svg.style.width = on ? Math.round(natural) + 'px' : ''
+          b.textContent = on ? '맞춰 보기' : '크게 보기'
+          b.setAttribute('aria-pressed', String(on))
+        })
+        n.parentNode.insertBefore(el('div', { class: 'mmd-bar' }, [b]), n)
+      }
+      n.classList.remove('wait', 'bad')
+      n.setAttribute('data-state', 'done')
+      n.setAttribute('data-theme', theme)
+    } catch (e) {
+      mmdFallback(n, '그림 문법을 읽지 못했어요 — ' + String((e && (e.message || e.str)) || e).split('\n')[0].slice(0, 160))
+    } finally {
+      const junk = document.getElementById('d' + id) || document.getElementById(id)
+      if (junk && !n.contains(junk)) junk.remove()
+    }
+  }
+  function mmdFallback(n, msg) {
+    n.classList.remove('wait'); n.classList.add('bad'); n.setAttribute('data-state', 'bad')
+    clear(n)
+    add(n, [el('p', { class: 'mmd-note', text: msg + ' — 그림 대신 원문을 보여 드려요.' }), el('pre', null, [el('code', { text: n.__code || '' })])])
+  }
+  function redrawMermaid() {
+    const theme = isDark() ? 'dark' : 'default'
+    document.querySelectorAll('.mmd[data-state="done"]').forEach((n) => { if (n.getAttribute('data-theme') !== theme) { n.setAttribute('data-state', 'todo'); drawMermaid(n.parentNode) } })
+  }
+
+  /* ── 서랍 ── */
+  function findChange(key) { return S.changes.find((c) => c.key === key) || null }
+  function openDetail(key, opener) {
+    S.open = key
+    S.opener = opener || null
+    $('drawer').hidden = false
+    document.body.style.overflow = 'hidden'
+    renderDrawer()
+    setUrl()
+    setTimeout(() => { const x = document.querySelector('#drawer .close'); if (x) x.focus() }, 30)
+  }
+  function closeDetail() {
+    if (!S.open) return
+    const key = S.open
+    S.open = null
+    $('drawer').hidden = true
+    document.body.style.overflow = ''
+    setUrl()
+    const back = S.opener && S.opener.isConnected ? S.opener : document.querySelector('.kc[data-key="' + CSS.escape(key) + '"]')
+    if (back) back.focus()
+  }
+  function renderDrawer() {
+    const c = findChange(S.open)
+    const t = clear($('drawerTitle')), b = clear($('drawerBody'))
+    if (!c) {
+      t.textContent = S.open
+      b.appendChild(el('p', { class: 'state-msg', text: S.readOk ? '이 change 는 이제 보드에 없어요 — 끝난 지 30일이 지났거나 이름이 바뀌었어요.' : '시트를 읽는 중…' }))
+      S.drawerSig = ''
+      return
+    }
+    add(t, [c.title || c.name, el('span', { class: 'sub mono', text: c.key })])
+    b.appendChild(detail(c))
+    b.scrollTop = 0
+    S.drawerSig = sigOf(c)
+  }
+  function sigOf(c) { return JSON.stringify(c) }
+
+  // 「N분 전」 글을 그 자리에서 고친다(데이터가 같아 다시 그리지 않을 때도 시간은 흐른다)
+  function tick() {
+    document.querySelectorAll('[data-t]').forEach((n) => { const t = +n.getAttribute('data-t'); if (isFinite(t)) n.textContent = (n.getAttribute('data-pre') || '') + rel(t) })
+  }
+
+  /* ── 머리 · 바닥 ── */
+  function renderHeader() {
+    const ra = clear($('readAt'))
+    const t = S.info.collectedAt
+    const stale = isFinite(t) && Date.now() - t > STALE_MIN * 60000
+    ra.classList.toggle('stale', stale)
+    if (!S.readOk) { ra.textContent = S.lastRead ? '시트를 읽지 못했어요' : '시트를 읽는 중…'; return }
+    add(ra, [el('strong', { class: 'num', text: isFinite(t) ? rel(t) : '—' }), ' 수집'])
+    ra.title = '마지막 수집 ' + fmtFull(t) + '(한국 시각)' + (isFinite(S.info.wroteAt) ? ' · 마지막 반영 ' + fmtFull(S.info.wroteAt) : '') + (S.info.host ? ' · 수집한 맥 ' + S.info.host : '') +
+      ' · ' + (S.preview ? '미리 보기는 다시 읽지 않습니다' : '시트를 1분마다 다시 읽습니다(바뀐 게 없으면 수집 시각은 10분마다 바뀝니다)')
+    const notes = []
+    if (stale) notes.push('작업 PC 가 조용해요 — 수집기가 ' + Math.floor((Date.now() - t) / 60000) + '분째 소식이 없어요. 수집한 맥' + (S.info.host ? '(' + S.info.host + ')' : '') + '이 켜져 있는지, 수집기가 도는지 확인해 주세요. 보이는 내용은 ' + fmtFull(t) + ' 때의 것이에요.')
+    if (S.info.contract && S.info.contract.split('.')[0] !== CONTRACT_MAJOR) notes.push('시트의 약속 판(' + S.info.contract + ')이 이 화면이 아는 판(' + CONTRACT_MAJOR + '.x)과 달라요 — 대시보드를 새로 빌드해야 할 수 있어요.')
+    staleBanner(notes.join(' '))
+  }
+  let bannerErr = '', bannerStale = ''
+  function errBanner(msg) { bannerErr = msg || ''; showBanner() }
+  function staleBanner(msg) { bannerStale = msg || ''; showBanner() }
+  function showBanner() {
+    const b = $('banner')
+    const msg = bannerErr || bannerStale
+    b.textContent = msg
+    b.className = 'banner' + (bannerErr ? ' bad' : '')
+    b.hidden = !msg
+  }
+  function renderFoot() {
+    const f = clear($('footnote'))
+    if (S.preview) {
+      add(f, [el('b', { text: '미리 보기' }), ' — 수집기 스냅숏(' + fmtFull(S.info.collectedAt) + ')을 넣은 로컬 전용 화면입니다. 로그인 · 시트 없이 보며, 다시 읽지 않습니다.'])
+      return
+    }
+    if (!S.readOk) return
+    add(f, [S.title ? '시트 「' + S.title + '」' : '시트', S.info.host ? ' · 수집한 맥 ' + S.info.host : '', S.info.version ? ' · 수집기 판 ' + S.info.version : '',
+      S.info.contract ? ' · 약속 판 ' + S.info.contract : '', ' · change ' + S.changes.length + '개',
+      isFinite(S.info.wroteAt) ? ' · 마지막 반영 ' + fmtFull(S.info.wroteAt) : '', ' · 마지막으로 읽은 때 ' + fmtFull(S.lastRead), el('br'),
+      '시트는 수집기만 씁니다(사람이 칸을 고치지 않음) — 원천은 각 저장소의 change 폴더입니다. 1분마다 다시 읽습니다.'])
+  }
+  function fillRepos() {
+    const sel = $('repoSel'), keep = S.repo
+    const seen = {}
+    S.changes.forEach((c) => { if (!seen[c.repoShort]) seen[c.repoShort] = c.repo })
+    clear(sel).appendChild(el('option', { value: '' }, '모두'))
+    Object.keys(seen).sort().forEach((k) => sel.appendChild(el('option', { value: k }, seen[k] && seen[k] !== k ? k + ' (' + seen[k] + ')' : k)))
+    if (keep && !seen[keep]) { sel.appendChild(el('option', { value: keep }, keep)) }
+    sel.value = keep
+  }
+
+  /* ── 불러오기 ── */
+  function load() {
+    if (S.loading || !SRC) return
+    S.loading = true
+    document.body.classList.add('is-loading')
+    const done = () => { S.loading = false; document.body.classList.remove('is-loading') }
+    Promise.resolve().then(() => SRC.read()).then((raw) => { done(); onData(raw) }, (err) => { done(); onFail(err) })
+  }
+  function onData(raw) {
+    let m
+    try { m = raw && raw.kind === 'snapshot' ? fromSnapshot(raw.snapshot) : fromSheet(raw || {}) } catch (e) { onFail(e); return }
+    const sig = JSON.stringify([m.changes, m.title])
+    const first = !S.readOk
+    S.changes = m.changes; S.info = m.info; S.title = m.title || S.title
+    S.lastRead = Date.now(); S.readOk = true
+    // 받은 사건: 시트에 보이게 된 내 줄은 지역 사본에서 뺀다(같은 key · 종류 · 누가 · 시각). 3분이 지나도 안 보이면 버린다
+    S.events = m.events || []
+    S.localEv = S.localEv.filter((e) => Date.now() - e.sentAt < 180000 && !S.events.some((x) => x.key === e.key && x.kind === e.kind && x.who === e.who && x.atText === e.atText))
+    const evSig = JSON.stringify([S.events, S.localEv.length])
+    errBanner('')
+    renderHeader()
+    if (first || sig !== S.sig) {
+      S.sig = sig
+      fillRepos()
+      render()
+      if (S.open) { const c = findChange(S.open); if (!c || sigOf(c) !== S.drawerSig) renderDrawer() }
+      S.evSig = evSig
+      refreshEvents()
+    } else {
+      renderFoot(); tick()
+      if (evSig !== S.evSig) { S.evSig = evSig; refreshEvents() }
+    }
+    if (first && canSend() && SRC.access) {
+      S.me = SRC.me && SRC.me()
+      Promise.resolve().then(() => SRC.access()).then((a) => { if (S.write !== true) S.write = a ? a.write : null; refreshEvents() }, () => {})
+    }
+    if (first) {
+      const want = new URLSearchParams(location.search).get('open')
+      if (want && !S.open) openDetail(want, null)
+    }
+  }
+  function onFail(err) {
+    S.lastRead = Date.now()
+    errBanner('시트를 읽지 못했어요 — ' + ((err && err.message) || err || '알 수 없는 오류') + ' 1분 뒤 다시 읽습니다.')
+    renderHeader()
+    if (!S.readOk) render()
+  }
+
+  /* ── 보기 · 주소 ── */
+  function setUrl() {
+    try {
+      const u = new URL(location.href)
+      if (S.view === 'list') u.searchParams.set('view', 'list'); else u.searchParams.delete('view')
+      if (S.open) u.searchParams.set('open', S.open); else u.searchParams.delete('open')
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash)
+    } catch (e) { /* (file: 주소 등) */ }
+  }
+  function applyView() {
+    const isList = S.view === 'list'
+    $('boardView').hidden = isList
+    $('listView').hidden = !isList
+    document.body.classList.toggle('view-list', isList)
+    Array.prototype.forEach.call(document.querySelectorAll('#viewSeg button'), (b) => b.setAttribute('aria-checked', String(b.getAttribute('data-view') === S.view)))
+  }
+  function setView(v) {
+    if (v !== 'list' && v !== 'board') return
+    S.view = v
+    try { localStorage.setItem('change-board-view', v) } catch (e) { /* 없음 */ }
+    applyView(); setUrl(); render()
+  }
+
+  /* ── 화면 밝기 ── */
+  const THEMES = ['auto', 'light', 'dark'], THEME_KO = { auto: '자동', light: '밝게', dark: '어둡게' }
+  function applyTheme(t) {
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t)
+    else document.documentElement.removeAttribute('data-theme')
+    const b = $('themeBtn')
+    b.setAttribute('aria-label', '화면 밝기: ' + THEME_KO[t])
+    b.title = '화면 밝기: ' + THEME_KO[t] + ' (눌러서 바꾸기)'
+    redrawMermaid()
+  }
+  let theme = 'auto'
+  try { theme = localStorage.getItem('change-board-theme') || 'auto' } catch (e) { theme = 'auto' }
+  try { const q = new URLSearchParams(location.search).get('theme'); if (THEMES.includes(q)) theme = q } catch (e) { /* 없음 */ }
+  if (!THEMES.includes(theme)) theme = 'auto'
+  applyTheme(theme)
+  $('themeBtn').addEventListener('click', () => {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]
+    applyTheme(theme)
+    try { localStorage.setItem('change-board-theme', theme) } catch (e) { /* 없음 */ }
+  })
+  if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawMermaid) } catch (e) { /* 옛 브라우저 */ } }
+
+  /* ── 이벤트 ── */
+  try {
+    const q = new URLSearchParams(location.search)
+    S.view = q.get('view') === 'list' ? 'list' : q.get('view') === 'board' ? 'board' : (localStorage.getItem('change-board-view') === 'list' ? 'list' : 'board')
+    S.lvSort = localStorage.getItem('change-board-sort') || 'changed'
+  } catch (e) { /* 없음 */ }
+  applyView()
+  $('viewSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-view]'); if (b && b.getAttribute('data-view') !== S.view) setView(b.getAttribute('data-view')) })
+  LIST_SORTS.forEach((o) => $('lvSort').appendChild(el('option', { value: o[0] }, o[1])))
+  if (!LIST_SORTS.some((o) => o[0] === S.lvSort)) S.lvSort = 'changed'
+  $('lvSort').value = S.lvSort
+  $('lvSort').addEventListener('change', (e) => { S.lvSort = e.target.value; try { localStorage.setItem('change-board-sort', S.lvSort) } catch (x) { /* 없음 */ } render() })
+  $('lvChips').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-stage]')
+    if (!b) return
+    const s = b.getAttribute('data-stage')
+    S.lvStage = S.lvStage === s ? '' : s
+    render()
+    const on = $('lvChips').querySelector('[aria-pressed="true"]')
+    if (on) { on.focus(); try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }) } catch (x) { /* 없음 */ } }
+  })
+  $('repoSel').addEventListener('change', (e) => { S.repo = e.target.value; render() })
+  let qt = null
+  $('query').addEventListener('input', (e) => { clearTimeout(qt); const v = e.target.value; qt = setTimeout(() => { S.q = v; render() }, 120) })
+  $('clearFilter').addEventListener('click', () => { S.repo = ''; S.q = ''; $('repoSel').value = ''; $('query').value = ''; render() })
+  $('refreshBtn').addEventListener('click', () => load())
+  document.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', closeDetail))
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.open) closeDetail() })
+  if (S.preview) { $('previewBadge').hidden = false; $('refreshBtn').title = '미리 보기는 다시 읽지 않습니다' }
+  setInterval(() => { if (!document.hidden && !S.preview) load() }, REFRESH_MS)
+  setInterval(() => { if (S.readOk) { renderHeader(); tick() } }, 20000)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.preview && Date.now() - S.lastRead > REFRESH_MS) load() })
+
+  // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
+  window.__cb = { state: S, refresh: load, open: openDetail, close: closeDetail, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks } }
+  if (!SRC) { errBanner('데이터 출처가 없어요 — tools/build.mjs 로 만든 화면을 여세요.'); return }
+  load()
+})()
