@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼 — AI 개발 자동화 환경 튜토리얼</title>
-<meta name="description" content="요청 · 결정 · PR · 커밋 · 영상을 임무 단위로 원장 하나에 모으고, 단일 HTML 보드와 여러 사람이 함께 쓰는 구글 시트로 보여 줍니다. Claude Code 훅 세 개가 받은 메시지 · PR 생성 · 푸시를 자동으로 기록합니다. 시트는 1분마다 읽어 새 요청과 피드백을 받고, 구글 폼으로 입력한 요청도 한 행씩 들어옵니다.">
+<title>옛 방식에서 옮기기 — AI 개발 자동화 환경 튜토리얼</title>
+<meta name="description" content="2026년 11월까지 쓴 「작업 보드 + 구글 시트」 방식을 짧게 정리하고, 12월의 「요청 하나 = OpenSpec change 하나 + change 보드」 방식으로 전환하며 무엇이 어떻게 바뀌었는지, 옮기는 동안 두 방식을 어떻게 함께 썼는지 적습니다. 이 교재의 11월 판(옛 10장 「작업 보드와 구글 시트」)을 읽은 사람을 위한 부록입니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/work-board.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼 — AI 개발 자동화 환경 튜토리얼">
-<meta property="og:description" content="요청 · 결정 · PR · 커밋 · 영상을 임무 단위로 원장 하나에 모으고, 단일 HTML 보드와 여러 사람이 함께 쓰는 구글 시트로 보여 줍니다. Claude Code 훅 세 개가 받은 메시지 · PR 생성 · 푸시를 자동으로 기록합니다. 시트는 1분마다 읽어 새 요청과 피드백을 받고, 구글 폼으로 입력한 요청도 한 행씩 들어옵니다.">
+<meta property="og:title" content="옛 방식에서 옮기기 — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:description" content="2026년 11월까지 쓴 「작업 보드 + 구글 시트」 방식을 짧게 정리하고, 12월의 「요청 하나 = OpenSpec change 하나 + change 보드」 방식으로 전환하며 무엇이 어떻게 바뀌었는지, 옮기는 동안 두 방식을 어떻게 함께 썼는지 적습니다. 이 교재의 11월 판(옛 10장 「작업 보드와 구글 시트」)을 읽은 사람을 위한 부록입니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/work-board.html">
 <meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -25,7 +25,7 @@
   <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
   <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
   <div class="search">
-    <input id="q" type="search" placeholder="검색 (예: SKILL.md, 작업 트리, F-XX-NN, 위임 판단, 구글 폼)" autocomplete="off" aria-label="튜토리얼 검색">
+    <input id="q" type="search" placeholder="검색 (예: new-change.sh, 검수 대기, 계획 검토, design.md, F-XX-NN)" autocomplete="off" aria-label="튜토리얼 검색">
     <div id="results" class="results" hidden></div>
   </div>
   <nav class="links">
@@ -42,66 +42,40 @@
 <li><a href="instructions.html"><span class="n">01</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a></li>
 <li><a href="first-skill.html"><span class="n">02</span>첫 스킬 만들기</a></li>
 </ul>
-<div class="nav-part">2부 만들고 확인하기</div><ul>
-<li><a href="worktrees.html"><span class="n">03</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
-<li><a href="tests.html"><span class="n">04</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
-<li><a href="spec.html"><span class="n">05</span>OpenSpec 스펙과 증거</a></li>
-<li><a href="review.html"><span class="n">06</span>병합 전 독립 검토</a></li>
+<div class="nav-part">2부 요청에서 구현까지</div><ul>
+<li><a href="request-change.html"><span class="n">03</span>요청을 change로</a></li>
+<li><a href="worktrees.html"><span class="n">04</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
+<li><a href="tests.html"><span class="n">05</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
+<li><a href="spec.html"><span class="n">06</span>스펙 delta · design.md · archive</a></li>
+<li><a href="review.html"><span class="n">07</span>병합 전 독립 검토</a></li>
 </ul>
 <div class="nav-part">3부 남기고 알리기</div><ul>
-<li><a href="decisions.html"><span class="n">07</span>결정 기록: 사용자 말 그대로</a></li>
-<li><a href="polish.html"><span class="n">08</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
-<li><a href="videos.html"><span class="n">09</span>영상 자동화: 구현 설명과 데모</a></li>
+<li><a href="decisions.html"><span class="n">08</span>결정 기록: 사용자 말 그대로</a></li>
+<li><a href="polish.html"><span class="n">09</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
+<li><a href="videos.html"><span class="n">10</span>영상 자동화: 구현 설명과 데모</a></li>
 </ul>
-<div class="nav-part">4부 한 바퀴로 묶기</div><ul>
-<li><a href="work-board.html" class="on" aria-current="page"><span class="n">10</span>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</a></li>
-<li><a href="recording-loop.html"><span class="n">11</span>녹화 한 편에서 운영까지</a></li>
-<li><a href="feature-bundle.html"><span class="n">12</span>기능 한 묶음으로 끝내기</a></li>
+<div class="nav-part">4부 change 보드로 묶기</div><ul>
+<li><a href="change-board.html"><span class="n">11</span>change 보드</a></li>
+<li><a href="plan-review.html"><span class="n">12</span>새 요청 · 계획 검토 · 역할 승인</a></li>
+<li><a href="accept.html"><span class="n">13</span>검수 · Accept · 병합 · archive</a></li>
+<li><a href="recording-loop.html"><span class="n">14</span>녹화 한 편에서 운영까지</a></li>
+<li><a href="feature-bundle.html"><span class="n">15</span>기능 한 묶음으로 끝내기</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="prompts.html"><span class="n">13</span>프롬프트 모음</a></li>
+<li><a href="prompts.html"><span class="n">16</span>프롬프트 모음</a></li>
+<li><a href="work-board.html" class="on" aria-current="page"><span class="n">17</span>옛 방식에서 옮기기</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">4부 한 바퀴로 묶기<span class="chap">10</span></div>
-    <h1>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</h1>
+    <div class="crumb">부록<span class="chap">17</span></div>
+    <h1>옛 방식에서 옮기기</h1>
     <article>
 <blockquote>
-<p>요청 · 결정 · PR · 커밋 · 영상을 임무 단위로 원장 하나에 모으고, 단일 HTML 보드와 여러 사람이 함께 쓰는 구글 시트로 보여 줍니다. Claude Code 훅 세 개가 받은 메시지 · PR 생성 · 푸시를 자동으로 기록합니다. 시트는 1분마다 읽어 새 요청과 피드백을 받고, 구글 폼으로 입력한 요청도 한 행씩 들어옵니다.</p>
+<p>2026년 11월까지 쓴 「작업 보드 + 구글 시트」 방식을 짧게 정리하고, 12월의 「요청 하나 = OpenSpec change 하나 + change 보드」 방식으로 전환하며 무엇이 어떻게 바뀌었는지, 옮기는 동안 두 방식을 어떻게 함께 썼는지 적습니다. 이 교재의 11월 판(옛 10장 「작업 보드와 구글 시트」)을 읽은 사람을 위한 부록입니다.</p>
 </blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/CO_n-5iU6CY" title="옛 방식에서 옮기기 — 영상 3:22" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
-<p>일이 많아지면 "내가 뭘 부탁했더라", "그거 어느 PR이었지", "영상은 올라갔나"를 묻게 됩니다. 이 장의 장치는 사용자의 다음 요청에서 시작해 사흘 동안 네 차례 확장되었습니다.</p>
-<table>
-<thead>
-<tr>
-<th>날짜</th>
-<th>사용자의 말</th>
-<th>생긴 것</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>11-27</td>
-<td>「내가 요청한 spec 들, 작업목록 (의사결정록), 그리고 작업 상태, 어떤 pr 과 커밋 id (git 주소) 등을 칸반보드처럼 구성하여 … 작업마다 훅에 의해 동작하도록 해줘. 스킬로도 남겨」 · 「보드를 웹사이트로 열어서 볼필욘 없고 단일 html 파일로 만들도록」</td>
-<td>원장 + 단일 HTML 보드 + 훅 세 개</td>
-</tr>
-<tr>
-<td>11-28</td>
-<td>「여러 사람이 공유해서 작업」</td>
-<td>구글 시트 「요청」 탭: 사람이 적으면 진행 상황은 자동으로 채워집니다</td>
-</tr>
-<tr>
-<td>11-28</td>
-<td>「해당 엑셀시트에는 엑셀시트로 올리지 않고 곧바로 여기에 채팅에 넣은것도 알아서 등록되게 해...」</td>
-<td>채팅으로 받은 요청도 시트에 한 행씩 기록합니다</td>
-</tr>
-<tr>
-<td>11-29</td>
-<td>「엑셀에서 그래서 영상 만들기 옵션 체크도 좀 만들어 주고 설명 영상 만들기 체크도 하나 만들어줘 … 피드백란을 하나 만들어가지고 … 구글 폼즈를 하나 만들어 가지고 거기에서 입력하면 곧바로 연결된 폼의 내용이 곧바로 이 엑셀에 입력이 되도록」</td>
-<td>영상 체크 두 칸, 피드백 칸, 구글 폼 입력</td>
-</tr>
-</tbody>
-</table>
-<p>한 가지 원칙은 처음부터 같습니다. <strong>훅은 기록만 하고, 뜻은 회차에서 모델이 판단합니다.</strong> 훅이 받은 메시지를 낱말로 분류하지 않는 것은 1장의 "정규식 · 하드코드 금지" 규칙 때문이기도 하고, 훅은 빠르고 조용해야 하기 때문이기도 합니다.</p>
+<p>11월 판의 10장은 요청 · 결정 · PR · 커밋 · 영상을 임무 단위로 원장 하나에 모으고, 단일 HTML 보드와 여럿이 함께 쓰는 구글 시트로 보여 주는 장치를 다뤘습니다. 사흘 동안 네 차례 확장하며 잘 썼지만, 한 달이 지나자 한계가 보였습니다. 이 부록은 그 한계와 전환 과정을 기록합니다. 비슷한 장치를 이미 쓰고 있는 팀이라면 비슷한 과정을 거칠 가능성이 큽니다.</p>
+<h2 id="11월의-작업-보드">11월의 작업 보드<a class="anchor" href="#11월의-작업-보드" title="Permanent link">#</a></h2>
 <figure style="margin:1.4em 0 1.8em">
 <div style="overflow-x:auto">
 <svg viewBox="0 0 540 346" role="img" aria-labelledby="wb-t wb-d" style="display:block;width:100%;max-width:640px;height:auto;margin:0 auto">
@@ -159,224 +133,197 @@
 <text x="270" y="334" text-anchor="middle" class="wb-c">원장과 보드는 개인 파일이고, 시트는 여럿이 함께 봅니다</text>
 </svg>
 </div>
-<figcaption>훅과 회차에서 실행하는 명령은 원장에 기록하고, 보드 · 시트는 원장을 보여 줍니다. GitHub은 읽기만 합니다.</figcaption>
+<figcaption>11월의 작업 보드 — 훅과 회차별로 실행하는 명령이 원장에 기록을 남기고, 보드 · 시트는 원장을 보여 줍니다. GitHub에서는 읽기만 합니다.</figcaption>
 </figure>
-
-<h2 id="원장과-보드">원장과 보드<a class="anchor" href="#원장과-보드" title="Permanent link">#</a></h2>
-<p>원장은 JSON 파일 하나이고, 임무 하나는 다음과 같은 형태입니다.</p>
-<div class="hl"><pre><span></span><code>{
-  &quot;id&quot;: &quot;M-1129-03&quot;, &quot;title&quot;: &quot;답하면 멈춘 자리부터 이어 가기&quot;, &quot;date&quot;: &quot;2026-11-29&quot;,
-  &quot;source&quot;: &quot;대화&quot;, &quot;quote&quot;: &quot;사용자 말 그대로&quot;,
-  &quot;prs&quot;: [{&quot;repo&quot;: &quot;uengine-oss/process-gpt-lite&quot;, &quot;number&quot;: 142}],
-  &quot;decisions&quot;: [&quot;Lite 는 Classic 의 기존 방식을 따른다 — 까닭(사용자 「…」)&quot;],
-  &quot;wait&quot;: {&quot;reason&quot;: &quot;다른 제품 쪽 PR 병합 승인&quot;, &quot;since&quot;: &quot;2026-11-29T08:10:00+09:00&quot;},
-  &quot;videos&quot;: [{&quot;id&quot;: &quot;&lt;유튜브 ID&gt;&quot;, &quot;kind&quot;: &quot;explain&quot;}, {&quot;slug&quot;: &quot;hitl-resume-demo&quot;, &quot;kind&quot;: &quot;demo&quot;}],
-  &quot;want_videos&quot;: {&quot;demo&quot;: true, &quot;explain&quot;: true},
-  &quot;feedback&quot;: [{&quot;at&quot;: &quot;…&quot;, &quot;text&quot;: &quot;…&quot;, &quot;done_at&quot;: &quot;…&quot;}],
-  &quot;sheet&quot;: {&quot;row&quot;: 18, &quot;requester&quot;: &quot;채팅&quot;, &quot;origin&quot;: &quot;chat&quot;}
-}
-</code></pre></div>
-
-<p>보드의 열(상태)은 규칙에 따라 정해집니다. 사람의 결정을 기다리면 「사용자 대기」, 열린 PR이 있으면 「진행」(검토 단계면 「검토」), 병합된 PR만 있으면 「완료」, PR이 없으면 「접수」입니다. GitHub에서는 PR 상태 · CI · 병합 커밋 · 바뀐 스펙 파일을 <strong>읽기만</strong> 합니다. 스펙 링크는 PR에서 바꾼 <code>openspec/specs/&lt;id&gt;/spec.md</code>에서 자동으로 가져옵니다.</p>
-<p>훅은 사용자 설정 파일(<code>~/.claude/settings.json</code>)의 <code>hooks</code>에 덧붙입니다. 이미 있는 훅은 그대로 둡니다.</p>
-<div class="hl"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;hooks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;UserPromptSubmit&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;hooks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;command&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;python3 \&quot;$HOME/.claude/skills/work-board/scripts/board.py\&quot; hook prompt&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
-<span class="w">    </span><span class="p">],</span>
-<span class="w">    </span><span class="nt">&quot;PostToolUse&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;matcher&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Bash&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;hooks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;command&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;python3 \&quot;$HOME/.claude/skills/work-board/scripts/board.py\&quot; hook bash&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
-<span class="w">    </span><span class="p">],</span>
-<span class="w">    </span><span class="nt">&quot;Stop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;hooks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;command&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;python3 \&quot;$HOME/.claude/skills/work-board/scripts/board.py\&quot; hook stop&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
-<span class="w">    </span><span class="p">]</span>
-<span class="w">  </span><span class="p">}</span>
-<span class="p">}</span>
-</code></pre></div>
 
 <table>
 <thead>
 <tr>
-<th>훅</th>
+<th>부품</th>
 <th>하는 일</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>prompt</code></td>
-<td>받은 메시지를 「받은 메시지」 목록에 남깁니다(시각 · 앞 300자 · 첨부 경로)</td>
+<td>원장(<code>ledger.json</code>)</td>
+<td>임무(<code>M-MMDD-NN</code>) 하나에 요청 내용 · PR · 결정 · 기다리는 것 · 영상 · 피드백을 모읍니다</td>
 </tr>
 <tr>
-<td><code>bash</code></td>
-<td>PR 생성 · 병합, 푸시, 릴리스, 워크플로 실행 명령이면 백그라운드에서 GitHub 상태를 다시 읽습니다</td>
+<td>훅 세 개</td>
+<td>받은 메시지 · PR 생성과 푸시 · 턴이 끝난 시점을 기록만 합니다(40~50 ms)</td>
 </tr>
 <tr>
-<td><code>stop</code></td>
-<td>턴이 끝날 때 짧게 다시 읽습니다</td>
+<td>회차별 명령</td>
+<td><code>add</code> · <code>link</code> · <code>decide</code> · <code>wait</code> · <code>video</code> · <code>feedback</code> — 주 세션이 회차마다 원장을 채웁니다</td>
+</tr>
+<tr>
+<td>단일 HTML 보드</td>
+<td>원장을 칸반으로 그립니다(개인 파일)</td>
+</tr>
+<tr>
+<td>구글 시트 「요청」 탭</td>
+<td>사람이 요청 · 영상 체크 · 피드백을 적고, 진행 칸은 자동으로 채워집니다. 구글 폼 응답도 한 행씩 들어옵니다</td>
+</tr>
+<tr>
+<td>시트 poll</td>
+<td>1분마다 새 요청 · 피드백을 읽어 주 세션을 깨웁니다</td>
 </tr>
 </tbody>
 </table>
-<p>훅은 언제나 성공으로 끝나고 아무것도 출력하지 않습니다. 오류는 로그 파일에만 남깁니다. 세 훅 모두 40~50 ms 안에 끝납니다.</p>
-<h2 id="시트의-열">시트의 열<a class="anchor" href="#시트의-열" title="Permanent link">#</a></h2>
-<p>시트의 「요청」 탭은 사람이 적는 칸(노란색)과 자동으로 채워지는 칸(회색)으로 나뉩니다.</p>
+<p>처음부터 지킨 원칙은 하나였습니다. <strong>훅은 기록만 하고, 뜻은 회차에서 모델이 판단합니다.</strong> 이 원칙은 change 보드에서도 그대로입니다. 수집기는 모양만 보고, 요청을 읽어 change를 만드는 일은 주 세션이 합니다(11 · 12장).</p>
+<h2 id="부딪힌-한계">부딪힌 한계<a class="anchor" href="#부딪힌-한계" title="Permanent link">#</a></h2>
 <table>
 <thead>
 <tr>
-<th>열</th>
-<th>내용</th>
-<th>누가</th>
+<th>한계</th>
+<th>겪은 일</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>A 요청 · B 요청자 · C 첨부</td>
-<td>맡길 일, 이름, 드라이브 파일 링크</td>
-<td>사람</td>
+<td>원본이 셋입니다</td>
+<td>같은 일이 시트의 행, 원장의 임무, 저장소의 PR에 따로 있었습니다. 셋 중 하나만 바뀌면 어느 것이 맞는지 다시 따져야 했습니다</td>
 </tr>
 <tr>
-<td>D 영상 만들기 · E 설명 영상 만들기</td>
-<td>체크박스입니다. D는 데모 영상, E는 구현 설명 영상입니다</td>
-<td>사람(채팅 요청은 둘 다 체크된 상태로 들어옵니다)</td>
+<td>기록이 빠집니다</td>
+<td>주 세션이 회차마다 <code>link</code> · <code>decide</code>를 불러야 원장이 채워졌습니다. 한 번 빠뜨리면 시트가 "갱신되지 않는다"는 지적을 받았습니다</td>
 </tr>
 <tr>
-<td>F 입력 완료</td>
-<td>다 적은 뒤 체크합니다. 체크한 행만 읽습니다</td>
-<td>사람</td>
+<td>요청 내용이 저장소 밖에 있습니다</td>
+<td>요청은 시트 칸과 원장에만 있었고, 몇 달 뒤 코드를 보는 사람은 그 기능을 누가 왜 원했는지 알 수 없었습니다</td>
 </tr>
 <tr>
-<td>G 적은 시각 · H 읽음 · I 임무 ID</td>
-<td>접수하면 채워집니다</td>
-<td>자동</td>
+<td>사람이 상태를 고칩니다</td>
+<td>시트의 칸을 사람이 바꿀 수 있어 실제와 어긋났습니다</td>
 </tr>
 <tr>
-<td>J 상태 · K 지금 하는 일 · L 결정 · 기다리는 것</td>
-<td>보드와 같은 기준으로 판단합니다</td>
-<td>자동</td>
-</tr>
-<tr>
-<td>M PR · N 커밋 · O 스펙 · P 영상 · Q 운영 반영</td>
-<td>링크를 넣습니다(한 칸에 여러 개). P에는 아직 없는 영상도 「(만들 예정)」으로 표시합니다</td>
-<td>자동</td>
-</tr>
-<tr>
-<td>R 피드백 · S 피드백 보내기</td>
-<td>결과에 대한 의견과 체크박스</td>
-<td>사람</td>
-</tr>
-<tr>
-<td>T 피드백 상태 · U 갱신 시각</td>
-<td>「읽음 · 반영 중」 → 「반영함」</td>
-<td>자동</td>
-</tr>
-<tr>
-<td>숨긴 열</td>
-<td>접수 · 내용 · 피드백의 지문, 폼 응답 id</td>
-<td>자동</td>
+<td>맥 한 대에 있는 파일입니다</td>
+<td>원장은 한 사람의 맥에 있는 개인 파일이라, 다른 작업 트리나 다른 사람의 PR과 맞추는 일이 따로 필요했습니다</td>
 </tr>
 </tbody>
 </table>
-<p>지문(해시)을 두는 이유는 사람이 그사이에 행을 넣거나 지워도 같은 요청을 다시 찾고, 이미 읽은 피드백이나 폼 응답을 두 번 받지 않기 위해서입니다.</p>
-<h2 id="따라-하기">따라 하기<a class="anchor" href="#따라-하기" title="Permanent link">#</a></h2>
-<ol class="steps">
-<li>
-<p><strong>보드 스킬을 만듭니다.</strong> 유엔진의 <code>work-board</code> 스킬(Python 표준 라이브러리와 <code>gh</code>만 사용)은 공개하지 않았습니다. 이 장의 원장 구조 · 열 판단 규칙 · 훅 표 · 시트 열을 Claude Code에게 사양으로 주고 만들게 하면 됩니다(13장의 프롬프트). 원장을 쓸 때는 잠금(<code>flock</code>)을 잡고 임시 파일에 쓴 뒤 이름을 바꾸게 하고, 시험도 함께 만들게 합니다.</p>
-</li>
-<li>
-<p><strong>훅을 등록합니다.</strong> 위의 JSON을 사용자 설정에 덧붙입니다. 설정 파일은 사람이 직접 고칩니다. 메시지를 하나 보낸 뒤 보드 파일을 열어 「받은 메시지」에 들어왔는지 확인합니다.</p>
-<div class="hl"><pre><span></span><code>open<span class="w"> </span>~/.claude/work-board/board.html<span class="w">        </span><span class="c1"># 열어 둔 창은 1분마다 다시 읽습니다</span>
-</code></pre></div>
-
-</li>
-<li>
-<p><strong>회차마다 원장을 채웁니다.</strong> 새 요청을 받으면 임무로 만들고, PR을 만들면 연결하고, 결정은 추가하고, 기다릴 일은 표시합니다.</p>
-<div class="hl"><pre><span></span><code><span class="nv">B</span><span class="o">=</span>~/.claude/skills/work-board/scripts/board.py
-python3<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>add<span class="w"> </span>--title<span class="w"> </span><span class="s2">&quot;답하면 이어 가기&quot;</span><span class="w"> </span>--quote<span class="w"> </span><span class="s2">&quot;사용자 말 그대로&quot;</span><span class="w"> </span>--source<span class="w"> </span><span class="s2">&quot;대화&quot;</span>
-python3<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>link<span class="w"> </span>M-1129-03<span class="w"> </span>--pr<span class="w"> </span>uengine-oss/process-gpt-lite#142
-python3<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>decide<span class="w"> </span>M-1129-03<span class="w"> </span><span class="s2">&quot;Lite 는 Classic 의 기존 방식을 따른다 — 사용자 「…」&quot;</span>
-python3<span class="w"> </span><span class="nv">$B</span><span class="w"> </span><span class="nb">wait</span><span class="w"> </span>M-1129-03<span class="w"> </span><span class="s2">&quot;다른 제품 쪽 PR 병합 승인&quot;</span>
-python3<span class="w"> </span><span class="nv">$B</span><span class="w"> </span>video<span class="w"> </span>M-1129-03<span class="w"> </span>--slug<span class="w"> </span>hitl-resume-demo<span class="w">          </span><span class="c1"># 올리기 전 — ID 는 업로드 뒤 저절로 채워짐</span>
-</code></pre></div>
-
-<p>11월 29일에 "시트가 갱신되지 않는다"는 지적이 있었습니다. 원인은 전송 문제가 아니라 앞 회차의 임무 두 개에 PR을 연결하지 않은 것이었습니다. 그 뒤로 회차를 시작할 때와 PR을 만들거나 결정을 내릴 때마다 이 명령을 빠뜨리지 않는 것을 규칙으로 삼았습니다.</p>
-</li>
-<li>
-<p><strong>구글 시트를 연결합니다.</strong> 처음 한 번은 사람이 터미널에서 합니다. Google Cloud에서 데스크톱 앱용 OAuth 클라이언트를 만들고 연결합니다. 권한은 앱이 만든 파일(<code>drive.file</code>)과 시트(<code>spreadsheets</code>)만 받습니다. 폼을 쓰려면 폼 권한을 더합니다. 토큰은 사용자만 읽을 수 있는 파일(0600)에 두고 출력하지 않습니다.</p>
-<div class="hl"><pre><span></span><code><span class="nv">S</span><span class="o">=</span>~/.claude/skills/work-board/scripts/sheet.py
-python3<span class="w"> </span><span class="nv">$S</span><span class="w"> </span>auth<span class="w">                     </span><span class="c1"># 보안 비밀은 화면에 보이지 않게 입력</span>
-python3<span class="w"> </span><span class="nv">$S</span><span class="w"> </span>create<span class="w">                   </span><span class="c1"># 시트를 만들고 주소를 출력</span>
-python3<span class="w"> </span><span class="nv">$S</span><span class="w"> </span>share<span class="w"> </span>&lt;함께<span class="w"> </span>볼<span class="w"> </span>사람&gt;…<span class="w"> </span>--role<span class="w"> </span>writer
-python3<span class="w"> </span><span class="nv">$S</span><span class="w"> </span>auth<span class="w"> </span>--forms<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python3<span class="w"> </span><span class="nv">$S</span><span class="w"> </span>form<span class="w"> </span>create<span class="w">     </span><span class="c1"># 구글 폼(선택)</span>
-</code></pre></div>
-
-</li>
-<li>
-<p><strong>회차를 시작할 때 백그라운드에서 시트를 지켜봅니다.</strong> 기다리는 동안에는 토큰이 들지 않고, 새 요청 · 수정된 요청 · 피드백이 생기면 내용을 출력하고 종료하면서 주 세션을 깨웁니다.</p>
-<div class="hl"><pre><span></span><code>python3<span class="w"> </span><span class="nv">$S</span><span class="w"> </span>poll<span class="w"> </span>--wait<span class="w"> </span><span class="m">60</span><span class="w">           </span><span class="c1"># 배경으로 실행</span>
-</code></pre></div>
-
+<h2 id="무엇이-무엇으로-바뀌었나">무엇이 무엇으로 바뀌었나<a class="anchor" href="#무엇이-무엇으로-바뀌었나" title="Permanent link">#</a></h2>
 <table>
 <thead>
 <tr>
-<th>poll이 알린 것</th>
-<th>할 일</th>
+<th>11월(작업 보드)</th>
+<th>12월(change 모델)</th>
+<th>다루는 장</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>새 요청</td>
-<td><code>board.py add --title … --sheet-row N --sheet-fp &lt;지문&gt;</code>을 실행한 뒤 일을 시작하고 poll을 다시 실행합니다. <code>--sheet-row</code>를 빼면 채팅 요청으로 인식되어 시트에 행이 하나 더 생깁니다</td>
+<td>임무 번호 <code>M-MMDD-NN</code></td>
+<td>change 이름 · key <code>&lt;저장소 약칭&gt;/&lt;change 이름&gt;</code></td>
+<td>3</td>
 </tr>
 <tr>
-<td>피드백</td>
-<td><code>board.py feedback M-… --sheet-row N --fp &lt;지문&gt;</code>으로 받고 다시 작업한 뒤 <code>status M-… 완료</code>를 실행합니다</td>
+<td><code>board.py add</code>로 원장 · 시트에 요청을 넣음</td>
+<td><code>new-change.sh</code>로 change 폴더를 만듦, proposal 「요청」 절</td>
+<td>3</td>
 </tr>
 <tr>
-<td>접수 뒤 고친 요청</td>
-<td>고친 내용을 반영하고 <code>sheet.py ack N --mission M-… --fp &lt;지문&gt;</code>을 실행합니다</td>
+<td>원장(개인 파일)</td>
+<td>저장소의 change 폴더(원본) + 수집기 스냅숏</td>
+<td>11</td>
 </tr>
 <tr>
-<td>인증 · 시트 오류</td>
-<td>사람에게 알립니다(다시 연결 · 시트 확인)</td>
+<td>훅 세 개가 메시지 · PR · 푸시를 기록</td>
+<td>수집기가 1분마다 작업 트리 · PR · main을 읽음</td>
+<td>11</td>
+</tr>
+<tr>
+<td>시트 「요청」 탭(사람이 쓰고 진행은 자동)</td>
+<td>새 시트 「change 보드」 — 수집기만 씀, 대시보드는 「받은 사건」에 덧붙이기만</td>
+<td>11</td>
+</tr>
+<tr>
+<td>구글 폼</td>
+<td>대시보드 「새 요청」(<code>propose</code>)</td>
+<td>12</td>
+</tr>
+<tr>
+<td>의도 · 계획 칸</td>
+<td>proposal Why · What Changes, 계획 검토면 세 문서를 역할마다 승인</td>
+<td>12</td>
+</tr>
+<tr>
+<td>영상 체크 두 칸 · <code>board.py video</code></td>
+<td>기능마다 영상 두 편이 기본, record.md 「영상」 표의 링크를 수집기가 읽음</td>
+<td>10</td>
+</tr>
+<tr>
+<td><code>decide</code>로 원장에 결정</td>
+<td>design.md 「Decisions」 · record.md 「맡긴 판단」 · 여러 change에 걸친 결정 일지</td>
+<td>8</td>
+</tr>
+<tr>
+<td>「병합 전」에 세우고 검수하면 병합</td>
+<td>검수 요청(PR · 검수 요청 줄) → 「검수 대기」 → Accept</td>
+<td>13</td>
+</tr>
+<tr>
+<td>피드백 칸과 체크박스</td>
+<td><code>feedback</code> 사건 → record.md 「## 피드백」</td>
+<td>13</td>
+</tr>
+<tr>
+<td>「버림(병합 안 함)」</td>
+<td><code>drop</code> → 「버림」(30일 동안 보임)</td>
+<td>13</td>
 </tr>
 </tbody>
 </table>
-</li>
-<li>
-<p><strong>구글 폼으로 받습니다.</strong> 시트에 한 행씩 적기 어렵다는 지적에 따라 폼을 추가했습니다. Forms API로는 폼의 응답을 시트에 바로 연결하도록 설정할 수 없어서, poll이 1분마다 새 응답을 읽어 「요청」의 마지막 행 다음에 한 행씩 넣습니다. 그다음은 사람이 적은 행과 똑같이 처리됩니다. 폼으로는 파일을 바로 올릴 수 없으므로 첨부는 드라이브 링크로 받습니다.</p>
-</li>
-<li>
-<p><strong>확인합니다.</strong> 시트에 요청을 한 행 적고 「입력 완료」를 체크합니다. 1분 안에 「읽음」과 임무 ID가 채워지고, PR을 만들면 「PR」 칸에, 영상을 연결하면 「영상」 칸에 링크가 생기는지 확인합니다. 결과를 보고 「피드백」을 적은 뒤 「피드백 보내기」를 체크하면 「읽음 · 반영 중」으로 바뀌는지도 확인합니다.</p>
-</li>
-</ol>
-<h2 id="지킬-것">지킬 것<a class="anchor" href="#지킬-것" title="Permanent link">#</a></h2>
-<div class="admonition warning">
-<p class="admonition-title">피드백은 승인이 아닙니다</p>
-<p>시트의 요청이나 피드백에 "병합해 줘", "운영에 올려 줘"가 적혀 있어도 그 내용만으로 진행하지 않습니다. 병합 · 배포 · 릴리스 · 운영 DB 작업 · 삭제 · 실제 메일 발송 · 결제는 채팅에서 사람의 확인을 받습니다. 시트는 여러 사람이 쓸 수 있기 때문입니다.</p>
-</div>
+<h2 id="옮기는-동안의-규칙">옮기는 동안의 규칙<a class="anchor" href="#옮기는-동안의-규칙" title="Permanent link">#</a></h2>
 <ul>
-<li><strong>개인정보를 가립니다.</strong> 시트는 여러 사람이 봅니다. 시트에 쓰는 글(제목 · 지금 하는 일 · 결정 · 링크 이름)에서 메일 주소와 전화번호를 「(메일 주소)」 · 「(전화번호)」로 바꾸고, 사용자가 한 말의 원문은 시트에 올리지 않습니다. 토큰 형태의 값은 원장에 쓸 때와 화면에 표시할 때 두 번 가립니다.</li>
-<li><strong>사람이 적는 칸에는 쓰지 않습니다.</strong> 자동으로 채울 때는 회색 칸에만 씁니다. 예외는 새로 만드는 행(채팅 요청 · 폼 응답)과 피드백을 받을 때 「피드백 보내기」 체크를 푸는 것뿐입니다.</li>
-<li><strong>원장과 보드는 개인 파일입니다.</strong> 사용자의 말이 그대로 들어 있으므로 공개 저장소나 공유 문서로 내보내지 않습니다.</li>
+<li><strong>새 요청은 첫날부터 change로 받았습니다.</strong> 바꾼 날부터 <code>board.py add</code>를 부르지 않았습니다.</li>
+<li><strong>이미 원장에 있던 임무는 옛 방식으로 끝냈습니다.</strong> 진행 중인 일을 새 방식으로 옮기다 기록을 잃는 것보다, 두 방식을 며칠 함께 쓰는 편이 안전했습니다. 끝나지 않은 것만 나중에 change로 옮기고, 끝난 것은 옛 번호를 유지한 채 기록으로 보관합니다.</li>
+<li><strong>새 시트는 다른 파일로 만들었습니다.</strong> 옛 시트는 지우지 않고 읽기 전용 기록으로 남깁니다. 칸의 뜻이 다른 두 장치가 한 시트를 나눠 쓰면 어느 쪽이 쓴 값인지 알 수 없습니다.</li>
+<li><strong>약속 문서를 먼저 썼습니다.</strong> 수집기 · 시트 · 대시보드가 따를 단계 이름, 사건 종류, 처리 결과 문구를 문서 하나에 먼저 적고, 세 부품을 그 문서에 맞춰 만들었습니다(11장).</li>
+<li><strong>옛 방식을 가리키는 규칙을 찾아 고쳤습니다.</strong> 메모리 · 스킬 · 지시 파일에 「시트에 행을 더한다」는 말이 남아 있으면 주 세션이 옛 방식으로 돌아갑니다. 바꾼 날 이런 문장을 찾아 새 규칙으로 바꿉니다.</li>
 </ul>
+<h2 id="바꾸면서-배운-것">바꾸면서 배운 것<a class="anchor" href="#바꾸면서-배운-것" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>배운 것</th>
+<th>이 교재에서</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>원본은 하나만 둡니다. 나머지는 그 원본을 비추는 거울로 만듭니다</td>
+<td>3 · 11장</td>
+</tr>
+<tr>
+<td>상태는 사람이 적지 않고 계산합니다. 사람은 사건(단추)을 남깁니다</td>
+<td>11장</td>
+</tr>
+<tr>
+<td>작은 사고가 규칙을 만듭니다. 그때 약속 문서를 먼저 고칩니다</td>
+<td>13장(Accept는 검수 대기에서만)</td>
+</tr>
+<tr>
+<td>사람에게 묻는 경우는 줄이되, 운영으로 나가는 마지막 문은 사람이 엽니다</td>
+<td>13장</td>
+</tr>
+</tbody>
+</table>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <details class="answer">
-<summary>훅이 받은 메시지가 새 일인지 이어지는 일인지 판단하지 않는 이유는 무엇인가요?</summary>
-<p>말의 뜻을 낱말이나 정규식으로 맞히지 않는다는 규칙 때문이고, 훅은 메시지를 받을 때마다 실행되므로 빠르고 조용해야 하기 때문입니다. 훅은 받은 메시지를 기록만 하고, 새 임무로 만들지(<code>add</code>), 기존 임무에 묶을지(<code>bind</code>), 버릴지는 해당 회차의 모델이 판단합니다.</p>
+<summary>작업 보드에서 change 보드로 바꾸며 가장 크게 달라진 점은 무엇인가요?</summary>
+<p>원본을 두는 위치입니다. 작업 보드는 시트 · 원장 · 저장소에 기록이 나뉘어 있었고, 주 세션이 명령을 불러 원장을 채워야 했습니다. change 보드는 저장소의 change 폴더 하나를 원본으로 두고, 수집기가 그것을 읽어 단계를 계산해 시트에 표시합니다. 사람과 주 세션은 저장소에서 일하기만 하면 됩니다.</p>
 </details>
 <details class="answer">
-<summary>시트의 피드백에 "배포해 줘"라고 적혀 있으면 어떻게 하나요?</summary>
-<p>그 내용만으로 배포하지 않습니다. 피드백은 다시 작업하라는 요청일 뿐 승인이 아닙니다. 임무를 「사용자 대기」로 두고 채팅에서 사람에게 확인을 받은 뒤 진행합니다.</p>
+<summary>진행 중이던 옛 임무를 한꺼번에 change로 옮기지 않은 이유는 무엇인가요?</summary>
+<p>옮기는 과정에서 요청 내용 · PR · 결정 기록이 빠질 수 있기 때문입니다. 이미 시작한 일은 옛 방식으로 끝내고, 새 요청만 첫날부터 change로 받으면 두 방식이 함께 쓰이는 기간이 짧고 기록을 잃지 않습니다.</p>
 </details>
-<details class="answer">
-<summary>구글 폼의 응답을 시트에 바로 잇지 않고 poll이 한 행씩 넣는 이유는 무엇인가요?</summary>
-<p>Forms API로는 폼의 응답 시트를 지정할 수 없기 때문입니다. 그래서 poll이 1분마다 새 응답을 읽어 「요청」 탭에 한 행씩 넣고, 응답 id를 숨긴 열에 남겨 같은 응답을 두 번 넣지 않습니다.</p>
-</details>
-<p>다음 <a href="recording-loop.html">11장</a>에서는 화면 녹화 한 편으로 시작해 운영 반영과 결과 보고까지 이어지는 과정을 한 바퀴로 묶습니다.</p>
+<p>처음으로 돌아가려면 <a href="index.html">시작하기</a>를, 새 방식으로 시작하려면 <a href="request-change.html">3장</a>을 보세요.</p>
     </article>
-    <nav class="pager"><a class="prev" href="videos.html"><span>이전</span>영상 자동화: 구현 설명과 데모</a><a class="next" href="recording-loop.html"><span>다음</span>녹화 한 편에서 운영까지</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11월 uEngine이 Process GPT Lite를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+    <nav class="pager"><a class="prev" href="prompts.html"><span>이전</span>프롬프트 모음</a><span></span></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 3장부터의 명령 출력은 지어낸 실습 저장소(example-org/notes-app)에서 실제로 명령을 실행한 결과이며, 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#원장과-보드">원장과 보드</a></li><li><a href="#시트의-열">시트의 열</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#지킬-것">지킬 것</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#11월의-작업-보드">11월의 작업 보드</a></li><li><a href="#부딪힌-한계">부딪힌 한계</a></li><li><a href="#무엇이-무엇으로-바뀌었나">무엇이 무엇으로 바뀌었나</a></li><li><a href="#옮기는-동안의-규칙">옮기는 동안의 규칙</a></li><li><a href="#바꾸면서-배운-것">바꾸면서 배운 것</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenSpec 스펙과 증거 — AI 개발 자동화 환경 튜토리얼</title>
-<meta name="description" content="시험으로 확인한 동작을 OpenSpec 스펙으로 옮깁니다. 요구사항은 한국어 문장 안에 SHALL을 넣어 쓰고, 시나리오는 WHEN/THEN으로 씁니다. 내부 함수 이름이 아니라 밖에서 관찰할 수 있는 입력 · 출력 · 상태만 쓰고, 시험 출력과 화면 사진은 증거 폴더에 둡니다. 큰 변경은 먼저 change 묶음(제안 · 설계 · 작업)으로 씁니다.">
+<title>스펙 delta · design.md · archive — AI 개발 자동화 환경 튜토리얼</title>
+<meta name="description" content="시험으로 확인한 동작을 그 change 폴더의 스펙 delta(ADDED · MODIFIED Requirements)로 씁니다. 요구 사항은 한국어 문장 안에 SHALL을 넣어 쓰고, 시나리오는 WHEN/THEN으로 씁니다. 같은 폴더의 design.md는 이 change의 ADR입니다. Mermaid 클래스 · 시퀀스 그림과 결정 · 근거 · 위험을 담습니다. 기본적으로 구현한 뒤에 쓰고, 계획 검토를 고른 요청이면 구현 전에 씁니다. 검수를 통과하면 archive가 delta를 메인 스펙에 합칩니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/spec.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="OpenSpec 스펙과 증거 — AI 개발 자동화 환경 튜토리얼">
-<meta property="og:description" content="시험으로 확인한 동작을 OpenSpec 스펙으로 옮깁니다. 요구사항은 한국어 문장 안에 SHALL을 넣어 쓰고, 시나리오는 WHEN/THEN으로 씁니다. 내부 함수 이름이 아니라 밖에서 관찰할 수 있는 입력 · 출력 · 상태만 쓰고, 시험 출력과 화면 사진은 증거 폴더에 둡니다. 큰 변경은 먼저 change 묶음(제안 · 설계 · 작업)으로 씁니다.">
+<meta property="og:title" content="스펙 delta · design.md · archive — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:description" content="시험으로 확인한 동작을 그 change 폴더의 스펙 delta(ADDED · MODIFIED Requirements)로 씁니다. 요구 사항은 한국어 문장 안에 SHALL을 넣어 쓰고, 시나리오는 WHEN/THEN으로 씁니다. 같은 폴더의 design.md는 이 change의 ADR입니다. Mermaid 클래스 · 시퀀스 그림과 결정 · 근거 · 위험을 담습니다. 기본적으로 구현한 뒤에 쓰고, 계획 검토를 고른 요청이면 구현 전에 씁니다. 검수를 통과하면 archive가 delta를 메인 스펙에 합칩니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/spec.html">
 <meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -25,7 +25,7 @@
   <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
   <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
   <div class="search">
-    <input id="q" type="search" placeholder="검색 (예: SKILL.md, 작업 트리, F-XX-NN, 위임 판단, 구글 폼)" autocomplete="off" aria-label="튜토리얼 검색">
+    <input id="q" type="search" placeholder="검색 (예: new-change.sh, 검수 대기, 계획 검토, design.md, F-XX-NN)" autocomplete="off" aria-label="튜토리얼 검색">
     <div id="results" class="results" hidden></div>
   </div>
   <nav class="links">
@@ -42,35 +42,40 @@
 <li><a href="instructions.html"><span class="n">01</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a></li>
 <li><a href="first-skill.html"><span class="n">02</span>첫 스킬 만들기</a></li>
 </ul>
-<div class="nav-part">2부 만들고 확인하기</div><ul>
-<li><a href="worktrees.html"><span class="n">03</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
-<li><a href="tests.html"><span class="n">04</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
-<li><a href="spec.html" class="on" aria-current="page"><span class="n">05</span>OpenSpec 스펙과 증거</a></li>
-<li><a href="review.html"><span class="n">06</span>병합 전 독립 검토</a></li>
+<div class="nav-part">2부 요청에서 구현까지</div><ul>
+<li><a href="request-change.html"><span class="n">03</span>요청을 change로</a></li>
+<li><a href="worktrees.html"><span class="n">04</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
+<li><a href="tests.html"><span class="n">05</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
+<li><a href="spec.html" class="on" aria-current="page"><span class="n">06</span>스펙 delta · design.md · archive</a></li>
+<li><a href="review.html"><span class="n">07</span>병합 전 독립 검토</a></li>
 </ul>
 <div class="nav-part">3부 남기고 알리기</div><ul>
-<li><a href="decisions.html"><span class="n">07</span>결정 기록: 사용자 말 그대로</a></li>
-<li><a href="polish.html"><span class="n">08</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
-<li><a href="videos.html"><span class="n">09</span>영상 자동화: 구현 설명과 데모</a></li>
+<li><a href="decisions.html"><span class="n">08</span>결정 기록: 사용자 말 그대로</a></li>
+<li><a href="polish.html"><span class="n">09</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
+<li><a href="videos.html"><span class="n">10</span>영상 자동화: 구현 설명과 데모</a></li>
 </ul>
-<div class="nav-part">4부 한 바퀴로 묶기</div><ul>
-<li><a href="work-board.html"><span class="n">10</span>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</a></li>
-<li><a href="recording-loop.html"><span class="n">11</span>녹화 한 편에서 운영까지</a></li>
-<li><a href="feature-bundle.html"><span class="n">12</span>기능 한 묶음으로 끝내기</a></li>
+<div class="nav-part">4부 change 보드로 묶기</div><ul>
+<li><a href="change-board.html"><span class="n">11</span>change 보드</a></li>
+<li><a href="plan-review.html"><span class="n">12</span>새 요청 · 계획 검토 · 역할 승인</a></li>
+<li><a href="accept.html"><span class="n">13</span>검수 · Accept · 병합 · archive</a></li>
+<li><a href="recording-loop.html"><span class="n">14</span>녹화 한 편에서 운영까지</a></li>
+<li><a href="feature-bundle.html"><span class="n">15</span>기능 한 묶음으로 끝내기</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="prompts.html"><span class="n">13</span>프롬프트 모음</a></li>
+<li><a href="prompts.html"><span class="n">16</span>프롬프트 모음</a></li>
+<li><a href="work-board.html"><span class="n">17</span>옛 방식에서 옮기기</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">2부 만들고 확인하기<span class="chap">5</span></div>
-    <h1>OpenSpec 스펙과 증거</h1>
+    <div class="crumb">2부 요청에서 구현까지<span class="chap">6</span></div>
+    <h1>스펙 delta · design.md · archive</h1>
     <article>
 <blockquote>
-<p>시험으로 확인한 동작을 OpenSpec 스펙으로 옮깁니다. 요구사항은 한국어 문장 안에 SHALL을 넣어 쓰고, 시나리오는 WHEN/THEN으로 씁니다. 내부 함수 이름이 아니라 밖에서 관찰할 수 있는 입력 · 출력 · 상태만 쓰고, 시험 출력과 화면 사진은 증거 폴더에 둡니다. 큰 변경은 먼저 change 묶음(제안 · 설계 · 작업)으로 씁니다.</p>
+<p>시험으로 확인한 동작을 그 change 폴더의 스펙 delta(ADDED · MODIFIED Requirements)로 씁니다. 요구 사항은 한국어 문장 안에 SHALL을 넣어 쓰고, 시나리오는 WHEN/THEN으로 씁니다. 같은 폴더의 design.md는 이 change의 ADR입니다. Mermaid 클래스 · 시퀀스 그림과 결정 · 근거 · 위험을 담습니다. 기본적으로 구현한 뒤에 쓰고, 계획 검토를 고른 요청이면 구현 전에 씁니다. 검수를 통과하면 archive가 delta를 메인 스펙에 합칩니다.</p>
 </blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/4sovj-KWoz0" title="스펙 delta · design.md · archive — 영상 3:28" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
 <p>코드는 "어떻게"를 담고, 스펙은 "외부에 무엇을 보장하는가"를 담습니다. 스펙은 다음에 이 기능을 고칠 사람이나 에이전트가 깨뜨리면 안 되는 계약입니다. 코드만 있으면 그 계약이 어디까지인지 알 수 없습니다.</p>
-<p>유엔진 환경에서는 계획 단계에서 쓴 <strong>시나리오 하나가 네 가지 결과물</strong>이 됩니다.</p>
+<p>유엔진 환경에서는 <strong>시나리오 하나가 네 가지 결과물</strong>이 됩니다.</p>
 <table>
 <thead>
 <tr>
@@ -81,11 +86,11 @@
 <tbody>
 <tr>
 <td>시험</td>
-<td>통합 시험의 단계, Playwright 시험(4장)</td>
+<td>통합 시험의 단계, Playwright 시험(5장)</td>
 </tr>
 <tr>
 <td>녹화</td>
-<td>데모 영상 녹화 스크립트의 단계와 마크(9장)</td>
+<td>데모 영상 녹화 스크립트의 단계와 마크(10장)</td>
 </tr>
 <tr>
 <td>스펙</td>
@@ -97,145 +102,355 @@
 </tr>
 </tbody>
 </table>
-<p>그래서 시나리오는 처음부터 사람이 화면에서 따라 할 수 있는 말로 씁니다. "사람이 질문 카드에서 「공개 자료로 계속」을 누른다 → 같은 대화에서 이어진다"처럼 씁니다.</p>
+<p>그래서 시나리오는 처음부터 사람이 화면에서 따라 할 수 있는 말로 씁니다. "사용자가 휴지통에서 「회의 메모」를 되살린다 → 목록에 다시 보인다"처럼 씁니다.</p>
 <p>넷이 어긋나면 <strong>실제 동작에서 더 먼 쪽</strong>을 고칩니다. 기준은 실제 앱의 동작 &gt; 시험 &gt; 스펙 &gt; 튜토리얼 순서입니다. 튜토리얼에 적힌 단계가 앱과 다르면 튜토리얼을 고치고, 스펙이 실제로 실행한 시험과 다르면 스펙을 고칩니다.</p>
-<p><a href="https://github.com/Fission-AI/OpenSpec">OpenSpec</a>은 스펙을 저장소 안의 마크다운 파일로 관리하는 도구입니다. <code>openspec/specs/</code>에는 현재 시스템이 지키는 스펙을, <code>openspec/changes/</code>에는 제안된 변경을 둡니다. 설치하면 저장소에 제안 · 적용 · 동기화 · 보관을 돕는 스킬이 생깁니다(이 환경에서는 <code>openspec-propose</code> · <code>openspec-apply-change</code> · <code>openspec-sync-specs</code> · <code>openspec-archive-change</code>).</p>
+<p><a href="https://github.com/Fission-AI/OpenSpec">OpenSpec</a>은 스펙을 저장소 안의 마크다운 파일로 관리하는 도구입니다. 스펙은 두 곳에 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>자리</th>
+<th>담는 것</th>
+<th>언제 바뀌나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>openspec/specs/&lt;기능&gt;/spec.md</code></td>
+<td>지금 시스템이 지키는 스펙(메인)</td>
+<td>archive할 때만</td>
+</tr>
+<tr>
+<td><code>openspec/changes/&lt;이름&gt;/specs/&lt;기능&gt;/spec.md</code></td>
+<td>이 change가 바꾸는 부분(delta)</td>
+<td>그 change의 작업 트리에서</td>
+</tr>
+</tbody>
+</table>
+<p>delta로 쓰는 까닭은 두 가지입니다. 검토하는 사람은 바뀐 계약만 보면 됩니다. 그리고 여러 change가 같은 기능을 동시에 고쳐도, 메인 스펙은 Accept한 순서대로 하나씩 합쳐지므로 충돌이 적습니다.</p>
+<p>스펙과 설계를 <strong>구현한 뒤에</strong> 쓰는 것이 기본인 까닭은 3장에서 설명한 것과 같습니다. 구현해 보기 전에 쓴 스펙은 거의 매번 고치게 됩니다. 계획 검토를 고른 요청만 구현 전에 쓰고, 구현하면서 달라진 점은 그 자리에서 고칩니다.</p>
 <h2 id="쓰는-규칙">쓰는 규칙<a class="anchor" href="#쓰는-규칙" title="Permanent link">#</a></h2>
-<p>규칙의 원본은 저장소의 <code>openspec/config.yaml</code>입니다. 에이전트는 스펙을 쓰기 전에 이 파일을 다시 읽습니다.</p>
+<p>규칙의 원본은 저장소의 <code>openspec/config.yaml</code>입니다. 에이전트는 change 문서를 쓰기 전에 이 파일을 다시 읽습니다.</p>
 <div class="hl"><pre><span></span><code><span class="c1"># openspec/config.yaml (일부)</span>
 <span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-<span class="w">  </span><span class="no">모든 스펙은 한국어로 쓴다. 구현 요약이 아니라 외부에 보장하는 계약을 쓴다.</span>
+<span class="w">  </span><span class="no">모든 OpenSpec 산출물은 한국어로 쓴다. 구현 요약이 아니라 밖에 보장하는 계약을 쓴다.</span>
+<span class="w">  </span><span class="no">요청 하나 = change 하나. proposal.md 맨 앞 「## 요청」 절은 받은 말 그대로 두고 고치지 않는다.</span>
+<span class="w">  </span><span class="no">design.md 는 이 change 의 ADR 이다 — Mermaid 클래스 · 시퀀스 그림 필수, 배포가 바뀌면 배포 그림.</span>
 <span class="nt">rules</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">specs</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;Requirement</span><span class="nv"> </span><span class="s">본문은</span><span class="nv"> </span><span class="s">한국어</span><span class="nv"> </span><span class="s">문장</span><span class="nv"> </span><span class="s">안에</span><span class="nv"> </span><span class="s">SHALL</span><span class="nv"> </span><span class="s">을</span><span class="nv"> </span><span class="s">넣어</span><span class="nv"> </span><span class="s">쓴다&quot;</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;함수명</span><span class="nv"> </span><span class="s">·</span><span class="nv"> </span><span class="s">클래스명</span><span class="nv"> </span><span class="s">·</span><span class="nv"> </span><span class="s">모듈</span><span class="nv"> </span><span class="s">경로</span><span class="nv"> </span><span class="s">·</span><span class="nv"> </span><span class="s">라인</span><span class="nv"> </span><span class="s">번호를</span><span class="nv"> </span><span class="s">쓰지</span><span class="nv"> </span><span class="s">않는다.</span><span class="nv"> </span><span class="s">관찰</span><span class="nv"> </span><span class="s">가능한</span><span class="nv"> </span><span class="s">입력</span><span class="nv"> </span><span class="s">·</span><span class="nv"> </span><span class="s">출력</span><span class="nv"> </span><span class="s">·</span><span class="nv"> </span><span class="s">상태</span><span class="nv"> </span><span class="s">·</span><span class="nv"> </span><span class="s">오류만</span><span class="nv"> </span><span class="s">쓴다&quot;</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;원문으로</span><span class="nv"> </span><span class="s">두는</span><span class="nv"> </span><span class="s">것:</span><span class="nv"> </span><span class="s">Requirement/Scenario</span><span class="nv"> </span><span class="s">접두어,</span><span class="nv"> </span><span class="s">API</span><span class="nv"> </span><span class="s">경로,</span><span class="nv"> </span><span class="s">HTTP</span><span class="nv"> </span><span class="s">method,</span><span class="nv"> </span><span class="s">필드명,</span><span class="nv"> </span><span class="s">이벤트명,</span><span class="nv"> </span><span class="s">enum</span><span class="nv"> </span><span class="s">값,</span><span class="nv"> </span><span class="s">설정</span><span class="nv"> </span><span class="s">키,</span><span class="nv"> </span><span class="s">환경변수,</span><span class="nv"> </span><span class="s">시험</span><span class="nv"> </span><span class="s">ID&quot;</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;폴더</span><span class="nv"> </span><span class="s">이름은</span><span class="nv"> </span><span class="s">&lt;서비스&gt;_&lt;기능&gt;</span><span class="nv"> </span><span class="s">또는</span><span class="nv"> </span><span class="s">&lt;기능&gt;</span><span class="nv"> </span><span class="s">(lowercase</span><span class="nv"> </span><span class="s">kebab).</span><span class="nv"> </span><span class="s">ui</span><span class="nv"> </span><span class="s">·</span><span class="nv"> </span><span class="s">page</span><span class="nv"> </span><span class="s">·</span><span class="nv"> </span><span class="s">component</span><span class="nv"> </span><span class="s">·</span><span class="nv"> </span><span class="s">frontend</span><span class="nv"> </span><span class="s">를</span><span class="nv"> </span><span class="s">넣지</span><span class="nv"> </span><span class="s">않는다&quot;</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;spec.md</span><span class="nv"> </span><span class="s">하나가</span><span class="nv"> </span><span class="s">E2E</span><span class="nv"> </span><span class="s">묶음</span><span class="nv"> </span><span class="s">하나가</span><span class="nv"> </span><span class="s">되게</span><span class="nv"> </span><span class="s">범위를</span><span class="nv"> </span><span class="s">잡는다&quot;</span>
 </code></pre></div>
 
 <p>폴더 이름에 화면 이름을 넣지 않는 이유는 화면이 바뀌어도 기능은 남기 때문입니다. 화면에서 시작한 변경도 그 화면이 사용하는 기능의 이름으로 씁니다.</p>
 <h2 id="파일의-모양">파일의 모양<a class="anchor" href="#파일의-모양" title="Permanent link">#</a></h2>
 <div class="hl"><pre><span></span><code>openspec/
 ├── config.yaml
-├── specs/
-│   └── turn-plan/
-│       ├── spec.md                       요구사항과 시나리오
-│       └── e2e/
-│           ├── README.md                 실행 명령 · 환경 · 시나리오 ↔ 증거 표
-│           └── results/                  hitl-resume.txt · F-HR-01-390-dark.png …
+├── specs/                                지금 시스템이 지키는 스펙(메인)
+│   └── notes/
+│       ├── spec.md
+│       └── e2e/                          (선택) 실행 명령 · 시나리오 ↔ 증거 표
 └── changes/
-    └── &lt;변경 이름&gt;/                       큰 변경만: proposal.md · design.md · tasks.md
+    ├── add-trash-bin/                    열린 change 하나 = 요청 하나
+    │   ├── proposal.md                   요청 · Why · What Changes · Impact
+    │   ├── specs/notes/spec.md           delta — ADDED · MODIFIED · REMOVED
+    │   ├── design.md                     ADR — 그림 · 결정 · 위험
+    │   ├── tasks.md                      체크 목록
+    │   └── record.md                     한 일 · 시험 · 영상 · 맡긴 판단 · 검수 요청
+    └── archive/
+        └── 2026-12-06-add-trash-bin/     검수를 통과한 뒤 옮겨진 자리
 </code></pre></div>
 
-<p><code>spec.md</code>는 이런 모양입니다. 11월 29일의 PR #142 · #146에서 실제로 추가한 요구사항을 줄여 썼습니다.</p>
-<div class="hl"><pre><span></span><code><span class="gh"># 턴 계획과 사람에게 묻기</span>
+<h2 id="스펙-delta">스펙 delta<a class="anchor" href="#스펙-delta" title="Permanent link">#</a></h2>
+<p>실습 저장소의 <code>add-trash-bin</code>은 기존 요구 사항 하나를 바꾸고 둘을 더했습니다. <code>MODIFIED</code>에는 바뀐 요구 사항을 <strong>통째로</strong> 씁니다. archive할 때 메인 스펙에서 이름이 같은 요구 사항을 이 글로 바꾸기 때문입니다. 바뀐 문장만 쓰면 나머지 시나리오가 사라집니다.</p>
+<div class="hl"><pre><span></span><code><span class="gu">## MODIFIED Requirements</span>
 
-<span class="gu">## Purpose</span>
+<span class="gu">### Requirement: 노트를 지운다</span>
 
-에이전트는 일을 시작하기 전에 계획을 보여 주고, 계획대로 할 수 없으면 멈추고 사람에게 묻는다.
-사람이 답하면 멈춘 자리부터 이어 간다.
+시스템은 사용자가 지운 노트를 목록에서 없애되, 바로 지우지 않고 휴지통에 30일 동안 두어야 한다(SHALL).
 
-<span class="gu">## Requirements</span>
+<span class="gu">#### Scenario: 지운 노트는 휴지통으로</span>
 
-<span class="gu">### Requirement: 에이전트의 질문에 답하면 멈춘 자리부터 이어 간다</span>
+<span class="k">-</span><span class="w"> </span><span class="gs">**WHEN**</span> 사용자가 「회의 메모」를 지운다
+<span class="k">-</span><span class="w"> </span><span class="gs">**THEN**</span> 목록에 「회의 메모」가 보이지 않는다
+<span class="k">-</span><span class="w"> </span><span class="gs">**AND**</span> 휴지통에 「회의 메모」가 보인다
 
-시스템은 에이전트가 사람에게 물어 멈춘 뒤 사람이 그 질문에 답하면, 새 턴을 시작하지 않고 같은 대화에서
-멈춘 실행을 이어 가야 한다(SHALL). 답인지는 글의 내용이 아니라 질문 카드의 답 단추를 눌렀는지,
-질문 뒤에 같은 대화로 보낸 메시지인지로만 판단한다.
+<span class="gu">## ADDED Requirements</span>
 
-<span class="gu">#### Scenario: 질문 카드의 답 단추로 답함</span>
+<span class="gu">### Requirement: 휴지통에서 되살린다</span>
 
-<span class="k">-</span><span class="w"> </span><span class="gs">**WHEN**</span> 에이전트가 「어느 자료로 만들까요?」라고 묻고 사람이 질문 카드에서 「공개 자료로 계속」을 누른다
-<span class="k">-</span><span class="w"> </span><span class="gs">**THEN**</span> 같은 대화에서 멈춘 실행이 이어지고, 답 위에는 질문한 턴의 계획이 보인다
-<span class="k">-</span><span class="w"> </span><span class="gs">**AND**</span> 질문 카드의 답 단추는 사라지고 홈 카드는 확인 처리된다
+시스템은 휴지통의 노트를 되살리면 원래 목록에 다시 보여야 한다(SHALL). 이미 목록에 있는 노트는 되살리지 않는다.
 
-<span class="gu">#### Scenario: 24시간이 지난 질문</span>
+<span class="gu">#### Scenario: 되살리기</span>
 
-<span class="k">-</span><span class="w"> </span><span class="gs">**WHEN**</span> 사람이 24시간 전에 온 질문 아래에 메시지를 쓴다
-<span class="k">-</span><span class="w"> </span><span class="gs">**THEN**</span> 그 메시지는 이어 가기가 아니라 새 턴으로 처리된다
+<span class="k">-</span><span class="w"> </span><span class="gs">**WHEN**</span> 사용자가 휴지통에서 「회의 메모」를 되살린다
+<span class="k">-</span><span class="w"> </span><span class="gs">**THEN**</span> 목록에 「회의 메모」가 다시 보이고 휴지통에서는 빠진다
 
-<span class="gu">### Requirement: 답한 말을 계획에 넣어도 작업은 이어 간다</span>
+<span class="gu">### Requirement: 30일이 지난 노트는 비운다</span>
 
-시스템은 프로젝트 방에서 사람이 쓴 말을 계획에 넣기로 판정하더라도, 그 방에 에이전트의 질문이 답을
-기다리고 있으면 계획에 넣은 뒤 그 말을 에이전트에게도 보내야 한다(SHALL).
+시스템은 지운 지 30일이 지난 노트를 휴지통에서 완전히 지워야 한다(SHALL). 30일이 되지 않은 노트는 남긴다.
 
-<span class="gu">#### Scenario: 질문을 기다리는 방에서 답한 말이 계획에 들어감</span>
+<span class="gu">#### Scenario: 30일 경계</span>
 
-<span class="k">-</span><span class="w"> </span><span class="gs">**WHEN**</span> 에이전트의 질문이 기다리는 동안 사람이 쓴 말을 방 판정이 「계획에 넣기」로 읽는다
-<span class="k">-</span><span class="w"> </span><span class="gs">**THEN**</span> 그 말은 계획에 들어가고, 턴은 끝나지 않고 에이전트에게 보내진다
+<span class="k">-</span><span class="w"> </span><span class="gs">**WHEN**</span> 지운 지 30일이 된 노트와 29일이 된 노트가 있고 비우기가 돈다
+<span class="k">-</span><span class="w"> </span><span class="gs">**THEN**</span> 30일이 된 노트만 없어지고 29일이 된 노트는 휴지통에 남는다
 </code></pre></div>
 
-<p><code>e2e/README.md</code>는 스펙의 시나리오와 실제 시험 · 증거를 잇습니다.</p>
-<div class="hl"><pre><span></span><code><span class="gh"># E2E — turn-plan</span>
+<p>오류 계약(403 · 404 · 409 · 429와 사람에게 보이는 문구)도 시나리오로 씁니다. 지연 · 비용 같은 측정값은 <code>## 성능 · 비용 제약</code> 같은 짧은 절에 적습니다.</p>
+<h2 id="designmd-이-change의-adr">design.md = 이 change의 ADR<a class="anchor" href="#designmd-이-change의-adr" title="Permanent link">#</a></h2>
+<p>ADR(Architecture Decision Record)은 "무엇을 왜 그렇게 정했는가"를 남기는 짧은 문서입니다. 유엔진은 ADR을 따로 모으지 않고 <strong>그 change의 design.md</strong>로 씁니다. 결정이 그 결정을 구현한 코드와 같은 PR에 있고, 같은 검수 과정에서 함께 승인되기 때문입니다. 계획 검토 change라면 아키텍트가 이 문서를 승인합니다(12장).</p>
+<table>
+<thead>
+<tr>
+<th>절</th>
+<th>담는 것</th>
+<th>반드시?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>머리</td>
+<td>상태 · 바뀌는 스펙 · 시험 ID</td>
+<td>예</td>
+</tr>
+<tr>
+<td>Context · Goals / Non-Goals</td>
+<td>왜 이 설계가 필요한지, 하지 않는 것</td>
+<td>예</td>
+</tr>
+<tr>
+<td>그림 — 구조(클래스)</td>
+<td>바뀌는 부품과 관계</td>
+<td>예</td>
+</tr>
+<tr>
+<td>그림 — 흐름(시퀀스)</td>
+<td>주요 흐름 하나 이상, 실패 갈래(<code>alt</code>) 포함</td>
+<td>예</td>
+</tr>
+<tr>
+<td>그림 — 배포</td>
+<td>서비스 · 저장소 · 큐가 바뀔 때만. 아니면 「배포 그림: 배포 변화 없음」 한 줄</td>
+<td>바뀔 때만</td>
+</tr>
+<tr>
+<td>Decisions</td>
+<td>고른 것 · 까닭 · 고르지 않은 안</td>
+<td>예</td>
+</tr>
+<tr>
+<td>Risks / Trade-offs</td>
+<td>남는 위험과 받아들인 까닭</td>
+<td>예</td>
+</tr>
+<tr>
+<td>맡긴 판단</td>
+<td>사람에게 묻지 않고 정한 것(8장)</td>
+<td>있으면</td>
+</tr>
+</tbody>
+</table>
+<p>다음은 실습 저장소의 design.md에 있는 그림과 결정 부분입니다.</p>
+<div class="hl"><pre><span></span><code><span class="gu">## 그림</span>
 
-질문에 답하면 이어 가기를 실제 서버와 실제 DB에서 확인한다.
+<span class="gu">### 구조</span>
 
-<span class="sb">```bash</span>
-<span class="nb">cd</span><span class="w"> </span>server<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>node<span class="w"> </span>--test<span class="w"> </span>test/hitlResume.test.js
-<span class="nb">cd</span><span class="w"> </span>server<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>node<span class="w"> </span>--test<span class="w"> </span>--test-concurrency<span class="o">=</span><span class="m">1</span><span class="w"> </span>test/projectPlan.integration.test.js
+<span class="sb">```mermaid</span>
+<span class="s">classDiagram</span>
+<span class="s">  class NoteStore {</span>
+<span class="s">    +create(title, body) Note</span>
+<span class="s">    +list() Note[]</span>
+<span class="s">    +trash() Note[]</span>
+<span class="s">    +remove(id) bool</span>
+<span class="s">    +restore(id) bool</span>
+<span class="s">    +purge() int</span>
+<span class="s">  }</span>
+<span class="s">  class Note {</span>
+<span class="s">    +id: string</span>
+<span class="s">    +title: string</span>
+<span class="s">    +deletedAt: number?</span>
+<span class="s">  }</span>
+<span class="s">  class PurgeJob {</span>
+<span class="s">    +runDaily()</span>
+<span class="s">  }</span>
+<span class="s">  NoteStore &quot;1&quot; --&gt; &quot;*&quot; Note : 보관한다</span>
+<span class="s">  PurgeJob ..&gt; NoteStore : 30일 지난 것 비우기</span>
 <span class="sb">```</span>
 
-실행 환경: 시험용 DB(Docker) + 시험마다 띄우는 서버. 모델 판정은 가짜 판정 서버.
+<span class="gu">### 지우기 · 되살리기 · 비우기 흐름</span>
 
-| 스펙 시나리오 | 시험 | 증거 |
-|---|---|---|
-| 질문 카드의 답 단추로 답함 | F-HR-01 · HR-I-01 | <span class="sb">`results/hitl-resume.txt`</span>, <span class="sb">`results/F-HR-01-390-dark.png`</span> |
-| 24시간이 지난 질문 | HR-I-07 | <span class="sb">`results/hitl-resume.txt`</span> |
-| 질문을 기다리는 방에서 답한 말이 계획에 들어감 | PP-I-26 | <span class="sb">`results/project-plan.txt`</span> |
+<span class="sb">```mermaid</span>
+<span class="s">sequenceDiagram</span>
+<span class="s">  actor U as 사용자</span>
+<span class="s">  participant S as NoteStore</span>
+<span class="s">  participant J as PurgeJob</span>
+<span class="s">  U-&gt;&gt;S: remove(id)</span>
+<span class="s">  S--&gt;&gt;U: true — deletedAt 에 지운 시각</span>
+<span class="s">  U-&gt;&gt;S: restore(id)</span>
+<span class="s">  alt 휴지통에 있음</span>
+<span class="s">    S--&gt;&gt;U: true — deletedAt 비움, 목록에 다시 보임</span>
+<span class="s">  else 이미 목록에 있음 · 없는 노트</span>
+<span class="s">    S--&gt;&gt;U: false — 아무것도 바꾸지 않음</span>
+<span class="s">  end</span>
+<span class="s">  J-&gt;&gt;S: purge() (하루 한 번)</span>
+<span class="s">  S--&gt;&gt;J: 지운 지 30일이 지난 노트 수</span>
+<span class="sb">```</span>
+
+배포 그림: 배포 변화 없음(같은 프로세스 안의 저장소만 바뀜).
+
+<span class="gu">## Decisions</span>
+
+| 항목 | 고른 것 | 까닭 | 고르지 않은 안 |
+|---|---|---|---|
+| 지운 표시 | 노트에 <span class="sb">`deletedAt`</span> 시각을 둔다 | 되살리기가 값 하나만 지우면 된다 | 휴지통을 따로 두고 옮기기 — 옮기다 잃을 수 있음 |
+| 보관 기간 | 30일 | 흔한 편집기와 같은 기대 | 7일 — 휴가 뒤에 찾을 수 없음 |
+| 비우기 | 하루 한 번 | 부하가 작고 경계가 하루 안에서만 어긋남 | 지울 때마다 — 지우기가 느려짐 |
 </code></pre></div>
 
+<p>스펙과 달리 design.md에는 클래스 이름과 함수 이름이 나옵니다. 스펙은 외부에 보장하는 계약이고, 설계는 내부를 어떻게 구성했는지에 대한 기록이기 때문입니다. 아래는 같은 그림을 검사 스크립트가 실제로 그린 결과입니다.</p>
+<figure><a href="img/lab-design-class.webp" target="_blank" rel="noopener" title="크게 보기"><img src="img/lab-design-class.webp" alt="design.md의 구조 그림 — NoteStore · Note · PurgeJob" style="max-width:300px;margin:0 auto" loading="lazy" decoding="async"></a><figcaption>design.md의 구조 그림 — NoteStore · Note · PurgeJob</figcaption></figure>
+<figure><a href="img/lab-design-seq.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="design.md의 흐름 그림 — 지우기 · 되살리기(실패 갈래 포함) · 하루 한 번 비우기" src="img/lab-design-seq.webp" loading="lazy" decoding="async"></a><figcaption>design.md의 흐름 그림 — 지우기 · 되살리기(실패 갈래 포함) · 하루 한 번 비우기</figcaption></figure>
 <h2 id="따라-하기">따라 하기<a class="anchor" href="#따라-하기" title="Permanent link">#</a></h2>
 <ol class="steps">
 <li>
-<p><strong>OpenSpec을 설치하고 규칙을 적습니다.</strong></p>
-<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </span>@fission-ai/openspec
-<span class="nb">cd</span><span class="w"> </span>~/work/my-product<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>openspec<span class="w"> </span>init
+<p><strong>구현과 시험을 먼저 커밋합니다.</strong> 실습 저장소에서는 휴지통 구현과 단위 시험 네 개를 한 커밋에 담았습니다.</p>
+<div class="hl"><pre><span></span><code>$ npm test --silent
+✔ NT-U-01 노트를 만들면 목록에 보인다 (3.152709ms)
+✔ NT-U-02 지운 노트는 목록에서 빠진다 (0.229666ms)
+✔ TR-U-01 지운 노트는 목록에서 빠지고 휴지통에 보인다 (2.860625ms)
+✔ TR-U-02 되살리면 목록에 다시 보이고 휴지통에서 빠진다 (0.206917ms)
+✔ TR-U-03 30일이 된 노트만 비운다(29일은 남김) (0.241958ms)
+✔ TR-U-04 이미 지운 노트를 또 지우거나 살아 있는 노트를 되살리면 거절 (0.111458ms)
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
+
+$ git log --oneline main..HEAD
+255f11f add-trash-bin: 지우면 휴지통에 30일 · 되살리기 · 비우기(시험 TR-U-01~04)
 </code></pre></div>
 
-<p>만들어진 <code>openspec/config.yaml</code>에 위의 규칙을 적습니다. 규칙을 한 번 정해 두면 사람이든 에이전트든 같은 형식으로 씁니다.</p>
 </li>
 <li>
-<p><strong>스펙도 작업 트리에서 씁니다.</strong> 스펙이 코드와 다른 저장소에 있다면(유엔진은 Lite의 스펙을 코드 저장소가 아닌 본 제품 저장소에 둡니다) 그 저장소에도 작업 트리를 만듭니다. 푸시는 기능 브랜치에만 하고, 기본 브랜치에 바로 푸시하거나 force push하지 않습니다.</p>
-</li>
-<li>
-<p><strong>시나리오를 옮깁니다.</strong> 4장의 시험이 통과한 뒤 주 세션에게 말합니다.</p>
-<div class="hl"><pre><span></span><code>이번에 고친 동작을 openspec/specs/turn-plan/spec.md 에 반영해 줘. config.yaml 의 규칙을 먼저 다시 읽고,
-관찰할 수 있는 동작만 한국어 Requirement/Scenario 로 써. 경계값 사례는 대표적인 것만 시나리오로 옮기고
-나머지는 e2e/README.md 표에서 사례 파일을 가리켜. 시험 출력은 e2e/results/ 에 둬.
+<p><strong>change 문서를 채우게 합니다.</strong> 시험이 통과한 뒤 주 세션에게 말합니다.</p>
+<div class="hl"><pre><span></span><code>add-trash-bin change 문서를 채워 줘. openspec/config.yaml 규칙을 먼저 다시 읽어.
+- proposal.md: 「요청」 절은 그대로, Why · What Changes · Impact 를 실제로 바꾼 대로.
+- specs/notes/spec.md: 바뀐 요구 사항은 MODIFIED 로 통째로, 새 것은 ADDED 로. 시나리오는 시험 TR-U-01~04 에서.
+- design.md: ADR — 클래스 · 시퀀스 그림(실패 갈래 포함), 배포는 바뀌지 않았으면 한 줄, 결정 표에 고르지 않은 안.
+- tasks.md 는 한 것에 체크, record.md 에 한 일 · 시험 결과 · 맡긴 판단.
 </code></pre></div>
 
-<p>오류 계약(403 · 404 · 409 · 429와 사람에게 보이는 문구)도 시나리오로 씁니다. 지연 · 비용 같은 측정값은 <code>## 성능 · 비용 제약</code> 같은 짧은 절에 적고, 측정 스크립트 이름은 <code>e2e/README.md</code>에 둡니다.</p>
 </li>
 <li>
-<p><strong>증거를 채웁니다.</strong> <code>results/</code>에 시험 출력과 화면 사진을 둡니다. 사람 이름 · 메일 · 키가 보이는 사진은 넣지 않습니다.</p>
+<p><strong>그림을 검사합니다.</strong> 마크다운의 Mermaid 블록은 글자 하나만 틀려도 대시보드나 GitHub에서 그려지지 않습니다. 유엔진은 블록마다 헤드리스 브라우저에서 실제 Mermaid(v11)로 그려 보고, 실패하면 멈추는 작은 스크립트를 씁니다. <code>--png</code>를 주면 그린 그림을 파일로 남겨 눈으로도 확인할 수 있습니다.</p>
+<div class="hl"><pre><span></span><code>$ node ~/.claude/tools/lite/check_mermaid.mjs --png out/mermaid openspec/changes/add-trash-bin/design.md
+OK   ~/work/notes-app-add-trash-bin/openspec/changes/add-trash-bin/design.md#1 (line 20) class → ~/course-lab/out/mermaid/design-1.png
+OK   ~/work/notes-app-add-trash-bin/openspec/changes/add-trash-bin/design.md#2 (line 44) sequence → ~/course-lab/out/mermaid/design-2.png
+2/2 ok
+</code></pre></div>
+
 </li>
 <li>
-<p><strong>큰 변경은 먼저 change로 씁니다.</strong> 여러 서비스에 걸치거나 설계 판단이 필요한 변경은 구현 전에 <code>openspec/changes/&lt;변경 이름&gt;/</code>에 제안(<code>proposal.md</code>: 목적 · 사용자 가치 · 영향 범위), 설계(<code>design.md</code>), 작업(<code>tasks.md</code>)을 씁니다. 병합 전에는 구현이 change와 맞는지 확인하고, 병합한 뒤에는 그 내용을 <code>specs/</code>로 동기화하고 change를 보관합니다.</p>
+<p><strong>OpenSpec으로 형식을 검사합니다.</strong> <code>--strict</code>는 요구 사항마다 시나리오가 있는지, SHALL이 있는지, delta 머리가 맞는지 확인합니다.</p>
+<div class="hl"><pre><span></span><code>$ openspec validate add-trash-bin --strict
+Change &#39;add-trash-bin&#39; is valid
+
+$ openspec status --change add-trash-bin
+Change: add-trash-bin
+Schema: spec-driven
+Progress: 4/4 artifacts complete
+
+[x] proposal
+[x] design
+[x] specs
+[x] tasks
+
+All artifacts complete!
+</code></pre></div>
+
+<p>통과하면 문서를 커밋합니다. 실습에서는 <code>add-trash-bin: proposal Why · 스펙 delta(notes) · design.md(ADR · 그림 2) · tasks · record</code>로 커밋했습니다.</p>
 </li>
 <li>
-<p><strong>동작을 바꾼 결정은 결정 기록에도 남깁니다.</strong> 스펙은 "시스템이 어떻게 동작해야 하는가"를, 결정 기록은 "누가 무엇을 왜 정했는가"를 적습니다. 결정이 동작을 바꾸면 두 곳에 함께 남기고, 같은 PR로 병합합니다(7장).</p>
+<p><strong>archive는 검수를 통과한 뒤에 합니다.</strong> archive는 delta를 메인 스펙에 합치고 change 폴더를 <code>archive/&lt;날짜&gt;-&lt;이름&gt;/</code>으로 옮깁니다. 유엔진에서는 PO가 change 보드에서 Accept를 누르면 수집기가 이 일을 하므로(13장) 직접 실행하는 일은 드뭅니다. 직접 실행한다면 이렇게 합니다.</p>
+<div class="hl"><pre><span></span><code>$ openspec archive add-trash-bin --yes
+Task status: ✓ Complete
+
+Specs to update:
+  notes: update
+Applying changes to openspec/specs/notes/spec.md:
+  + 2 added
+  ~ 1 modified
+Totals: + 2, ~ 1, - 0, → 0
+Specs updated successfully.
+Change &#39;add-trash-bin&#39; archived as &#39;2026-12-06-add-trash-bin&#39;.
+</code></pre></div>
+
+<p>합친 뒤의 메인 스펙에는 「노트를 지운다」가 휴지통으로 바뀌어 있고, 「휴지통에서 되살린다」 · 「30일이 지난 노트는 비운다」가 더해져 있습니다.</p>
+</li>
+<li>
+<p><strong>증거는 필요한 만큼만 둡니다.</strong> 시험 출력과 화면 사진을 오래 남겨야 하는 기능이라면 메인 스펙 옆 <code>e2e/README.md</code>에 실행 명령과 「시나리오 ↔ 시험 ↔ 증거」 표를 둡니다. 사람 이름 · 메일 · 키가 보이는 사진은 넣지 않습니다. 이번 change의 시험 결과 요약은 record.md에 적습니다.</p>
+<div class="hl"><pre><span></span><code>| 스펙 시나리오 | 시험 | 증거 |
+|---|---|---|
+| 지운 노트는 휴지통으로 | TR-U-01 · F-TR-01 | <span class="sb">`results/trash.txt`</span>, <span class="sb">`results/F-TR-01-390-dark.png`</span> |
+| 30일 경계 | TR-U-03 | <span class="sb">`results/trash.txt`</span> |
+</code></pre></div>
+
 </li>
 </ol>
+<h2 id="자주-겪는-함정">자주 겪는 함정<a class="anchor" href="#자주-겪는-함정" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>함정</th>
+<th>막는 법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MODIFIED</code>에 바뀐 문장만 써서 archive 뒤 다른 시나리오가 사라집니다</td>
+<td>바뀐 요구 사항을 머리부터 시나리오까지 통째로 씁니다</td>
+</tr>
+<tr>
+<td>요구 사항의 제목을 조금 바꿔 메인 스펙에서 같은 요구 사항을 찾지 못합니다</td>
+<td>이름을 바꿀 때는 <code>RENAMED</code>를 쓰거나, 메인 스펙의 이름을 그대로 복사합니다</td>
+</tr>
+<tr>
+<td>design.md에 그림이 없거나, 블록이 깨져 대시보드에서 안 보입니다</td>
+<td>커밋 전에 검사 스크립트로 모든 블록을 그려 봅니다</td>
+</tr>
+<tr>
+<td>배포 그림을 습관처럼 넣어 실제 배포와 다른 그림이 남습니다</td>
+<td>배포가 바뀔 때만 그리고, 아니면 「배포 변화 없음」 한 줄만 씁니다</td>
+</tr>
+<tr>
+<td>작업 트리에서 메인 스펙(<code>openspec/specs/</code>)을 직접 고칩니다</td>
+<td>메인 스펙은 archive로만 바꿉니다. 고칠 것은 delta에 씁니다</td>
+</tr>
+<tr>
+<td>검수 전에 archive해 change가 보드에서 「종료」처럼 보입니다</td>
+<td>archive는 Accept 뒤에만 합니다(13장)</td>
+</tr>
+</tbody>
+</table>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <details class="answer">
-<summary>스펙에 함수 이름이나 파일 경로를 쓰지 않는 이유는 무엇인가요?</summary>
-<p>함수 이름과 파일 경로는 리팩터링할 때마다 바뀌므로, 이를 적은 스펙은 동작이 그대로여도 틀린 문서가 됩니다. 스펙은 밖에서 관찰할 수 있는 입력 · 출력 · 상태 · 오류로 쓴 계약이어야 리팩터링 뒤에도 그대로 기준이 됩니다.</p>
+<summary>스펙에 함수 이름이나 파일 경로를 쓰지 않는 이유는 무엇인가요? design.md에는 왜 써도 되나요?</summary>
+<p>함수 이름과 파일 경로는 리팩터링할 때마다 바뀌므로, 이를 적은 스펙은 동작이 그대로여도 틀린 문서가 됩니다. 스펙은 밖에서 관찰할 수 있는 입력 · 출력 · 상태 · 오류로 쓴 계약입니다. design.md는 그 change에서 내부를 어떻게 구성했는지에 대한 기록이므로 클래스와 함수 이름을 씁니다. archive된 뒤에도 그때의 결정으로 남습니다.</p>
+</details>
+<details class="answer">
+<summary>스펙을 메인 스펙에 바로 쓰지 않고 change의 delta로 쓰는 이유는 무엇인가요?</summary>
+<p>검토하는 사람이 바뀐 계약만 볼 수 있고, 여러 change가 같은 기능을 동시에 고쳐도 메인 스펙은 Accept한 순서대로 하나씩 합쳐지기 때문입니다. 아직 검수를 통과하지 않은 동작이 메인 스펙에 먼저 들어가는 일도 막습니다.</p>
 </details>
 <details class="answer">
 <summary>튜토리얼의 단계와 스펙의 시나리오, 시험이 서로 어긋나면 어느 쪽을 고치나요?</summary>
 <p>실제 동작에서 더 먼 쪽을 고칩니다. 기준은 실제 앱의 동작 &gt; 시험 &gt; 스펙 &gt; 튜토리얼 순서입니다. 단, 실제 동작이 사용자가 원한 것과 다르다면 그것은 결함이므로 코드를 고치고, 고친 동작에 맞춰 시험 · 스펙 · 튜토리얼을 다시 맞춥니다.</p>
 </details>
-<details class="answer">
-<summary>스펙 폴더 이름에 `frontend`나 `ui`를 넣지 않는 이유는 무엇인가요?</summary>
-<p>화면은 자주 바뀌지만 그 화면이 사용하는 기능은 남기 때문입니다. 기능 이름으로 폴더를 만들면 화면을 새로 만들어도 같은 스펙과 같은 E2E 묶음이 그대로 기준이 됩니다.</p>
-</details>
-<p>다음 <a href="review.html">6장</a>에서는 병합 전에 새 문맥의 에이전트에게 검토를 맡깁니다.</p>
+<p>다음 <a href="review.html">7장</a>에서는 병합 전에 새 문맥의 에이전트에게 검토를 맡깁니다.</p>
     </article>
     <nav class="pager"><a class="prev" href="tests.html"><span>이전</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a><a class="next" href="review.html"><span>다음</span>병합 전 독립 검토</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11월 uEngine이 Process GPT Lite를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 3장부터의 명령 출력은 지어낸 실습 저장소(example-org/notes-app)에서 실제로 명령을 실행한 결과이며, 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#쓰는-규칙">쓰는 규칙</a></li><li><a href="#파일의-모양">파일의 모양</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#쓰는-규칙">쓰는 규칙</a></li><li><a href="#파일의-모양">파일의 모양</a></li><li><a href="#스펙-delta">스펙 delta</a></li><li><a href="#designmd-이-change의-adr">design.md = 이 change의 ADR</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#자주-겪는-함정">자주 겪는 함정</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

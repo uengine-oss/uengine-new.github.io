@@ -71,13 +71,13 @@ PRODUCTS = {
     "nvidia-auto-ontology": dict(name="AX School · NVIDIA Auto Ontology", page="axschool.html", pagelabel="AX School", og="nv-graph.webp", search="검색 (예: 의미 컴파일, check_answerable, API 토큰, 588.80)",
                 foot="이 교재의 화면과 수치는 2026년 11월 15일 NVIDIA Auto Ontology 1.2.0(커밋 c447003)을 Docker 없이 실행하고 OpenAI gpt-6.1-sol 모델을 연결해 얻었습니다. uEngine의 독립 교육 자료이며, NVIDIA와 제휴하거나 NVIDIA의 승인을 받은 자료가 아닙니다. NVIDIA는 NVIDIA Corporation의 상표이며, 그 밖의 제품 이름과 상표는 각 소유자에게 있습니다. 모델이 쓰는 SQL과 답은 실행할 때마다 달라질 수 있습니다.",
                 chapters=[("index", "시작하기"), ("setup", "시작하기"), ("connect", "온톨로지 만들기"), ("compile", "온톨로지 만들기"), ("explore", "온톨로지 만들기"), ("ask", "질문하기"), ("mcp", "다른 도구와 잇기"), ("api", "다른 도구와 잇기"), ("studio", "마무리"), ("troubleshooting", "부록")]),
-    "ai-dev-pipeline": dict(name="AI 개발 자동화 환경", page="axschool.html", pagelabel="AX School", og="overview.webp", search="검색 (예: SKILL.md, 작업 트리, F-XX-NN, 위임 판단, 구글 폼)",
-                foot="이 교재의 절차와 수치는 2026년 11월 uEngine이 Process GPT Lite를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.",
+    "ai-dev-pipeline": dict(name="AI 개발 자동화 환경", page="axschool.html", pagelabel="AX School", og="overview.webp", search="검색 (예: new-change.sh, 검수 대기, 계획 검토, design.md, F-XX-NN)",
+                foot="이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 3장부터의 명령 출력은 지어낸 실습 저장소(example-org/notes-app)에서 실제로 명령을 실행한 결과이며, 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.",
                 chapters=[("index", "시작하기"), ("instructions", "1부 혼자 시작하기"), ("first-skill", "1부 혼자 시작하기"),
-                          ("worktrees", "2부 만들고 확인하기"), ("tests", "2부 만들고 확인하기"), ("spec", "2부 만들고 확인하기"), ("review", "2부 만들고 확인하기"),
+                          ("request-change", "2부 요청에서 구현까지"), ("worktrees", "2부 요청에서 구현까지"), ("tests", "2부 요청에서 구현까지"), ("spec", "2부 요청에서 구현까지"), ("review", "2부 요청에서 구현까지"),
                           ("decisions", "3부 남기고 알리기"), ("polish", "3부 남기고 알리기"), ("videos", "3부 남기고 알리기"),
-                          ("work-board", "4부 한 바퀴로 묶기"), ("recording-loop", "4부 한 바퀴로 묶기"), ("feature-bundle", "4부 한 바퀴로 묶기"),
-                          ("prompts", "부록")]),
+                          ("change-board", "4부 change 보드로 묶기"), ("plan-review", "4부 change 보드로 묶기"), ("accept", "4부 change 보드로 묶기"), ("recording-loop", "4부 change 보드로 묶기"), ("feature-bundle", "4부 change 보드로 묶기"),
+                          ("prompts", "부록"), ("work-board", "부록")]),
 }
 KEY = sys.argv[1] if sys.argv[1:] and sys.argv[1] in PRODUCTS else sys.exit(__doc__)
 P = PRODUCTS[KEY]
