@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>새 요청 · 계획 검토 · 역할 승인 — AI 개발 자동화 환경 튜토리얼</title>
-<meta name="description" content="스펙 · 설계를 먼저 검토하고 싶은 요청에는 채팅에서 한마디를 더합니다. 「이건 계획 검토로 받아 줘 — 스펙과 설계를 먼저 쓰고 내 승인을 기다려」라고 하면 Claude는 change 문서만 쓰고 멈춘 뒤 판단이 필요한 곳을 묻습니다. 고칠 것은 말로 고치고 「나머지는 승인 — 진행해」라고 하면 구현이 시작됩니다. 채팅에 함께하지 않는 사람은 대시보드 「새 요청」으로 요청을 넣습니다. 보내면 시트 「받은 사건」에 propose 한 행이 남고, 수집기가 접수하면 주 세션이 [4장](request-change.html)과 같은 도구로 change를 만듭니다. 「스펙 · 설계를 먼저 검토하고 구현」을 고른 요청은 「계획 검토」 단계에 머물며, proposal(PO) · spec(비즈니스) · design(아키텍트) 승인이 모두 모인 뒤 구현을 시작합니다.">
+<meta name="description" content="기능 요청을 받은 Claude는 proposal에 「요청」 원문을 그대로 두고, 그 아래에 「해석한 의도」 · 「범위 밖」 · 「확인할 것」을 쓴 뒤 멈춥니다. PO는 그 해석을 읽고 말로 답하거나 수정을 요청하며, 「이대로 좋아. 진행해」처럼 승인해야 구현이 시작됩니다. 스펙 · 설계까지 먼저 검토하고 싶다면 채팅에서 요청할 때 한마디를 더합니다. 「이건 계획 검토로 받아 줘 — 스펙과 설계를 먼저 쓰고 내 승인을 기다려」라고 하면 Claude는 change 문서만 쓰고 멈춘 뒤 판단이 필요한 곳을 묻습니다. 고칠 부분을 말로 짚고 「나머지는 승인 — 진행해」라고 하면 구현이 시작됩니다. 채팅에 함께하지 않는 사람은 대시보드 「새 요청」으로 요청을 넣습니다. 보내면 시트 「받은 사건」에 propose 한 행이 남고, 수집기가 접수하면 주 세션이 [4장](request-change.html)과 같은 도구로 change를 만듭니다. 「스펙 · 설계를 먼저 검토하고 구현」을 고른 요청은 「계획 검토」 단계에 머물며, proposal(PO) · spec(비즈니스) · design(아키텍트) 승인이 모두 모인 뒤 구현을 시작합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/plan-review.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="새 요청 · 계획 검토 · 역할 승인 — AI 개발 자동화 환경 튜토리얼">
-<meta property="og:description" content="스펙 · 설계를 먼저 검토하고 싶은 요청에는 채팅에서 한마디를 더합니다. 「이건 계획 검토로 받아 줘 — 스펙과 설계를 먼저 쓰고 내 승인을 기다려」라고 하면 Claude는 change 문서만 쓰고 멈춘 뒤 판단이 필요한 곳을 묻습니다. 고칠 것은 말로 고치고 「나머지는 승인 — 진행해」라고 하면 구현이 시작됩니다. 채팅에 함께하지 않는 사람은 대시보드 「새 요청」으로 요청을 넣습니다. 보내면 시트 「받은 사건」에 propose 한 행이 남고, 수집기가 접수하면 주 세션이 [4장](request-change.html)과 같은 도구로 change를 만듭니다. 「스펙 · 설계를 먼저 검토하고 구현」을 고른 요청은 「계획 검토」 단계에 머물며, proposal(PO) · spec(비즈니스) · design(아키텍트) 승인이 모두 모인 뒤 구현을 시작합니다.">
+<meta property="og:description" content="기능 요청을 받은 Claude는 proposal에 「요청」 원문을 그대로 두고, 그 아래에 「해석한 의도」 · 「범위 밖」 · 「확인할 것」을 쓴 뒤 멈춥니다. PO는 그 해석을 읽고 말로 답하거나 수정을 요청하며, 「이대로 좋아. 진행해」처럼 승인해야 구현이 시작됩니다. 스펙 · 설계까지 먼저 검토하고 싶다면 채팅에서 요청할 때 한마디를 더합니다. 「이건 계획 검토로 받아 줘 — 스펙과 설계를 먼저 쓰고 내 승인을 기다려」라고 하면 Claude는 change 문서만 쓰고 멈춘 뒤 판단이 필요한 곳을 묻습니다. 고칠 부분을 말로 짚고 「나머지는 승인 — 진행해」라고 하면 구현이 시작됩니다. 채팅에 함께하지 않는 사람은 대시보드 「새 요청」으로 요청을 넣습니다. 보내면 시트 「받은 사건」에 propose 한 행이 남고, 수집기가 접수하면 주 세션이 [4장](request-change.html)과 같은 도구로 change를 만듭니다. 「스펙 · 설계를 먼저 검토하고 구현」을 고른 요청은 「계획 검토」 단계에 머물며, proposal(PO) · spec(비즈니스) · design(아키텍트) 승인이 모두 모인 뒤 구현을 시작합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/plan-review.html">
 <meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -71,11 +71,11 @@
     <h1>새 요청 · 계획 검토 · 역할 승인</h1>
     <article>
 <blockquote>
-<p>스펙 · 설계를 먼저 검토하고 싶은 요청에는 채팅에서 한마디를 더합니다. 「이건 계획 검토로 받아 줘 — 스펙과 설계를 먼저 쓰고 내 승인을 기다려」라고 하면 Claude는 change 문서만 쓰고 멈춘 뒤 판단이 필요한 곳을 묻습니다. 고칠 것은 말로 고치고 「나머지는 승인 — 진행해」라고 하면 구현이 시작됩니다. 채팅에 함께하지 않는 사람은 대시보드 「새 요청」으로 요청을 넣습니다. 보내면 시트 「받은 사건」에 propose 한 행이 남고, 수집기가 접수하면 주 세션이 <a href="request-change.html">4장</a>과 같은 도구로 change를 만듭니다. 「스펙 · 설계를 먼저 검토하고 구현」을 고른 요청은 「계획 검토」 단계에 머물며, proposal(PO) · spec(비즈니스) · design(아키텍트) 승인이 모두 모인 뒤 구현을 시작합니다.</p>
+<p>기능 요청을 받은 Claude는 proposal에 「요청」 원문을 그대로 두고, 그 아래에 「해석한 의도」 · 「범위 밖」 · 「확인할 것」을 쓴 뒤 멈춥니다. PO는 그 해석을 읽고 말로 답하거나 수정을 요청하며, 「이대로 좋아. 진행해」처럼 승인해야 구현이 시작됩니다. 스펙 · 설계까지 먼저 검토하고 싶다면 채팅에서 요청할 때 한마디를 더합니다. 「이건 계획 검토로 받아 줘 — 스펙과 설계를 먼저 쓰고 내 승인을 기다려」라고 하면 Claude는 change 문서만 쓰고 멈춘 뒤 판단이 필요한 곳을 묻습니다. 고칠 부분을 말로 짚고 「나머지는 승인 — 진행해」라고 하면 구현이 시작됩니다. 채팅에 함께하지 않는 사람은 대시보드 「새 요청」으로 요청을 넣습니다. 보내면 시트 「받은 사건」에 propose 한 행이 남고, 수집기가 접수하면 주 세션이 <a href="request-change.html">4장</a>과 같은 도구로 change를 만듭니다. 「스펙 · 설계를 먼저 검토하고 구현」을 고른 요청은 「계획 검토」 단계에 머물며, proposal(PO) · spec(비즈니스) · design(아키텍트) 승인이 모두 모인 뒤 구현을 시작합니다.</p>
 </blockquote>
-<div class="video"><iframe src="https://www.youtube.com/embed/cU9quv-XWxM" title="새 요청 · 계획 검토 · 역할 승인 — 영상 3:51" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="video"><iframe src="https://www.youtube.com/embed/YKGWDHhFwWE" title="새 요청 · 계획 검토 · 역할 승인 — 영상 3:53" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
-<p>요청은 곧바로 구현하는 것이 기본입니다(<a href="request-change.html">4장</a>). 그런데 화면 전체에 영향을 주거나 되돌리기 어려운 일은 코드를 쓰기 전에 스펙과 설계를 먼저 보고 싶습니다. 이런 요청은 「계획 검토」로 받습니다. Claude는 문서만 쓰고 멈추며, 승인을 받은 뒤에 구현합니다.</p>
+<p><a href="request-change.html">4장</a>의 요청은 곧바로 구현까지 갑니다. 그런데 요청에는 늘 명확하지 않은 부분이 있고, Claude는 그 부분을 스스로 해석해 구현합니다. 그래서 코드를 보기 전에 Claude가 요청을 어떻게 해석했는지 사람이 확인합니다. Claude가 proposal에 해석한 의도 · 범위 밖 · 확인할 것을 쓰고 멈추면 PO가 그 해석을 읽고 승인합니다. 화면 전체에 영향을 주거나 되돌리기 어려운 일은 요청의 해석에 더해 스펙과 설계까지 먼저 검토하고 싶습니다. 이런 요청은 「계획 검토」로 받습니다. Claude는 문서만 쓰고 멈추며, 승인을 받은 뒤에 구현합니다.</p>
 <p>채팅으로 요청하고 승인할 수 있는 사람은 주 세션에 함께하는 사람뿐입니다. PO, 디자이너, 고객을 만나는 동료도 요청을 넣고 문서를 승인할 수 있어야 합니다. 그래서 대시보드에 「새 요청」 창구와 문서별 「승인」 단추를 마련했습니다. 다만 「요청 하나 = change 하나」 원칙은 그대로입니다. 대시보드는 change를 직접 만들지 않고 시트에 한 행을 남길 뿐이며, change는 언제나 주 세션이 같은 도구로 만듭니다.</p>
 <p>계획 검토에서 문서를 승인하는 역할을 나눈 까닭은 문서마다 판단할 내용이 다르기 때문입니다.</p>
 <table>
@@ -111,6 +111,76 @@
 <p>한 사람이 세 문서를 모두 승인하면 읽지 않은 문서에도 승인이 붙기 쉽습니다. 역할을 나누면 문서마다 그 내용을 판단할 수 있는 사람이 읽게 됩니다. 한 사람이 여러 역할을 맡을 수는 있습니다.</p>
 <h2 id="따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기<a class="anchor" href="#따라-하기-①-말로-시키기" title="Permanent link">#</a></h2>
 <p>아래는 2026년 12월 6일 지어낸 실습 저장소(노트 앱)에서 Claude Code 2.1.333으로 실제 진행한 장면입니다. <a href="first-skill.html">3장</a>에서 만든 <code>/feature-change</code> 스킬이 있는 저장소입니다. Claude가 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</p>
+<h3 id="해석을-읽고-승인하기">해석을 읽고 승인하기<a class="anchor" href="#해석을-읽고-승인하기" title="Permanent link">#</a></h3>
+<ol class="steps">
+<li>
+<p><strong>「해석을 쓰고 멈춰」를 스킬에 넣게 합니다.</strong> 코드를 보기 전에 Claude가 요청의 불명확한 부분을 어떻게 해석했는지 확인하려면, proposal에 해석을 쓰고 멈추라는 규칙을 한 번 말해 스킬에 남깁니다.</p>
+<div class="hl"><pre><span></span><code>앞으로 기능 요청으로 change 를 만들 때는 proposal.md 의 「요청」 원문 바로 아래에 「해석한 의도」(내 말을 어떻게 읽었는지), 「범위 밖」, 「확인할 것」 절을 꼭 써 줘. proposal 을 쓰고 나면 구현하지 말고 멈춰서, 내가 해석을 읽고 승인할 때까지 기다려. 이 규칙을 feature-change 스킬에 넣어 줘
+</code></pre></div>
+
+<p>Claude는 스킬 2단계에 세 절을 쓰는 규칙을 넣고, 새 3단계 「proposal에서 멈추고 승인 받기」를 만들었습니다. 해석이 바뀌면 design · specs · tasks도 다시 써야 하므로, 구현뿐 아니라 이 문서들의 작성도 승인 뒤로 미뤘습니다. 「겪은 함정」에는 「확인할 것」이 「(없음)」이어도 멈추고, 「좋아」 「진행해」처럼 분명한 말만 승인으로 본다는 규칙을 더했습니다. 「응, main에 커밋해 줘」라고 답하자 이 스킬 파일 하나만 커밋했습니다.</p>
+</li>
+<li>
+<p><strong>한마디로 요청합니다.</strong> 스킬 이름을 부르지 않아도 기능을 부탁하는 말이면 Claude가 스킬을 불러옵니다.</p>
+<div class="hl"><pre><span></span><code>노트를 고정하는 기능 만들어 줘. 고정한 노트는 목록 맨 위에 보이게
+</code></pre></div>
+
+<p>Claude는 작업 트리 <code>.claude/worktrees/note-pin</code>과 change <code>note-pin</code>을 만들고, proposal.md만 쓴 뒤 멈췄습니다(가운데를 줄임).</p>
+<div class="hl"><pre><span></span><code>⏺ 노트 고정 기능의 proposal을 써 두었습니다. 새 규칙대로 여기서 멈추고 승인을 기다립니다. 설계 문서와 코드는 아직 손대지 않았습니다.
+  …
+  해석한 의도
+
+  - 노트를 고정하고 다시 풀 수 있게 합니다(pin(id) · unpin(id)).
+  - 노트 목록(list())은 고정한 노트를 먼저, 나머지를 그 뒤에 보여 줍니다. 두 묶음 모두 안에서는 지금처럼 만든 순서를 지킵니다. 휴지통 목록은 바꾸지 않습니다.
+  …
+  - 고정할 수 있는 개수에는 제한이 없습니다. 이미 고정한 노트를 다시 고정해도 오류 없이 그대로 둡니다.
+  …
+  범위 밖
+
+  - 화면(고정 아이콘, 끌어서 순서 바꾸기)
+  - 고정한 노트끼리 순서를 직접 정하기
+  - 고정 개수 상한, 「고정한 노트만 보기」 거르기
+  …
+  확인할 것
+
+  1. 고정한 노트끼리의 순서: 만든 순서로 두었습니다. 가장 최근에 고정한 노트가 맨 위에 오는 편이 나을까요?
+  2. 노트에 pinned 붙이기: 노트 모양이 바뀌어서 기존 휴지통 시험 NT-U-03과 NT-U-04도 고쳐야 합니다. 이렇게 해도 될까요?
+  …
+  이 해석으로 진행해도 될지 알려 주세요. 위 질문에 답을 주시면 proposal에 반영하고, 해석이 바뀌면 다시 보여 드린 뒤 승인을 받겠습니다.
+</code></pre></div>
+
+<p>PO가 읽을 곳은 코드가 아니라 이 세 절입니다. 요청에 없던 내용을 Claude가 채운 부분(고정 개수에 제한 없음, 고정한 노트끼리는 만든 순서)이 내 뜻과 맞는지, 「범위 밖」에 내가 기대한 것이 들어가 있지 않은지 봅니다.</p>
+</li>
+<li>
+<p><strong>해석을 읽고 말로 답합니다.</strong> 질문에는 번호로 답하고, 해석에서 고칠 부분도 함께 말합니다. 여기서는 「범위 밖」에 있던 고정 개수 상한을 범위 안으로 옮겼습니다.</p>
+<div class="hl"><pre><span></span><code>1은 가장 최근에 고정한 노트가 맨 위로 가게 해 줘. 2는 pinned 를 붙여도 돼. 3과 4는 네 해석대로. 그리고 고정은 세 개까지만 되게 해 줘
+</code></pre></div>
+
+<p>Claude는 이 말도 「요청」 절에 원문 그대로 덧붙이고, 「확인할 것」 1~4번에 답을 적고, 상한을 「범위 밖」에서 해석으로 옮겼습니다. 상한에 따라 새로 정할 것이 생기자 다시 멈췄습니다.</p>
+<div class="hl"><pre><span></span><code>⏺ proposal에 답을 반영했습니다. 고정을 세 개까지로 묶으면서 정할 것이 새로 생겨서, 바뀐 해석을 다시 보여 드리고 승인을 기다립니다. design · specs · 코드는 아직 손대지 않았습니다.
+  …
+  새로 확인할 것
+
+  5. 네 번째 고정: 거절하는 것으로 했습니다. 가장 오래전에 고정한 노트를 저절로 풀고 새 노트를 고정하는 편이 나을까요?
+  6. 이미 고정한 노트를 다시 고정할 때: 순서를 바꾸지 않는 것으로 했습니다. …
+  7. 고정이 이미 세 개일 때 고정했던 노트를 되살리면: 되살리기는 되지만, 그 노트는 고정이 풀린 채로 돌아오게 했습니다. 3번(되살리면 고정한 상태로 돌아옴)과 세 개 상한이 부딪히는 경우라 상한을 지키는 쪽을 골랐습니다. 이렇게 하면 될까요?
+
+  5–7번에 답해 주시거나, 이대로 좋다고 승인해 주시면 design · specs · tasks를 쓰고 구현으로 넘어가겠습니다.
+</code></pre></div>
+
+<p>해석을 거절하거나 고칠 때도 말로 합니다. 「그건 범위 밖이 아니라 넣어 줘」, 「그 해석은 틀렸어 — …」처럼 말하면 Claude가 proposal을 고치고 바뀐 해석을 보여 준 뒤 다시 멈춥니다. proposal 파일을 직접 열어 고치지 않습니다.</p>
+</li>
+<li>
+<p><strong>승인하면 그때 구현이 시작됩니다.</strong></p>
+<div class="hl"><pre><span></span><code>이대로 좋아. 진행해
+</code></pre></div>
+
+<p>Claude는 「확인할 것」 5~7번에 <code>— 답: 해석대로("이대로 좋아")</code>를 적은 뒤에야 design · specs · tasks를 쓰고 구현했습니다. 시험 NT-U-09~19를 더해 <code>npm test</code> 19개가 모두 통과했고, <code>openspec validate note-pin --strict</code>도 통과했습니다. record.md에 「검수 요청:」 줄을 넣어 <code>note-pin</code> 브랜치에 커밋한 뒤, 마지막 보고에서 구현 중에 정한 것 하나(되살린 노트가 목록 끝이 아니라 만든 순서에 맞는 자리로 돌아옴)를 「검수 때 봐 주실 점」으로 따로 알렸습니다.</p>
+</li>
+</ol>
+<p>우리 환경에서는 오케스트레이터(주 세션의 Claude)가 받은 요청마다 이 일을 합니다. 「요청」 원문은 그대로 두고 해석한 의도 · 맥락 · 범위를 더 써서 proposal을 만들면, PO가 그 해석을 대시보드나 채팅에서 읽고 승인하거나 거절합니다.</p>
+<h3 id="스펙-설계까지-먼저-계획-검토">스펙 · 설계까지 먼저 — 계획 검토<a class="anchor" href="#스펙-설계까지-먼저-계획-검토" title="Permanent link">#</a></h3>
+<p>화면 전체에 영향을 주거나 되돌리기 어려운 일은 스펙과 설계까지 먼저 보고 승인합니다. 아래는 해석 규칙을 스킬에 넣기 전에 같은 저장소에서 진행한 장면이므로 proposal에 해석 절이 없습니다.</p>
 <ol class="steps">
 <li>
 <p><strong>요청에 「계획 검토로」를 붙입니다.</strong> 평소처럼 기능을 말하고, 끝에 계획 검토로 받아 달라는 말을 더합니다.</p>
@@ -221,6 +291,7 @@ change: ~/work/notes-app-tag-colors/openspec/changes/tag-colors
 검수 요청: 일을 마치면 ~/.claude/tools/change/review-request.sh ~/work/notes-app-tag-colors/openspec/changes/tag-colors — 그 전에는 change 보드 「작업 중」(Accept 는 거절됨)
 </code></pre></div>
 
+<p>change를 만든 뒤에는 ①에서처럼 Claude가 「요청」 원문 아래에 해석한 의도 · 맥락 · 범위를 써 넣어 PO가 읽게 합니다.</p>
 <p>만들지 않기로 하면(같은 요청이 이미 있거나, 내용을 이해할 수 없을 때) Claude는 까닭을 적어 그 행에 실패 결과를 연결합니다. 처리 결과는 <code>실패: &lt;까닭&gt;</code>이 됩니다.</p>
 </li>
 <li>
@@ -355,6 +426,75 @@ Change &#39;tag-colors&#39; is valid
 <span class="k">&gt; </span><span class="ge">노트에 태그를 붙일 수 있게 해 줘. 이건 계획 검토로 받아 줘 — 스펙과 설계를 먼저 쓰고 내 승인을 기다려</span>
 </code></pre></div>
 
+<h3 id="해석을-받은-proposal-덧붙인-말과-답">해석을 받은 proposal — 덧붙인 말과 「— 답:」<a class="anchor" href="#해석을-받은-proposal-덧붙인-말과-답" title="Permanent link">#</a></h3>
+<p>①에서 승인까지 받은 <code>note-pin</code>의 proposal.md입니다(일부를 줄임). 순서는 「요청」(처음 말과 덧붙인 말의 원문) → 「해석한 의도」 → 「범위 밖」 → 「확인할 것」 → Why · What Changes · Capabilities · Impact입니다. PO가 proposal을 읽고 한 말도 고치거나 요약하지 않고 「(proposal을 읽고 덧붙인 말)」 아래에 인용으로 남습니다.</p>
+<div class="hl"><pre><span></span><code><span class="gu">## 요청</span>
+
+<span class="k">&gt; </span><span class="ge">노트를 고정하는 기능 만들어 줘. 고정한 노트는 목록 맨 위에 보이게</span>
+
+(proposal을 읽고 덧붙인 말)
+
+<span class="k">&gt; </span><span class="ge">1은 가장 최근에 고정한 노트가 맨 위로 가게 해 줘. 2는 pinned 를 붙여도 돼. 3과 4는 네 해석대로. 그리고 고정은 세 개까지만 되게 해 줘</span>
+
+<span class="gu">## 해석한 의도</span>
+
+<span class="k">-</span><span class="w"> </span>&quot;목록&quot;은 지금의 노트 목록(`list()`)으로 읽었습니다. 고정한 노트를 먼저, 고정하지 않은 노트를 그 뒤에 돌려줍니다. 휴지통 목록은 이 &quot;목록&quot;에 넣지 않았습니다.
+<span class="k">-</span><span class="w"> </span>고정은 세 개까지입니다. 이미 세 개가 고정된 상태에서 네 번째 노트를 고정하면 거절하고 아무것도 바꾸지 않는다고 읽었습니다(다른 노트의 고정을 자동으로 풀지 않습니다).
+…
+
+<span class="gu">## 범위 밖</span>
+
+<span class="k">-</span><span class="w"> </span>화면(고정 아이콘, 끌어서 순서 바꾸기)은 만들지 않습니다. 이 앱에는 화면이 없습니다.
+<span class="k">-</span><span class="w"> </span>고정 상한(세 개)을 바꾸는 설정, &quot;고정한 노트만 보기&quot; 같은 거르기는 넣지 않습니다.
+…
+
+<span class="gu">## 확인할 것</span>
+
+<span class="k">1.</span> <span class="gs">**고정한 노트끼리의 순서:**</span> 가장 최근에 고정한 노트가 맨 위에 옵니다. — 답: 그렇게 해 달라고 하셨습니다.
+…
+<span class="k">5.</span> <span class="gs">**(새로) 네 번째 고정:**</span> 거절하고 <span class="sb">`false`</span>를 돌려주며 아무것도 바꾸지 않는다고 보았습니다. 가장 오래전에 고정한 노트를 자동으로 풀고 새 노트를 고정하는 편이 낫나요? — 답: 해석대로(&quot;이대로 좋아&quot;).
+…
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>절</th>
+<th>들어 있는 것</th>
+<th>검토할 때 볼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>「요청」</td>
+<td>처음 말과 덧붙인 말의 원문</td>
+<td>고치거나 요약하지 않았는지</td>
+</tr>
+<tr>
+<td>「해석한 의도」</td>
+<td>말을 어떻게 읽었는지. 요청에 없던 내용을 채운 부분은 「~로 읽었다」처럼 해석임을 드러냄</td>
+<td>채운 내용이 내 뜻과 맞는지</td>
+</tr>
+<tr>
+<td>「범위 밖」</td>
+<td>이번 change에서 하지 않는 것</td>
+<td>내가 기대한 것이 들어가 있지 않은지(실습에서는 고정 개수 상한이 여기 있었음)</td>
+</tr>
+<tr>
+<td>「확인할 것」</td>
+<td>해석이 갈릴 수 있는 질문과 Claude가 고른 기본값. 답을 받으면 항목 끝에 「— 답: …」</td>
+<td>기본값이 괜찮은지, 답이 빠진 항목은 없는지</td>
+</tr>
+</tbody>
+</table>
+<p>PO는 코드가 아니라 이 네 절을 읽습니다. 고칠 곳이 있으면 파일을 열지 않고 「그 해석은 틀렸어 — …」처럼 말로 고쳐 달라고 합니다.</p>
+<p>record.md에는 승인을 받은 과정이 남습니다.</p>
+<div class="hl"><pre><span></span><code>- proposal에 「해석한 의도」 · 「범위 밖」 · 「확인할 것」을 쓰고 멈춰서 사용자 승인을 받았습니다.
+  - 첫 답: 고정한 노트끼리는 가장 최근에 고정한 노트가 맨 위, 노트에 `pinned`를 붙여도 됨, 되살리기 · 반환값은 해석대로, 고정은 세 개까지.
+  - 상한이 생기면서 새로 생긴 질문 5–7(네 번째 고정 거절, 다시 고정해도 순서 유지, 상한에 걸리면 고정이 풀린 채로 되살림)을 다시 보여 주었고 &quot;이대로 좋아. 진행해&quot;로 승인받았습니다.
+</code></pre></div>
+
+<p>채팅에서 받은 승인은 이렇게 작업 기록에 남고, 대시보드에서 역할마다 받은 승인은 아래 「## 승인」 절에 한 줄씩 남습니다.</p>
 <h3 id="받은-사건-propose-행의-글">「받은 사건」 propose 행의 글<a class="anchor" href="#받은-사건-propose-행의-글" title="Permanent link">#</a></h3>
 <p>대시보드에서 보낸 요청은 정해진 모양을 따릅니다. 첫 줄은 계획 검토면 <code>review=plan</code>, 곧바로 구현이면 <code>review=none</code>이고, 빈 줄 뒤에 요청 글이, 첨부가 있으면 다시 빈 줄 뒤에 <code>첨부:</code> 묶음이 옵니다.</p>
 <div class="hl"><pre><span></span><code>review=plan
@@ -456,6 +596,14 @@ Change &#39;tag-colors&#39; is valid
 </thead>
 <tbody>
 <tr>
+<td>질문에 답한 말이나 「응」 같은 말을 Claude가 승인으로 보고 구현을 시작합니다</td>
+<td>「좋아」 「진행해」처럼 분명한 말만 승인으로 본다는 규칙을 스킬에 적습니다. 실습에서는 답을 받고도 새 질문이 생기자 다시 멈췄습니다</td>
+</tr>
+<tr>
+<td>「확인할 것」이 없다며 proposal에서 멈추지 않습니다</td>
+<td>질문이 「(없음)」이어도 멈춰서 해석을 보여 주라고 스킬에 적습니다</td>
+</tr>
+<tr>
 <td>「proposal을 받아들인다」는 뜻으로 이른 단계에서 Accept를 누릅니다</td>
 <td>Accept는 검수 대기에서만 열립니다. 계획에 동의한다는 뜻이면 문서 「승인」을 누릅니다</td>
 </tr>
@@ -479,6 +627,10 @@ Change &#39;tag-colors&#39; is valid
 </table>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <details class="answer">
+<summary>Claude가 proposal에 「해석한 의도」를 쓰고 멈추게 하는 이유는 무엇인가요?</summary>
+<p>요청에는 명확하지 않은 부분이 있고, Claude는 그 부분을 스스로 해석해 구현하기 때문입니다. 그 해석이 코드와 시험에 반영된 뒤에야 잘못되었음을 알면 고칠 곳이 많아집니다. 실습에서 Claude는 고정 개수 상한을 「범위 밖」에 두었는데, PO가 해석을 읽고 한 문장으로 범위 안에 넣었습니다. 그에 따라 새로 생긴 질문 세 가지에도 구현 전에 답을 정할 수 있었습니다.</p>
+</details>
+<details class="answer">
 <summary>대시보드가 change를 직접 만들지 않는 이유는 무엇인가요?</summary>
 <p>change를 만드는 일에는 이름 · 제목을 정하고, 이미 있는 change와 겹치는지 보고, 곧바로 구현을 시작할지 판단하는 과정이 포함되기 때문입니다. 대시보드는 정적 파일이고 저장소에 쓸 권한도 없습니다. 그래서 시트에 한 행을 남기고, 수집기가 모양을 확인한 뒤, 주 세션이 같은 도구로 만듭니다.</p>
 </details>
@@ -499,7 +651,7 @@ Change &#39;tag-colors&#39; is valid
     <nav class="pager"><a class="prev" href="change-board.html"><span>이전</span>change 보드</a><a class="next" href="accept.html"><span>다음</span>검수 · Accept · 병합 · archive</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고, 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a></li><li><a href="#②-화면에서ui">② 화면에서(UI)</a><ul><li><a href="#새-요청-보내기">새 요청 보내기</a></li><li><a href="#계획-검토-역할-승인">계획 검토 · 역할 승인</a></li><li><a href="#음성-요청-저장소-자동-배분최신-v14">음성 요청 · 저장소 자동 배분(최신 — v1.4)</a></li></ul></li><li><a href="#③-만들어진-것-읽기">③ 만들어진 것 읽기</a><ul><li><a href="#채팅으로-받은-change의-요청-절">채팅으로 받은 change의 「요청」 절</a></li><li><a href="#받은-사건-propose-행의-글">「받은 사건」 propose 행의 글</a></li><li><a href="#처리-결과-문구">처리 결과 문구</a></li><li><a href="#주-세션-알림-한-줄">주 세션 알림 한 줄</a></li><li><a href="#계획-검토-표시-줄">계획 검토 표시 줄</a></li><li><a href="#recordmd-승인-절">record.md 「## 승인」 절</a></li></ul></li><li><a href="#자주-겪는-함정">자주 겪는 함정</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a><ul><li><a href="#해석을-읽고-승인하기">해석을 읽고 승인하기</a></li><li><a href="#스펙-설계까지-먼저-계획-검토">스펙 · 설계까지 먼저 — 계획 검토</a></li></ul></li><li><a href="#②-화면에서ui">② 화면에서(UI)</a><ul><li><a href="#새-요청-보내기">새 요청 보내기</a></li><li><a href="#계획-검토-역할-승인">계획 검토 · 역할 승인</a></li><li><a href="#음성-요청-저장소-자동-배분최신-v14">음성 요청 · 저장소 자동 배분(최신 — v1.4)</a></li></ul></li><li><a href="#③-만들어진-것-읽기">③ 만들어진 것 읽기</a><ul><li><a href="#채팅으로-받은-change의-요청-절">채팅으로 받은 change의 「요청」 절</a></li><li><a href="#해석을-받은-proposal-덧붙인-말과-답">해석을 받은 proposal — 덧붙인 말과 「— 답:」</a></li><li><a href="#받은-사건-propose-행의-글">「받은 사건」 propose 행의 글</a></li><li><a href="#처리-결과-문구">처리 결과 문구</a></li><li><a href="#주-세션-알림-한-줄">주 세션 알림 한 줄</a></li><li><a href="#계획-검토-표시-줄">계획 검토 표시 줄</a></li><li><a href="#recordmd-승인-절">record.md 「## 승인」 절</a></li></ul></li><li><a href="#자주-겪는-함정">자주 겪는 함정</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>
