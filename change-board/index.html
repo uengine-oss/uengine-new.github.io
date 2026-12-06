@@ -135,7 +135,7 @@ main { transition: opacity .2s; }
 body.is-loading main { opacity: .6; }
 
 /* 지표 */
-.kpis { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpis { display: grid; grid-template-columns: 1.4fr repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .kpi { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0;
   padding: 12px 16px; border-radius: var(--radius); border: 1px solid var(--hair); background: var(--surface); box-shadow: var(--shadow); text-align: left; }
 button.kpi:hover { border-color: var(--axis); }
@@ -150,6 +150,12 @@ button.kpi:hover { border-color: var(--axis); }
 
 /* 단계 색: 계획 검토(보라) · 작업 중(파랑) · 검수 대기(주황) · 병합 실패(빨강) · 스펙 반영 대기(노랑) · 종료(초록) · 버림(회색) */
 .st-plan { --st: var(--plan); }
+/* (v1.5) 접수 · 문서 검토(proposal · spec · design — 같은 보라, 열 이름이 문서를 말한다) */
+:root { --recv: #0f8b8d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --recv: #36b9bb; } }
+:root[data-theme="dark"] { --recv: #36b9bb; }
+.st-recv { --st: var(--recv); }
+.st-gate { --st: var(--plan); }
 .st-work { --st: var(--blue); }
 .st-review { --st: var(--orange); }
 .st-fail { --st: var(--crit); }
@@ -172,8 +178,12 @@ button.kpi:hover { border-color: var(--axis); }
 .pill.plan { background: var(--plan-soft); color: var(--plan-ink); }
 
 /* 보드(단계별 열) */
-.kb-wrap { position: relative; }
-.kb { display: grid; grid-template-columns: repeat(5, minmax(0, 1.1fr)) repeat(2, minmax(0, .8fr)); gap: 12px; align-items: start; }
+/* (v1.5) 열 열 개 — 어느 너비에서나 넘치면 옆으로 민다. 열 너비는 app.js 가 열마다 고른다(카드 있음 · 빈 열 · 끝난 단계) */
+.kb-wrap { position: relative; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 6px; scrollbar-width: thin;
+  --kb-col: minmax(236px, 1.1fr); --kb-col-empty: minmax(132px, .5fr); --kb-col-end: minmax(196px, .8fr); }
+.kb { display: grid; grid-template-columns: repeat(10, minmax(180px, 1fr)); gap: 12px; align-items: start; }
+.kb-col.is-empty .kb-desc { display: none; }
+.kb-col.is-empty .kb-head h2 { white-space: normal; word-break: keep-all; overflow-wrap: normal; }
 .kb-col { min-width: 0; border-radius: var(--radius); background: var(--surface-3); padding: 10px 8px 8px; }
 :root[data-theme="dark"] .kb-col { background: #141414; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kb-col { background: #141414; } }
@@ -315,6 +325,23 @@ button.kpi:hover { border-color: var(--axis); }
 .appr-st.todo { color: var(--ink-2); }
 .appr-why { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
 .appr-box .act-msg { margin-top: 8px; }
+/* (v1.5) 순서대로 승인 · 거절 */
+.appr-i.locked { color: var(--ink-3); font-weight: 400; }
+.appr-i.rejected { color: var(--orange-ink); }
+.appr-st.locked { color: var(--ink-3); }
+.appr-st.rejected { color: var(--ink-2); }
+.appr-btns { display: inline-flex; gap: 6px; flex-wrap: nowrap; }
+.btn.danger-line { color: var(--crit); border-color: color-mix(in srgb, var(--crit) 45%, var(--line)); }
+.btn.danger-line:hover:not(:disabled) { background: var(--crit-soft); }
+.appr-rej { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.appr-rej > b { color: var(--orange-ink); }
+.appr-rej q { quotes: "「" "」"; color: var(--ink); }
+.appr-fix { color: var(--plan-ink); }
+.appr-fix[data-fixed="0"] { color: var(--orange-ink); }
+.appr-lead[data-plan="end"] { color: var(--ink-2); }
+.pill.rej { background: var(--orange-soft); color: var(--orange-ink); }
+.appr-note.rej { color: var(--orange-ink); }
+.box-why, .appr-box > .appr-why { display: block; margin: 8px 0 0; white-space: normal; }
 /* (v1.3) 접수 대기 */
 .reqs { margin: 0 0 16px; }
 .reqs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 2px 8px; }
@@ -345,6 +372,15 @@ button.kpi:hover { border-color: var(--axis); }
 .nr-drop p { margin: 0; font-size: 13px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .nr-drop p.small { font-size: 12px; }
 body.dragging .nr-drop { border-color: var(--blue); background: var(--blue-soft); }
+.nr-key { display: inline-block; padding: 1px 5px; margin: 0 1px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--surface); color: var(--ink);
+  font: 600 11.5px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+.nr-key.touch { display: inline; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; white-space: normal; }
+/* (2026-12-06) 붙여 넣어 첨부함 — 아래 띠(서랍 어디를 보고 있어도 보임) · 막 들어온 줄은 한 번 반짝 */
+.nr-pasted { flex-basis: 100%; order: -1; margin: 0; padding: 7px 11px; border-radius: 9px; background: var(--blue-soft); color: var(--blue-ink); font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+.nr-pasted.bad { background: var(--crit-soft); color: var(--crit); }
+.nr-pasted:empty { display: none; }
+.nr-files li.fresh { animation: nrfresh 2.4s ease-out; }
+@keyframes nrfresh { 0%, 35% { background: var(--blue-soft); box-shadow: inset 0 0 0 1.5px var(--blue); } }
 .nr-files { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .nr-files li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, auto) 26px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); font-size: 12.5px; }
 .nr-fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -404,6 +440,8 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
 .cf-box p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); overflow-wrap: anywhere; }
 .cf-box label { font-size: 12.5px; color: var(--ink-2); }
 .cf-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.cf-box p.cf-warn { padding: 8px 10px; border-radius: 9px; background: var(--crit-soft); color: var(--crit); font-weight: 600; font-size: 13px; }
+.cf-box p.cf-need { font-size: 12px; color: var(--orange-ink); margin-top: -4px; }
 .btn.primary.danger { background: var(--crit); border-color: var(--crit); color: #fff; }
 
 /* 문서 탭 */
@@ -467,16 +505,16 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
 
 /* 좁은 화면: 보드는 옆으로 민다(페이지는 넘치지 않는다) */
 @media (max-width: 1180px) {
-  .kb-wrap { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; margin: 0 -24px; padding: 0 24px 6px; scrollbar-width: thin; }
-  .kb { grid-template-columns: repeat(7, 264px); }
+  .kb-wrap { margin: 0 -24px; padding: 0 24px 6px; --kb-col: 264px; --kb-col-empty: 150px; --kb-col-end: 220px; }
+  .kb { grid-template-columns: repeat(10, 264px); }
   .kb-col { scroll-snap-align: start; }
-  .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
   .app { padding: 16px 16px 32px; }
   .kb-wrap { margin: 0 -16px; padding: 0 16px 6px; scroll-padding: 0 16px; }
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .kpi-hero { grid-column: 1 / -1; }
+  .kpi-hero { grid-column: auto; }
 }
 @media (max-width: 560px) {
   .brand h1 { font-size: 19px; }
@@ -485,7 +523,8 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
   .top-actions .read-at { flex: 1; }
   .btn .txt { display: none; }
   #refreshBtn { width: 34px; padding: 0; justify-content: center; }
-  .kb { grid-template-columns: repeat(7, calc(100vw - 64px)); }
+  .kb-wrap { --kb-col: calc(100vw - 64px); --kb-col-empty: 168px; --kb-col-end: calc(100vw - 64px); }
+  .kb { grid-template-columns: repeat(10, calc(100vw - 64px)); }
   /* 지표는 한 줄로 옆으로 민다(보드가 첫 화면에 보이게) */
   .kpis { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 16px; margin: 0 -16px 14px; padding: 0 16px 2px; }
   .kpis::-webkit-scrollbar { display: none; }
@@ -635,7 +674,7 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
     <div class="drawer-body nr">
       <label class="nr-field"><span>저장소 <em>(고르지 않으면 작업자가 내용을 보고 정해요)</em></span><select id="nrRepo" aria-label="저장소"></select></label>
       <label class="nr-field"><span>요청 글 <em>(글 · 음성 · 파일 · 링크 가운데 하나만 있어도 돼요)</em></span>
-        <textarea id="nrText" rows="6" maxlength="8000" placeholder="무엇이 불편한지, 무엇을 바라는지 적어 주세요. 적은 글이 그대로 proposal 의 「요청」이 돼요. 말로 하려면 아래 「녹음」을 누르세요."></textarea></label>
+        <textarea id="nrText" rows="6" maxlength="8000" placeholder="무엇이 불편한지, 무엇을 바라는지 적어 주세요. 적은 글이 그대로 proposal 의 「요청」이 돼요. 말로 하려면 아래 「녹음」을 누르세요. 화면 캡처는 여기에 붙여 넣으면 바로 첨부돼요."></textarea></label>
       <div class="nr-field"><span id="nrVLabel">음성 <em>(글 대신 말로 — 보낼 때 내 드라이브에 올려요)</em></span>
         <div class="nr-voice" id="nrVoice" data-state="idle" role="group" aria-labelledby="nrVLabel">
           <div class="nr-vrow">
@@ -651,9 +690,9 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
       <label class="nr-check"><input type="checkbox" id="nrReview">
         <span><b>스펙 · 설계를 먼저 검토하고 구현</b>
           <span class="faint" id="nrReviewHint">켜면 change 를 만든 뒤 proposal(PO) · spec(비즈니스) · design(아키텍트) 승인을 받은 다음에 구현해요. 끄면 바로 구현해요.</span></span></label>
-      <div class="nr-field"><span>첨부 <em>(골라서)</em></span>
+      <div class="nr-field"><span>첨부 <em>(끌어다 놓기 · 붙여 넣기 · 고르기)</em></span>
         <div class="nr-drop" id="nrDrop">
-          <p>파일을 화면 어디에든 끌어다 놓거나 <button type="button" class="btn sm" id="nrPick">파일 고르기</button></p>
+          <p><span>파일을 화면 어디에든 끌어다 놓거나 붙여 넣으세요(<kbd class="nr-key" id="nrPasteKey">⌘V</kbd> — 화면 캡처도 바로 첨부돼요).</span> <button type="button" class="btn sm" id="nrPick">파일 고르기</button></p>
           <p class="faint small">보낼 때 내 구글 드라이브 「change 보드 첨부」 폴더에 올리고, 회사 계정이면 주소로 열 수 있게 해요(찾기에는 안 나옴). 한 번에 20개 · 파일마다 5GB 까지.</p>
           <input type="file" id="nrFile" multiple hidden>
         </div>
@@ -664,6 +703,7 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
       <p class="nr-msg" id="nrMsg" role="status" aria-live="polite"></p>
     </div>
     <footer class="nr-foot">
+      <p class="nr-pasted" id="nrPasted" role="status" aria-live="polite"></p>
       <span class="faint small" id="nrWho"></span>
       <button type="button" class="btn" data-nr-close>닫기</button>
       <button type="button" class="btn" id="nrSkip" hidden>파일 빼고 보내기</button>
