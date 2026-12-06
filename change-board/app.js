@@ -978,7 +978,7 @@
     if (!text || S.sending[c.key]) return
     send(c, 'feedback', text)
   }
-  function send(c, kind, text) {
+  function send(c, kind, text, note) {
     const key = c.key
     if (S.sending[key] || !canSend()) return
     S.sending[key] = kind
@@ -991,7 +991,7 @@
       S.me = S.me || (SRC.me && SRC.me())
       if (kind === 'feedback') S.fb[key] = { open: false, text: '' }
       const doc = kind === 'approve' || kind === 'reject' ? String(text).split('\n')[0].slice(4) : ''
-      S.actMsg[key] = { kind, text: '「' + (KIND_KO[kind] || kind) + (doc ? ' — ' + doc : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
+      S.actMsg[key] = { kind, text: '「' + (KIND_KO[kind] || kind) + (doc ? ' — ' + doc : '') + (note ? ' · ' + note : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
     }, (err) => {
       if (err && err.code === 'forbidden') S.write = false
       S.actMsg[key] = { kind, text: '보내지 못했어요 — ' + ((err && err.message) || err), bad: true }
@@ -1366,21 +1366,43 @@
     return have[0] !== want[0] ? have[0] > want[0] : (have[1] || 0) >= want[1]
   }
   const canReject = () => contractAtLeast('1.5')
-  // 문서 상태: done(승인) · pending(보낸 승인 · 거절 처리 중) · missing(문서 없음) · locked(차례 아님) · rejected(거절됨 — 차례) · todo(차례)
+  // (v1.7) 누적 승인 — 뒤 문서를 승인하면 앞의 아직 승인 안 된 문서도 함께 승인된다(수집기 events._prev_docs). 시트 약속 판이
+  // 1.7 보다 낮으면(옛 v1.5 · v1.6 수집기는 차례가 아닌 문서를 「거절: 아직 차례가 아님」으로 닫음) v1.5 처럼 차례인 문서만 연다.
+  const cumulative = () => contractAtLeast('1.7')
+  // 함께 승인될 앞 문서 — d 앞의 아직 승인 안 된 문서(차례대로)
+  const prevDocs = (c, d) => APPR_DOCS.slice(0, APPR_DOCS.indexOf(d)).filter((x) => !c.approvals[x])
+  // 문서 상태: done(승인) · pending(보낸 승인 · 거절 처리 중 — (v1.7) 뒤 문서 승인과 함께 승인될 앞 문서도) · missing(문서 없음) ·
+  // locked(차례 아님 — v1.6 이하 시트) · later((v1.7) 차례 아님 — 승인하면 앞 문서도 함께) · rejected(거절됨 — 차례) · todo(차례)
   function apprState(c, d) {
     if (c.approvals[d]) return 'done'
-    if (eventsOf(c.key).some((e) => (e.kind === 'approve' || e.kind === 'reject') && approveDoc(e) === d && busyStatus(evStatus(e)))) return 'pending'
+    const busyEv = eventsOf(c.key).filter((e) => (e.kind === 'approve' || e.kind === 'reject') && busyStatus(evStatus(e)))
+    if (busyEv.some((e) => approveDoc(e) === d)) return 'pending'
     if (!hasDoc(c, d)) return 'missing'
-    if (turnOf(c) !== d) return 'locked'
+    const cum = cumulative()
+    if (cum && busyEv.some((e) => e.kind === 'approve' && APPR_DOCS.indexOf(approveDoc(e)) > APPR_DOCS.indexOf(d))) return 'pending'
+    if (turnOf(c) !== d) return cum ? 'later' : 'locked'
     return c.rejections && c.rejections[d] ? 'rejected' : 'todo'
   }
-  const APPR_MARK = { done: '✓', pending: '…', todo: '○', missing: '○', locked: '○', rejected: '✕' }
+  // (v1.7) 뒤 문서(later)의 「승인」을 열 수 있는지 → { prev, why: null | [data-why, 까닭] }. 수집기와 같은 차례 — 앞 문서가 있는지 →
+  // 그 역할(로그인한 사람). 앞 문서가 처리 중이면(보낸 승인 · 거절) 끝날 때까지 닫는다(거절 뒤에 곧바로 함께 승인되지 않게).
+  function laterInfo(c, d) {
+    const prev = prevDocs(c, d)
+    const busy = prev.filter((x) => apprState(c, x) === 'pending')
+    if (busy.length) return { prev, why: ['prev-pending', '앞 문서 ' + busy.join(' · ') + ' 처리를 기다려요 — 수집기가 1분 안에'] }
+    const miss = prev.find((x) => !hasDoc(c, x))
+    if (miss) return { prev, why: ['prev-missing', '앞 문서 ' + miss + ' 이 아직 없어요 — 작업자가 쓰면 열려요'] }
+    const lack = prev.filter((x) => !can(DOC_ROLES[x]))
+    if (lack.length) return { prev, why: ['prev-role', '앞 문서 ' + lack.map((x) => x + '(' + DOC_GROUP[x] + ')').join(' · ') + ' 승인이 먼저 — 그 역할이 없어요'] }
+    return { prev, why: null }
+  }
+  const withText = (prev) => '앞 문서 ' + prev.join(' · ') + ' 도 함께 승인돼요'
+  const APPR_MARK = { done: '✓', pending: '…', todo: '○', missing: '○', locked: '○', later: '○', rejected: '✕' }
   function apprTitle(c, d, s) {
     const a = c.approvals[d], r = c.rejections && c.rejections[d]
     return d + ' — ' + DOC_GROUP_LONG[d] + (s === 'done' ? ' 승인 · ' + (a.by || '?') + ' · ' + (isFinite(a.at) ? fmtFull(a.at) : a.atText)
       : s === 'pending' ? ' 보냄 — 수집기가 처리하는 중' : s === 'missing' ? ' — 아직 없는 문서'
         : s === 'rejected' ? ' 거절됨 · ' + (r.by || '?') + ' · ' + (isFinite(r.at) ? fmtFull(r.at) : r.atText) + ' · 까닭: ' + r.reason
-          : s === 'locked' ? ' — 차례가 아님(' + turnOf(c) + ' 승인 뒤)' : ' 승인 전')
+          : s === 'locked' ? ' — 차례가 아님(' + turnOf(c) + ' 승인 뒤)' : s === 'later' ? ' 승인 전 — 승인하면 ' + withText(prevDocs(c, d)) : ' 승인 전')
   }
   function apprRow(c) {
     const out = []
@@ -1422,10 +1444,12 @@
     const all = APPR_DOCS.every((d) => c.approvals[d])
     if (stageOf(c.stage).end) return ['end', c.stage === '버림' && c.rejections.proposal ? 'proposal 이 거절돼 버림으로 갔어요. 되살리려면 채팅으로 말해 주세요.' : '끝난 change 예요 — 승인 · 거절을 더 받지 않아요.']
     if (c.planReview) return [all ? 'done' : 'wait', all ? '계획 승인 끝 — 세 문서가 모두 승인돼 구현을 시작했어요.'
-      : '계획 검토 — proposal(PO) → spec(비즈니스) → design(아키텍트) 차례로 하나씩 승인해요. 셋 다 승인되면 구현을 시작해요. 받아들이지 않으면 까닭을 적어 거절해요 — proposal 거절은 버림, spec · design 거절은 작업자에게 되돌려 고치게 해요.']
+      : cumulative() ? '계획 검토 — proposal(PO) → spec(비즈니스) → design(아키텍트) 차례예요. 뒤 문서를 승인하면 아직 승인 안 된 앞 문서도 함께 승인돼요(그 역할이 다 있을 때). 셋 다 승인되면 구현을 시작해요. 받아들이지 않으면 까닭을 적어 거절해요(차례인 문서만) — proposal 거절은 버림, spec · design 거절은 작업자에게 되돌려 고치게 해요.'
+        : '계획 검토 — proposal(PO) → spec(비즈니스) → design(아키텍트) 차례로 하나씩 승인해요. 셋 다 승인되면 구현을 시작해요. 받아들이지 않으면 까닭을 적어 거절해요 — proposal 거절은 버림, spec · design 거절은 작업자에게 되돌려 고치게 해요.']
     if (!c.approvals.proposal) return ['none', isReviewStage(c.stage) ? 'proposal 을 승인하면 곧바로 구현을 시작해요(계획 검토가 아닌 change). 거절하면 버림으로 가요.'
       : '이 change 는 proposal 승인 전에 구현을 시작했어요(약속 v1.5 전에 만든 change). 승인하면 기록으로 남아요 — 막지는 않아요.']
-    return ['none', '문서는 proposal → spec → design 차례로만 승인 · 거절할 수 있어요. 승인은 record.md 「## 승인」에 이름과 시각으로 남고, 계획 검토가 아니라서 검수 · Accept 를 막지 않아요.']
+    return ['none', (cumulative() ? '문서는 proposal → spec → design 차례예요 — 뒤 문서를 승인하면 앞 문서도 함께 승인되고, 거절은 차례인 문서만 해요.'
+      : '문서는 proposal → spec → design 차례로만 승인 · 거절할 수 있어요.') + ' 승인은 record.md 「## 승인」에 이름과 시각으로 남고, 계획 검토가 아니라서 검수 · Accept 를 막지 않아요.']
   }
   function fillAppr(box, c) {
     clear(box)
@@ -1438,17 +1462,20 @@
     APPR_DOCS.forEach((d) => {
       const s = apprState(c, d), a = c.approvals[d], r = c.rejections && c.rejections[d], need = DOC_ROLES[d]
       const turn = turnOf(c)
+      const mine = sendable && can(need)
+      const later = s === 'later' ? laterInfo(c, d) : null // (v1.7) 뒤 문서 — 앞 문서와 함께 승인
       let right = null
-      if (sendable && (s === 'todo' || s === 'rejected' || s === 'locked')) {
-        if (!can(need)) right = el('span', { class: 'appr-why', 'data-why': 'role', text: needText(need) + ' 만' })
+      if (sendable && (s === 'todo' || s === 'rejected' || s === 'locked' || s === 'later')) {
+        if (!mine) right = el('span', { class: 'appr-why', 'data-why': 'role', text: needText(need) + ' 만' })
         else {
-          const locked = s === 'locked'
+          const locked = s === 'locked', shut = locked || !!(later && later.why)
           const noRej = !canReject()
           right = el('span', { class: 'appr-btns' }, [
-            el('button', { type: 'button', class: 'btn sm primary', 'data-appr-act': d, disabled: !!busy || locked, title: locked ? turn + ' 승인 뒤에 열려요' : null,
+            el('button', { type: 'button', class: 'btn sm primary', 'data-appr-act': d, 'data-with': later && !later.why ? later.prev.join(' ') : null, disabled: !!busy || shut,
+              title: locked ? turn + ' 승인 뒤에 열려요' : later ? (later.why ? later.why[1] : withText(later.prev)) : null,
               onclick: () => approveAct(c, d) }, busy === 'approve' ? '보내는 중…' : '승인'),
-            el('button', { type: 'button', class: 'btn sm danger-line', 'data-appr-rej': d, disabled: !!busy || locked || noRej,
-              title: locked ? turn + ' 승인 뒤에 열려요' : noRej ? '수집기가 약속 v1.5 가 되면 거절할 수 있어요' : d === 'proposal' ? '까닭을 적어 거절 — 버림으로 가요' : '까닭을 적어 거절 — 작업자에게 되돌려요',
+            el('button', { type: 'button', class: 'btn sm danger-line', 'data-appr-rej': d, disabled: !!busy || locked || !!later || noRej,
+              title: locked ? turn + ' 승인 뒤에 열려요' : later ? '거절은 차례인 문서만 — ' + turn + ' 승인 뒤에 열려요' : noRej ? '수집기가 약속 v1.5 가 되면 거절할 수 있어요' : d === 'proposal' ? '까닭을 적어 거절 — 버림으로 가요' : '까닭을 적어 거절 — 작업자에게 되돌려요',
               onclick: () => rejectAct(c, d) }, busy === 'reject' ? '보내는 중…' : '거절'),
           ])
         }
@@ -1464,7 +1491,9 @@
           s === 'done' ? ['✓ 승인 · ', el('b', { text: a.by || '?' }), ' · ', el('span', { title: a.atText, text: isFinite(a.at) ? fmtFull(a.at) : a.atText })]
             : s === 'pending' ? '처리 중 — 수집기가 1분 안에 적어요' : s === 'missing' ? '아직 없는 문서'
               : s === 'locked' ? el('span', { 'data-why': 'order', text: '차례가 아니에요 — ' + turn + ' 승인 뒤에 열려요' })
-                : s === 'rejected' ? null : end ? '승인 안 됨' : '승인 전 — 지금 차례',
+                : s === 'later' ? (end ? '승인 안 됨' : !mine ? '승인 전 — 지금 차례는 ' + turn
+                  : later.why ? el('span', { 'data-why': later.why[0], text: later.why[1] }) : el('span', { class: 'appr-with', 'data-why': 'with', text: withText(later.prev) }))
+                  : s === 'rejected' ? null : end ? '승인 안 됨' : '승인 전 — 지금 차례',
           rejLine,
         ]),
         right,
@@ -1478,12 +1507,18 @@
   function approveAct(c, d) {
     c = findChange(c.key) || c
     const s = apprState(c, d)
-    if (!can(DOC_ROLES[d]) || (s !== 'todo' && s !== 'rejected')) return
-    const start = !c.planReview && d === 'proposal' && isReviewStage(c.stage)
-    confirmBox({ title: d + ' 승인 — ' + DOC_GROUP_LONG[d], ok: '승인 보내기',
-      body: [el('b', { text: c.key }), ' 의 ' + d + ' 문서를 ' + DOC_GROUP_LONG[d] + '(으)로 승인해요. 수집기가 record.md 「## 승인」에 이름과 시각을 한 줄로 남겨요(메일 주소는 남기지 않음).' +
-        (c.planReview ? (d === 'design' ? ' 세 문서가 모두 승인돼 구현을 시작해요.' : ' 다음 차례는 ' + APPR_DOCS[APPR_DOCS.indexOf(d) + 1] + ' 이에요.') : start ? ' 승인하면 곧바로 구현을 시작해요.' : '')] })
-      .then((r) => { if (r) send(c, 'approve', 'doc=' + d) })
+    const later = s === 'later' ? laterInfo(c, d) : null
+    if (!can(DOC_ROLES[d]) || !(s === 'todo' || s === 'rejected' || (later && !later.why))) return
+    const prev = later ? later.prev : [] // (v1.7) 함께 승인될 앞 문서
+    const start = !c.planReview && (d === 'proposal' || prev.includes('proposal')) && isReviewStage(c.stage)
+    const next = APPR_DOCS.find((x) => x !== d && !prev.includes(x) && !c.approvals[x])
+    const note = prev.length ? '앞 문서 ' + prev.join(' · ') + ' 함께' : ''
+    confirmBox({ title: d + ' 승인 — ' + DOC_GROUP_LONG[d] + (note ? ' · ' + note : ''), ok: '승인 보내기',
+      body: [el('b', { text: c.key }), ' 의 ' + d + ' 문서를 ' + DOC_GROUP_LONG[d] + '(으)로 승인해요. ' +
+        (prev.length ? '앞 문서 ' + prev.map((x) => x + '(' + DOC_GROUP[x] + ')').join(' · ') + ' 도 함께 승인돼요 — 수집기가 record.md 「## 승인」에 문서마다 같은 이름 · 시각으로 한 줄씩 남겨요'
+          : '수집기가 record.md 「## 승인」에 이름과 시각을 한 줄로 남겨요') + '(메일 주소는 남기지 않음).' +
+        (c.planReview ? (next ? ' 다음 차례는 ' + next + ' 이에요.' : ' 세 문서가 모두 승인돼 구현을 시작해요.') : start ? ' 승인하면 곧바로 구현을 시작해요.' : '')] })
+      .then((r) => { if (r) send(c, 'approve', 'doc=' + d, note) })
   }
   // (v1.5) 거절 — 까닭 필수(빈 까닭은 보내지 못함). proposal 거절 = 버림(PR 닫기), spec · design 거절 = 작업자에게 되돌림
   function rejectAct(c, d) {
