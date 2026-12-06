@@ -1,5 +1,10 @@
 // The Firebase web app (Google sign-in, 친구 방): project golfgajoa-6c5a9 (help@uengine.org).
 // These values are public by design: the database rules (firebase-rules.json) are what protect the rooms.
+// 친구 방 on the page (user 2026-12-06: "일단 친구초대하여 멀티로 게임하는 방식은 off 해. (UI 에서도)"): false hides
+// 「친구 방 만들기」, joining by code, invitation links and the 친구 방 line; the game ignores room messages too
+// (GolfGame.RoomsOn). true brings it all back.
+window.GOLF_ROOMS = false;
+
 window.GOLF_FIREBASE = {
   apiKey: "AIzaSyAKFXbwyIR29DyC2azfPFBl-LJkQM2GvKY",
   authDomain: "golfgajoa-6c5a9.firebaseapp.com",

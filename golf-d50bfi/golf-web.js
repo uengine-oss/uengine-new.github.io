@@ -167,6 +167,10 @@ function showAuthError(e) {
   $('authNote').textContent = '로그인하지 못했어요 (' + (e.code || e.message) + ')';
 }
 
+// 친구 방 off (config.js GOLF_ROOMS): its buttons, the code box and the feature line are hidden; no invitation joins.
+const ROOMS = window.GOLF_ROOMS !== false;
+if (!ROOMS) document.querySelectorAll('.rooms-only').forEach(e => { e.hidden = true; e.style.display = 'none'; });
+
 function signedIn(u) {
   const name = (u.displayName || '골퍼').split(' ')[0];
   user = { uid: u.uid, name };
@@ -181,6 +185,7 @@ function signedIn(u) {
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
   }
   const want = linked || store('golfRoom');
+  if (!ROOMS) { if (want) store('golfRoom', null); return; }
   if (want && !room) joinRoom(want.toUpperCase(), !linked);
 }
 // The address stays the page's own (user 2026-12-04: "웹주소가 자꾸 왜 바뀌나? 유지되어야"): the room is kept here.
@@ -204,6 +209,7 @@ const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math
 const rref = (path) => fb.ref(db, `rooms/${room.code}${path ? '/' + path : ''}`);
 
 async function makeRoom() {
+  if (!ROOMS) return;   // 친구 방 off
   if (!db) return note('친구 방은 로그인 설정이 끝나면 열려요');
   // My room again: the one this browser made last time, if it is still mine, opens with the same code (the link sent
   // to friends once stays good).
@@ -236,6 +242,7 @@ async function makeRoom() {
 
 // quiet: back into the room this browser was in (a reload) — if that cannot be, nothing is said.
 async function joinRoom(code, quiet) {
+  if (!ROOMS) return;   // 친구 방 off
   if (!db) return note('친구 방은 로그인 설정이 끝나면 열려요');
   code = (code || '').trim().toUpperCase();
   const no = (t) => { if (quiet) store('golfRoom', null); else note(t); };
