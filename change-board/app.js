@@ -341,14 +341,48 @@
     add(box, [
       tile({ id: 'open', hero: true, label: '열린 change', value: open.length, sub: '종료 ' + n('종료') + ' · 버림 ' + n('버림') + '(30일 동안 보임)' }),
       tile({ id: 'review', cls: 'st-review', dot: true, label: '검수 대기', value: n('검수 대기'), sub: '열린 PR · 기록 있는 문서 change', go: toList('검수 대기') }),
-      tile({ id: 'fail', cls: 'st-fail', dot: true, label: '병합 실패', value: n('병합 실패'), alert: n('병합 실패') > 0, sub: '충돌 · 필수 CI 실패', go: toList('병합 실패') }),
+      tile({ id: 'fail', cls: 'st-fail', dot: true, label: '병합 실패', value: n('병합 실패'), alert: n('병합 실패') > 0, sub: failSummary(list).text, go: toList('병합 실패') }),
       tile({ id: 'dirty', label: '미커밋 있음', value: dirty.length, sub: '안 올린 커밋 있는 곳 ' + ahead.length, go: toList('@dirty') }),
       tile({ id: 'today', label: '오늘 바뀐 것', value: today.length, sub: last ? '마지막 ' + rel(last) : '' }),
     ])
   }
+  /* ── 「병합 실패」의 까닭 — 단계 이름(약속 · 수집기 · 시험이 쓰는 이름)은 그대로 두고 까닭을 함께 보인다.
+     「병합 실패」만 보면 병합을 해 보다 실패한 것처럼 읽히지만, 대개는 main 이 앞서 나가 PR 이 충돌한 것이다(2026-12-06 「병합 실패 9」 = 충돌 9).
+     까닭은 normPr 가 만든 pr.conflict(mergeable=CONFLICTING · 시트 PR 상태의 「· 충돌」)와 pr.ci 에서 고른다. ── */
+  const FAIL_WHY = {
+    conflict: { label: '충돌 — main 합치기 필요', desc: 'main 이 앞서 나가 PR 과 충돌해요 — PR 브랜치에 main 을 합치면 풀려요' },
+    ci: { label: 'CI 실패', desc: '필수 CI 가 실패했어요 — 고쳐서 다시 돌려야 해요' },
+  }
+  const FAIL_BOTH_DESC = 'main 과 충돌하고 필수 CI 도 실패했어요 — main 을 합치고 CI 를 고쳐야 해요'
+  // → [] | ['conflict'] | ['ci'] | ['conflict', 'ci'] (「병합 실패」가 아니거나 까닭을 모르면 [])
+  function failReasons(c) {
+    if (!c || stageOf(c.stage).name !== '병합 실패' || !c.pr) return []
+    return [c.pr.conflict && 'conflict', c.pr.ci === 'FAILURE' && 'ci'].filter(Boolean)
+  }
+  const failLabel = (why) => why.map((w) => FAIL_WHY[w].label).join(' · ')
+  // 단계 설명: 「병합 실패」는 그 change 의 까닭으로, 까닭을 모르거나 다른 단계면 약속의 설명 그대로
+  function stageDesc(c) {
+    const why = failReasons(c)
+    return why.length === 2 ? FAIL_BOTH_DESC : why.length ? FAIL_WHY[why[0]].desc : stageOf(c.stage).desc
+  }
+  // 요약 칸: 「충돌 N · CI 실패 M」(0 은 뺌 · 까닭 모름도 셈). 병합 실패가 없으면 단계 뜻 그대로
+  function failSummary(list) {
+    const fails = list.filter((c) => stageOf(c.stage).name === '병합 실패')
+    const n = { conflict: 0, ci: 0, unknown: 0 }
+    fails.forEach((c) => { const w = failReasons(c); if (!w.length) n.unknown++; w.forEach((x) => n[x]++) })
+    const text = fails.length ? [n.conflict && '충돌 ' + n.conflict, n.ci && 'CI 실패 ' + n.ci, n.unknown && '까닭 모름 ' + n.unknown].filter(Boolean).join(' · ') : '충돌 · 필수 CI 실패'
+    return { total: fails.length, conflict: n.conflict, ci: n.ci, unknown: n.unknown, text }
+  }
   function stageChip(c) {
     const st = stageOf(c.stage)
-    return el('span', { class: 'chip-stage ' + st.cls, title: st.desc }, [el('i'), st.name])
+    const why = failReasons(c)
+    return el('span', { class: 'chip-stage ' + st.cls + (why.length ? ' has-why' : ''), title: stageDesc(c), 'data-fail': why.join(' ') || null }, [
+      el('i'), st.name, why.length ? [el('span', { class: 'chip-sep', 'aria-hidden': 'true', text: '·' }), el('span', { class: 'chip-why', text: failLabel(why) })] : null])
+  }
+  // 보드 카드: 열 머리가 이미 「병합 실패」이므로 까닭만 한 줄
+  function failLine(c) {
+    const why = failReasons(c)
+    return why.length ? el('span', { class: 'kc-why', 'data-fail': why.join(' '), title: stageDesc(c), text: failLabel(why) }) : null
   }
   function prPill(pr, long) {
     if (!pr || !pr.number) return null
@@ -454,6 +488,7 @@
       onclick: (e) => openDetail(c.key, e.currentTarget) }, [
       el('span', { class: 'mono kc-key', text: c.key, title: c.key }),
       el('span', { class: 'kc-title', text: c.title || c.name }),
+      failLine(c),
       el('span', { class: 'kc-meta' }, [
         el('span', { class: 'kc-when', 'data-t': c.updatedAt, title: '바뀐 때 ' + fmtFull(c.updatedAt), text: rel(c.updatedAt) }),
         prPill(c.pr),
@@ -545,7 +580,7 @@
     const st = stageOf(c.stage)
     const box = el('div', { class: 'detail', 'data-key': c.key })
     add(box, [
-      el('div', { class: 'd-stage' }, [stageChip(c), el('span', { text: st.desc })]),
+      el('div', { class: 'd-stage' }, [stageChip(c), el('span', { class: 'd-stage-desc', text: stageDesc(c) })]),
       secTitle('요청'),
       c.request ? mdBox(c.request, 'req-body md') : el('p', { class: 'faint small', text: '요청 글이 없어요 — proposal 의 「## 요청」 절이 비어 있습니다.' }),
       secTitle('정보'),
@@ -1743,7 +1778,8 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.preview && Date.now() - S.lastRead > REFRESH_MS) load() })
 
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { state: S, nr: NR, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks } }
+  window.__cb = { state: S, nr: NR, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+    fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr } }
   if (!SRC) { errBanner('데이터 출처가 없어요 — tools/build.mjs 로 만든 화면을 여세요.'); return }
   load()
 })()
