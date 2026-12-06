@@ -296,11 +296,13 @@ button.kpi:hover { border-color: var(--axis); }
 .fb-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fb-foot .faint { font-size: 12px; flex: 1; min-width: 160px; }
 .ev-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.ev-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; font-size: 12.5px; padding: 7px 10px; border-radius: 9px; background: var(--surface-2); }
+.ev-list li { display: grid; grid-template-columns: auto minmax(min-content, 1fr) auto; gap: 2px 10px; align-items: baseline; font-size: 12.5px; padding: 7px 10px; border-radius: 9px; background: var(--surface-2); }
 .ev-list .ev-when { color: var(--ink-3); white-space: nowrap; }
 .ev-list .ev-what { min-width: 0; overflow-wrap: anywhere; }
-.ev-list .ev-what b { font-weight: 650; }
+.ev-list .ev-what b { font-weight: 650; white-space: nowrap; }
 .ev-list .ev-text { grid-column: 2 / -1; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* (v1.6) 운영 반영 걸음 글은 길다 — 처리 결과 알약은 칸 안에서 접고, 사건 이름(Accept 등)은 한 글자씩 세로로 서지 않게 */
+.ev-list .pill.ev { height: auto; min-height: 20px; padding-top: 2px; padding-bottom: 2px; white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: 100%; justify-self: end; text-align: right; }
 .pill.held { background: var(--warn-soft); color: var(--warn-ink); }
 .pill.ev { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 /* (v1.3) 문서 승인 — 카드 한 줄 · 자세히 보기 */
@@ -327,9 +329,29 @@ button.kpi:hover { border-color: var(--axis); }
 .appr-box .act-msg { margin-top: 8px; }
 /* (v1.5) 순서대로 승인 · 거절 */
 .appr-i.locked { color: var(--ink-3); font-weight: 400; }
+/* (v1.6) Accept 하면 운영에 나가는 것 */
+.pill.deploy { background: var(--blue-soft); color: var(--blue-ink); }
+.deploy-lead { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); line-height: 1.55; }
+.deploy-lead.bad { color: var(--crit); font-weight: 600; }
+.deploy-err { margin: 0; padding: 8px 10px; border-radius: 9px; background: var(--crit-soft); color: var(--crit); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.deploy-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.deploy-list li { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr) auto auto; align-items: center; gap: 4px 10px; padding: 8px 10px; border-radius: 9px; background: var(--surface-2); font-size: 13px; }
+.deploy-list .dp-kind { font-weight: 650; white-space: nowrap; }
+.deploy-list .dp-target { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.deploy-list .dp-note { grid-column: 2 / -1; font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.pill.dp-phase.pre { background: var(--warn-soft); color: var(--warn-ink); }
+.pill.dp-state.done, .pill.dp-state.skip { background: transparent; color: var(--good-ink); border: 1px solid currentColor; height: 18px; }
+.pill.dp-state.run { background: var(--blue-soft); color: var(--blue-ink); }
+.pill.dp-state.fail { background: var(--crit-soft); color: var(--crit); }
+.deploy-list li[data-deploy-state="fail"] { box-shadow: inset 3px 0 0 var(--crit); }
+@media (max-width: 640px) { .deploy-list li { grid-template-columns: minmax(0, 1fr) auto auto; } .deploy-list .dp-kind { grid-column: 1 / -1; } .deploy-list .dp-note { grid-column: 1 / -1; } }
 .appr-i.rejected { color: var(--orange-ink); }
 .appr-st.locked { color: var(--ink-3); }
 .appr-st.rejected { color: var(--ink-2); }
+/* (v1.7) 누적 승인 — 뒤 문서를 승인하면 앞 문서도 함께 */
+.appr-i.later { color: var(--ink-3); font-weight: 400; }
+.appr-st.later { color: var(--ink-3); }
+.appr-st .appr-with { color: var(--plan-ink); font-weight: 600; }
 .appr-btns { display: inline-flex; gap: 6px; flex-wrap: nowrap; }
 .btn.danger-line { color: var(--crit); border-color: color-mix(in srgb, var(--crit) 45%, var(--line)); }
 .btn.danger-line:hover:not(:disabled) { background: var(--crit-soft); }
@@ -499,6 +521,11 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
 .drawer-head .close { flex: none; border: 0; background: transparent; width: 34px; height: 34px; border-radius: 8px; font-size: 22px; line-height: 1; color: var(--ink-2); }
 .drawer-head .close:hover { background: var(--surface-3); }
 .drawer-body { overflow: auto; padding: 0 20px 32px; flex: 1; overscroll-behavior: contain; }
+/* 띄워 둔 서랍은 1분 다시 읽기로 다시 그리지 않는다(읽던 자리가 튀지 않게) — 바뀌었으면 이 띠로 알리고, 누르면 그 자리 그대로 다시 그림 */
+.drawer-fresh { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 20px; border-bottom: 1px solid var(--line); background: var(--surface-2, var(--surface-3)); font-size: 13px; color: var(--ink-2); }
+.drawer-fresh[hidden] { display: none; }
+.drawer-fresh span { flex: 1; min-width: 0; }
+.drawer-fresh .btn-chip { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
 
 .footnote { font-size: 12px; color: var(--ink-3); line-height: 1.7; margin: 18px 4px 0; }
 .footnote b { color: var(--ink-2); font-weight: 600; }
@@ -543,7 +570,7 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
   .kv { grid-template-columns: 86px minmax(0, 1fr); }
   .vthumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .act-row .btn { flex: 1 1 calc(50% - 4px); }
-  .ev-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ev-list li { grid-template-columns: minmax(min-content, 1fr) auto; }
   .ev-list .ev-when { grid-column: 1 / -1; }
   .ev-list .ev-text { grid-column: 1 / -1; }
   .appr-list li { grid-template-columns: minmax(0, 1fr) auto; }
@@ -661,6 +688,7 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
       <h3 id="drawerTitle"></h3>
       <button class="close" type="button" data-close aria-label="닫기">×</button>
     </header>
+    <div class="drawer-fresh" id="drawerFresh" role="status" hidden><span id="drawerFreshText">새 내용이 있어요</span><button type="button" class="btn-chip" id="drawerFreshBtn">다시 보기</button></div>
     <div class="drawer-body" id="drawerBody"></div>
   </aside>
 </div>

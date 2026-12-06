@@ -54,7 +54,8 @@
     '미커밋(작업 트리 전체)', 'archive 된 때', // (약속 v1.1)
     'PR head', '보류', '사건 진행', // (약속 v1.2 — PR 마지막 커밋 sha · 보류 사건의 시각 · 「accept: <처리 결과>」)
     'archive 폴더', '계획 검토', '승인', // (약속 v1.3 — 계획 검토 표시 「먼저」 · 문서마다 한 줄 「<문서> · <시각> · <그룹> · <이름>」)
-    '거절'] // (약속 v1.5 — 걸려 있는 거절 「<문서> · <시각> · <그룹> · <이름> · [고침 <시각> · ]까닭: <까닭>」)
+    '거절', // (약속 v1.5 — 걸려 있는 거절 「<문서> · <시각> · <그룹> · <이름> · [고침 <시각> · ]까닭: <까닭>」)
+    '반영'] // (약속 v1.6 — Accept 하면 운영에 나가는 것: 항목마다 「<종류> · <대상> · <병합 전|병합 뒤> · <상태>[ · <메모>]」, 꼴이 틀리면 「꼴 틀림 · <까닭>」)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절' }
@@ -65,7 +66,7 @@
     if (!r) return 'pending'
     if (/^진행\s*중/.test(r)) return 'progress'
     if (/^거절\s+—/.test(r)) return 'rej'
-    if (/^(실패|거절|먼저 병합 필요|작업 트리에 미커밋|이미 진행 중|모르는)/.test(r)) return 'bad'
+    if (/^(실패|거절|먼저 병합 필요|작업 트리에 미커밋|이미 진행 중|모르는|병합 실패)/.test(r)) return 'bad' // (v1.6 「병합 실패 — 홈페이지 충돌(…)」)
     return 'ok'
   }
   const EV_SHOW_MS = 24 * 3600 * 1000 // 카드에는 처리 중이거나 하루 안에 처리된 마지막 사건만
@@ -236,7 +237,32 @@
       action: c.action && str(c.action.result) ? { kind: str(c.action.kind) || 'accept', result: str(c.action.result), step: str(c.action.step), at: parseTime(c.action.at) } : null,
       planReview: !!c.planReview, approvals: parseApprovals(c.approvals), // (v1.3)
       rejections: parseRejections(c.rejections), // (v1.5)
+      deploy: parseDeploy(c.deploy), // (v1.6) { items: [{ kind, target, phase, state, note }], error } | null
     }
+  }
+  // (v1.6) 「반영」 칸 · 스냅숏 deploy → { items, error } | null(운영에 나갈 것 없음)
+  const DEPLOY_KIND = { '운영 SQL': 'sql', '홈페이지': 'homepage', '대시보드': 'dashboard', 'k8s PR': 'k8s', '배포 확인': 'check' }
+  const DEPLOY_KIND_KO = { sql: '운영 SQL', homepage: '홈페이지', dashboard: '대시보드', k8s: 'k8s PR', check: '배포 확인' }
+  const DEPLOY_STATE = { '할 일': 'todo', '하는 중': 'run', '끝': 'done', '건너뜀': 'skip', '실패': 'fail' }
+  const DEPLOY_STATE_KO = { todo: '할 일', run: '하는 중', done: '끝', skip: '건너뜀', fail: '실패' }
+  function parseDeploy(v) {
+    if (v && typeof v === 'object') {
+      const items = (v.items || []).map((x) => ({ kind: str(x.kind), target: str(x.target) + (x.verify ? '(확인 ' + str(x.verify) + ')' : ''), phase: x.phase === 'pre' ? 'pre' : 'post',
+        state: DEPLOY_STATE_KO[x.state] ? x.state : 'todo', note: str(x.note) }))
+      return items.length || v.error ? { items, error: str(v.error) } : null
+    }
+    const t = str(v)
+    if (!t) return null
+    const m = /^꼴 틀림 · ([\s\S]*)$/.exec(t)
+    if (m) return { items: [], error: m[1].trim() || '꼴이 틀림' }
+    const items = []
+    for (const line of t.split(/\n+/)) {
+      const p = line.split(' · ')
+      if (p.length < 4) continue
+      items.push({ kind: DEPLOY_KIND[p[0].trim()] || p[0].trim(), target: p[1].trim(), phase: p[2].trim() === '병합 전' ? 'pre' : 'post',
+        state: DEPLOY_STATE[p[3].trim()] || 'todo', note: p.slice(4).join(' · ').trim() })
+    }
+    return items.length ? { items, error: '' } : null
   }
   // (v1.5 호환) v1.4 「계획 검토」 → 승인 칸으로 차례 문서의 검토 단계(셋 다 승인됐으면 구현 중), 그 밖은 stageOf(별칭 포함)
   function legacyStage(name, approvals) {
@@ -259,7 +285,7 @@
         updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
-        rejections: c.rejections })
+        rejections: c.rejections, deploy: c.deploy })
     }).filter((c) => c.key)
     return { changes, events: [], roles: null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '' }
   }
@@ -281,7 +307,7 @@
         worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
-        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절') }))
+        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영') }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), title: str(raw.title) }
   }
@@ -523,9 +549,22 @@
         st.end ? null : dirtyPill(c),
         st.end || !c.tasks ? null : meter(c.tasks),
         vidPill(c),
+        st.end ? null : deployPill(c),
         evSlot(c),
       ]),
     ])
+  }
+  // (v1.6) 카드: Accept 하면 운영에 나가는 것이 있으면 「운영 반영 N」(꼴이 틀리면 빨강)
+  function deployPill(c) {
+    const d = c.deploy
+    if (!d) return null
+    if (d.error) return el('span', { class: 'pill bad', 'data-deploy': 'error', title: 'deploy.json 꼴이 틀려요 — ' + d.error, text: '반영 꼴 틀림' })
+    return el('span', { class: 'pill deploy', 'data-deploy': d.items.length, title: 'Accept 하면 운영에 나가는 것 — ' + d.items.map(deployLabel).join(' · '), text: '운영 반영 ' + d.items.length })
+  }
+  // 짧은 이름(수집기 deployplan.label 과 같은 꼴) — 운영 SQL 은 파일 이름만, 대시보드는 이름만. 전체 경로는 자세히 보기 목록에
+  function deployLabel(x) {
+    const t = x.kind === 'sql' ? x.target.replace(/\(확인 [^)]*\)$/, '').split('/').pop() : x.kind === 'dashboard' ? '' : x.target
+    return ((DEPLOY_KIND_KO[x.kind] || x.kind) + ' ' + t).trim()
   }
 
   /* ── 목록 보기 ── */
@@ -622,8 +661,44 @@
       secTitle('문서'),
       docsBox(c),
       st.end && !(c.stage === '버림' && c.rejections.proposal) ? null : [secTitle('문서 승인'), apprBox(c)], // (v1.5) proposal 거절로 버린 change 는 거절 까닭을 보인다
+      c.deploy || c.stage === '검수 대기' ? [secTitle('Accept 하면 운영에 나가는 것'), deployBox(c)] : null, // (v1.6)
       st.end && !eventsOf(c.key).length ? null : [secTitle('검수 · 피드백'), actsBox(c)],
     ])
+    return box
+  }
+  // (v1.6) 반영 목록 — Accept 전에는 「할 일」, Accept 가 진행되면 걸음마다 상태(수집기 action 이 고정한 목록)
+  function deployBox(c) {
+    const box = el('div', { class: 'deploy-box', 'data-deploy-key': c.key })
+    const d = c.deploy
+    if (!d) {
+      box.appendChild(el('p', { class: 'faint small', 'data-deploy': 'none', text: '운영에 따로 나가는 것은 없어요 — Accept 하면 병합 · archive 만 해요(운영 SQL · 홈페이지 · k8s · 대시보드 없음).' }))
+      return box
+    }
+    if (d.error) {
+      box.appendChild(el('p', { class: 'deploy-err', 'data-deploy': 'error' }, [el('b', { text: 'deploy.json 꼴이 틀려요' }), ' — ' + d.error + '. 작업자가 고치기 전에는 Accept 를 보내도 수집기가 병합 전에 멈춰요.']))
+      return box
+    }
+    const running = c.action && c.action.kind === 'accept' && d.items.some((x) => x.state !== 'todo')
+    const fail = d.items.find((x) => x.state === 'fail')
+    const allDone = d.items.every((x) => x.state === 'done' || x.state === 'skip')
+    const lead = fail ? ['fail', '멈췄어요 — ' + deployLabel(fail) + ' 에서 실패했어요. ' + (fail.phase === 'pre'
+      ? '병합 전이라 코드는 병합하지 않았어요. 고친 뒤 다시 Accept 하면 이미 적용한 운영 SQL 은 건너뛰어요.'
+      : '코드는 이미 병합됐어요 — 남은 항목은 손으로 마무리해야 해요.')]
+      : allDone ? ['done', '모두 반영됐어요.']
+      : running ? ['run', '수집기가 걸음마다 고쳐 써요(1분마다). 병합 전 항목이 실패하면 병합하지 않고 멈춰요.']
+      : ['todo', 'Accept 가 곧 운영 반영 승인이에요 — 수집기가 아래 차례대로 해요. 병합 전 항목(운영 SQL 등)이 실패하면 병합하지 않고 멈춰요.']
+    box.appendChild(el('p', { class: 'deploy-lead' + (fail ? ' bad' : ''), 'data-deploy-lead': lead[0], text: lead[1] }))
+    const ol = el('ol', { class: 'deploy-list' })
+    d.items.forEach((x) => {
+      ol.appendChild(el('li', { 'data-deploy-kind': x.kind, 'data-deploy-state': x.state }, [
+        el('span', { class: 'dp-kind', text: DEPLOY_KIND_KO[x.kind] || x.kind }),
+        el('span', { class: 'dp-target mono', text: x.target }),
+        el('span', { class: 'pill dp-phase ' + x.phase, text: x.phase === 'pre' ? '병합 전' : '병합 뒤' }),
+        el('span', { class: 'pill dp-state ' + x.state, text: DEPLOY_STATE_KO[x.state] || x.state }),
+        x.note ? el('span', { class: 'dp-note', text: x.note }) : null,
+      ]))
+    })
+    box.appendChild(ol)
     return box
   }
   function infoKv(c) {
@@ -776,6 +851,7 @@
         : '아직 구현 중이에요 — 작업자가 검수 요청을 하면 검수 대기가 되고 그때 열려요. 문서 승인은 위 「문서 승인」에서'
     }
     if (c.stage !== '검수 대기') return '검수 대기에서만 보낼 수 있어요(지금: ' + stageOf(c.stage).name + ')'
+    if (c.deploy && c.deploy.error) return 'deploy.json 꼴이 틀려요(' + c.deploy.error + ') — 작업자가 고치면 열려요' // (v1.6)
     if (isHeld(c)) return '보류 중이에요 — 먼저 보류를 풀어 주세요'
     if (acceptBusy(c)) return '보낸 Accept 를 처리하는 중이에요'
     const pr = c.pr
@@ -831,7 +907,7 @@
         'aria-expanded': kind === 'feedback' ? String(!!fb.open) : null, onclick: () => act(c, kind) },
         [el('b', { text: busy === kind ? '보내는 중…' : label }), sub ? el('span', { class: 'act-sub', text: sub }) : null])
       top.appendChild(el('div', { class: 'act-row' }, [
-        btn('accept', 'primary', 'Accept', '검수 통과 → 병합 · archive', !!why || !po, !po ? poTitle : why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
+        btn('accept', 'primary', 'Accept', c.deploy && c.deploy.items.length ? '검수 통과 → 병합 · 운영 반영 ' + c.deploy.items.length + '가지' : '검수 통과 → 병합 · archive', !!why || !po, !po ? poTitle : why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
         btn('feedback', fb.open ? 'on' : '', '피드백 보내기', '작업자에게 글로', false),
         held ? btn('unhold', 'on', '보류 풀기', '다시 병합할 수 있게', pendingOf(c, 'unhold') || !po, po ? null : poTitle) : btn('hold', '', '보류', '병합을 멈춰 둠', pendingOf(c, 'hold') || !po, po ? null : poTitle),
         btn('drop', 'danger', '버림', '병합 안 함 · PR 닫기', pendingOf(c, 'drop') || !po, po ? null : poTitle),
@@ -880,7 +956,9 @@
       const why = acceptWhy(c)
       if (why) return
       const pr = acceptPr(c)
-      confirmBox({ title: 'Accept — 검수 통과', ok: 'Accept 보내기',
+      const dep = c.deploy && c.deploy.items.length ? c.deploy.items : null // (v1.6) Accept = 운영 반영 승인
+      confirmBox({ title: dep ? 'Accept — 검수 통과 · 운영 반영' : 'Accept — 검수 통과', ok: dep ? 'Accept · 운영 반영 보내기' : 'Accept 보내기',
+        warn: dep ? 'Accept 하면 운영에 나가요 — ' + dep.map((x) => (x.phase === 'pre' ? '(병합 전) ' : '') + deployLabel(x)).join(' · ') + '. 따로 묻지 않아요.' : null,
         body: pr
           ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 수집기가 change 를 archive 하고 CI 를 기다려 그 커밋을 병합해요(그 사이 PR 에 새 커밋이 오면 멈춰요). 걸음마다 이 카드에 보여 줘요.']
           : [el('b', { text: c.key }), ' — PR 이 없는 change 예요. 수집기가 change 를 archive 하고 main 에 합친 뒤 결과를 이 카드에 보여 줘요.'] })
@@ -900,7 +978,7 @@
     if (!text || S.sending[c.key]) return
     send(c, 'feedback', text)
   }
-  function send(c, kind, text) {
+  function send(c, kind, text, note) {
     const key = c.key
     if (S.sending[key] || !canSend()) return
     S.sending[key] = kind
@@ -908,12 +986,12 @@
     refreshEvents()
     Promise.resolve().then(() => SRC.send({ key, kind, text: text || '' })).then((r) => {
       const row = (r && r.row) || []
-      S.localEv.push({ local: true, at: parseTime(row[0]) || Date.now(), atText: str(row[0]), who: str(row[1]) || (S.me && S.me.email) || '', key, kind, text: text || '', doneAt: NaN, result: '', sentAt: Date.now() })
+      actedOn(key); S.localEv.push({ local: true, at: parseTime(row[0]) || Date.now(), atText: str(row[0]), who: str(row[1]) || (S.me && S.me.email) || '', key, kind, text: text || '', doneAt: NaN, result: '', sentAt: Date.now() })
       S.write = true
       S.me = S.me || (SRC.me && SRC.me())
       if (kind === 'feedback') S.fb[key] = { open: false, text: '' }
       const doc = kind === 'approve' || kind === 'reject' ? String(text).split('\n')[0].slice(4) : ''
-      S.actMsg[key] = { kind, text: '「' + (KIND_KO[kind] || kind) + (doc ? ' — ' + doc : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
+      S.actMsg[key] = { kind, text: '「' + (KIND_KO[kind] || kind) + (doc ? ' — ' + doc : '') + (note ? ' · ' + note : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
     }, (err) => {
       if (err && err.code === 'forbidden') S.write = false
       S.actMsg[key] = { kind, text: '보내지 못했어요 — ' + ((err && err.message) || err), bad: true }
@@ -1288,21 +1366,43 @@
     return have[0] !== want[0] ? have[0] > want[0] : (have[1] || 0) >= want[1]
   }
   const canReject = () => contractAtLeast('1.5')
-  // 문서 상태: done(승인) · pending(보낸 승인 · 거절 처리 중) · missing(문서 없음) · locked(차례 아님) · rejected(거절됨 — 차례) · todo(차례)
+  // (v1.7) 누적 승인 — 뒤 문서를 승인하면 앞의 아직 승인 안 된 문서도 함께 승인된다(수집기 events._prev_docs). 시트 약속 판이
+  // 1.7 보다 낮으면(옛 v1.5 · v1.6 수집기는 차례가 아닌 문서를 「거절: 아직 차례가 아님」으로 닫음) v1.5 처럼 차례인 문서만 연다.
+  const cumulative = () => contractAtLeast('1.7')
+  // 함께 승인될 앞 문서 — d 앞의 아직 승인 안 된 문서(차례대로)
+  const prevDocs = (c, d) => APPR_DOCS.slice(0, APPR_DOCS.indexOf(d)).filter((x) => !c.approvals[x])
+  // 문서 상태: done(승인) · pending(보낸 승인 · 거절 처리 중 — (v1.7) 뒤 문서 승인과 함께 승인될 앞 문서도) · missing(문서 없음) ·
+  // locked(차례 아님 — v1.6 이하 시트) · later((v1.7) 차례 아님 — 승인하면 앞 문서도 함께) · rejected(거절됨 — 차례) · todo(차례)
   function apprState(c, d) {
     if (c.approvals[d]) return 'done'
-    if (eventsOf(c.key).some((e) => (e.kind === 'approve' || e.kind === 'reject') && approveDoc(e) === d && busyStatus(evStatus(e)))) return 'pending'
+    const busyEv = eventsOf(c.key).filter((e) => (e.kind === 'approve' || e.kind === 'reject') && busyStatus(evStatus(e)))
+    if (busyEv.some((e) => approveDoc(e) === d)) return 'pending'
     if (!hasDoc(c, d)) return 'missing'
-    if (turnOf(c) !== d) return 'locked'
+    const cum = cumulative()
+    if (cum && busyEv.some((e) => e.kind === 'approve' && APPR_DOCS.indexOf(approveDoc(e)) > APPR_DOCS.indexOf(d))) return 'pending'
+    if (turnOf(c) !== d) return cum ? 'later' : 'locked'
     return c.rejections && c.rejections[d] ? 'rejected' : 'todo'
   }
-  const APPR_MARK = { done: '✓', pending: '…', todo: '○', missing: '○', locked: '○', rejected: '✕' }
+  // (v1.7) 뒤 문서(later)의 「승인」을 열 수 있는지 → { prev, why: null | [data-why, 까닭] }. 수집기와 같은 차례 — 앞 문서가 있는지 →
+  // 그 역할(로그인한 사람). 앞 문서가 처리 중이면(보낸 승인 · 거절) 끝날 때까지 닫는다(거절 뒤에 곧바로 함께 승인되지 않게).
+  function laterInfo(c, d) {
+    const prev = prevDocs(c, d)
+    const busy = prev.filter((x) => apprState(c, x) === 'pending')
+    if (busy.length) return { prev, why: ['prev-pending', '앞 문서 ' + busy.join(' · ') + ' 처리를 기다려요 — 수집기가 1분 안에'] }
+    const miss = prev.find((x) => !hasDoc(c, x))
+    if (miss) return { prev, why: ['prev-missing', '앞 문서 ' + miss + ' 이 아직 없어요 — 작업자가 쓰면 열려요'] }
+    const lack = prev.filter((x) => !can(DOC_ROLES[x]))
+    if (lack.length) return { prev, why: ['prev-role', '앞 문서 ' + lack.map((x) => x + '(' + DOC_GROUP[x] + ')').join(' · ') + ' 승인이 먼저 — 그 역할이 없어요'] }
+    return { prev, why: null }
+  }
+  const withText = (prev) => '앞 문서 ' + prev.join(' · ') + ' 도 함께 승인돼요'
+  const APPR_MARK = { done: '✓', pending: '…', todo: '○', missing: '○', locked: '○', later: '○', rejected: '✕' }
   function apprTitle(c, d, s) {
     const a = c.approvals[d], r = c.rejections && c.rejections[d]
     return d + ' — ' + DOC_GROUP_LONG[d] + (s === 'done' ? ' 승인 · ' + (a.by || '?') + ' · ' + (isFinite(a.at) ? fmtFull(a.at) : a.atText)
       : s === 'pending' ? ' 보냄 — 수집기가 처리하는 중' : s === 'missing' ? ' — 아직 없는 문서'
         : s === 'rejected' ? ' 거절됨 · ' + (r.by || '?') + ' · ' + (isFinite(r.at) ? fmtFull(r.at) : r.atText) + ' · 까닭: ' + r.reason
-          : s === 'locked' ? ' — 차례가 아님(' + turnOf(c) + ' 승인 뒤)' : ' 승인 전')
+          : s === 'locked' ? ' — 차례가 아님(' + turnOf(c) + ' 승인 뒤)' : s === 'later' ? ' 승인 전 — 승인하면 ' + withText(prevDocs(c, d)) : ' 승인 전')
   }
   function apprRow(c) {
     const out = []
@@ -1344,10 +1444,12 @@
     const all = APPR_DOCS.every((d) => c.approvals[d])
     if (stageOf(c.stage).end) return ['end', c.stage === '버림' && c.rejections.proposal ? 'proposal 이 거절돼 버림으로 갔어요. 되살리려면 채팅으로 말해 주세요.' : '끝난 change 예요 — 승인 · 거절을 더 받지 않아요.']
     if (c.planReview) return [all ? 'done' : 'wait', all ? '계획 승인 끝 — 세 문서가 모두 승인돼 구현을 시작했어요.'
-      : '계획 검토 — proposal(PO) → spec(비즈니스) → design(아키텍트) 차례로 하나씩 승인해요. 셋 다 승인되면 구현을 시작해요. 받아들이지 않으면 까닭을 적어 거절해요 — proposal 거절은 버림, spec · design 거절은 작업자에게 되돌려 고치게 해요.']
+      : cumulative() ? '계획 검토 — proposal(PO) → spec(비즈니스) → design(아키텍트) 차례예요. 뒤 문서를 승인하면 아직 승인 안 된 앞 문서도 함께 승인돼요(그 역할이 다 있을 때). 셋 다 승인되면 구현을 시작해요. 받아들이지 않으면 까닭을 적어 거절해요(차례인 문서만) — proposal 거절은 버림, spec · design 거절은 작업자에게 되돌려 고치게 해요.'
+        : '계획 검토 — proposal(PO) → spec(비즈니스) → design(아키텍트) 차례로 하나씩 승인해요. 셋 다 승인되면 구현을 시작해요. 받아들이지 않으면 까닭을 적어 거절해요 — proposal 거절은 버림, spec · design 거절은 작업자에게 되돌려 고치게 해요.']
     if (!c.approvals.proposal) return ['none', isReviewStage(c.stage) ? 'proposal 을 승인하면 곧바로 구현을 시작해요(계획 검토가 아닌 change). 거절하면 버림으로 가요.'
       : '이 change 는 proposal 승인 전에 구현을 시작했어요(약속 v1.5 전에 만든 change). 승인하면 기록으로 남아요 — 막지는 않아요.']
-    return ['none', '문서는 proposal → spec → design 차례로만 승인 · 거절할 수 있어요. 승인은 record.md 「## 승인」에 이름과 시각으로 남고, 계획 검토가 아니라서 검수 · Accept 를 막지 않아요.']
+    return ['none', (cumulative() ? '문서는 proposal → spec → design 차례예요 — 뒤 문서를 승인하면 앞 문서도 함께 승인되고, 거절은 차례인 문서만 해요.'
+      : '문서는 proposal → spec → design 차례로만 승인 · 거절할 수 있어요.') + ' 승인은 record.md 「## 승인」에 이름과 시각으로 남고, 계획 검토가 아니라서 검수 · Accept 를 막지 않아요.']
   }
   function fillAppr(box, c) {
     clear(box)
@@ -1360,17 +1462,20 @@
     APPR_DOCS.forEach((d) => {
       const s = apprState(c, d), a = c.approvals[d], r = c.rejections && c.rejections[d], need = DOC_ROLES[d]
       const turn = turnOf(c)
+      const mine = sendable && can(need)
+      const later = s === 'later' ? laterInfo(c, d) : null // (v1.7) 뒤 문서 — 앞 문서와 함께 승인
       let right = null
-      if (sendable && (s === 'todo' || s === 'rejected' || s === 'locked')) {
-        if (!can(need)) right = el('span', { class: 'appr-why', 'data-why': 'role', text: needText(need) + ' 만' })
+      if (sendable && (s === 'todo' || s === 'rejected' || s === 'locked' || s === 'later')) {
+        if (!mine) right = el('span', { class: 'appr-why', 'data-why': 'role', text: needText(need) + ' 만' })
         else {
-          const locked = s === 'locked'
+          const locked = s === 'locked', shut = locked || !!(later && later.why)
           const noRej = !canReject()
           right = el('span', { class: 'appr-btns' }, [
-            el('button', { type: 'button', class: 'btn sm primary', 'data-appr-act': d, disabled: !!busy || locked, title: locked ? turn + ' 승인 뒤에 열려요' : null,
+            el('button', { type: 'button', class: 'btn sm primary', 'data-appr-act': d, 'data-with': later && !later.why ? later.prev.join(' ') : null, disabled: !!busy || shut,
+              title: locked ? turn + ' 승인 뒤에 열려요' : later ? (later.why ? later.why[1] : withText(later.prev)) : null,
               onclick: () => approveAct(c, d) }, busy === 'approve' ? '보내는 중…' : '승인'),
-            el('button', { type: 'button', class: 'btn sm danger-line', 'data-appr-rej': d, disabled: !!busy || locked || noRej,
-              title: locked ? turn + ' 승인 뒤에 열려요' : noRej ? '수집기가 약속 v1.5 가 되면 거절할 수 있어요' : d === 'proposal' ? '까닭을 적어 거절 — 버림으로 가요' : '까닭을 적어 거절 — 작업자에게 되돌려요',
+            el('button', { type: 'button', class: 'btn sm danger-line', 'data-appr-rej': d, disabled: !!busy || locked || !!later || noRej,
+              title: locked ? turn + ' 승인 뒤에 열려요' : later ? '거절은 차례인 문서만 — ' + turn + ' 승인 뒤에 열려요' : noRej ? '수집기가 약속 v1.5 가 되면 거절할 수 있어요' : d === 'proposal' ? '까닭을 적어 거절 — 버림으로 가요' : '까닭을 적어 거절 — 작업자에게 되돌려요',
               onclick: () => rejectAct(c, d) }, busy === 'reject' ? '보내는 중…' : '거절'),
           ])
         }
@@ -1386,7 +1491,9 @@
           s === 'done' ? ['✓ 승인 · ', el('b', { text: a.by || '?' }), ' · ', el('span', { title: a.atText, text: isFinite(a.at) ? fmtFull(a.at) : a.atText })]
             : s === 'pending' ? '처리 중 — 수집기가 1분 안에 적어요' : s === 'missing' ? '아직 없는 문서'
               : s === 'locked' ? el('span', { 'data-why': 'order', text: '차례가 아니에요 — ' + turn + ' 승인 뒤에 열려요' })
-                : s === 'rejected' ? null : end ? '승인 안 됨' : '승인 전 — 지금 차례',
+                : s === 'later' ? (end ? '승인 안 됨' : !mine ? '승인 전 — 지금 차례는 ' + turn
+                  : later.why ? el('span', { 'data-why': later.why[0], text: later.why[1] }) : el('span', { class: 'appr-with', 'data-why': 'with', text: withText(later.prev) }))
+                  : s === 'rejected' ? null : end ? '승인 안 됨' : '승인 전 — 지금 차례',
           rejLine,
         ]),
         right,
@@ -1400,12 +1507,18 @@
   function approveAct(c, d) {
     c = findChange(c.key) || c
     const s = apprState(c, d)
-    if (!can(DOC_ROLES[d]) || (s !== 'todo' && s !== 'rejected')) return
-    const start = !c.planReview && d === 'proposal' && isReviewStage(c.stage)
-    confirmBox({ title: d + ' 승인 — ' + DOC_GROUP_LONG[d], ok: '승인 보내기',
-      body: [el('b', { text: c.key }), ' 의 ' + d + ' 문서를 ' + DOC_GROUP_LONG[d] + '(으)로 승인해요. 수집기가 record.md 「## 승인」에 이름과 시각을 한 줄로 남겨요(메일 주소는 남기지 않음).' +
-        (c.planReview ? (d === 'design' ? ' 세 문서가 모두 승인돼 구현을 시작해요.' : ' 다음 차례는 ' + APPR_DOCS[APPR_DOCS.indexOf(d) + 1] + ' 이에요.') : start ? ' 승인하면 곧바로 구현을 시작해요.' : '')] })
-      .then((r) => { if (r) send(c, 'approve', 'doc=' + d) })
+    const later = s === 'later' ? laterInfo(c, d) : null
+    if (!can(DOC_ROLES[d]) || !(s === 'todo' || s === 'rejected' || (later && !later.why))) return
+    const prev = later ? later.prev : [] // (v1.7) 함께 승인될 앞 문서
+    const start = !c.planReview && (d === 'proposal' || prev.includes('proposal')) && isReviewStage(c.stage)
+    const next = APPR_DOCS.find((x) => x !== d && !prev.includes(x) && !c.approvals[x])
+    const note = prev.length ? '앞 문서 ' + prev.join(' · ') + ' 함께' : ''
+    confirmBox({ title: d + ' 승인 — ' + DOC_GROUP_LONG[d] + (note ? ' · ' + note : ''), ok: '승인 보내기',
+      body: [el('b', { text: c.key }), ' 의 ' + d + ' 문서를 ' + DOC_GROUP_LONG[d] + '(으)로 승인해요. ' +
+        (prev.length ? '앞 문서 ' + prev.map((x) => x + '(' + DOC_GROUP[x] + ')').join(' · ') + ' 도 함께 승인돼요 — 수집기가 record.md 「## 승인」에 문서마다 같은 이름 · 시각으로 한 줄씩 남겨요'
+          : '수집기가 record.md 「## 승인」에 이름과 시각을 한 줄로 남겨요') + '(메일 주소는 남기지 않음).' +
+        (c.planReview ? (next ? ' 다음 차례는 ' + next + ' 이에요.' : ' 세 문서가 모두 승인돼 구현을 시작해요.') : start ? ' 승인하면 곧바로 구현을 시작해요.' : '')] })
+      .then((r) => { if (r) send(c, 'approve', 'doc=' + d, note) })
   }
   // (v1.5) 거절 — 까닭 필수(빈 까닭은 보내지 못함). proposal 거절 = 버림(PR 닫기), spec · design 거절 = 작업자에게 되돌림
   function rejectAct(c, d) {
@@ -2043,7 +2156,7 @@
     S.opener = opener || null
     $('drawer').hidden = false
     document.body.style.overflow = 'hidden'
-    renderDrawer()
+    renderDrawer(false)
     setUrl()
     setTimeout(() => { const x = document.querySelector('#drawer .close'); if (x) x.focus() }, 30)
   }
@@ -2057,9 +2170,12 @@
     const back = S.opener && S.opener.isConnected ? S.opener : document.querySelector('.kc[data-key="' + CSS.escape(key) + '"]')
     if (back) back.focus()
   }
-  function renderDrawer() {
+  // keep = 같은 change 를 다시 그릴 때 읽던 자리를 지킨다(「다시 보기」). 처음 열 때만 맨 위.
+  function renderDrawer(keep) {
     const c = findChange(S.open)
+    const top = keep ? $('drawerBody').scrollTop : 0
     const t = clear($('drawerTitle')), b = clear($('drawerBody'))
+    drawerFresh(null)
     if (!c) {
       t.textContent = S.open
       b.appendChild(el('p', { class: 'state-msg', text: S.readOk ? '이 change 는 이제 보드에 없어요 — 끝난 지 30일이 지났거나 이름이 바뀌었어요.' : '시트를 읽는 중…' }))
@@ -2068,8 +2184,29 @@
     }
     add(t, [c.title || c.name, el('span', { class: 'sub mono', text: c.key })])
     b.appendChild(detail(c))
-    b.scrollTop = 0
+    holdScroll(b, top)
     S.drawerSig = sigOf(c)
+  }
+  // 다시 그린 뒤 문서 · 그림이 늦게 차면서 높이가 바뀌어도 읽던 자리로 — 사람이 스스로 움직이면 그만둔다(3초까지)
+  function holdScroll(b, top) {
+    b.scrollTop = top
+    if (!top || typeof ResizeObserver === 'undefined') return
+    let moved = false
+    const stop = () => { moved = true }
+    ;['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => b.addEventListener(e, stop, { once: true, passive: true }))
+    const ro = new ResizeObserver(() => { if (!moved && b.scrollTop < top) b.scrollTop = top })
+    Array.prototype.forEach.call(b.children, (n) => ro.observe(n))
+    setTimeout(() => ro.disconnect(), 3000)
+  }
+  // 이 화면에서 사건을 보낸 change — 30분 동안은 바뀌면 서랍을 저절로 새로 그림(걸음 · 결과를 지켜보는 중)
+  function actedOn(key) { if (key) (S.acted = S.acted || {})[key] = Date.now() }
+  function recentlyActed(key) { const t = (S.acted || {})[key]; return !!t && Date.now() - t < 30 * 60000 }
+  // 1분 다시 읽기에서 띄워 둔 change 가 바뀌면 다시 그리지 않고 띠로만 알린다(뒤의 보드 · 목록 · 단추 칸은 그대로 새로 고침)
+  function drawerFresh(msg) {
+    const bar = $('drawerFresh')
+    if (!bar) return
+    bar.hidden = !msg
+    if (msg) $('drawerFreshText').textContent = msg
   }
   function sigOf(c) { return JSON.stringify(c) }
 
@@ -2151,7 +2288,17 @@
       S.sig = sig
       fillRepos()
       render()
-      if (S.open) { const c = findChange(S.open); if (!c || sigOf(c) !== S.drawerSig) renderDrawer() }
+      if (S.open) {
+        const c = findChange(S.open)
+        const top = $('drawerBody').scrollTop
+        if (!S.drawerSig) { if (c) renderDrawer(false) }   // 시트를 읽기 전에 연 서랍(주소의 ?open=) — 처음 그림
+        else if (!c) drawerFresh('이 change 가 보드에서 빠졌어요 — 끝났거나 이름이 바뀌었어요.')
+        else if (sigOf(c) === S.drawerSig) { /* 그대로 */ }
+        // 방금 이 화면에서 누른 change(Accept 걸음 · 승인 결과를 지켜봄)이거나 맨 위를 보고 있으면 그 자리 그대로 다시 그림,
+        // 아래를 읽는 중이면 다시 그리지 않고 띠로만(사용자 12-07 「읽고 있는 중에 리프레시가 벌어지면 스크롤이 자꾸 위로」)
+        else if (top < 24 || recentlyActed(c.key)) renderDrawer(true)
+        else drawerFresh('새 내용이 있어요(' + (c.stage || '') + ')')
+      }
       S.evSig = evSig
       refreshEvents()
     } else {
@@ -2245,6 +2392,7 @@
   $('query').addEventListener('input', (e) => { clearTimeout(qt); const v = e.target.value; qt = setTimeout(() => { S.q = v; render() }, 120) })
   $('clearFilter').addEventListener('click', () => { S.repo = ''; S.q = ''; $('repoSel').value = ''; $('query').value = ''; render() })
   $('refreshBtn').addEventListener('click', () => load())
+  $('drawerFreshBtn').addEventListener('click', () => { if (S.open) renderDrawer(true) })
   document.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', closeDetail))
   // (v1.3) 새 요청 서랍 · 첨부(서랍이 열려 있는 동안 화면 어디에든 끌어다 놓기)
   $('newReqBtn').addEventListener('click', (e) => openNew(e.currentTarget))
