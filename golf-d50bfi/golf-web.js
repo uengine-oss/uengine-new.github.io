@@ -8,7 +8,9 @@
 //   players: {uid: {name, female, here, game (the game is open: ready to start), seen (server time, every 15 s),
 //   app: web|app}},
 //   scores/{seed}/{seat}/{hole}: {s, p}, ai/{seed}/{hole}: {s: [4], p: [4]} (the empty seats, rolled by the host),
-//   progress/{seat}: {h, st, x, z, in, sd} (where that ball lies after each shot; in = holed; sd = the round's seed) }.
+//   progress/{seat}: {h, st, x, z, in, sd, rv} (where that ball lies after each shot; in = holed; sd = the round's seed;
+//     rv = shots sent so far), and between a shot and its ball's next place {sh, sn} (the launch, for the others to
+//     watch it fly; sn = hole * 100 + stroke) }.
 
 const FB = 'https://www.gstatic.com/firebasejs/12.6.0/';
 const $ = (id) => document.getElementById(id);
@@ -410,7 +412,7 @@ function tellGameRoom() {
     const key = `pg/${seat}/${JSON.stringify(v)}`;
     if (sent.has(key)) continue;
     sent.add(key);
-    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h, stroke: v.st, x: v.x || 0, z: v.z || 0, holed: !!v.in, seed: v.sd || 0, ev: v.ev || '', en: v.en || 0 });
+    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h, stroke: v.st, x: v.x || 0, z: v.z || 0, holed: !!v.in, seed: v.sd || 0, ev: v.ev || '', en: v.en || 0, sh: v.sh || '', sn: v.sn || 0 });
   }
 }
 
@@ -445,7 +447,10 @@ window.golfWeb = {
     else if (m.t === 'ai' && room.data.host === user.uid && room.data.start) fb.set(rref(`ai/${room.data.start.seed}/h${m.hole}`), { s: m.ai, p: m.aiPen });
     // (the game's own seed for the round: its first messages can come before the room's start is back here)
     else if (m.t === 'progress' && mine && (m.seed || room.data.start))
-      fb.set(rref(`progress/${mine}`), { h: m.hole, st: m.stroke, x: Math.round(m.x * 100) / 100, z: Math.round(m.z * 100) / 100, in: !!m.holed, sd: m.seed || room.data.start.seed });
+      fb.set(rref(`progress/${mine}`), { h: m.hole, st: m.stroke, x: Math.round(m.x * 100) / 100, z: Math.round(m.z * 100) / 100, in: !!m.holed, sd: m.seed || room.data.start.seed, rv: m.rv || 0 });
+    // A shot, at impact (turns: the others watch it fly): beside the ball's place, which the next progress replaces.
+    else if (m.t === 'shot' && mine && (m.seed || room.data.start))
+      fb.update(rref(`progress/${mine}`), { sh: m.sh || '', sn: m.sn || 0, sd: m.seed || room.data.start.seed });
     // A bad shot (OB, water …), at once: beside the ball's place, which the next progress replaces.
     else if (m.t === 'oops' && mine && (m.seed || room.data.start))
       fb.update(rref(`progress/${mine}`), { ev: m.ev || '', en: m.en || 0, sd: m.seed || room.data.start.seed });
