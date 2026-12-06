@@ -57,7 +57,8 @@
     'archive 폴더', '계획 검토', '승인', // (약속 v1.3 — 계획 검토 표시 「먼저」 · 문서마다 한 줄 「<문서> · <시각> · <그룹> · <이름>」)
     '거절', // (약속 v1.5 — 걸려 있는 거절 「<문서> · <시각> · <그룹> · <이름> · [고침 <시각> · ]까닭: <까닭>」)
     '반영', // (약속 v1.6 — Accept 하면 운영에 나가는 것: 항목마다 「<종류> · <대상> · <병합 전|병합 뒤> · <상태>[ · <메모>]」, 꼴이 틀리면 「꼴 틀림 · <까닭>」)
-    '연구'] // (약속 v1.8 — 추가 연구: 「<요청됨|진행 중|가능|조건부 가능|불가|중단> · <시각>[ · <이름>]」)
+    '연구', // (약속 v1.8 — 추가 연구: 「<요청됨|진행 중|가능|조건부 가능|불가|중단> · <시각>[ · <이름>]」)
+    '정리'] // (약속 v1.8.1 — 작업 트리 정리: 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「지우지 못함(<까닭>)」)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
@@ -244,7 +245,17 @@
       rejections: parseRejections(c.rejections), // (v1.5)
       deploy: parseDeploy(c.deploy), // (v1.6) { items: [{ kind, target, phase, state, note }], error } | null
       research: parseResearch(c.research), // (v1.8) { state: 요청됨 · 진행 중 · 가능 · 조건부 가능 · 불가 · 중단, at, name } | null
+      cleanup: parseCleanup(c.cleanup), // (v1.8.1) { state: removed · kept · pruned, text, backup, gone } | null
     }
+  }
+  // (v1.8.1) 작업 트리 정리 — 스냅숏 cleanup { state, text, backup } · 시트 「정리」 칸 = text 그대로(수집기 discard 가 쓴 글)
+  function parseCleanup(v) {
+    const o = v && typeof v === 'object' ? v : { text: v }
+    const text = str(o.text)
+    if (!text) return null
+    const state = ['removed', 'kept', 'pruned'].includes(str(o.state)) ? str(o.state)
+      : text.startsWith('지우지 못함') ? 'kept' : text.startsWith('작업 트리 정리됨') ? 'pruned' : 'removed'
+    return { state, text, backup: str(o.backup), gone: text.includes('보관본 지남') }
   }
   // (v1.8) 추가 연구 — 스냅숏 research { state, at, name, report } · 시트 「연구」 칸 「<상태> · <시각>[ · <이름>]」(수집기가 record.md 「## 연구」 마지막 줄에서)
   const RS_STATES = ['요청됨', '진행 중', '가능', '조건부 가능', '불가', '중단']
@@ -298,7 +309,7 @@
         updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
-        rejections: c.rejections, deploy: c.deploy, research: c.research })
+        rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup })
     }).filter((c) => c.key)
     return { changes, events: [], roles: null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
       // (v1.8) 스냅숏의 asks · qa = 시트 줄과 같은 칸(머리 이름 → 값)
@@ -322,7 +333,7 @@
         worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
-        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구') }))
+        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리') }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), title: str(raw.title),
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa) }
@@ -567,9 +578,17 @@
         vidPill(c),
         st.end ? null : deployPill(c),
         researchPill(c),
+        cleanupPill(c),
         evSlot(c),
       ]),
     ])
+  }
+  // (v1.8.1) 버림 · 종료 카드: 작업 트리를 지웠는지(지우지 못했으면 빨강 — 까닭은 title · 자세히 보기에)
+  function cleanupPill(c) {
+    const x = c.cleanup
+    if (!x) return null
+    return el('span', { class: 'pill cl' + (x.state === 'kept' ? ' bad' : ''), 'data-cleanup': x.state, title: '작업 트리 정리 — ' + x.text,
+      text: x.state === 'kept' ? '지우지 못함' : x.text })
   }
   // (v1.8) 연구 상태 배지 — 요청됨 · 진행 중 · 끝: 가능 · 조건부 가능 · 불가 · 중단
   function researchLabel(r) { return r.state === '요청됨' ? '연구 요청됨' : r.state === '진행 중' ? '연구 진행 중' : '연구 끝: ' + r.state }
@@ -778,6 +797,12 @@
     put('바뀐 때', fmtFull(c.updatedAt) + ' · ' + rel(c.updatedAt))
     put('작업 트리', c.worktree ? [el('span', { class: 'mono', text: c.worktree }), copyBtn(c.worktree, '작업 트리 경로')] : el('span', { class: 'faint', text: '없음(PR 브랜치 · main 에서 읽음)' }))
     if (c.branch) put('브랜치', [el('span', { class: 'mono', text: c.branch }), copyBtn(c.branch, '브랜치 이름')])
+    if (c.cleanup) { // (v1.8.1) 버리거나 끝나서 지운 작업 트리 · 가지 — 보관본은 이 맥에 14일
+      const x = c.cleanup
+      put('작업 트리 정리', [el('span', { class: 'cl-text' + (x.state === 'kept' ? ' bad' : ''), 'data-cleanup-text': x.state, text: x.text }),
+        x.backup ? el('span', { class: 'mono cl-backup', text: x.backup }) : null,
+        x.state !== 'kept' && !x.gone ? copyBtn('python3 tools/restore-dropped.py ' + c.key, '되살리는 명령') : null])
+    }
     if (c.worktree) {
       put('로컬 상태', [c.dirty > 0 ? el('span', { class: 'pill dirty', text: '미커밋 ' + c.dirty + '개 파일' }) : el('span', { class: 'faint', text: '미커밋 없음' }),
         c.ahead > 0 ? el('span', { class: 'pill', text: '안 올린 커밋 ' + c.ahead + '개' }) : null,
@@ -977,7 +1002,7 @@
         btn('accept', 'primary', 'Accept', c.deploy && c.deploy.items.length ? '검수 통과 → 병합 · 운영 반영 ' + c.deploy.items.length + '가지' : '검수 통과 → 병합 · archive', !!why || !po, !po ? poTitle : why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
         btn('feedback', fb.open ? 'on' : '', '피드백 보내기', '작업자에게 글로', false),
         held ? btn('unhold', 'on', '보류 풀기', '다시 병합할 수 있게', pendingOf(c, 'unhold') || !po, po ? null : poTitle) : btn('hold', '', '보류', '병합을 멈춰 둠', pendingOf(c, 'hold') || !po, po ? null : poTitle),
-        btn('drop', 'danger', '버림', '병합 안 함 · PR 닫기', pendingOf(c, 'drop') || !po, po ? null : poTitle),
+        btn('drop', 'danger', '버림', dropWipes() ? '병합 안 함 · PR 닫고 지움' : '병합 안 함 · PR 닫기', pendingOf(c, 'drop') || !po, po ? null : poTitle),
       ]))
       if (!po) top.appendChild(el('p', { class: 'act-why', 'data-why': 'role', text: 'Accept · 보류 · 버림은 PO 만 보낼 수 있어요(내 역할: ' + (myRoles() || []).map((x) => ROLE_KO[x]).join(' · ') + '). 피드백 · 문서 승인은 그대로 됩니다.' }))
       else if (why) top.appendChild(el('p', { class: 'act-why', 'data-why': 'accept', text: 'Accept — ' + why + '.' }))
@@ -1033,8 +1058,9 @@
       return
     }
     if (kind === 'drop') {
-      confirmBox({ title: '버림 — 병합하지 않음', ok: '버림 보내기', danger: true, input: '까닭(선택 — 작업자에게 전해져요)',
-        body: [el('b', { text: c.key }), ' 를 병합하지 않고 버립니다. 수집기가 ' + (c.pr && c.pr.number ? 'PR #' + c.pr.number + ' 을 닫고' : '') + ' 결과를 이 카드에 보여 줘요.'] })
+      const wipe = dropWipes() // (v1.8.1) 새 수집기는 버리면 작업 트리 · 가지 · 원격 가지를 지운다(보관본 14일)
+      confirmBox({ title: '버림 — 병합하지 않음', ok: wipe ? '버리고 지우기' : '버림 보내기', danger: true, input: '까닭(선택 — 작업자에게 전해져요)', warn: wipe ? DROP_WARN : null,
+        body: [el('b', { text: c.key }), ' 를 병합하지 않고 버립니다. 수집기가 ' + (c.pr && c.pr.number ? 'PR #' + c.pr.number + ' 을 닫고' : '') + (wipe ? ' 지운 뒤' : '') + ' 결과를 이 카드에 보여 줘요.'] })
         .then((r) => { if (r) send(c, 'drop', r.text) })
       return
     }
@@ -1463,12 +1489,19 @@
   // 승인 차례 — proposal → spec → design 가운데 아직 승인 안 된 첫 문서(수집기 textutil.turn_of 와 같음)
   const turnOf = (c) => APPR_DOCS.find((d) => !c.approvals[d]) || null
   const rejectedDocs = (c) => APPR_DOCS.filter((d) => c.rejections && c.rejections[d] && !c.approvals[d])
-  // 시트 「정보」 약속 판이 v 이상인지(모르면 참 — 판단은 수집기가)
+  // 시트 「정보」 약속 판이 v 이상인지(모르면 참 — 판단은 수집기가). (v1.8.1) 끝자리(1.8.1)까지 견준다
   function contractAtLeast(v) {
     const have = str(S.info.contract).split('.').map((x) => parseInt(x, 10)), want = v.split('.').map(Number)
     if (!isFinite(have[0])) return true
-    return have[0] !== want[0] ? have[0] > want[0] : (have[1] || 0) >= want[1]
+    for (let i = 0; i < 3; i++) {
+      const h = isFinite(have[i]) ? have[i] : 0, w = want[i] || 0
+      if (h !== w) return h > w
+    }
+    return true
   }
+  // (v1.8.1) 버림(drop · proposal 거절)이 작업 트리 · 가지 · 원격 가지를 지우는 수집기인지 — 옛 수집기(PR 만 닫음)면 예전 문구
+  const dropWipes = () => contractAtLeast('1.8.1')
+  const DROP_WARN = '이 change 의 작업 트리 · 로컬 가지 · 원격 가지를 지워요. PR 은 닫아요. 이 맥에 14일 동안 보관본이 남아요(그 뒤 자동으로 지움).'
   const canReject = () => contractAtLeast('1.5')
   // (v1.7) 누적 승인 — 뒤 문서를 승인하면 앞의 아직 승인 안 된 문서도 함께 승인된다(수집기 events._prev_docs). 시트 약속 판이
   // 1.7 보다 낮으면(옛 v1.5 · v1.6 수집기는 차례가 아닌 문서를 「거절: 아직 차례가 아님」으로 닫음) v1.5 처럼 차례인 문서만 연다.
@@ -1630,9 +1663,11 @@
     const s = apprState(c, d)
     if (!can(DOC_ROLES[d]) || !canReject() || (s !== 'todo' && s !== 'rejected')) return
     const pr = c.pr && c.pr.number && c.pr.state === 'OPEN' ? c.pr : null
-    confirmBox({ title: d + ' 거절 — ' + (d === 'proposal' ? '버림' : '작업자에게 되돌림'), ok: '거절 보내기', danger: d === 'proposal', required: true,
+    const wipe = d === 'proposal' && dropWipes() // (v1.8.1) proposal 거절 = 버림 = 지우기(보관본 14일)
+    confirmBox({ title: d + ' 거절 — ' + (d === 'proposal' ? '버림' : '작업자에게 되돌림'), ok: wipe ? '버리고 지우기' : '거절 보내기', danger: d === 'proposal', required: true,
       input: '까닭(꼭 적어 주세요 — 작업자에게 그대로 전해져요)',
-      warn: d === 'proposal' ? '버림으로 가요(PR 닫기) — ' + (pr ? 'PR #' + pr.number + ' 을 닫고 ' : '') + '이 change 는 「버림」 열로 가요. 브랜치 · 작업 트리는 남아요.' : null,
+      warn: wipe ? '버림으로 가요 — ' + DROP_WARN
+        : d === 'proposal' ? '버림으로 가요(PR 닫기) — ' + (pr ? 'PR #' + pr.number + ' 을 닫고 ' : '') + '이 change 는 「버림」 열로 가요. 브랜치 · 작업 트리는 남아요.' : null,
       body: [el('b', { text: c.key }), ' 의 ' + d + ' 문서를 ' + DOC_GROUP_LONG[d] + '(으)로 거절해요. ' + (d === 'proposal'
         ? '수집기가 record.md 「## 승인」에 거절 줄(까닭 · 이름 · 시각)을 남기고 버림으로 보내요.'
         : '수집기가 record.md 「## 승인」에 거절 줄을 남기고 까닭을 작업자에게 보내요. 작업자가 고친 뒤 다시 승인을 받아요 — change 는 버리지 않아요.')] })
