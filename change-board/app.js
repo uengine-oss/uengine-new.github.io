@@ -24,35 +24,47 @@
     integrity: 'sha384-1ggI9FC3CkghppRD/XCR4aD+jp4DxwXlJIW0wxhyTLNKuiZEW3c4BwcjKXl0iVAJ',
   }
 
-  /* ── 약속: 단계(CONTRACT 「단계」 — 수집기가 계산한 이름 그대로) ── */
+  /* ── 약속: 단계(CONTRACT 「단계」 — 수집기가 계산한 이름 그대로). (v1.5) 열 개 — 흐름 순서(보드 열 · 목록 칩) ── */
   const STAGES = [
-    { name: '계획 검토', cls: 'st-plan', desc: '스펙 · 설계 먼저 — 세 문서 승인을 기다림' }, // (v1.3) proposal(PO) · spec(비즈니스) · design(아키텍트)
-    { name: '작업 중', cls: 'st-work', desc: 'PR 이 초안이거나, PR 없는 change 가 아직 검수 요청 전' },
+    { name: '접수', cls: 'st-recv', desc: 'proposal 이 아직 요청뿐 — 작업자가 의도 · Why 를 채우면 proposal 검토로', review: 'proposal' }, // (v1.5)
+    { name: 'proposal 검토', cls: 'st-gate', desc: 'PO 의 proposal 승인 · 거절을 기다림 — 승인하면 구현(계획 검토면 spec 검토)으로', review: 'proposal' },
+    { name: 'spec 검토', cls: 'st-gate', desc: '계획 검토 — 비즈니스 그룹(PO · UI/UX)의 spec 승인 · 거절을 기다림', review: 'spec' },
+    { name: 'design 검토', cls: 'st-gate', desc: '계획 검토 — 아키텍트의 design 승인 · 거절을 기다림', review: 'design' },
+    { name: '구현 중', cls: 'st-work', desc: '구현하는 중 — PR 이 초안이거나, PR 없는 change 가 아직 검수 요청 전' }, // (v1.5) v1.4 「작업 중」
     { name: '검수 대기', cls: 'st-review', desc: '열린 PR(초안 아님) 또는 PR 없는 change 의 검수 요청 — Accept 는 이 단계에서만' }, // (v1.3) record.md 「- 검수 요청 · <시각>」
     { name: '병합 실패', cls: 'st-fail', desc: '열린 PR 이 충돌하거나 필수 CI 가 실패' },
     { name: '스펙 반영 대기', cls: 'st-spec', desc: 'PR 병합됨 — archive(스펙 반영)를 기다림' },
     { name: '종료', cls: 'st-done', desc: 'archive 끝 — 30일 동안 보임', end: true },
-    { name: '버림', cls: 'st-drop', desc: 'PR 이 병합 없이 닫힘 — 30일 동안 보임', end: true },
+    { name: '버림', cls: 'st-drop', desc: 'PR 이 병합 없이 닫혔거나 proposal 이 거절됨 — 30일 동안 보임', end: true },
   ]
   const STAGE_BY = {}
   const skey = (s) => String(s == null ? '' : s).replace(/\s+/g, '')
   STAGES.forEach((s, i) => { s.i = i; STAGE_BY[skey(s.name)] = s })
+  const IMPL = '구현 중'
+  const REVIEW_STAGE = { proposal: 'proposal 검토', spec: 'spec 검토', design: 'design 검토' }
+  // (v1.5 호환) v1.4 수집기가 쓴 이름: 「작업 중」 = 「구현 중」, 「계획 검토」 = 승인 칸으로 차례 문서의 검토 단계(legacyStage)
+  const STAGE_ALIAS = { [skey('작업 중')]: IMPL }
   function stageOf(name) {
-    return STAGE_BY[skey(name)] || { name: String(name || '단계 없음'), cls: 'st-drop', desc: '약속에 없는 단계 — 수집기가 적은 값 그대로', i: 50, unknown: true }
+    const k = skey(name)
+    return STAGE_BY[k] || STAGE_BY[skey(STAGE_ALIAS[k])] || { name: String(name || '단계 없음'), cls: 'st-drop', desc: '약속에 없는 단계 — 수집기가 적은 값 그대로', i: 50, unknown: true }
   }
+  const isReviewStage = (name) => !!stageOf(name).review
   // 시트 「변경」의 칸(순서 고정 — 머리 이름으로 찾고, 머리가 없으면 이 순서)
   const COLS = ['key', '저장소', '이름', '제목', '단계', '만든 때', '바뀐 때', '작업 트리', '브랜치', '미커밋', '안 올린 커밋', 'PR', 'PR 상태', 'CI', '문서', '진행', '영상', '요청',
     '미커밋(작업 트리 전체)', 'archive 된 때', // (약속 v1.1)
     'PR head', '보류', '사건 진행', // (약속 v1.2 — PR 마지막 커밋 sha · 보류 사건의 시각 · 「accept: <처리 결과>」)
-    'archive 폴더', '계획 검토', '승인'] // (약속 v1.3 — 계획 검토 표시 「먼저」 · 문서마다 한 줄 「<문서> · <시각> · <그룹> · <이름>」)
+    'archive 폴더', '계획 검토', '승인', // (약속 v1.3 — 계획 검토 표시 「먼저」 · 문서마다 한 줄 「<문서> · <시각> · <그룹> · <이름>」)
+    '거절'] // (약속 v1.5 — 걸려 있는 거절 「<문서> · <시각> · <그룹> · <이름> · [고침 <시각> · ]까닭: <까닭>」)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
-  const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인' }
-  // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남
+  const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절' }
+  // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남.
+  // (v1.5) 「거절 — spec(비즈니스) · …」(문서를 거절함 — 받아들여진 거절 사건)은 주황 'rej', 「거절: …」(사건을 받지 않음)은 그대로 빨강
   function resultClass(r) {
     r = str(r)
     if (!r) return 'pending'
     if (/^진행\s*중/.test(r)) return 'progress'
+    if (/^거절\s+—/.test(r)) return 'rej'
     if (/^(실패|거절|먼저 병합 필요|작업 트리에 미커밋|이미 진행 중|모르는)/.test(r)) return 'bad'
     return 'ok'
   }
@@ -212,7 +224,7 @@
       repoShort: str(c.repoShort) || key.split('/')[0] || repo,
       name: str(c.name) || key.split('/').slice(1).join('/') || key,
       title: str(c.title),
-      stage: stageOf(c.stage).name,
+      stage: legacyStage(c.stage, c.approvals),
       createdAt: parseTime(c.createdAt), updatedAt: parseTime(c.updatedAt), createdDay: isDateOnly(c.createdAt),
       request: String(c.request == null ? '' : c.request).replace(/\r\n?/g, '\n').trim(),
       worktree: str(c.worktree), branch: str(c.branch), dirty: int(c.dirty), dirtyAll: int(c.dirtyAll), ahead: int(c.ahead),
@@ -223,7 +235,15 @@
       held: c.held == null ? null : !!c.held, heldAt: parseTime(c.heldAt),
       action: c.action && str(c.action.result) ? { kind: str(c.action.kind) || 'accept', result: str(c.action.result), step: str(c.action.step), at: parseTime(c.action.at) } : null,
       planReview: !!c.planReview, approvals: parseApprovals(c.approvals), // (v1.3)
+      rejections: parseRejections(c.rejections), // (v1.5)
     }
+  }
+  // (v1.5 호환) v1.4 「계획 검토」 → 승인 칸으로 차례 문서의 검토 단계(셋 다 승인됐으면 구현 중), 그 밖은 stageOf(별칭 포함)
+  function legacyStage(name, approvals) {
+    if (skey(name) !== skey('계획 검토')) return stageOf(name).name
+    const a = parseApprovals(approvals)
+    const d = APPR_DOCS.find((x) => !a[x])
+    return d ? REVIEW_STAGE[d] : IMPL
   }
   // 「사건 진행」 칸: 「accept: 진행 중 — CI 기다림」
   function parseAction(v) {
@@ -238,7 +258,8 @@
       return normChange({ key: c.key, repo: c.repo, repoShort: c.repoShort, name: c.name, title: c.title, stage: c.stage, createdAt: c.createdAt,
         updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
-        held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals })
+        held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
+        rejections: c.rejections })
     }).filter((c) => c.key)
     return { changes, events: [], roles: null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '' }
   }
@@ -260,7 +281,7 @@
         worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
-        planReview: !!str(g('계획 검토')), approvals: g('승인') }))
+        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절') }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), title: str(raw.title) }
   }
@@ -339,9 +360,13 @@
       o.sub ? el('span', { class: 'kpi-sub', text: o.sub }) : null,
     ])
     const toList = (st) => () => { S.lvStage = st; setView('list') }
+    // (v1.5) 승인 기다림 = 접수 · proposal · spec · design 검토(문서 차례를 기다리는 change)
+    const gate = list.filter((c) => isReviewStage(c.stage))
+    const gateSub = STAGES.filter((s) => s.review && n(s.name)).map((s) => s.name.replace(' 검토', '') + ' ' + n(s.name)).join(' · ')
     add(box, [
-      tile({ id: 'open', hero: true, label: '열린 change', value: open.length, sub: '종료 ' + n('종료') + ' · 버림 ' + n('버림') + '(30일 동안 보임)' }),
-      tile({ id: 'review', cls: 'st-review', dot: true, label: '검수 대기', value: n('검수 대기'), sub: '열린 PR · 기록 있는 문서 change', go: toList('검수 대기') }),
+      tile({ id: 'open', hero: true, label: '열린 change', value: open.length, sub: '구현 중 ' + n(IMPL) + ' · 종료 ' + n('종료') + ' · 버림 ' + n('버림') + '(끝난 것은 30일 동안 보임)' }),
+      tile({ id: 'gate', cls: 'st-gate', dot: true, label: '승인 기다림', value: gate.length, sub: gateSub || '접수 · proposal · spec · design 검토', go: toList('@gate') }),
+      tile({ id: 'review', cls: 'st-review', dot: true, label: '검수 대기', value: n('검수 대기'), sub: 'Accept 기다림 — 열린 PR · 검수 요청한 change', go: toList('검수 대기') }),
       tile({ id: 'fail', cls: 'st-fail', dot: true, label: '병합 실패', value: n('병합 실패'), alert: n('병합 실패') > 0, sub: failSummary(list).text, go: toList('병합 실패') }),
       tile({ id: 'dirty', label: '미커밋 있음', value: dirty.length, sub: '안 올린 커밋 있는 곳 ' + ahead.length, go: toList('@dirty') }),
       tile({ id: 'today', label: '오늘 바뀐 것', value: today.length, sub: last ? '마지막 ' + rel(last) : '' }),
@@ -412,7 +437,7 @@
   }
   function evStatus(e) { return !e.result && !isFinite(e.doneAt) ? 'pending' : resultClass(e.result || '처리됨') }
   const busyStatus = (st) => st === 'pending' || st === 'progress'
-  const pillCls = (st) => (busyStatus(st) ? 'wait' : st === 'bad' ? 'bad' : 'good')
+  const pillCls = (st) => (busyStatus(st) ? 'wait' : st === 'bad' ? 'bad' : st === 'rej' ? 'rej' : 'good')
   // 보류: 「변경」의 보류 칸(v1.2), 없으면 받은 사건에서. 아직 처리되지 않은 hold · unhold 가 있으면 그쪽(누르자마자 바뀌어 보이게)
   function isHeld(c) {
     let h = c.held != null ? c.held : false
@@ -466,6 +491,8 @@
     if (!list.length) { host.appendChild(emptyMsg('div', S.changes.length > 0)); return }
     const cols = STAGES.slice()
     list.forEach((c) => { const st = stageOf(c.stage); if (st.unknown && !cols.some((x) => x.name === st.name)) cols.push(st) })
+    // (v1.5) 열 열 개 — 카드가 있는 열은 넓게, 빈 열은 좁게(너비는 CSS 변수 · 좁은 화면 규칙). 넘치면 보드를 옆으로 민다
+    host.style.gridTemplateColumns = cols.map((st) => list.some((c) => c.stage === st.name) ? (st.end ? 'var(--kb-col-end)' : 'var(--kb-col)') : 'var(--kb-col-empty)').join(' ')
     for (const st of cols) {
       const items = list.filter((c) => c.stage === st.name).sort(byChanged)
       const ul = el('ul', { class: 'kb-cards' })
@@ -477,7 +504,7 @@
         ul.appendChild(el('li', null, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
           onclick: () => { S.kbAll[st.name] = 1; render() } }, (items.length - shown.length) + '개 더 보기')]))
       }
-      host.appendChild(el('section', { class: 'kb-col ' + st.cls, 'data-stage': st.name, 'aria-label': st.name + ' ' + items.length + '건' }, [
+      host.appendChild(el('section', { class: 'kb-col ' + st.cls + (items.length ? '' : ' is-empty'), 'data-stage': st.name, 'aria-label': st.name + ' ' + items.length + '건' }, [
         el('div', { class: 'kb-head' }, [el('i', { class: 'dot' }), el('h2', { text: st.name }), el('span', { class: 'kb-count num', text: String(items.length) })]),
         el('p', { class: 'kb-desc', text: st.desc }),
         ul,
@@ -518,13 +545,16 @@
     const counts = {}
     list.forEach((c) => { counts[c.stage] = (counts[c.stage] || 0) + 1 })
     const nDirty = list.filter((c) => c.dirty > 0).length
-    const opts = [['', '전체', list.length, '']].concat(STAGES.filter((s) => counts[s.name] || S.lvStage === s.name).map((s) => [s.name, s.name, counts[s.name] || 0, s.cls]))
+    const nGate = list.filter((c) => isReviewStage(c.stage)).length
+    const opts = [['', '전체', list.length, '']]
+    if (nGate > 1 || S.lvStage === '@gate') opts.push(['@gate', '승인 기다림', nGate, 'st-gate']) // (v1.5) 요약 카드에서 오는 묶음
+    opts.push(...STAGES.filter((s) => counts[s.name] || S.lvStage === s.name).map((s) => [s.name, s.name, counts[s.name] || 0, s.cls]))
     Object.keys(counts).filter((k) => stageOf(k).unknown).forEach((k) => opts.push([k, k, counts[k], 'st-drop']))
     if (nDirty || S.lvStage === '@dirty') opts.push(['@dirty', '미커밋 있음', nDirty, ''])
     opts.forEach((o) => chips.appendChild(el('button', { type: 'button', class: 'lv-chip ' + o[3], 'aria-pressed': String(S.lvStage === o[0]), 'data-stage': o[0] },
       [o[3] ? el('i', { class: 'dot' }) : null, o[1] + ' ', el('b', { class: 'num', text: String(o[2]) })])))
     chips.scrollLeft = keep
-    const shown = lvSorted(list.filter((c) => !S.lvStage || (S.lvStage === '@dirty' ? c.dirty > 0 : c.stage === S.lvStage)))
+    const shown = lvSorted(list.filter((c) => !S.lvStage || (S.lvStage === '@dirty' ? c.dirty > 0 : S.lvStage === '@gate' ? isReviewStage(c.stage) : c.stage === S.lvStage)))
     const sortName = (LIST_SORTS.find((o) => o[0] === S.lvSort) || LIST_SORTS[0])[1]
     $('lvSum').textContent = S.readOk ? (shown.length === S.changes.length ? shown.length + '건' : S.changes.length + '건 중 ' + shown.length + '건') + ' · ' + sortName : ''
     const ul = clear($('lvList'))
@@ -591,7 +621,7 @@
       c.videos.length ? [secTitle('영상 · ' + c.videos.length + '편'), videoThumbs(c)] : null,
       secTitle('문서'),
       docsBox(c),
-      st.end ? null : [secTitle('문서 승인'), apprBox(c)],
+      st.end && !(c.stage === '버림' && c.rejections.proposal) ? null : [secTitle('문서 승인'), apprBox(c)], // (v1.5) proposal 거절로 버린 change 는 거절 까닭을 보인다
       st.end && !eventsOf(c.key).length ? null : [secTitle('검수 · 피드백'), actsBox(c)],
     ])
     return box
@@ -736,9 +766,15 @@
   function acceptWhy(c) {
     // (v1.3) Accept 는 「검수 대기」에서만 — 수집기도 다른 단계의 Accept 는 「거절: 아직 검수 대기가 아님(…)」으로 닫는다
     if (c.stage === '병합 실패') return '충돌 · CI 실패를 먼저 풀어야 병합할 수 있어요'
-    if (c.stage === '계획 검토') return '계획 검토 중이에요 — 문서는 위 「문서 승인」에서 승인하고, Accept 는 구현이 끝나 검수 대기가 되면 열려요'
-    if (c.stage === '작업 중') return c.pr && c.pr.state === 'OPEN' && c.pr.draft ? 'PR 이 아직 초안이에요(작업 중) — 검수 대기가 되면 열려요'
-      : '아직 작업 중이에요 — 작업자가 검수 요청을 하면 검수 대기가 되고 그때 열려요. 문서 승인은 위 「문서 승인」에서'
+    // (v1.5) 문서 검토 단계 · 구현 중
+    if (c.stage === '접수') return '아직 접수 단계예요 — 작업자가 proposal 을 채우면 PO 가 「문서 승인」에서 승인해요. Accept 는 구현이 끝나 검수 대기가 되면 열려요'
+    if (isReviewStage(c.stage)) return c.stage + ' 중이에요 — 문서는 위 「문서 승인」에서 차례대로 승인하고, Accept 는 구현이 끝나 검수 대기가 되면 열려요'
+    if (c.stage === IMPL) {
+      const rej = rejectedDocs(c)
+      if (rej.length) return rej.join(' · ') + ' 이(가) 거절돼 작업자가 고치는 중이에요 — 고친 문서를 다시 승인하고 검수 요청이 오면 열려요'
+      return c.pr && c.pr.state === 'OPEN' && c.pr.draft ? 'PR 이 아직 초안이에요(구현 중) — 검수 대기가 되면 열려요'
+        : '아직 구현 중이에요 — 작업자가 검수 요청을 하면 검수 대기가 되고 그때 열려요. 문서 승인은 위 「문서 승인」에서'
+    }
     if (c.stage !== '검수 대기') return '검수 대기에서만 보낼 수 있어요(지금: ' + stageOf(c.stage).name + ')'
     if (isHeld(c)) return '보류 중이에요 — 먼저 보류를 풀어 주세요'
     if (acceptBusy(c)) return '보낸 Accept 를 처리하는 중이에요'
@@ -810,7 +846,7 @@
     fbBox.hidden = !open
     const sendB = fbBox.querySelector('[data-fb-send]')
     if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : '피드백 보내기' }
-    const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' ? S.actMsg[key] : null // (승인 알림은 「문서 승인」 칸에)
+    const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' && S.actMsg[key].kind !== 'reject' ? S.actMsg[key] : null // (승인 · 거절 알림은 「문서 승인」 칸에)
     const msg = root.querySelector('.act-msg')
     msg.textContent = m ? m.text : ''
     msg.className = 'act-msg' + (m && m.bad ? ' bad' : '')
@@ -820,7 +856,8 @@
     list.slice(0, 20).forEach((e) => {
       const stt = evStatus(e)
       const hm = e.kind === 'accept' ? /(?:^|\s)head=([0-9a-f]{7,40})(?=\s|$)/i.exec(e.text) : null
-      const text = hm ? '커밋 ' + hm[1].slice(0, 7) : e.kind === 'accept' ? '' : e.kind === 'approve' ? approveDoc(e) + ' 승인' : e.text
+      const text = hm ? '커밋 ' + hm[1].slice(0, 7) : e.kind === 'accept' ? '' : e.kind === 'approve' ? approveDoc(e) + ' 승인'
+        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.text
       ol.appendChild(el('li', { 'data-ev-kind': e.kind, 'data-ev': stt }, [
         el('span', { class: 'ev-when', title: fmtFull(e.at), 'data-t': isFinite(e.at) ? e.at : null }, rel(e.at)),
         el('span', { class: 'ev-what', title: e.who }, [el('b', { text: KIND_KO[e.kind] || e.kind }), ' · ' + whoName(e.who)]),
@@ -875,7 +912,8 @@
       S.write = true
       S.me = S.me || (SRC.me && SRC.me())
       if (kind === 'feedback') S.fb[key] = { open: false, text: '' }
-      S.actMsg[key] = { kind, text: '「' + (KIND_KO[kind] || kind) + (kind === 'approve' ? ' — ' + text.slice(4) : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
+      const doc = kind === 'approve' || kind === 'reject' ? String(text).split('\n')[0].slice(4) : ''
+      S.actMsg[key] = { kind, text: '「' + (KIND_KO[kind] || kind) + (doc ? ' — ' + doc : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
     }, (err) => {
       if (err && err.code === 'forbidden') S.write = false
       S.actMsg[key] = { kind, text: '보내지 못했어요 — ' + ((err && err.message) || err), bad: true }
@@ -885,19 +923,25 @@
       if (S.localEv.some((e) => e.key === key)) setTimeout(load, 300) // (덧붙인 줄을 곧바로 다시 읽는다)
     })
   }
-  // 확인 창 — Accept · 버림만. 결과: null(취소) | { text }
+  // 확인 창 — Accept · 버림 · 승인 · (v1.5) 거절. 결과: null(취소) | { text }
+  // o.required: 글이 비면 보내기 단추를 닫고 까닭을 보인다(거절의 까닭). o.warn: 눈에 띄는 경고 한 줄(proposal 거절 = 버림)
   function confirmBox(o) {
     return new Promise((resolve) => {
       const prev = document.activeElement
-      const ta = o.input ? el('textarea', { 'aria-label': o.input, maxlength: '2000', placeholder: o.input }) : null
+      const ta = o.input ? el('textarea', { 'aria-label': o.input, maxlength: '2000', placeholder: o.input, 'aria-required': o.required ? 'true' : null }) : null
       const finish = (v) => { document.removeEventListener('keydown', onKey, true); wrap.remove(); if (prev && prev.isConnected) prev.focus(); resolve(v) }
-      const okB = el('button', { type: 'button', class: 'btn primary' + (o.danger ? ' danger' : ''), 'data-confirm': 'ok', onclick: () => finish({ text: ta ? ta.value.trim() : '' }) }, o.ok || '보내기')
+      const okB = el('button', { type: 'button', class: 'btn primary' + (o.danger ? ' danger' : ''), 'data-confirm': 'ok',
+        onclick: () => { if (o.required && !ta.value.trim()) return; finish({ text: ta ? ta.value.trim() : '' }) } }, o.ok || '보내기')
+      const need = o.required ? el('p', { class: 'cf-need', 'data-need': '1', text: '까닭을 적어야 보낼 수 있어요.' }) : null
+      const sync = () => { if (!o.required) return; const empty = !ta.value.trim(); okB.disabled = empty; need.hidden = !empty }
+      if (ta) ta.addEventListener('input', sync)
       const wrap = el('div', { class: 'cf-wrap' }, [
         el('div', { class: 'scrim', onclick: () => finish(null) }),
         el('div', { class: 'cf-box', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cfTitle' }, [
           el('h4', { id: 'cfTitle', text: o.title }),
+          o.warn ? el('p', { class: 'cf-warn', 'data-warn': '1', text: o.warn }) : null,
           el('p', null, o.body),
-          ta ? [el('label', { text: o.input }), ta] : null,
+          ta ? [el('label', { text: o.input }), ta, need] : null,
           el('div', { class: 'cf-foot' }, [el('button', { type: 'button', class: 'btn', 'data-confirm': 'cancel', onclick: () => finish(null) }, '취소'), okB]),
         ]),
       ])
@@ -907,6 +951,7 @@
       }
       document.addEventListener('keydown', onKey, true)
       document.body.appendChild(wrap)
+      sync()
       setTimeout(() => (ta || okB).focus(), 20)
     })
   }
@@ -1214,76 +1259,167 @@
     const parts = c.docsText.split(/\s+·\s+/)
     return d === 'spec' ? parts.some((x) => x.indexOf('specs(') === 0) : parts.includes(d)
   }
-  // approve 줄의 글 첫 줄 = doc=<문서>(약속한 낱말)
+  // approve · (v1.5) reject 줄의 글 첫 줄 = doc=<문서>(약속한 낱말). reject 는 둘째 줄부터 까닭
   function approveDoc(e) { const t = String(e.text || '').split('\n')[0].trim(); return t.indexOf('doc=') === 0 && APPR_DOCS.includes(t.slice(4)) ? t.slice(4) : '' }
+  const rejectReason = (e) => String(e.text || '').split('\n').slice(1).join('\n').trim()
+  /* (v1.5) 걸려 있는 거절: 스냅숏은 { 문서: { at, group, by, reason, fixedAt } }, 시트 「거절」 칸은 한 줄에
+     「<문서> · <시각> · <그룹> · <이름> · [고침 <시각> · ]까닭: <까닭>」(까닭은 늘 맨 뒤 — 「 · 」가 들어 있어도 됨) */
+  function parseRejections(v) {
+    const out = {}
+    const put = (d, o) => { out[d] = { at: parseTime(o.at), atText: str(o.at), group: str(o.group) || DOC_GROUP[d], by: str(o.by), reason: str(o.reason), fixedAt: parseTime(o.fixedAt) } }
+    if (v && typeof v === 'object') { APPR_DOCS.forEach((d) => { if (v[d] && typeof v[d] === 'object') put(d, v[d]) }); return out }
+    str(v).split('\n').forEach((line) => {
+      const i = line.indexOf(' · 까닭: ')
+      if (i < 0) return
+      const p = line.slice(0, i).split(' · ').map(str)
+      if (p.length < 4 || !APPR_DOCS.includes(p[0]) || out[p[0]]) return
+      const fix = p.slice(4).find((x) => x.indexOf('고침 ') === 0)
+      put(p[0], { at: p[1], group: p[2], by: p[3], reason: line.slice(i + ' · 까닭: '.length), fixedAt: fix ? fix.slice(3) : '' })
+    })
+    return out
+  }
+  // 승인 차례 — proposal → spec → design 가운데 아직 승인 안 된 첫 문서(수집기 textutil.turn_of 와 같음)
+  const turnOf = (c) => APPR_DOCS.find((d) => !c.approvals[d]) || null
+  const rejectedDocs = (c) => APPR_DOCS.filter((d) => c.rejections && c.rejections[d] && !c.approvals[d])
+  // 시트 「정보」 약속 판이 v 이상인지(모르면 참 — 판단은 수집기가)
+  function contractAtLeast(v) {
+    const have = str(S.info.contract).split('.').map((x) => parseInt(x, 10)), want = v.split('.').map(Number)
+    if (!isFinite(have[0])) return true
+    return have[0] !== want[0] ? have[0] > want[0] : (have[1] || 0) >= want[1]
+  }
+  const canReject = () => contractAtLeast('1.5')
+  // 문서 상태: done(승인) · pending(보낸 승인 · 거절 처리 중) · missing(문서 없음) · locked(차례 아님) · rejected(거절됨 — 차례) · todo(차례)
   function apprState(c, d) {
     if (c.approvals[d]) return 'done'
-    if (eventsOf(c.key).some((e) => e.kind === 'approve' && approveDoc(e) === d && busyStatus(evStatus(e)))) return 'pending'
-    return hasDoc(c, d) ? 'todo' : 'missing'
+    if (eventsOf(c.key).some((e) => (e.kind === 'approve' || e.kind === 'reject') && approveDoc(e) === d && busyStatus(evStatus(e)))) return 'pending'
+    if (!hasDoc(c, d)) return 'missing'
+    if (turnOf(c) !== d) return 'locked'
+    return c.rejections && c.rejections[d] ? 'rejected' : 'todo'
   }
-  const APPR_MARK = { done: '✓', pending: '…', todo: '○', missing: '○' }
+  const APPR_MARK = { done: '✓', pending: '…', todo: '○', missing: '○', locked: '○', rejected: '✕' }
   function apprTitle(c, d, s) {
-    const a = c.approvals[d]
+    const a = c.approvals[d], r = c.rejections && c.rejections[d]
     return d + ' — ' + DOC_GROUP_LONG[d] + (s === 'done' ? ' 승인 · ' + (a.by || '?') + ' · ' + (isFinite(a.at) ? fmtFull(a.at) : a.atText)
-      : s === 'pending' ? ' 승인 보냄 — 수집기가 처리하는 중' : s === 'missing' ? ' — 아직 없는 문서' : ' 승인 전')
+      : s === 'pending' ? ' 보냄 — 수집기가 처리하는 중' : s === 'missing' ? ' — 아직 없는 문서'
+        : s === 'rejected' ? ' 거절됨 · ' + (r.by || '?') + ' · ' + (isFinite(r.at) ? fmtFull(r.at) : r.atText) + ' · 까닭: ' + r.reason
+          : s === 'locked' ? ' — 차례가 아님(' + turnOf(c) + ' 승인 뒤)' : ' 승인 전')
   }
   function apprRow(c) {
     const out = []
     APPR_DOCS.forEach((d, i) => {
       const s = apprState(c, d)
-      if (i) out.push(' · ')
+      if (i) out.push(' → ')
       out.push(el('span', { class: 'appr-i ' + s, 'data-doc': d, 'data-state': s, title: apprTitle(c, d, s) }, d + ' ' + APPR_MARK[s] + ' ' + DOC_GROUP[d]))
     })
     return out
   }
-  // 카드: 계획 검토 change 는 세 문서 승인 줄. 계획 검토가 아닌 검수 대기 카드는 빠진 승인을 살짝만(아무것도 막지 않음 — design.md 「맡긴 판단」)
+  // 카드: 거절된 문서(「spec 거절됨 — 고치는 중」) · 계획 검토 change 는 세 문서 승인 줄 · 승인 없이 구현에 들어간 change 는 「proposal 승인 전」 ·
+  // 계획 검토가 아닌 검수 대기 카드는 빠진 승인을 살짝만(아무것도 막지 않음 — design.md 「맡긴 판단」)
   function apprCard(c) {
-    if (stageOf(c.stage).end) return null
-    if (c.planReview) return el('span', { class: 'appr', 'data-appr': 'plan' }, apprRow(c))
-    if (c.stage !== '검수 대기') return null
-    const miss = APPR_DOCS.filter((d) => hasDoc(c, d) && apprState(c, d) !== 'done')
-    return miss.length ? el('span', { class: 'appr-note', 'data-appr': 'note', title: '승인은 기록으로만 남아요 — 검수 · Accept 를 막지 않아요', text: miss.join(' · ') + ' 승인 전' }) : null
+    const out = []
+    if (stageOf(c.stage).end) {
+      const r = c.stage === '버림' && c.rejections && c.rejections.proposal
+      return r ? el('span', { class: 'appr-note rej', 'data-appr': 'rejected', title: 'proposal 거절 · ' + (r.by || '?') + ' · 까닭: ' + r.reason, text: 'proposal 거절됨 · ' + cut(r.reason, 30) }) : null
+    }
+    rejectedDocs(c).forEach((d) => {
+      const r = c.rejections[d]
+      out.push(el('span', { class: 'pill rej', 'data-rej': d, 'data-fixed': isFinite(r.fixedAt) ? '1' : null, title: d + ' 거절 · ' + (r.by || '?') + ' · 까닭: ' + r.reason,
+        text: d + ' 거절됨 — ' + (isFinite(r.fixedAt) ? '고침, 다시 승인 기다림' : '고치는 중') }))
+    })
+    if (c.planReview) out.push(el('span', { class: 'appr', 'data-appr': 'plan' }, apprRow(c)))
+    else if (!c.approvals.proposal && !isReviewStage(c.stage)) {
+      out.push(el('span', { class: 'appr-note', 'data-appr': 'pre', title: 'proposal 승인 없이 구현을 시작한 change 예요 — 승인하면 기록으로 남아요(막지는 않음)', text: 'proposal 승인 전' }))
+    } else if (c.stage === '검수 대기') {
+      const miss = APPR_DOCS.filter((d) => hasDoc(c, d) && apprState(c, d) !== 'done' && !(c.rejections && c.rejections[d]))
+      if (miss.length) out.push(el('span', { class: 'appr-note', 'data-appr': 'note', title: '승인은 기록으로만 남아요 — 검수 · Accept 를 막지 않아요', text: miss.join(' · ') + ' 승인 전' }))
+    }
+    return out
   }
   function apprBox(c) {
     const box = el('div', { class: 'appr-box', 'data-appr-box': c.key })
     fillAppr(box, c)
     return box
   }
+  function apprLead(c) {
+    const all = APPR_DOCS.every((d) => c.approvals[d])
+    if (stageOf(c.stage).end) return ['end', c.stage === '버림' && c.rejections.proposal ? 'proposal 이 거절돼 버림으로 갔어요. 되살리려면 채팅으로 말해 주세요.' : '끝난 change 예요 — 승인 · 거절을 더 받지 않아요.']
+    if (c.planReview) return [all ? 'done' : 'wait', all ? '계획 승인 끝 — 세 문서가 모두 승인돼 구현을 시작했어요.'
+      : '계획 검토 — proposal(PO) → spec(비즈니스) → design(아키텍트) 차례로 하나씩 승인해요. 셋 다 승인되면 구현을 시작해요. 받아들이지 않으면 까닭을 적어 거절해요 — proposal 거절은 버림, spec · design 거절은 작업자에게 되돌려 고치게 해요.']
+    if (!c.approvals.proposal) return ['none', isReviewStage(c.stage) ? 'proposal 을 승인하면 곧바로 구현을 시작해요(계획 검토가 아닌 change). 거절하면 버림으로 가요.'
+      : '이 change 는 proposal 승인 전에 구현을 시작했어요(약속 v1.5 전에 만든 change). 승인하면 기록으로 남아요 — 막지는 않아요.']
+    return ['none', '문서는 proposal → spec → design 차례로만 승인 · 거절할 수 있어요. 승인은 record.md 「## 승인」에 이름과 시각으로 남고, 계획 검토가 아니라서 검수 · Accept 를 막지 않아요.']
+  }
   function fillAppr(box, c) {
     clear(box)
-    const all = APPR_DOCS.every((d) => c.approvals[d])
-    box.appendChild(el('p', { class: 'appr-lead', 'data-plan': c.planReview ? (all ? 'done' : 'wait') : 'none', text: c.planReview
-      ? (all ? '계획 승인 끝 — 세 문서가 모두 승인돼 구현을 시작했어요.' : '계획 검토 — proposal(PO) · spec(비즈니스) · design(아키텍트)이 모두 승인되면 구현을 시작해요. 고칠 점은 승인 대신 피드백으로 보내 주세요.')
-      : '승인은 record.md 「## 승인」에 이름과 시각으로 남아요. 이 change 는 계획 검토가 아니라서 승인이 검수 · Accept 를 막지 않아요.' }))
-    const sendable = canSend() && S.write !== false
+    const lead = apprLead(c)
+    box.appendChild(el('p', { class: 'appr-lead', 'data-plan': lead[0], text: lead[1] }))
+    const end = stageOf(c.stage).end
+    const sendable = canSend() && S.write !== false && !end
     const busy = S.sending[c.key] || ''
     const ul = el('ul', { class: 'appr-list' })
     APPR_DOCS.forEach((d) => {
-      const s = apprState(c, d), a = c.approvals[d], need = DOC_ROLES[d]
+      const s = apprState(c, d), a = c.approvals[d], r = c.rejections && c.rejections[d], need = DOC_ROLES[d]
+      const turn = turnOf(c)
       let right = null
-      if (s === 'todo' && sendable) {
-        right = can(need)
-          ? el('button', { type: 'button', class: 'btn sm primary', 'data-appr-act': d, disabled: !!busy, onclick: () => approveAct(c, d) }, busy === 'approve' ? '보내는 중…' : '승인')
-          : el('span', { class: 'appr-why', 'data-why': 'role', text: needText(need) + ' 만' })
+      if (sendable && (s === 'todo' || s === 'rejected' || s === 'locked')) {
+        if (!can(need)) right = el('span', { class: 'appr-why', 'data-why': 'role', text: needText(need) + ' 만' })
+        else {
+          const locked = s === 'locked'
+          const noRej = !canReject()
+          right = el('span', { class: 'appr-btns' }, [
+            el('button', { type: 'button', class: 'btn sm primary', 'data-appr-act': d, disabled: !!busy || locked, title: locked ? turn + ' 승인 뒤에 열려요' : null,
+              onclick: () => approveAct(c, d) }, busy === 'approve' ? '보내는 중…' : '승인'),
+            el('button', { type: 'button', class: 'btn sm danger-line', 'data-appr-rej': d, disabled: !!busy || locked || noRej,
+              title: locked ? turn + ' 승인 뒤에 열려요' : noRej ? '수집기가 약속 v1.5 가 되면 거절할 수 있어요' : d === 'proposal' ? '까닭을 적어 거절 — 버림으로 가요' : '까닭을 적어 거절 — 작업자에게 되돌려요',
+              onclick: () => rejectAct(c, d) }, busy === 'reject' ? '보내는 중…' : '거절'),
+          ])
+        }
       }
+      const rejLine = r && !a ? el('span', { class: 'appr-rej', 'data-rej': d }, [
+        el('b', { text: '거절됨' }), ' · 까닭: ', el('q', { text: r.reason || '(까닭 없음)' }), ' · ' + (r.by || '?') + ' · ',
+        el('span', { title: r.atText, text: isFinite(r.at) ? fmtFull(r.at) : r.atText }),
+        end ? null : el('span', { class: 'appr-fix', 'data-fixed': isFinite(r.fixedAt) ? '1' : '0', text: isFinite(r.fixedAt) ? ' — 고침 ' + fmtFull(r.fixedAt) + ', 다시 승인 기다림' : ' — 작업자가 고치는 중' }),
+      ]) : null
       ul.appendChild(el('li', { 'data-doc': d, 'data-state': s }, [
         el('span', { class: 'appr-doc' }, [el('b', { class: 'mono', text: d }), el('span', { class: 'faint small', text: DOC_GROUP_LONG[d] })]),
-        el('span', { class: 'appr-st ' + s }, s === 'done' ? ['✓ 승인 · ', el('b', { text: a.by || '?' }), ' · ', el('span', { title: a.atText, text: isFinite(a.at) ? fmtFull(a.at) : a.atText })]
-          : s === 'pending' ? '처리 중 — 수집기가 1분 안에 적어요' : s === 'missing' ? '아직 없는 문서' : '승인 전'),
+        el('span', { class: 'appr-st ' + s }, [
+          s === 'done' ? ['✓ 승인 · ', el('b', { text: a.by || '?' }), ' · ', el('span', { title: a.atText, text: isFinite(a.at) ? fmtFull(a.at) : a.atText })]
+            : s === 'pending' ? '처리 중 — 수집기가 1분 안에 적어요' : s === 'missing' ? '아직 없는 문서'
+              : s === 'locked' ? el('span', { 'data-why': 'order', text: '차례가 아니에요 — ' + turn + ' 승인 뒤에 열려요' })
+                : s === 'rejected' ? null : end ? '승인 안 됨' : '승인 전 — 지금 차례',
+          rejLine,
+        ]),
         right,
       ]))
     })
     box.appendChild(ul)
+    if (sendable && !canReject()) box.appendChild(el('p', { class: 'appr-why', 'data-why': 'contract', text: '거절은 수집기가 약속 v1.5 가 된 뒤에 보낼 수 있어요(지금 시트의 약속 판 ' + S.info.contract + ').' }))
     const m = S.actMsg[c.key]
-    if (m && m.kind === 'approve') box.appendChild(el('p', { class: 'act-msg' + (m.bad ? ' bad' : ''), role: 'status', text: m.text }))
+    if (m && (m.kind === 'approve' || m.kind === 'reject')) box.appendChild(el('p', { class: 'act-msg' + (m.bad ? ' bad' : ''), role: 'status', text: m.text }))
   }
   function approveAct(c, d) {
     c = findChange(c.key) || c
-    if (!can(DOC_ROLES[d]) || apprState(c, d) !== 'todo') return
+    const s = apprState(c, d)
+    if (!can(DOC_ROLES[d]) || (s !== 'todo' && s !== 'rejected')) return
+    const start = !c.planReview && d === 'proposal' && isReviewStage(c.stage)
     confirmBox({ title: d + ' 승인 — ' + DOC_GROUP_LONG[d], ok: '승인 보내기',
       body: [el('b', { text: c.key }), ' 의 ' + d + ' 문서를 ' + DOC_GROUP_LONG[d] + '(으)로 승인해요. 수집기가 record.md 「## 승인」에 이름과 시각을 한 줄로 남겨요(메일 주소는 남기지 않음).' +
-        (c.planReview ? ' 세 문서가 모두 승인되면 구현을 시작해요.' : '')] })
+        (c.planReview ? (d === 'design' ? ' 세 문서가 모두 승인돼 구현을 시작해요.' : ' 다음 차례는 ' + APPR_DOCS[APPR_DOCS.indexOf(d) + 1] + ' 이에요.') : start ? ' 승인하면 곧바로 구현을 시작해요.' : '')] })
       .then((r) => { if (r) send(c, 'approve', 'doc=' + d) })
+  }
+  // (v1.5) 거절 — 까닭 필수(빈 까닭은 보내지 못함). proposal 거절 = 버림(PR 닫기), spec · design 거절 = 작업자에게 되돌림
+  function rejectAct(c, d) {
+    c = findChange(c.key) || c
+    const s = apprState(c, d)
+    if (!can(DOC_ROLES[d]) || !canReject() || (s !== 'todo' && s !== 'rejected')) return
+    const pr = c.pr && c.pr.number && c.pr.state === 'OPEN' ? c.pr : null
+    confirmBox({ title: d + ' 거절 — ' + (d === 'proposal' ? '버림' : '작업자에게 되돌림'), ok: '거절 보내기', danger: d === 'proposal', required: true,
+      input: '까닭(꼭 적어 주세요 — 작업자에게 그대로 전해져요)',
+      warn: d === 'proposal' ? '버림으로 가요(PR 닫기) — ' + (pr ? 'PR #' + pr.number + ' 을 닫고 ' : '') + '이 change 는 「버림」 열로 가요. 브랜치 · 작업 트리는 남아요.' : null,
+      body: [el('b', { text: c.key }), ' 의 ' + d + ' 문서를 ' + DOC_GROUP_LONG[d] + '(으)로 거절해요. ' + (d === 'proposal'
+        ? '수집기가 record.md 「## 승인」에 거절 줄(까닭 · 이름 · 시각)을 남기고 버림으로 보내요.'
+        : '수집기가 record.md 「## 승인」에 거절 줄을 남기고 까닭을 작업자에게 보내요. 작업자가 고친 뒤 다시 승인을 받아요 — change 는 버리지 않아요.')] })
+      .then((r) => { if (r && r.text) send(c, 'reject', 'doc=' + d + '\n' + r.text) })
   }
 
   /* ── (v1.3) 접수 대기 — 「받은 사건」의 propose 줄에서 바로 만든다(약속 「새 요청」 끝의 규칙) ── */
@@ -1472,6 +1608,7 @@
     else if (VO.rec) { VO.rec = null; renderVoice() }
     NR.open = false
     saveDraft()
+    clearTimeout(pasteT); $('nrPasted').textContent = ''
     $('newDrawer').hidden = true
     document.body.classList.remove('dragging')
     document.body.style.overflow = S.open ? 'hidden' : ''
@@ -1481,17 +1618,90 @@
     if (back && !back.hidden) back.focus()
   }
   function fmtSize(n) { return n < 1024 ? n + 'B' : n < 1048576 ? Math.round(n / 1024) + 'KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + 'MB' : (n / 1073741824).toFixed(1) + 'GB' }
-  function addFiles(list) {
-    if (!NR.open || NR.sending) return
-    let over = 0
-    Array.prototype.forEach.call(list || [], (f) => {
-      if (NR.files.length >= UP.MAX_FILES) { over++; return }
+  // 첨부에 넣는다(고르기 · 끌어다 놓기 · 붙여 넣기). 넣은 것과 한도 때문에 빠진 수를 돌려준다
+  function addFiles(list, opt) {
+    const r = { added: [], over: 0 }
+    if (!NR.open || NR.sending) return r
+    const pasted = !!(opt && opt.pasted), now = Date.now()
+    Array.prototype.forEach.call(list || [], (f0) => {
+      if (NR.files.length >= UP.MAX_FILES) { r.over++; return }
+      const f = pasted ? pastedFile(f0, now) : f0
       const big = (f.size || 0) > UP.MAX_BYTES
-      NR.files.push({ id: ++NR.seq, file: f, name: cleanName(f.name) || '파일', size: f.size || 0, mime: f.type || '', state: big ? 'bad' : 'ready', big, sent: 0, url: '', err: big ? '5GB 가 넘는 파일은 올릴 수 없어요' : '', shareError: '' })
+      const it = { id: ++NR.seq, file: f, name: cleanName(f.name) || '파일', size: f.size || 0, mime: f.type || '', state: big ? 'bad' : 'ready', big, sent: 0, url: '', err: big ? '5GB 가 넘는 파일은 올릴 수 없어요' : '', shareError: '', pasted, fresh: pasted }
+      NR.files.push(it)
+      r.added.push(it)
     })
     renderNrFiles()
+    r.added.forEach((it) => { it.fresh = false }) // 막 붙여 넣은 줄은 한 번만 반짝인다
     fillNewFoot()
-    if (over) nrMsg('파일은 한 번에 ' + UP.MAX_FILES + '개까지예요 — ' + over + '개는 넣지 않았어요.', true)
+    if (r.over) nrMsg('파일은 한 번에 ' + UP.MAX_FILES + '개까지예요 — ' + r.over + '개는 넣지 않았어요.', true)
+    return r
+  }
+
+  /* ── (2026-12-06) 붙여 넣기 — 서랍이 열려 있을 때 클립보드에 그림(파일)이 있으면 첨부에 바로 넣는다 ──
+     브라우저는 화면 캡처를 대개 「image.png」로 준다 → 「붙여 넣은 그림 21-05-09.png」(한국 시각)로, 이미 있는 이름이면 「(2)」를 붙인다.
+     Finder 등에서 복사한 파일은 제 이름 그대로 둔다. 글이 함께 있으면(웹 · 문서에서 복사) 글은 평소대로 칸에 들어가게 둔다. */
+  const PASTE_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif', 'image/bmp': 'bmp', 'image/tiff': 'tiff', 'image/heic': 'heic', 'image/heif': 'heif', 'image/svg+xml': 'svg' }
+  const isImage = (type) => /^image\//i.test(String(type || ''))
+  function pasteName(f, ms) {
+    const name = cleanName(f.name), type = String(f.type || '').toLowerCase()
+    if (name && !/^image\.[a-z0-9]+$/i.test(name)) return name
+    const ext = ((/\.([a-z0-9]+)$/i.exec(name) || [])[1] || PASTE_EXT[type] || (type.split('/')[1] || '').replace(/[^a-z0-9]/g, '') || 'png').toLowerCase()
+    const k = kst(ms)
+    return (isImage(type) || !type ? '붙여 넣은 그림 ' : '붙여 넣은 파일 ') + p2(k.getUTCHours()) + '-' + p2(k.getUTCMinutes()) + '-' + p2(k.getUTCSeconds()) + '.' + ext
+  }
+  function uniqueName(name) {
+    const taken = (n) => NR.files.some((x) => x.name === n)
+    if (!taken(name)) return name
+    const m = /^(.*?)(\.[^.\s]{1,8})?$/.exec(name)
+    for (let i = 2; ; i++) { const n = m[1] + ' (' + i + ')' + (m[2] || ''); if (!taken(n)) return n }
+  }
+  // 드라이브에 올라가는 이름도 같게 — 이름이 바뀌면 같은 바이트로 새 File 을 만든다
+  function pastedFile(f, ms) {
+    const name = uniqueName(pasteName(f, ms))
+    if (name === f.name) return f
+    try { return new File([f], name, { type: f.type || '', lastModified: f.lastModified || ms }) } catch (e) { return f }
+  }
+  function clipFiles(cd) {
+    const out = []
+    Array.prototype.forEach.call(cd.items || [], (it) => { if (it && it.kind === 'file') { const f = it.getAsFile(); if (f) out.push(f) } })
+    if (!out.length) Array.prototype.forEach.call(cd.files || [], (f) => out.push(f)) // items 가 없는 브라우저(같은 파일을 두 번 넣지 않게 한쪽만)
+    return out
+  }
+  let pasteT = null
+  function pasteNote(r) {
+    const n = $('nrPasted')
+    const img = r.added.filter((f) => isImage(f.mime)).length, other = r.added.length - img
+    const parts = []
+    if (img) parts.push('그림 ' + img + '장')
+    if (other) parts.push('파일 ' + other + '개')
+    const said = [parts.length ? parts.join(' · ') + (other ? '를' : '을') + ' 첨부했어요.' : '',
+      r.over ? '파일은 한 번에 ' + UP.MAX_FILES + '개까지예요 — ' + r.over + '개는 넣지 않았어요.' : ''].filter(Boolean).join(' ')
+    clearTimeout(pasteT)
+    // 같은 글이 이어져도 화면 읽기 프로그램이 다시 읽도록 한 번 비운 뒤 쓴다
+    n.textContent = ''
+    n.className = 'nr-pasted' + (r.over ? ' bad' : '')
+    n.setAttribute('data-n', String(r.added.length))
+    pasteT = setTimeout(() => {
+      n.textContent = said
+      pasteT = setTimeout(() => { n.textContent = '' }, r.over ? 10000 : 6000)
+    }, 30)
+  }
+  function onPaste(e) {
+    if (!NR.open || NR.sending) return
+    const cd = e.clipboardData
+    if (!cd) return
+    // 서랍 안(글 칸 · 링크 칸 · 단추 등)이나 아무 데도 고르지 않은 화면에서 붙여 넣은 것만
+    const t = e.target
+    if (t && t.nodeType === 1 && t !== document.body && t !== document.documentElement && !$('newDrawer').contains(t)) return
+    const files = clipFiles(cd)
+    if (!files.length) return
+    // 글이 없거나 붙여 넣은 파일 이름뿐이면(Finder 에서 파일 복사) 글 칸에 넣지 않는다. 글이 있으면 그대로 들어가게 둔다
+    const names = files.map((f) => f.name)
+    const text = String(cd.getData('text/plain') || '').trim()
+    const onlyNames = !text || text.split(/\r?\n/).every((s) => { const x = s.trim(); return !x || names.indexOf(x) >= 0 || names.indexOf(x.split('/').pop()) >= 0 })
+    if (onlyNames) e.preventDefault()
+    pasteNote(addFiles(files, { pasted: true }))
   }
   function upState(f) {
     const pct = f.size ? Math.floor((f.sent / f.size) * 100) : 0
@@ -1503,7 +1713,7 @@
     ul.hidden = !NR.files.length
     NR.files.forEach((f) => {
       const st = upState(f)
-      ul.appendChild(el('li', { 'data-file': f.name, 'data-state': f.state }, [
+      ul.appendChild(el('li', { 'data-file': f.name, 'data-state': f.state, 'data-pasted': f.pasted ? '1' : null, class: f.fresh ? 'fresh' : null }, [
         el('span', { class: 'nr-fname', text: f.name, title: f.name }),
         el('span', { class: 'nr-fsize faint', text: fmtSize(f.size) }),
         el('span', { class: 'nr-fst ' + f.state, text: st, title: st }),
@@ -2058,6 +2268,15 @@
   document.addEventListener('dragover', (e) => { if (!NR.open || NR.sending || !hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy' })
   document.addEventListener('dragleave', (e) => { if (!NR.open || !hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dragging') })
   document.addEventListener('drop', (e) => { if (!NR.open || !hasFiles(e)) return; e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging'); addFiles(e.dataTransfer.files) })
+  // (2026-12-06) 붙여 넣기 — 서랍이 열려 있으면 클립보드의 그림(파일)을 첨부에 넣는다. 글쇠 안내: 맥 · 아이폰 · 아이패드 ⌘V, 나머지 Ctrl+V, 손가락만 쓰는 화면은 길게 누르기
+  document.addEventListener('paste', onPaste)
+  {
+    const mm = (q) => !!(window.matchMedia && window.matchMedia(q).matches)
+    const touch = mm('(pointer: coarse)') && !mm('(any-pointer: fine)')
+    const k = $('nrPasteKey')
+    k.textContent = touch ? '칸을 길게 눌러 「붙여넣기」' : /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '') ? '⌘V' : 'Ctrl+V'
+    k.classList.toggle('touch', touch)
+  }
   document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (NR.open) closeNew(); else if (S.open) closeDetail() })
   if (S.preview) { $('previewBadge').hidden = false; $('refreshBtn').title = '미리 보기는 다시 읽지 않습니다' }
   setInterval(() => { if (!document.hidden && !S.preview) load() }, REFRESH_MS)
