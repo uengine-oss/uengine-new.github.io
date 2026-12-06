@@ -6,15 +6,20 @@
 //     read(): 「변경」 · 「정보」 · 「받은 사건」(1분마다) · docs(c): 「문서」에서 그 key 의 행만(자세히 보기를 열 때)
 //     access(): 「받은 사건」 탭 보호의 requestingUserCanEdit 로 이 사람이 덧붙일 수 있는지(모르면 null — 그때는 403 으로 안다)
 //     send(ev): 「받은 사건」에 A~E(시각 · 누가 · key · 종류 · 글) 한 줄만 values.append(RAW — 글이 수식으로 읽히지 않게)
+//   · (약속 v1.3) 「새 요청」의 첨부: grant({ drive: true }) 가 쓰기 권한과 drive.file(이 앱이 만든 파일만)을 한 번의 동의로 함께 묻고
+//     (보내기를 누른 그 자리에서), upload(file) 이 보내는 사람의 내 드라이브 「change 보드 첨부」 폴더(없으면 만듦)에 이어 올리기로
+//     올린 뒤 회사 도메인 읽기 권한(allowFileDiscovery 거짓 — 주소를 아는 회사 계정만)을 준다. 드라이브가 막히면 까닭을 담은 오류(code)
 //   · 토큰은 이 탭에만(sessionStorage), 한 시간. 아이폰 · 아이패드 홈 화면 앱(navigator.standalone)은 팝업이 토큰을 못 돌려주므로
 //     Google 로 갔다 오는 방식(OAuth redirect, 주소 #fragment, 한 번 쓰는 state 확인) — 이 페이지 주소가 승인된 리디렉션 URI 여야 한다.
-// 옛 작업 흐름 대시보드(web/web.js)의 로그인 문 · 말투를 이어받은 새 파일이다(Code.gs 흉내 · 쓰기 · 드라이브 올리기는 없다).
+// 옛 작업 흐름 대시보드(web/web.js)의 로그인 문 · 말투 · 드라이브 올리기(이어 올리기 · 오류 말)를 이어받은 새 파일이다(Code.gs 흉내 · 첨부 폴더 풀은 없다).
 (function () {
   'use strict'
   var CFG = window.CB_CONFIG || {}
   var SCOPES = 'https://www.googleapis.com/auth/spreadsheets.readonly openid email profile'
   var WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets'
+  var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
   var EVENTS = '받은 사건'
+  var ROLES = '역할' // (v1.3) 역할 데이터베이스 — 시트 주인이 고치는 탭(이메일 · 이름 · po · uiux · architect 체크박스)
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var KEY = 'cb-auth'
   var auth = null // {access_token, exp, scope, me: {email, name}}
@@ -95,14 +100,16 @@
       })
       .catch(function (e) { u.reject(e instanceof Error ? e : new Error(String(e))) })
   }
-  // 쓰기 토큰 — 단추를 누른 그 자리에서 부른다(팝업은 사람이 누른 직후에만 열린다)
-  function writeAuth() {
+  // 쓰기 토큰 — 단추를 누른 그 자리에서 부른다(팝업은 사람이 누른 직후에만 열린다). opt.drive: 드라이브(drive.file)도 같은 동의로 —
+  // 세부 동의에서 드라이브만 빼면 쓰기 토큰은 그대로 쓰고, 올리기가 「허락하지 않음」으로 멈춘다(글은 보낼 수 있다)
+  function writeAuth(opt) {
+    var want = [WRITE_SCOPE].concat(opt && opt.drive ? [DRIVE_SCOPE] : [])
     if (!(auth && auth.exp > Date.now() + 60000)) {
       return ready().then(function () { throw new Error('다시 로그인했어요 — 한 번 더 눌러 주세요.') })
     }
-    if (hasScope(auth.scope, WRITE_SCOPE)) return Promise.resolve(auth)
+    if (want.every(function (x) { return hasScope(auth.scope, x) })) return Promise.resolve(auth)
     if (IOS_STANDALONE || CFG.signIn === 'redirect') {
-      redirectSignIn(SCOPES + ' ' + WRITE_SCOPE, auth.me.email)
+      redirectSignIn(SCOPES + ' ' + want.join(' '), auth.me.email)
       return new Promise(function () {}) // (Google 로 다녀온다 — 돌아오면 다시 누른다)
     }
     var c = tokenClient()
@@ -110,7 +117,7 @@
     var me = auth.me
     return new Promise(function (resolve, reject) {
       upgrade = { resolve: resolve, reject: reject, me: me }
-      c.requestAccessToken({ scope: SCOPES + ' ' + WRITE_SCOPE, prompt: '', login_hint: me.email })
+      c.requestAccessToken({ scope: SCOPES + ' ' + want.join(' '), prompt: '', login_hint: me.email })
     })
   }
   // ---------- 아이폰 홈 화면 앱: Google 로 갔다 오기 ----------
@@ -212,7 +219,8 @@
           if (pr.length) write = pr.some(function (x) { return x.requestingUserCanEdit === true }) ? true
             : pr.some(function (x) { return x.unprotectedRanges && x.unprotectedRanges.length }) ? null : false
         }
-        return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh }
+        var roles = (j.sheets || []).some(function (x) { return x.properties && x.properties.title === ROLES })
+        return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: roles }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -223,8 +231,12 @@
     return m.then(function (mt) {
       var ranges = [q('변경'), q('정보')]
       if (mt.hasEvents) ranges.push(q(EVENTS) + '!A1:G')
-      return batch(ranges).then(function (r) {
-        return { kind: 'sheet', change: r[0], info: r[1], events: mt.hasEvents ? r[2] : null, title: mt.title }
+      // (v1.3) 「역할」은 값 그대로(체크박스 = 참 · 거짓) 따로 읽는다 — 못 읽으면 null(화면은 「쓸 수 있는 사람 = 모든 역할」로)
+      var roles = mt.hasRoles ? api('/values/' + q(ROLES) + '!A2:E?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE')
+        .then(function (j) { return j.values || [] }, function () { return null }) : Promise.resolve(null)
+      return Promise.all([batch(ranges), roles]).then(function (x) {
+        var r = x[0]
+        return { kind: 'sheet', change: r[0], info: r[1], events: mt.hasEvents ? r[2] : null, roles: x[1], title: mt.title }
       })
     })
   }
@@ -234,7 +246,7 @@
     var d = new Date(Date.now() + 9 * 3600 * 1000), p = function (n) { return (n < 10 ? '0' : '') + n }
     return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds()) + '+09:00'
   }
-  var KINDS = { accept: 1, feedback: 1, hold: 1, unhold: 1, drop: 1 }
+  var KINDS = { accept: 1, feedback: 1, hold: 1, unhold: 1, drop: 1, propose: 1, approve: 1 } // (v1.3 propose · approve)
   function send(ev) {
     if (!ev || !KINDS[ev.kind] || !ev.key) return Promise.reject(new Error('보낼 수 없는 사건이에요.'))
     return writeAuth().then(function (a) {
@@ -253,7 +265,7 @@
             throw new Error('로그인이 끝났어요 — 다시 로그인한 뒤 눌러 주세요.')
           }
           if (r.status === 403 || (r.status === 400 && /protect/i.test(msg))) {
-            var e = new Error('이 시트에 쓸 권한이 없어요 — 「받은 사건」은 시트에 쓸 수 있는 사람(지금은 소유자)만 덧붙일 수 있어요.')
+            var e = new Error('이 시트에 쓸 권한이 없어요 — 「받은 사건」은 시트에 쓸 수 있는 사람(지금은 소유자 — 역할이 있는 사람에게 쓰기를 여는 것은 시트 주인이 정해요)만 덧붙일 수 있어요.')
             e.code = 'forbidden'
             throw e
           }
@@ -276,7 +288,128 @@
       })
     })
   }
-  window.CB_SOURCE = { read: read, docs: docs, access: access, send: send, me: function () { return auth && auth.me } }
+
+  // ---------- (v1.3) 「새 요청」 첨부: 구글 드라이브(drive.file) ----------
+  var DRIVE_API = 'https://www.googleapis.com/drive/v3/files'
+  var UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size'
+  var FOLDER_NAME = 'change 보드 첨부'
+  var FOLDER_MIME = 'application/vnd.google-apps.folder'
+  var MAX_FILES = 20, MAX_BYTES = 5 * 1024 * 1024 * 1024
+  var DMSG = {
+    'drive-off': '드라이브 올리기가 아직 켜지지 않았어요(이 앱의 Google 프로젝트에서 Drive API 가 꺼져 있음) — 관리자에게 알려 주세요. 파일 대신 링크를 붙여 보낼 수 있어요.',
+    consent: '드라이브에 파일을 올리도록 허락하지 않았어요 — 다시 보내면 다시 물어요. 파일 대신 링크를 붙여 보낼 수 있어요.',
+    auth: '로그인한 지 오래돼 드라이브가 받지 않았어요 — 다시 보내 주세요.',
+    quota: '드라이브 저장 공간이 모자라요 — 파일 대신 링크를 붙여 보낼 수 있어요.',
+  }
+  function uerr(code, msg) { var e = new Error(msg); e.code = code; return e }
+  // 쓰기와 드라이브를 한 번의 동의로(보내기를 누른 그 자리에서). 드라이브를 빼고 허락하면 drive: false
+  function grant(opt) { return writeAuth(opt).then(function (a) { return { write: true, drive: hasScope(a.scope, DRIVE_SCOPE) } }) }
+  function driveFail(status, j) {
+    var err = (j && j.error) || {}
+    var reasons = [].concat((err.errors || []).map(function (x) { return x && x.reason }), (err.details || []).map(function (x) { return x && x.reason }), [err.status])
+    var has = function (r) { return reasons.indexOf(r) >= 0 }
+    var msg = String(err.message || '')
+    if (status === 403 && (has('accessNotConfigured') || has('SERVICE_DISABLED') || /has not been used in project|is disabled/i.test(msg))) return uerr('drive-off', DMSG['drive-off'])
+    if (status === 403 && (has('insufficientPermissions') || has('ACCESS_TOKEN_SCOPE_INSUFFICIENT') || /insufficient.*scope/i.test(msg))) return uerr('consent', DMSG.consent)
+    if (status === 401) return uerr('auth', DMSG.auth)
+    if (status === 403 && has('storageQuotaExceeded')) return uerr('quota', DMSG.quota)
+    if (status === 429 || status >= 500 || status === 0) { var e = uerr('retry', '드라이브가 잠시 바빠요(' + (status || '연결 끊김') + ')'); e.retry = true; return e }
+    return uerr('fail', '드라이브가 받지 않았어요(' + status + (msg ? ' · ' + msg.slice(0, 120) : '') + ')')
+  }
+  function readJson(r) { return r.text().then(function (t) { try { return JSON.parse(t) } catch (e) { return null } }) }
+  function driveToken() {
+    if (!(auth && auth.exp > Date.now() + 60000)) return Promise.reject(uerr('auth', DMSG.auth))
+    if (!hasScope(auth.scope, DRIVE_SCOPE)) return Promise.reject(uerr('consent', DMSG.consent))
+    return Promise.resolve(auth.access_token)
+  }
+  function dfetch(url, o) {
+    return driveToken().then(function (tok) {
+      o = o || {}
+      var h = { Authorization: 'Bearer ' + tok }
+      Object.keys(o.headers || {}).forEach(function (k) { h[k] = o.headers[k] })
+      return fetch(url, { method: o.method || 'GET', headers: h, body: o.body })
+    }).then(function (r) {
+      if (r.ok) return r
+      return readJson(r).then(function (j) { throw driveFail(r.status, j) })
+    }, function (e) { if (e && e.code) throw e; throw driveFail(0, null) })
+  }
+  // 내 드라이브의 「change 보드 첨부」 폴더(drive.file 은 이 앱이 만든 것만 보이므로 찾기 = 전에 이 앱이 만든 것) — 없으면 만든다
+  var folderP = null
+  function folder() {
+    if (folderP) return folderP
+    var q = "name = '" + FOLDER_NAME + "' and mimeType = '" + FOLDER_MIME + "' and trashed = false"
+    folderP = dfetch(DRIVE_API + '?spaces=drive&pageSize=1&fields=' + encodeURIComponent('files(id)') + '&q=' + encodeURIComponent(q))
+      .then(function (r) { return r.json() })
+      .then(function (j) {
+        var f = j && j.files && j.files[0]
+        if (f && f.id) return f.id
+        return dfetch(DRIVE_API + '?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+          body: JSON.stringify({ name: FOLDER_NAME, mimeType: FOLDER_MIME }) }).then(function (r) { return r.json() }).then(function (d) { return d.id })
+      })
+    folderP.catch(function () { folderP = null })
+    return folderP
+  }
+  function chunkSize() { var c = Number(window.CB_UPLOAD_CHUNK); var q = 256 * 1024; return c >= q && c % q === 0 ? c : 32 * q } // (8 MiB · 256 KiB 의 배수)
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms) }) }
+  function putChunk(session, file, from, to, onSent) {
+    return new Promise(function (resolve) {
+      var x = new XMLHttpRequest()
+      x.open('PUT', session)
+      var size = file.size
+      x.setRequestHeader('Content-Range', from == null ? 'bytes */' + size : size ? 'bytes ' + from + '-' + (to - 1) + '/' + size : 'bytes */0')
+      if (from != null && onSent) x.upload.onprogress = function (e) { onSent(e.loaded) }
+      x.onload = function () {
+        var body = null
+        try { body = JSON.parse(x.responseText || 'null') } catch (e) { body = null }
+        resolve({ status: x.status, range: x.getResponseHeader('Range'), body: body })
+      }
+      x.onerror = x.ontimeout = function () { resolve({ status: 0 }) }
+      x.send(from == null || !size ? null : file.slice(from, to))
+    })
+  }
+  // 파일 하나 → { id, name, url, shared(회사 읽기 권한을 줬는지), shareError }. onProgress(보낸 바이트)
+  function upload(file, onProgress) {
+    var size = file.size, offset = 0, tries = 0, session = null
+    var tell = function (n) { if (onProgress) onProgress(Math.min(size, n)) }
+    var start = function (folderId) {
+      return dfetch(UPLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': file.type || 'application/octet-stream', 'X-Upload-Content-Length': String(size) },
+        body: JSON.stringify({ name: file.name, parents: [folderId] }) }).then(function (r) {
+        session = r.headers.get('Location')
+        if (!session) throw uerr('fail', '드라이브가 올릴 주소를 주지 않았어요')
+      })
+    }
+    var step = function () {
+      if (offset >= size && size > 0) return putChunk(session, file, null).then(handle)
+      var to = Math.min(size, offset + chunkSize())
+      var from = offset
+      return putChunk(session, file, size ? from : 0, to, function (n) { tell(from + n) }).then(handle)
+    }
+    var handle = function (res) {
+      if (res.status === 200 || res.status === 201) { tell(size); return res.body }
+      if (res.status === 308) { var m = /bytes=\d+-(\d+)/.exec(res.range || ''); offset = m ? Number(m[1]) + 1 : 0; tries = 0; tell(offset); return step() }
+      var e = driveFail(res.status, res.body)
+      if (!e.retry || ++tries > 4) throw e
+      return wait(Math.min(8000, 500 * Math.pow(2, tries))).then(function () { return putChunk(session, file, null) }).then(function (q) {
+        if (q.status === 200 || q.status === 201) return handle(q)
+        if (q.status === 308) return handle(q)
+        throw driveFail(q.status, q.body)
+      })
+    }
+    if (size > MAX_BYTES) return Promise.reject(uerr('fail', '5GB 가 넘는 파일은 올릴 수 없어요'))
+    tell(0)
+    return folder().then(start).then(step).then(function (body) {
+      if (!body || !body.id) throw uerr('fail', '드라이브의 답을 읽지 못했어요')
+      var out = { id: body.id, name: body.name || file.name, url: 'https://drive.google.com/file/d/' + body.id + '/view', shared: false, shareError: '' }
+      if (!CFG.domain) return out
+      // 회사 도메인 읽기 — 주소를 아는 회사 계정만 연다(찾기에는 안 나옴). 못 주면 그대로 두고 알린다(나만 여는 파일)
+      return dfetch(DRIVE_API + '/' + encodeURIComponent(body.id) + '/permissions?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+        body: JSON.stringify({ type: 'domain', role: 'reader', domain: CFG.domain, allowFileDiscovery: false }) })
+        .then(function () { out.shared = true; return out }, function (e) { out.shareError = (e && e.message) || String(e); return out })
+    })
+  }
+
+  window.CB_SOURCE = { read: read, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
+    grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME } }
 
   // ---------- 설치한 앱: 서비스 워커(앱 껍데기만 — sw.js) ----------
   function registerSW() {
