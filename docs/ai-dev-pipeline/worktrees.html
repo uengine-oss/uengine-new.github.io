@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>작업 트리와 병렬 에이전트 · 브리프 — AI 개발 자동화 환경 튜토리얼</title>
-<meta name="description" content="기능이나 PR마다 git 작업 트리를 하나씩 만들고, 공통 핵심은 주 세션이 직접 만든 뒤 겹치지 않는 갈래를 에이전트에게 나눠 맡깁니다. 브리프에는 담당 파일 · 포트 · 완료 조건 · 보고 형식을 적고, 커밋은 주 세션이 diff와 시험 결과를 확인한 뒤에 합니다.">
+<meta name="description" content="change마다 git 작업 트리가 하나씩 있습니다(3장의 `new-change.sh`가 만듭니다). 주 세션이 공통 핵심을 직접 만든 뒤 겹치지 않는 갈래를 에이전트에게 나눠 맡깁니다. 브리프에는 change 폴더 · 담당 파일 · 포트 · 완료 조건 · 보고 형식을 적고, 커밋은 주 세션이 diff와 시험 결과를 확인한 뒤에 합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/worktrees.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="작업 트리와 병렬 에이전트 · 브리프 — AI 개발 자동화 환경 튜토리얼">
-<meta property="og:description" content="기능이나 PR마다 git 작업 트리를 하나씩 만들고, 공통 핵심은 주 세션이 직접 만든 뒤 겹치지 않는 갈래를 에이전트에게 나눠 맡깁니다. 브리프에는 담당 파일 · 포트 · 완료 조건 · 보고 형식을 적고, 커밋은 주 세션이 diff와 시험 결과를 확인한 뒤에 합니다.">
+<meta property="og:description" content="change마다 git 작업 트리가 하나씩 있습니다(3장의 `new-change.sh`가 만듭니다). 주 세션이 공통 핵심을 직접 만든 뒤 겹치지 않는 갈래를 에이전트에게 나눠 맡깁니다. 브리프에는 change 폴더 · 담당 파일 · 포트 · 완료 조건 · 보고 형식을 적고, 커밋은 주 세션이 diff와 시험 결과를 확인한 뒤에 합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/worktrees.html">
 <meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -25,7 +25,7 @@
   <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
   <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
   <div class="search">
-    <input id="q" type="search" placeholder="검색 (예: SKILL.md, 작업 트리, F-XX-NN, 위임 판단, 구글 폼)" autocomplete="off" aria-label="튜토리얼 검색">
+    <input id="q" type="search" placeholder="검색 (예: new-change.sh, 검수 대기, 계획 검토, design.md, F-XX-NN)" autocomplete="off" aria-label="튜토리얼 검색">
     <div id="results" class="results" hidden></div>
   </div>
   <nav class="links">
@@ -42,35 +42,40 @@
 <li><a href="instructions.html"><span class="n">01</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a></li>
 <li><a href="first-skill.html"><span class="n">02</span>첫 스킬 만들기</a></li>
 </ul>
-<div class="nav-part">2부 만들고 확인하기</div><ul>
-<li><a href="worktrees.html" class="on" aria-current="page"><span class="n">03</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
-<li><a href="tests.html"><span class="n">04</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
-<li><a href="spec.html"><span class="n">05</span>OpenSpec 스펙과 증거</a></li>
-<li><a href="review.html"><span class="n">06</span>병합 전 독립 검토</a></li>
+<div class="nav-part">2부 요청에서 구현까지</div><ul>
+<li><a href="request-change.html"><span class="n">03</span>요청을 change로</a></li>
+<li><a href="worktrees.html" class="on" aria-current="page"><span class="n">04</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
+<li><a href="tests.html"><span class="n">05</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
+<li><a href="spec.html"><span class="n">06</span>스펙 delta · design.md · archive</a></li>
+<li><a href="review.html"><span class="n">07</span>병합 전 독립 검토</a></li>
 </ul>
 <div class="nav-part">3부 남기고 알리기</div><ul>
-<li><a href="decisions.html"><span class="n">07</span>결정 기록: 사용자 말 그대로</a></li>
-<li><a href="polish.html"><span class="n">08</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
-<li><a href="videos.html"><span class="n">09</span>영상 자동화: 구현 설명과 데모</a></li>
+<li><a href="decisions.html"><span class="n">08</span>결정 기록: 사용자 말 그대로</a></li>
+<li><a href="polish.html"><span class="n">09</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
+<li><a href="videos.html"><span class="n">10</span>영상 자동화: 구현 설명과 데모</a></li>
 </ul>
-<div class="nav-part">4부 한 바퀴로 묶기</div><ul>
-<li><a href="work-board.html"><span class="n">10</span>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</a></li>
-<li><a href="recording-loop.html"><span class="n">11</span>녹화 한 편에서 운영까지</a></li>
-<li><a href="feature-bundle.html"><span class="n">12</span>기능 한 묶음으로 끝내기</a></li>
+<div class="nav-part">4부 change 보드로 묶기</div><ul>
+<li><a href="change-board.html"><span class="n">11</span>change 보드</a></li>
+<li><a href="plan-review.html"><span class="n">12</span>새 요청 · 계획 검토 · 역할 승인</a></li>
+<li><a href="accept.html"><span class="n">13</span>검수 · Accept · 병합 · archive</a></li>
+<li><a href="recording-loop.html"><span class="n">14</span>녹화 한 편에서 운영까지</a></li>
+<li><a href="feature-bundle.html"><span class="n">15</span>기능 한 묶음으로 끝내기</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="prompts.html"><span class="n">13</span>프롬프트 모음</a></li>
+<li><a href="prompts.html"><span class="n">16</span>프롬프트 모음</a></li>
+<li><a href="work-board.html"><span class="n">17</span>옛 방식에서 옮기기</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">2부 만들고 확인하기<span class="chap">3</span></div>
+    <div class="crumb">2부 요청에서 구현까지<span class="chap">4</span></div>
     <h1>작업 트리와 병렬 에이전트 · 브리프</h1>
     <article>
+<!-- video:worktrees pending () -->
 <blockquote>
-<p>기능이나 PR마다 git 작업 트리를 하나씩 만들고, 공통 핵심은 주 세션이 직접 만든 뒤 겹치지 않는 갈래를 에이전트에게 나눠 맡깁니다. 브리프에는 담당 파일 · 포트 · 완료 조건 · 보고 형식을 적고, 커밋은 주 세션이 diff와 시험 결과를 확인한 뒤에 합니다.</p>
+<p>change마다 git 작업 트리가 하나씩 있습니다(3장의 <code>new-change.sh</code>가 만듭니다). 주 세션이 공통 핵심을 직접 만든 뒤 겹치지 않는 갈래를 에이전트에게 나눠 맡깁니다. 브리프에는 change 폴더 · 담당 파일 · 포트 · 완료 조건 · 보고 형식을 적고, 커밋은 주 세션이 diff와 시험 결과를 확인한 뒤에 합니다.</p>
 </blockquote>
 <h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
-<p>체크아웃 하나에서 에이전트 여럿이 일하면 세 가지 문제가 생깁니다. 같은 파일을 동시에 고치고, 같은 포트에 서버를 띄우고, 미완성 변경이 다른 갈래의 시험을 실패하게 만듭니다.</p>
-<p><code>git worktree</code>는 저장소 하나를 여러 폴더에 펼쳐, 폴더마다 다른 브랜치를 체크아웃할 수 있게 해 줍니다. 유엔진 환경에서는 <strong>PR 하나에 작업 트리 하나</strong>를 씁니다. 11월 29일에는 PR #141~#144의 작업 트리 네 개가 동시에 사용됐습니다.</p>
+<p>체크아웃 하나에서 에이전트 여럿이 일하면 세 가지 문제가 생깁니다. 같은 파일을 동시에 고치고, 같은 포트에 서버를 띄우고, 미완성 변경 때문에 다른 갈래의 시험이 실패합니다.</p>
+<p><code>git worktree</code>는 저장소 하나를 여러 폴더에 펼쳐, 폴더마다 다른 브랜치를 체크아웃할 수 있게 해 줍니다. 유엔진 환경에서는 <strong>change 하나에 작업 트리 하나</strong>를 씁니다. 작업 트리는 사람이 손으로 만들지 않고, 요청을 change로 만들 때 <code>new-change.sh</code>가 <code>&lt;저장소&gt;-&lt;change 이름&gt;</code> 폴더와 <code>feat/&lt;change 이름&gt;</code> 브랜치를 함께 만듭니다. 그래서 작업 트리 이름만 보고도 어느 요청에 해당하는 작업인지 알 수 있고, change 보드의 수집기도 작업 트리를 읽어 그 change의 위치를 찾습니다(11장). 바쁜 날에는 열 개가 넘는 작업 트리가 동시에 열려 있습니다.</p>
 <p>역할은 이렇게 나눕니다.</p>
 <table>
 <thead>
@@ -90,21 +95,19 @@
 </tr>
 </tbody>
 </table>
-<p>에이전트가 커밋하지 않는 이유는 주 세션이 모든 변경을 한 번은 보게 하려는 것입니다. 또 에이전트는 브리프에 적힌 것만 압니다. 대화 내용도, 다른 갈래가 무엇을 하는지도 모릅니다. 그래서 브리프가 곧 그 에이전트의 세계입니다.</p>
+<p>에이전트가 커밋하지 않는 이유는 주 세션이 모든 변경을 한 번은 확인하게 하려는 것입니다. 또 에이전트는 브리프에 적힌 것만 압니다. 대화 내용도, 다른 갈래가 무엇을 하는지도 모릅니다. 그래서 브리프가 곧 그 에이전트의 세계입니다.</p>
 <h2 id="따라-하기">따라 하기<a class="anchor" href="#따라-하기" title="Permanent link">#</a></h2>
 <ol class="steps">
 <li>
-<p><strong>작업 트리를 만듭니다.</strong> 공용 체크아웃 옆에 기능 이름으로 폴더를 만듭니다. 의존성은 링크로 연결하고, 환경 파일은 복사합니다(내용은 출력하지 않습니다).</p>
-<div class="hl"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>~/work/my-product
-git<span class="w"> </span>fetch<span class="w"> </span>origin
-git<span class="w"> </span>worktree<span class="w"> </span>add<span class="w"> </span>../my-product-hitl-resume<span class="w"> </span>-b<span class="w"> </span>feat/hitl-resume<span class="w"> </span>origin/main
-<span class="nb">cd</span><span class="w"> </span>../my-product-hitl-resume
+<p><strong>작업 트리를 준비합니다.</strong> 작업 트리는 3장에서 change와 함께 생겼습니다. 의존성은 공용 체크아웃에 있는 것을 링크로 연결하고, 환경 파일은 복사합니다(내용은 출력하지 않습니다).</p>
+<div class="hl"><pre><span></span><code><span class="c1"># new-change.sh 가 만든 작업 트리(change: hitl-resume)</span>
+<span class="nb">cd</span><span class="w"> </span>~/work/my-product-hitl-resume
 ln<span class="w"> </span>-s<span class="w"> </span>../my-product/node_modules<span class="w"> </span>node_modules
 ln<span class="w"> </span>-s<span class="w"> </span>../../my-product/server/node_modules<span class="w"> </span>server/node_modules
 cp<span class="w"> </span>../my-product/server/.env<span class="w"> </span>server/.env
 </code></pre></div>
 
-<p>새 의존성을 추가하는 갈래라면 링크 대신 그 작업 트리에서 설치합니다. 앞선 기능 위에 쌓는 갈래라면 <code>origin/main</code> 대신 그 기능 브랜치를 기준으로 삼고, 쌓은 순서를 보고에 적습니다.</p>
+<p>새 의존성을 추가하는 갈래라면 링크 대신 그 작업 트리에서 설치합니다. 앞선 change 위에 쌓아야 한다면 <code>new-change.sh --base feat/&lt;앞선 change&gt;</code>로 만들고, 쌓은 순서를 record.md에 적습니다. 한 change 안에서 갈래를 더 나눌 때는 같은 작업 트리를 쓰되 담당 파일이 겹치지 않게 하거나, 그 작업 트리의 브랜치에서 갈래 작업 트리를 하나 더 만들어 끝나면 합칩니다.</p>
 </li>
 <li>
 <p><strong>포트와 환경을 파일 하나로 묶습니다.</strong> 작업 트리마다 포트를 따로 지정하고, 공용 데이터베이스에서 다른 서버와 겹칠 수 있는 백그라운드 작업은 끕니다.</p>
@@ -149,7 +152,8 @@ cp<span class="w"> </span>../my-product/server/.env<span class="w"> </span>serve
 <div class="hl"><pre><span></span><code>공통 브리프(&lt;경로&gt;/brief-common.md)를 먼저 읽어라. 그다음 아래가 네 갈래다.
 
 목표: 「에이전트의 질문에 답하면 멈춘 자리부터 이어 간다」를 끝까지 — 서버 로직, API, 화면, 시험.
-배경: 계획 문서 &lt;경로&gt;의 「이어 가기」 절. 핵심은 이미 있다(커밋 &lt;sha&gt;):
+change: &lt;작업 트리&gt;/openspec/changes/hitl-resume/ — 요청은 proposal.md 「요청」 절(고치지 않는다).
+배경: 핵심은 이미 있다(커밋 &lt;sha&gt;):
   - server/lib/resume.js — 질문 카드에 실행 상태를 저장하는 함수
   - src/components/QuestionCard.vue — 답 단추 껍데기
 작업 위치: &lt;작업 트리&gt;. 내 서버 :8791, 화면 :5191 (source &lt;env 파일&gt;).
@@ -160,6 +164,7 @@ cp<span class="w"> </span>../my-product/server/.env<span class="w"> </span>serve
 완료 조건:
   - 단위 · 통합 · Playwright 시험 통과(출력 첨부). 고치기 전에 실패하는 시험을 먼저 보여라.
   - 고친 결함마다 스펙 시나리오 · 회귀 시험 ID(F-HR-NN) · 카탈로그 절.
+  - change 폴더의 spec delta · design.md · record.md 는 쓰지 말고 재료만 보고에(리드가 쓴다).
 보고(마지막 메시지에 모두):
   1. 만든 · 고친 파일과 역할
   2. 시험 출력 요약(통과 수, 실패는 출력 그대로)
@@ -170,6 +175,7 @@ cp<span class="w"> </span>../my-product/server/.env<span class="w"> </span>serve
 
 <p>공통 브리프에는 이런 규칙이 들어갑니다.</p>
 <div class="hl"><pre><span></span><code>- 커밋하지 않는다(리드가 한다). git stash 를 쓰지 않는다(다른 작업 트리와 함께 쓴다).
+- change 폴더의 proposal.md 「요청」 절은 읽기만 한다.
 - 공용 서버를 다시 시작하지 않는다. 비밀값을 출력하지 않는다.
 - 이미 있는 구현을 먼저 찾아 쓴다. 같은 것을 따로 만들지 않는다.
 - 말의 뜻을 정규식 · 낱말 목록으로 맞히지 않는다. 뜻은 모델 판정으로, 사이트 지식은 스킬 모듈로.
@@ -184,17 +190,17 @@ cp<span class="w"> </span>../my-product/server/.env<span class="w"> </span>serve
 공통 규칙은 브리프 파일 하나에 두고 각자에게는 자기 갈래만 적어. 커밋은 네가 검토한 뒤에 해.
 </code></pre></div>
 
-<p>에이전트는 백그라운드에서 실행되고, 작업이 끝나면 보고가 주 세션에게 돌아옵니다. 그동안 주 세션은 스펙이나 결정 기록 같은 다른 일을 합니다.</p>
+<p>에이전트는 백그라운드에서 실행되고, 작업이 끝나면 보고가 주 세션에 전달됩니다. 그동안 주 세션은 스펙이나 결정 기록 같은 다른 일을 합니다.</p>
 </li>
 <li>
-<p><strong>검토하고 합칩니다.</strong> 보고가 오면 작업 트리마다 <code>git status</code>로 만든 파일을 확인하고, 공용 파일의 변경은 diff로 읽습니다. 시험은 주 세션이 직접 다시 돌립니다. 통과하면 단계마다 커밋하고, 커밋 메시지에 무엇을 했는지 적습니다. 한 갈래가 만든 도구를 다른 갈래가 쓰면 그 커밋을 cherry-pick하도록 알려 같은 것을 두 번 만들지 않게 합니다.</p>
+<p><strong>검토하고 합칩니다.</strong> 보고가 오면 작업 트리마다 <code>git status</code>로 만든 파일을 확인하고, 공용 파일의 변경 사항은 diff로 확인합니다. 시험은 주 세션이 직접 다시 돌립니다. 통과하면 단계마다 커밋하고, 커밋 메시지에 무엇을 했는지 적습니다. 한 갈래가 만든 도구를 다른 갈래가 쓰면 그 커밋을 cherry-pick하도록 알려 같은 것을 두 번 만들지 않게 합니다.</p>
 </li>
 <li>
-<p><strong>정리합니다.</strong> 에이전트가 띄운 서버가 남았는지 확인하고 끕니다. 병합이 끝난 작업 트리는 <code>git worktree remove &lt;폴더&gt;</code>로 지웁니다. 여러 개가 쌓이면 정리 스킬로 한 번에 지웁니다(병합됐는지, 남은 변경이 없는지 확인한 뒤).</p>
+<p><strong>정리합니다.</strong> 에이전트가 띄운 서버가 남았는지 확인하고 끕니다. 작업 트리는 검수 · 병합 · archive가 끝날 때까지(13장) 지우지 않습니다. 수집기가 그 작업 트리를 읽어 change의 단계를 정하기 때문입니다. 「종료」가 된 작업 트리는 <code>git worktree remove &lt;폴더&gt;</code>로 지웁니다. 여러 개가 쌓이면 병합됐는지, 남은 변경이 없는지 확인한 뒤 정리 스킬로 한 번에 지웁니다.</p>
 </li>
 </ol>
 <h2 id="모델도-나눕니다">모델도 나눕니다<a class="anchor" href="#모델도-나눕니다" title="Permanent link">#</a></h2>
-<p>구현과 조사형 분석(기능 나열 · 정밀 비교)은 빠른 모델에게, 설계 판단이 까다로운 일은 더 깊이 생각하는 모델에게 맡깁니다. 예를 들어 두 가지 프로세스 실행 방식을 함께 쓰는 설계에서는 설계 에이전트가 실제 코드를 읽고 설계안 · 서로 충돌하는 부분 · 사람이 답할 질문(Q1, Q2 …)을 제시했고, 사람이 질문에 답하기 전에는 병합하지 않았습니다.</p>
+<p>구현과 조사형 분석(기능 나열 · 정밀 비교)은 빠른 모델에게, 설계 판단이 까다로운 일은 더 깊이 생각하는 모델에게 맡깁니다. 예를 들어 두 가지 프로세스 실행 방식을 함께 쓰는 설계에서는 설계 에이전트가 실제 코드를 읽고 설계안 · 서로 충돌하는 부분 · 사람이 답해야 할 질문(Q1, Q2 …)을 제시했고, 사람이 질문에 답하기 전에는 병합하지 않았습니다.</p>
 <h2 id="자주-겪는-함정">자주 겪는 함정<a class="anchor" href="#자주-겪는-함정" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -228,25 +234,29 @@ cp<span class="w"> </span>../my-product/server/.env<span class="w"> </span>serve
 <td>시험 데이터가 다음 녹화 화면에 보입니다</td>
 <td>시험 계정을 갈래마다 따로 쓰고, 끝나면 시험 데이터를 지웁니다</td>
 </tr>
+<tr>
+<td>아직 검수 중인 작업 트리를 지워 change 보드에서 사라집니다</td>
+<td>「종료」 · 「버림」이 된 뒤에만 지웁니다</td>
+</tr>
 </tbody>
 </table>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <details class="answer">
 <summary>에이전트에게 커밋을 맡기지 않는 이유는 무엇인가요?</summary>
-<p>주 세션이 모든 변경을 한 번은 보게 하려는 것입니다. 에이전트는 자기 갈래만 알기 때문에 공용 파일을 건드리거나 다른 갈래와 겹치는 변경을 만들 수 있습니다. 주 세션이 diff와 시험 결과를 확인한 뒤 커밋하면 기록도 한 사람의 손으로 정리됩니다.</p>
+<p>주 세션이 모든 변경을 한 번은 확인하게 하려는 것입니다. 에이전트는 자기 갈래만 알기 때문에 공용 파일을 건드리거나 다른 갈래와 겹치는 변경을 만들 수 있습니다. 주 세션이 diff와 시험 결과를 확인한 뒤 커밋하면 기록도 한 사람이 정리하게 됩니다.</p>
 </details>
 <details class="answer">
 <summary>브리프에 보고 형식까지 정해 두는 이유는 무엇인가요?</summary>
-<p>주 세션에게 돌아오는 것은 에이전트의 마지막 메시지뿐이기 때문입니다. 만든 파일, 시험 출력, 녹화에 필요한 초기화 명령과 화면 순서, 손대지 않은 공용 파일 변경을 그 메시지에 모두 담아야 다음 단계(검토 · 녹화 · 스펙)로 바로 넘어갈 수 있습니다.</p>
+<p>주 세션에 돌아오는 것은 에이전트의 마지막 메시지뿐이기 때문입니다. 만든 파일, 시험 출력, 녹화에 필요한 초기화 명령과 화면 순서, 공용 파일에서 수정하지 않고 남겨 둔 변경 사항을 그 메시지에 모두 담아야 다음 단계(검토 · 녹화 · 스펙)로 바로 넘어갈 수 있습니다.</p>
 </details>
 <details class="answer">
 <summary>공통 핵심을 주 세션이 먼저 만드는 이유는 무엇인가요?</summary>
 <p>여러 갈래가 함께 쓰는 부분을 각자 만들면 같은 것이 여러 벌 생기고, 같은 파일을 동시에 고쳐 충돌합니다. 핵심을 먼저 커밋해 두면 에이전트는 그 위에서 자기 파일만 채우면 됩니다.</p>
 </details>
-<p>다음 <a href="tests.html">4장</a>에서는 갈래마다 붙일 시험과 회귀 묶음을 만듭니다.</p>
+<p>다음 <a href="tests.html">5장</a>에서는 갈래마다 붙일 시험과 회귀 묶음을 만듭니다.</p>
     </article>
-    <nav class="pager"><a class="prev" href="first-skill.html"><span>이전</span>첫 스킬 만들기</a><a class="next" href="tests.html"><span>다음</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11월 uEngine이 Process GPT Lite를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+    <nav class="pager"><a class="prev" href="request-change.html"><span>이전</span>요청을 change로</a><a class="next" href="tests.html"><span>다음</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 3장부터의 명령 출력은 지어낸 실습 저장소(example-org/notes-app)에서 실제로 명령을 실행한 결과이며, 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
   <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#모델도-나눕니다">모델도 나눕니다</a></li><li><a href="#자주-겪는-함정">자주 겪는 함정</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>

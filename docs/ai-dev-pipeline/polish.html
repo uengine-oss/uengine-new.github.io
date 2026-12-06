@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기 — AI 개발 자동화 환경 튜토리얼</title>
-<meta name="description" content="스펙 · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬습니다. 짧은 문구까지 한 파일에 모아 지침과 함께 넘기고, 돌아온 글은 「」 인용 · 코드 · 숫자 · 마크다운 구조 · 한자를 기계로 대조한 뒤 바뀐 문장을 직접 읽습니다.">
+<meta name="description" content="change 문서(proposal · 스펙 delta · design.md · record.md) · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬습니다. 짧은 문구까지 한 파일에 모아 지침과 함께 넘기고, 돌아온 글은 「」 인용 · 코드 · 숫자 · 마크다운 구조 · 한자를 기계로 대조한 뒤 바뀐 문장을 직접 읽습니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/polish.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기 — AI 개발 자동화 환경 튜토리얼">
-<meta property="og:description" content="스펙 · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬습니다. 짧은 문구까지 한 파일에 모아 지침과 함께 넘기고, 돌아온 글은 「」 인용 · 코드 · 숫자 · 마크다운 구조 · 한자를 기계로 대조한 뒤 바뀐 문장을 직접 읽습니다.">
+<meta property="og:description" content="change 문서(proposal · 스펙 delta · design.md · record.md) · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬습니다. 짧은 문구까지 한 파일에 모아 지침과 함께 넘기고, 돌아온 글은 「」 인용 · 코드 · 숫자 · 마크다운 구조 · 한자를 기계로 대조한 뒤 바뀐 문장을 직접 읽습니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/polish.html">
 <meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -25,7 +25,7 @@
   <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
   <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
   <div class="search">
-    <input id="q" type="search" placeholder="검색 (예: SKILL.md, 작업 트리, F-XX-NN, 위임 판단, 구글 폼)" autocomplete="off" aria-label="튜토리얼 검색">
+    <input id="q" type="search" placeholder="검색 (예: new-change.sh, 검수 대기, 계획 검토, design.md, F-XX-NN)" autocomplete="off" aria-label="튜토리얼 검색">
     <div id="results" class="results" hidden></div>
   </div>
   <nav class="links">
@@ -42,41 +42,47 @@
 <li><a href="instructions.html"><span class="n">01</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a></li>
 <li><a href="first-skill.html"><span class="n">02</span>첫 스킬 만들기</a></li>
 </ul>
-<div class="nav-part">2부 만들고 확인하기</div><ul>
-<li><a href="worktrees.html"><span class="n">03</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
-<li><a href="tests.html"><span class="n">04</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
-<li><a href="spec.html"><span class="n">05</span>OpenSpec 스펙과 증거</a></li>
-<li><a href="review.html"><span class="n">06</span>병합 전 독립 검토</a></li>
+<div class="nav-part">2부 요청에서 구현까지</div><ul>
+<li><a href="request-change.html"><span class="n">03</span>요청을 change로</a></li>
+<li><a href="worktrees.html"><span class="n">04</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
+<li><a href="tests.html"><span class="n">05</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
+<li><a href="spec.html"><span class="n">06</span>스펙 delta · design.md · archive</a></li>
+<li><a href="review.html"><span class="n">07</span>병합 전 독립 검토</a></li>
 </ul>
 <div class="nav-part">3부 남기고 알리기</div><ul>
-<li><a href="decisions.html"><span class="n">07</span>결정 기록: 사용자 말 그대로</a></li>
-<li><a href="polish.html" class="on" aria-current="page"><span class="n">08</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
-<li><a href="videos.html"><span class="n">09</span>영상 자동화: 구현 설명과 데모</a></li>
+<li><a href="decisions.html"><span class="n">08</span>결정 기록: 사용자 말 그대로</a></li>
+<li><a href="polish.html" class="on" aria-current="page"><span class="n">09</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
+<li><a href="videos.html"><span class="n">10</span>영상 자동화: 구현 설명과 데모</a></li>
 </ul>
-<div class="nav-part">4부 한 바퀴로 묶기</div><ul>
-<li><a href="work-board.html"><span class="n">10</span>작업 보드와 구글 시트: 요청 · 영상 체크 · 피드백 · 폼</a></li>
-<li><a href="recording-loop.html"><span class="n">11</span>녹화 한 편에서 운영까지</a></li>
-<li><a href="feature-bundle.html"><span class="n">12</span>기능 한 묶음으로 끝내기</a></li>
+<div class="nav-part">4부 change 보드로 묶기</div><ul>
+<li><a href="change-board.html"><span class="n">11</span>change 보드</a></li>
+<li><a href="plan-review.html"><span class="n">12</span>새 요청 · 계획 검토 · 역할 승인</a></li>
+<li><a href="accept.html"><span class="n">13</span>검수 · Accept · 병합 · archive</a></li>
+<li><a href="recording-loop.html"><span class="n">14</span>녹화 한 편에서 운영까지</a></li>
+<li><a href="feature-bundle.html"><span class="n">15</span>기능 한 묶음으로 끝내기</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="prompts.html"><span class="n">13</span>프롬프트 모음</a></li>
+<li><a href="prompts.html"><span class="n">16</span>프롬프트 모음</a></li>
+<li><a href="work-board.html"><span class="n">17</span>옛 방식에서 옮기기</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">3부 남기고 알리기<span class="chap">8</span></div>
+    <div class="crumb">3부 남기고 알리기<span class="chap">9</span></div>
     <h1>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</h1>
     <article>
+<!-- video:polish pending () -->
 <blockquote>
-<p>스펙 · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬습니다. 짧은 문구까지 한 파일에 모아 지침과 함께 넘기고, 돌아온 글은 「」 인용 · 코드 · 숫자 · 마크다운 구조 · 한자를 기계로 대조한 뒤 바뀐 문장을 직접 읽습니다.</p>
+<p>change 문서(proposal · 스펙 delta · design.md · record.md) · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬습니다. 짧은 문구까지 한 파일에 모아 지침과 함께 넘기고, 돌아온 글은 「」 인용 · 코드 · 숫자 · 마크다운 구조 · 한자를 기계로 대조한 뒤 바뀐 문장을 직접 읽습니다.</p>
 </blockquote>
 <h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
-<p>글을 쓴 모델은 자기 글의 버릇을 잘 보지 못합니다. 번역투(「~를 통해」, 「~에 대해」), 명사를 늘어놓은 문장, <code>what-if 는</code>처럼 영어 뒤에 띄어 쓴 조사가 그런 버릇입니다. 다른 모델에게 다듬게 하면 이런 버릇이 잘 드러나고, 여러 문서의 문체도 하나로 맞춰집니다.</p>
+<p>글을 쓴 모델은 자기 글의 버릇을 잘 알아차리지 못합니다. 번역투(「~를 통해」, 「~에 대해」), 명사를 늘어놓은 문장, <code>what-if 는</code>처럼 영어 뒤에 띄어 쓴 조사가 그런 버릇입니다. 다른 모델에게 다듬도록 맡기면 이런 버릇이 잘 드러나고, 여러 문서의 문체도 하나로 맞춰집니다.</p>
 <p>유엔진 환경에서는 이를 항상 지킵니다. 사용자가 두 번에 걸쳐 말했습니다.</p>
 <blockquote>
 <p>「나레이션이나 영상 나레이션이나 이런 글짓기는 항상 코덱스 아스트라를 사용」 · 「윤문은 항상 코덱스 아스트라」</p>
 </blockquote>
-<p>두 번째 지적은 본문만 다듬고 짧은 문구를 빠뜨렸을 때 나왔습니다. 그래서 다듬을 글에는 다음이 모두 들어갑니다.</p>
+<p>두 번째 지적은 본문만 다듬고 짧은 문구를 빠뜨렸을 때 나왔습니다. 그래서 윤문할 때는 다음 항목을 모두 살펴봅니다.</p>
 <ul>
-<li>본문: 튜토리얼 · 스펙 · 시험 카탈로그 절 · CHANGELOG · 결정 기록 · 영상 나레이션</li>
+<li>본문: change 문서(proposal의 Why · What Changes, 스펙 delta, design.md, record.md) · 튜토리얼 · 시험 카탈로그 절 · CHANGELOG · 결정 일지 · 영상 나레이션</li>
+<li>다듬지 않는 것: proposal 「요청」 절의 인용(받은 말 그대로), 표시 줄(<code>- 계획 검토: …</code> · <code>- 검수 요청 · …</code>), 「## 승인」 절의 승인 줄, change 보드의 단계 이름 · 처리 결과 글</li>
 <li>짧은 문구: 목록 카드의 요약, 검색 엔진용 설명, 단추 문구, 공유 카드나 그림 속의 글, 새 절의 제목</li>
 </ul>
 <p>윤문은 <strong>마지막에 한 번</strong> 합니다. 다듬은 뒤에 원고를 크게 고치면 다시 다듬어야 하기 때문입니다.</p>
@@ -107,7 +113,7 @@
 </tr>
 </tbody>
 </table>
-<p>그래서 지침에 미리 막아야 할 일을 적고, 돌아온 글을 기계로 대조한 뒤, 바뀐 문장을 직접 읽습니다.</p>
+<p>그래서 지침에 예방해야 할 문제를 적고, 돌아온 글을 기계로 대조한 뒤, 바뀐 문장을 직접 읽습니다.</p>
 <h2 id="지침-견본">지침 견본<a class="anchor" href="#지침-견본" title="Permanent link">#</a></h2>
 <div class="hl"><pre><span></span><code>아래 한국어 마크다운 문서를 다듬어라. 결과는 다듬은 문서 전체만 출력한다(설명 없이).
 
@@ -119,6 +125,8 @@
 - 합니다체로 맞추되, 경고 · 권유의 「~세요」와 질문의 「~나요?」는 그대로 둔다.
 - 영어 · 코드 · 굵은 글씨 뒤의 조사는 붙여 쓴다(예: `what-if 는` → `what-if는`).
 - 한자를 쓰지 않는다. 번역투와 명사 나열은 풀어 쓴다.
+- 단계 이름 · 표시 줄 · 처리 결과 글(예: 「검수 대기」, `- 검수 요청 · …`)은 약속 문서와 글자 그대로 둔다.
+- 데이터베이스의 「테이블」 · 「행」을 「표」 · 「줄」로 바꾸지 않는다.
 </code></pre></div>
 
 <p>지침에 "~세요"와 "~나요?"를 그대로 두라고 적는 이유는 위의 표에 나온 일을 겪었기 때문입니다. "합니다체로 맞춰라"만 적으면 다듬는 모델이 경고와 질문까지 바꿉니다.</p>
@@ -143,7 +151,7 @@
 <span class="nb">wait</span>
 </code></pre></div>
 
-<p><code>-</code>는 지침을 표준 입력으로 읽으라는 뜻입니다. 지침을 명령 인자로 줄 때는 <code>&lt; /dev/null</code>을 붙여야 입력을 기다리며 멈추지 않습니다. 파일을 직접 고치게 하려면 사본 폴더를 주고 쓰기 권한(<code>-s workspace-write -C &lt;사본 폴더&gt;</code>)을 줍니다. 이때는 고쳤다고 말하지 않을 수 있으니 결과 파일을 직접 비교합니다.</p>
+<p><code>-</code>는 지침을 표준 입력으로 읽으라는 뜻입니다. 지침을 명령 인자로 줄 때는 <code>&lt; /dev/null</code>을 붙여야 입력을 기다리며 멈추지 않습니다. 파일을 직접 고치게 하려면 사본 폴더를 주고 쓰기 권한(<code>-s workspace-write -C &lt;사본 폴더&gt;</code>)을 줍니다. 이때는 수정 사실을 알리지 않을 수 있으니 결과 파일을 직접 비교합니다.</p>
 </li>
 <li>
 <p><strong>기계로 대조합니다.</strong> 인용 · 코드 · 링크 · ID는 순서까지 같아야 하고, 숫자는 개수가 같아야 합니다. 한자는 없어야 합니다.</p>
@@ -172,7 +180,7 @@
 <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span> <span class="k">if</span> <span class="n">bad</span> <span class="ow">or</span> <span class="n">han</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
 </code></pre></div>
 
-<p>"다름"이 나온 곳은 원고의 해당 부분을 되살립니다. 문장을 다듬다 보면 숫자의 위치가 바뀔 수 있으므로 숫자는 순서 대신 개수로 봅니다.</p>
+<p>"다름"이 나온 곳은 원고의 해당 부분을 되살립니다. 문장을 다듬다 보면 숫자의 위치가 바뀔 수 있으므로 숫자는 순서 대신 개수를 확인합니다.</p>
 </li>
 <li>
 <p><strong>바뀐 문장을 직접 읽습니다.</strong> 줄 단위로 원고와 비교해 바뀐 문장만 읽습니다. 경고가 약해졌는지, 질문이 딱딱해졌는지, 뜻을 지탱하던 낱말이 빠졌는지 봅니다. 이런 변화는 기계 대조로 찾을 수 없습니다.</p>
@@ -182,31 +190,31 @@
     <span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
 </code></pre></div>
 
-<p>터미널 출력을 줄여 주는 도구를 쓴다면, 그 도구가 <code>diff</code> 결과를 "같음"으로 바꿔 보여 주지는 않는지 확인합니다. 그런 일이 있었기 때문에 비교는 파이썬으로 합니다.</p>
+<p>터미널 출력을 줄여 주는 도구를 쓴다면, 그 도구가 <code>diff</code> 결과를 "같음"으로 바꿔 보여 주지는 않는지 확인합니다. 실제로 그런 일이 있었으므로 파이썬으로 비교합니다.</p>
 </li>
 <li>
 <p><strong>반영하고 다시 만듭니다.</strong> 대조를 통과한 글을 원래 자리에 넣고 사이트나 문서를 다시 빌드합니다. 보고할 때는 무엇을 다듬었는지 한 줄로 적습니다. 예: "본문 14장, 카드 요약 · 설명 · 그림 속 글을 윤문, 인용 · 코드 대조 통과."</p>
 </li>
 </ol>
 <h2 id="나레이션은-한-가지가-더-있습니다">나레이션은 한 가지가 더 있습니다<a class="anchor" href="#나레이션은-한-가지가-더-있습니다" title="Permanent link">#</a></h2>
-<p>영상 나레이션은 소리로 읽히므로 영어 낱말을 소리 나는 대로 씁니다(프로세스 지피티 라이트, 디프에이전트, 영 점 팔). 자막에는 원래 글자가 나오도록 소리와 글자를 짝지은 표를 따로 둡니다(9장). 나레이션을 다듬을 때는 장면 표시(<code>[E00]</code>, <code>[D00]</code>)를 붙여 한 파일로 넘기고, 돌아온 글을 장면별로 다시 나눈 뒤 인용 · 숫자 · 길이(원래의 ±12% 안)를 대조합니다. 길이가 바뀌면 장면과 화면이 어긋나기 때문입니다.</p>
+<p>영상 나레이션은 소리로 전달되므로 영어 낱말을 소리 나는 대로 씁니다(프로세스 지피티 라이트, 디프에이전트, 영 점 팔). 자막에는 원래 글자가 나오도록 소리와 글자를 짝지은 표를 따로 둡니다(10장). 나레이션을 다듬을 때는 장면 표시(<code>[E00]</code>, <code>[D00]</code>)를 붙여 한 파일로 넘기고, 돌아온 글을 장면별로 다시 나눈 뒤 인용 · 숫자 · 길이(원래의 ±12% 안)를 대조합니다. 길이가 바뀌면 장면과 화면이 어긋나기 때문입니다.</p>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <details class="answer">
 <summary>글을 쓴 모델과 다른 모델로 다듬는 이유는 무엇인가요?</summary>
-<p>글을 쓴 모델은 자기 글의 버릇(번역투, 명사 나열, 영어 뒤에 띄어 쓴 조사)을 잘 보지 못하기 때문입니다. 다른 모델은 그 버릇을 다른 눈으로 보고, 여러 문서의 문체를 하나로 맞춰 줍니다.</p>
+<p>글을 쓴 모델은 자기 글의 버릇(번역투, 명사 나열, 영어 뒤에 띄어 쓴 조사)을 잘 알아차리지 못하기 때문입니다. 다른 모델은 그 버릇을 다른 시각에서 살펴보고, 여러 문서의 문체를 하나로 맞춰 줍니다.</p>
 </details>
 <details class="answer">
 <summary>윤문을 마지막에 한 번만 하는 이유는 무엇인가요?</summary>
-<p>다듬은 뒤에 원고를 크게 고치면 고친 곳을 다시 다듬어야 하고, 그때마다 대조하고 직접 읽는 일을 되풀이해야 하기 때문입니다. 내용이 확정된 뒤 한 번 돌리는 것이 비용이 가장 적게 듭니다.</p>
+<p>다듬은 뒤에 원고를 크게 고치면 고친 곳을 다시 다듬어야 하고, 그때마다 대조하고 직접 읽는 일을 되풀이해야 하기 때문입니다. 내용이 확정된 뒤 한 번 다듬는 것이 비용이 가장 적게 듭니다.</p>
 </details>
 <details class="answer">
 <summary>기계 대조를 통과했는데도 바뀐 문장을 직접 읽어야 하는 이유는 무엇인가요?</summary>
 <p>기계 대조는 인용 · 코드 · 숫자 · 구조가 그대로인지만 봅니다. 경고가 약해지거나("하지 마세요" → "실행하지 않습니다"), 질문이 딱딱해지거나, 뜻을 지탱하던 낱말이 빠지는 것은 사람이 읽어야 보입니다.</p>
 </details>
-<p>다음 <a href="videos.html">9장</a>에서는 기능마다 구현 설명 영상과 데모 영상을 만듭니다.</p>
+<p>다음 <a href="videos.html">10장</a>에서는 기능마다 구현 설명 영상과 데모 영상을 만듭니다.</p>
     </article>
     <nav class="pager"><a class="prev" href="decisions.html"><span>이전</span>결정 기록: 사용자 말 그대로</a><a class="next" href="videos.html"><span>다음</span>영상 자동화: 구현 설명과 데모</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11월 uEngine이 Process GPT Lite를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. 3장부터의 명령 출력은 지어낸 실습 저장소(example-org/notes-app)에서 실제로 명령을 실행한 결과이며, 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
   <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#지침-견본">지침 견본</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#나레이션은-한-가지가-더-있습니다">나레이션은 한 가지가 더 있습니다</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
