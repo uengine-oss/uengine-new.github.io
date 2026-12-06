@@ -38,6 +38,7 @@
   --shadow-lg: 0 12px 40px rgba(16, 24, 40, .18);
   --radius: 14px;
   --code-bg: #f6f8fa;
+  --plan: #7b3fe4; --plan-soft: #f0e9fd; --plan-ink: #5a2bb8;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -49,6 +50,7 @@
     --green: #0aac23; --gray-bar: #5b6068; --warn: #fbb315; --warn-soft: #2d2410; --warn-ink: #fbc54a; --good-ink: #53c556;
     --crit: #eb6263; --crit-soft: #3a1717; --scrim: rgba(0, 0, 0, .55); --shadow: none; --shadow-lg: 0 12px 40px rgba(0, 0, 0, .6);
     --code-bg: #151515;
+    --plan: #a27cf0; --plan-soft: #261a3d; --plan-ink: #c3a6f6;
   }
 }
 :root[data-theme="dark"] {
@@ -60,6 +62,7 @@
   --green: #0aac23; --gray-bar: #5b6068; --warn: #fbb315; --warn-soft: #2d2410; --warn-ink: #fbc54a; --good-ink: #53c556;
   --crit: #eb6263; --crit-soft: #3a1717; --scrim: rgba(0, 0, 0, .55); --shadow: none; --shadow-lg: 0 12px 40px rgba(0, 0, 0, .6);
   --code-bg: #151515;
+  --plan: #a27cf0; --plan-soft: #261a3d; --plan-ink: #c3a6f6;
 }
 
 * { box-sizing: border-box; }
@@ -145,7 +148,8 @@ button.kpi:hover { border-color: var(--axis); }
 .kpi.alert { border-color: var(--crit); }
 .kpi.alert .kpi-value { color: var(--crit); }
 
-/* 단계 색: 작업 중(파랑) · 검수 대기(주황) · 병합 실패(빨강) · 스펙 반영 대기(노랑) · 종료(초록) · 버림(회색) */
+/* 단계 색: 계획 검토(보라) · 작업 중(파랑) · 검수 대기(주황) · 병합 실패(빨강) · 스펙 반영 대기(노랑) · 종료(초록) · 버림(회색) */
+.st-plan { --st: var(--plan); }
 .st-work { --st: var(--blue); }
 .st-review { --st: var(--orange); }
 .st-fail { --st: var(--crit); }
@@ -161,10 +165,11 @@ button.kpi:hover { border-color: var(--axis); }
 .pill.wait { background: var(--blue-soft); color: var(--blue-ink); }
 .pill.draft { background: transparent; color: var(--ink-2); border: 1px dashed var(--axis); height: 18px; }
 .pill svg { width: 12px; height: 12px; }
+.pill.plan { background: var(--plan-soft); color: var(--plan-ink); }
 
 /* 보드(단계별 열) */
 .kb-wrap { position: relative; }
-.kb { display: grid; grid-template-columns: repeat(4, minmax(0, 1.18fr)) repeat(2, minmax(0, .82fr)); gap: 12px; align-items: start; }
+.kb { display: grid; grid-template-columns: repeat(5, minmax(0, 1.1fr)) repeat(2, minmax(0, .8fr)); gap: 12px; align-items: start; }
 .kb-col { min-width: 0; border-radius: var(--radius); background: var(--surface-3); padding: 10px 8px 8px; }
 :root[data-theme="dark"] .kb-col { background: #141414; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kb-col { background: #141414; } }
@@ -173,17 +178,17 @@ button.kpi:hover { border-color: var(--axis); }
 .kb-head .dot { width: 9px; height: 9px; }
 .kb-count { margin-left: auto; font-size: 12.5px; font-weight: 650; color: var(--ink-2); background: var(--surface); border-radius: 999px; padding: 0 8px; min-width: 24px; text-align: center; }
 .kb-desc { margin: 0 6px 8px; font-size: 11.5px; color: var(--ink-3); line-height: 1.35; }
-.kb-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.kb-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .kb-empty { padding: 14px 6px 10px; text-align: center; font-size: 12.5px; color: var(--ink-3); }
 .kb-more { width: 100%; height: 32px; border-radius: 10px; border: 1px dashed var(--axis); background: transparent; color: var(--ink-2); font-size: 12.5px; }
 .kb-more:hover { background: var(--surface); color: var(--ink); }
-.kc { display: grid; gap: 5px; width: 100%; padding: 10px 11px 10px; border-radius: 11px; border: 1px solid var(--hair); background: var(--surface); box-shadow: var(--shadow);
+.kc { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 5px; width: 100%; padding: 10px 11px 10px; border-radius: 11px; border: 1px solid var(--hair); background: var(--surface); box-shadow: var(--shadow);
   text-align: left; position: relative; }
 .kc:hover { border-color: var(--axis); }
 .kc::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--st, var(--blue)); }
 .kc-key { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .kc-title { font-size: 13.5px; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.kc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; color: var(--ink-2); }
+.kc-meta { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; color: var(--ink-2); }
 .kc-when { margin-right: 2px; }
 .kc.compact .kc-title { -webkit-line-clamp: 2; font-size: 13px; font-weight: 550; }
 .meter { display: inline-flex; align-items: center; gap: 5px; }
@@ -283,6 +288,74 @@ button.kpi:hover { border-color: var(--axis); }
 .ev-list .ev-text { grid-column: 2 / -1; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pill.held { background: var(--warn-soft); color: var(--warn-ink); }
 .pill.ev { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* (v1.3) 문서 승인 — 카드 한 줄 · 자세히 보기 */
+.ev-slot { display: contents; }
+.appr { flex-basis: 100%; order: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-size: 11.5px; color: var(--ink-3); }
+.appr-i { white-space: nowrap; font-weight: 600; }
+.appr-i.done { color: var(--good-ink); }
+.appr-i.pending { color: var(--blue-ink); }
+.appr-i.todo { color: var(--ink-2); font-weight: 500; }
+.appr-i.missing { color: var(--ink-3); font-weight: 400; }
+.appr-note { flex-basis: 100%; order: 10; font-size: 11.5px; color: var(--ink-3); }
+.appr-lead { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-2); line-height: 1.55; }
+.appr-lead[data-plan="wait"] { color: var(--plan-ink); }
+.appr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.appr-list li { display: grid; grid-template-columns: minmax(140px, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 8px 10px; border-radius: 9px; background: var(--surface-2); font-size: 13px; }
+.appr-doc { display: flex; flex-direction: column; min-width: 0; }
+.appr-st { min-width: 0; }
+.appr-st.done { color: var(--good-ink); }
+.appr-st.done b { color: var(--ink); font-weight: 650; }
+.appr-st.pending { color: var(--blue-ink); }
+.appr-st.missing { color: var(--ink-3); }
+.appr-st.todo { color: var(--ink-2); }
+.appr-why { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.appr-box .act-msg { margin-top: 8px; }
+/* (v1.3) 접수 대기 */
+.reqs { margin: 0 0 16px; }
+.reqs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 2px 8px; }
+.reqs-head h2 { margin: 0; font-size: 14px; font-weight: 650; }
+.reqs-head .kb-count { margin-left: 0; background: var(--surface-3); }
+.rq-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.rq { min-width: 0; padding: 10px 12px; border-radius: 11px; border: 1px dashed var(--axis); background: var(--surface); }
+.rq[data-rq="bad"] { border-color: var(--crit); border-style: solid; }
+.rq-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.rq-text { margin: 6px 0 4px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rq-meta { margin: 0; font-size: 11.5px; color: var(--ink-3); }
+/* (v1.3) 새 요청 서랍 */
+.nr-drawer { width: min(580px, 100vw); }
+.nr { padding-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.nr-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; min-width: 0; }
+.nr-field > span:first-child { font-weight: 600; color: var(--ink-2); font-size: 12.5px; }
+.nr-field em { font-style: normal; font-weight: 400; color: var(--ink-3); }
+.nr select, .nr textarea { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.nr select { height: 38px; padding: 0 8px; }
+.nr textarea { padding: 9px 11px; resize: vertical; line-height: 1.55; }
+.nr select:focus, .nr textarea:focus { outline: 2px solid var(--blue); outline-offset: -1px; border-color: transparent; }
+.nr-check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--plan-soft); font-size: 13px; cursor: pointer; }
+.nr-check input { margin: 3px 0 0; width: 16px; height: 16px; flex: none; accent-color: var(--plan); }
+.nr-check > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nr-check b { color: var(--plan-ink); }
+.nr-check .faint { font-size: 12px; color: var(--ink-2); }
+.nr-drop { border: 1.5px dashed var(--axis); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.nr-drop p { margin: 0; font-size: 13px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nr-drop p.small { font-size: 12px; }
+body.dragging .nr-drop { border-color: var(--blue); background: var(--blue-soft); }
+.nr-files { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.nr-files li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, auto) 26px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); font-size: 12.5px; }
+.nr-fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.nr-fst { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.nr-fst.ready { color: var(--ink-3); } .nr-fst.up { color: var(--blue-ink); } .nr-fst.done { color: var(--good-ink); } .nr-fst.bad { color: var(--crit); }
+.nr-x { border: 0; background: transparent; width: 26px; height: 26px; border-radius: 6px; color: var(--ink-2); font-size: 16px; line-height: 1; }
+.nr-x:hover { background: var(--surface-3); }
+.nr-msg { margin: 0; font-size: 12.5px; color: var(--good-ink); line-height: 1.55; }
+.nr-msg.bad { color: var(--crit); }
+.nr-msg:empty { display: none; }
+.nr-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface); }
+.nr-foot #nrWho { flex: 1; min-width: 160px; }
+body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"; position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: rgba(37, 125, 224, .12);
+  border: 3px dashed var(--blue); color: var(--blue-ink); font-size: 18px; font-weight: 650; pointer-events: none; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 100; width: max-content; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 12px;
+  background: var(--ink); color: var(--surface); font-size: 13px; line-height: 1.5; box-shadow: var(--shadow-lg); }
 /* 확인 창 */
 .cf-wrap { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; }
 .cf-box { position: relative; width: min(460px, 100%); background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -354,7 +427,7 @@ button.kpi:hover { border-color: var(--axis); }
 /* 좁은 화면: 보드는 옆으로 민다(페이지는 넘치지 않는다) */
 @media (max-width: 1180px) {
   .kb-wrap { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; margin: 0 -24px; padding: 0 24px 6px; scrollbar-width: thin; }
-  .kb { grid-template-columns: repeat(6, 264px); }
+  .kb { grid-template-columns: repeat(7, 264px); }
   .kb-col { scroll-snap-align: start; }
   .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
@@ -371,7 +444,7 @@ button.kpi:hover { border-color: var(--axis); }
   .top-actions .read-at { flex: 1; }
   .btn .txt { display: none; }
   #refreshBtn { width: 34px; padding: 0; justify-content: center; }
-  .kb { grid-template-columns: repeat(6, calc(100vw - 64px)); }
+  .kb { grid-template-columns: repeat(7, calc(100vw - 64px)); }
   /* 지표는 한 줄로 옆으로 민다(보드가 첫 화면에 보이게) */
   .kpis { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 16px; margin: 0 -16px 14px; padding: 0 16px 2px; }
   .kpis::-webkit-scrollbar { display: none; }
@@ -393,6 +466,14 @@ button.kpi:hover { border-color: var(--axis); }
   .ev-list li { grid-template-columns: minmax(0, 1fr) auto; }
   .ev-list .ev-when { grid-column: 1 / -1; }
   .ev-list .ev-text { grid-column: 1 / -1; }
+  .appr-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .appr-st { grid-column: 1 / -1; grid-row: 2; }
+  .rq-list { grid-template-columns: minmax(0, 1fr); }
+  .nr-files li { grid-template-columns: minmax(0, 1fr) minmax(0, auto) 26px; }
+  .nr-fsize { display: none; }
+  .nr-fst { max-width: 150px; }
+  .nr-foot { padding: 10px 14px; }
+  .nr-foot #nrWho { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -432,6 +513,10 @@ button.kpi:hover { border-color: var(--axis); }
     </div>
     <div class="top-actions">
       <span class="read-at" id="readAt" aria-live="polite">시트를 읽는 중…</span>
+      <button class="btn primary" id="newReqBtn" type="button" aria-label="새 요청" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="txt">새 요청</span>
+      </button>
       <button class="btn" id="refreshBtn" type="button" title="새로 읽기(1분마다 저절로 읽습니다)" aria-label="새로 읽기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
         <span class="txt">새로 읽기</span>
@@ -462,6 +547,13 @@ button.kpi:hover { border-color: var(--axis); }
   <section class="kpis" id="kpis" aria-label="한눈에"></section>
 
   <main id="main">
+    <section class="reqs" id="reqs" aria-labelledby="reqsTitle" hidden>
+      <div class="reqs-head">
+        <h2 id="reqsTitle">접수 대기</h2><span class="kb-count num" id="reqsCount">0</span>
+        <span class="faint small">새 요청 — 작업자가 change 로 만들면 보드로 옮겨 가요</span>
+      </div>
+      <ul class="rq-list" id="reqsList"></ul>
+    </section>
     <section id="boardView" aria-label="단계별 보드">
       <div class="kb-wrap" id="kbWrap"><div class="kb" id="board"><div class="state-msg" style="grid-column:1/-1">시트를 읽는 중…</div></div></div>
     </section>
@@ -489,6 +581,41 @@ button.kpi:hover { border-color: var(--axis); }
     <div class="drawer-body" id="drawerBody"></div>
   </aside>
 </div>
+<div class="drawer-wrap" id="newDrawer" hidden>
+  <div class="scrim" data-nr-close></div>
+  <aside class="drawer nr-drawer" role="dialog" aria-modal="true" aria-labelledby="nrTitle">
+    <header class="drawer-head">
+      <h3 id="nrTitle">새 요청<span class="sub">시트 「받은 사건」에 한 줄 — 수집기가 받고, 작업자가 change 로 만들어요</span></h3>
+      <button class="close" type="button" data-nr-close aria-label="닫기">×</button>
+    </header>
+    <div class="drawer-body nr">
+      <label class="nr-field"><span>저장소</span><select id="nrRepo" aria-label="저장소"></select></label>
+      <label class="nr-field"><span>요청 글 <em>(꼭 적기)</em></span>
+        <textarea id="nrText" rows="7" maxlength="8000" placeholder="무엇이 불편한지, 무엇을 바라는지 적어 주세요. 적은 글이 그대로 proposal 의 「요청」이 돼요."></textarea></label>
+      <label class="nr-check"><input type="checkbox" id="nrReview">
+        <span><b>스펙 · 설계를 먼저 검토하고 구현</b>
+          <span class="faint" id="nrReviewHint">켜면 change 를 만든 뒤 proposal(PO) · spec(비즈니스) · design(아키텍트) 승인을 받은 다음에 구현해요. 끄면 바로 구현해요.</span></span></label>
+      <div class="nr-field"><span>첨부 <em>(골라서)</em></span>
+        <div class="nr-drop" id="nrDrop">
+          <p>파일을 화면 어디에든 끌어다 놓거나 <button type="button" class="btn sm" id="nrPick">파일 고르기</button></p>
+          <p class="faint small">보낼 때 내 구글 드라이브 「change 보드 첨부」 폴더에 올리고, 회사 계정이면 주소로 열 수 있게 해요(찾기에는 안 나옴). 한 번에 20개 · 파일마다 5GB 까지.</p>
+          <input type="file" id="nrFile" multiple hidden>
+        </div>
+        <ul class="nr-files" id="nrFiles" aria-label="첨부 파일" hidden></ul>
+      </div>
+      <label class="nr-field"><span>링크 <em>(한 줄에 하나 — 「이름 주소」 또는 주소만)</em></span>
+        <textarea id="nrLinks" rows="3" placeholder="화면 설계 https://www.figma.com/…"></textarea></label>
+      <p class="nr-msg" id="nrMsg" role="status" aria-live="polite"></p>
+    </div>
+    <footer class="nr-foot">
+      <span class="faint small" id="nrWho"></span>
+      <button type="button" class="btn" data-nr-close>닫기</button>
+      <button type="button" class="btn" id="nrSkip" hidden>파일 빼고 보내기</button>
+      <button type="button" class="btn primary" id="nrSend">보내기</button>
+    </footer>
+  </aside>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <style>.vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }</style>
 <script src="sheets.js"></script>
 <script src="app.js"></script>
