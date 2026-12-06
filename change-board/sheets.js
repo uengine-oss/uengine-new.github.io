@@ -4,6 +4,7 @@
 //     spreadsheets(쓰기)를 더 묻는다 — 보기만 하는 사람에게 「모든 스프레드시트 편집」 동의를 받지 않는다(include_granted_scopes)
 //   · 시트: 보는 사람의 권한으로 Sheets API values 를 읽는다 — 시트를 공유받지 않은 사람은 아무것도 못 본다
 //     read(): 「변경」 · 「정보」 · 「받은 사건」(1분마다) · docs(c): 「문서」에서 그 key 의 행만(자세히 보기를 열 때)
+//     (v1.8) 「승인 요청」 · 「질문」 탭이 있으면 read() 에 함께, readQueues() 는 그 두 탭만(화면이 20초마다 — 종 · 알림)
 //     access(): 「받은 사건」 탭 보호의 requestingUserCanEdit 로 이 사람이 덧붙일 수 있는지(모르면 null — 그때는 403 으로 안다)
 //     send(ev): 「받은 사건」에 A~E(시각 · 누가 · key · 종류 · 글) 한 줄만 values.append(RAW — 글이 수식으로 읽히지 않게)
 //   · (약속 v1.3) 「새 요청」의 첨부: grant({ drive: true }) 가 쓰기 권한과 drive.file(이 앱이 만든 파일만)을 한 번의 동의로 함께 묻고
@@ -21,6 +22,7 @@
   var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
   var EVENTS = '받은 사건'
   var ROLES = '역할' // (v1.3) 역할 데이터베이스 — 시트 주인이 고치는 탭(이메일 · 이름 · po · uiux · architect 체크박스)
+  var ASKS = '승인 요청', QA = '질문' // (v1.8) 수집기가 비추는 두 탭 — 없으면(옛 수집기) 읽지 않는다(없는 범위는 batchGet 전체를 실패시킨다)
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var KEY = 'cb-auth'
   var auth = null // {access_token, exp, scope, me: {email, name}}
@@ -207,9 +209,12 @@
       + ranges.map(function (r) { return '&ranges=' + r }).join('')).then(function (j) { return (j.valueRanges || []).map(function (v) { return v.values || [] }) })
   }
   // 시트 이름 · 「받은 사건」 탭 보호(이 사람이 고칠 수 있는지) — 한 번만 읽는다(실패하면 다음 읽기 때 다시)
-  var metaP = null
+  var metaP = null, metaAt = 0
   function meta() {
+    // (v1.8) 「승인 요청」 · 「질문」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
+    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa) && Date.now() - metaAt > 600000) metaP = null }, function () {})
     if (!metaP) {
+      metaAt = Date.now()
       metaP = api('?fields=' + encodeURIComponent('properties.title,sheets(properties.title,protectedRanges(requestingUserCanEdit,unprotectedRanges))')).then(function (j) {
         var sh = (j.sheets || []).filter(function (x) { return x.properties && x.properties.title === EVENTS })[0]
         var write = null
@@ -220,8 +225,8 @@
           if (pr.length) write = pr.some(function (x) { return x.requestingUserCanEdit === true }) ? true
             : pr.some(function (x) { return x.unprotectedRanges && x.unprotectedRanges.length }) ? null : false
         }
-        var roles = (j.sheets || []).some(function (x) { return x.properties && x.properties.title === ROLES })
-        return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: roles }
+        var has = function (t) { return (j.sheets || []).some(function (x) { return x.properties && x.properties.title === t }) }
+        return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA) }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -232,13 +237,25 @@
     return m.then(function (mt) {
       var ranges = [q('변경'), q('정보')]
       if (mt.hasEvents) ranges.push(q(EVENTS) + '!A1:G')
+      var qi = ranges.length
+      if (mt.hasAsks) ranges.push(q(ASKS))
+      if (mt.hasQa) ranges.push(q(QA))
       // (v1.3) 「역할」은 값 그대로(체크박스 = 참 · 거짓) 따로 읽는다 — 못 읽으면 null(화면은 「쓸 수 있는 사람 = 모든 역할」로)
       var roles = mt.hasRoles ? api('/values/' + q(ROLES) + '!A2:E?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE')
         .then(function (j) { return j.values || [] }, function () { return null }) : Promise.resolve(null)
       return Promise.all([batch(ranges), roles]).then(function (x) {
         var r = x[0]
-        return { kind: 'sheet', change: r[0], info: r[1], events: mt.hasEvents ? r[2] : null, roles: x[1], title: mt.title }
+        return { kind: 'sheet', change: r[0], info: r[1], events: mt.hasEvents ? r[2] : null, roles: x[1], title: mt.title,
+          asks: mt.hasAsks ? r[qi] : null, qa: mt.hasQa ? r[qi + (mt.hasAsks ? 1 : 0)] : null }
       })
+    })
+  }
+  // (v1.8) 「승인 요청」 · 「질문」만 — 탭이 없으면 null
+  function readQueues() {
+    return meta().then(function (mt) {
+      if (!mt.hasAsks && !mt.hasQa) return { asks: null, qa: null }
+      var ranges = [].concat(mt.hasAsks ? [q(ASKS)] : [], mt.hasQa ? [q(QA)] : [])
+      return batch(ranges).then(function (r) { return { asks: mt.hasAsks ? r[0] : null, qa: mt.hasQa ? r[mt.hasAsks ? 1 : 0] : null } })
     })
   }
   function access() { return meta().then(function (m) { return { write: m.write } }, function () { return { write: null } }) }
@@ -247,7 +264,8 @@
     var d = new Date(Date.now() + 9 * 3600 * 1000), p = function (n) { return (n < 10 ? '0' : '') + n }
     return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds()) + '+09:00'
   }
-  var KINDS = { accept: 1, feedback: 1, hold: 1, unhold: 1, drop: 1, propose: 1, approve: 1, reject: 1 } // (v1.3 propose · approve · v1.5 reject)
+  var KINDS = { accept: 1, feedback: 1, hold: 1, unhold: 1, drop: 1, propose: 1, approve: 1, reject: 1, // (v1.3 propose · approve · v1.5 reject)
+    answer: 1, 'qa-ack': 1, 'qa-followup': 1, 'qa-reclass': 1, research: 1 } // (v1.8 승인 요청 · 질문 · 추가 연구)
   function send(ev) {
     if (!ev || !KINDS[ev.kind] || !ev.key) return Promise.reject(new Error('보낼 수 없는 사건이에요.'))
     return writeAuth().then(function (a) {
@@ -410,7 +428,7 @@
     })
   }
 
-  window.CB_SOURCE = { read: read, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
+  window.CB_SOURCE = { read: read, readQueues: readQueues, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME } }
 
   // ---------- 설치한 앱: 서비스 워커(앱 껍데기만 — sw.js) ----------
