@@ -9,6 +9,7 @@
 //   · (약속 v1.3) 「새 요청」의 첨부: grant({ drive: true }) 가 쓰기 권한과 drive.file(이 앱이 만든 파일만)을 한 번의 동의로 함께 묻고
 //     (보내기를 누른 그 자리에서), upload(file) 이 보내는 사람의 내 드라이브 「change 보드 첨부」 폴더(없으면 만듦)에 이어 올리기로
 //     올린 뒤 회사 도메인 읽기 권한(allowFileDiscovery 거짓 — 주소를 아는 회사 계정만)을 준다. 드라이브가 막히면 까닭을 담은 오류(code)
+//   · (약속 v1.4) 서랍에서 녹음한 음성(MediaRecorder — webm/opus, 사파리는 mp4)도 File 로 만들어 같은 upload 로 올린다
 //   · 토큰은 이 탭에만(sessionStorage), 한 시간. 아이폰 · 아이패드 홈 화면 앱(navigator.standalone)은 팝업이 토큰을 못 돌려주므로
 //     Google 로 갔다 오는 방식(OAuth redirect, 주소 #fragment, 한 번 쓰는 state 확인) — 이 페이지 주소가 승인된 리디렉션 URI 여야 한다.
 // 옛 작업 흐름 대시보드(web/web.js)의 로그인 문 · 말투 · 드라이브 올리기(이어 올리기 · 오류 말)를 이어받은 새 파일이다(Code.gs 흉내 · 첨부 폴더 풀은 없다).
@@ -295,11 +296,12 @@
   var FOLDER_NAME = 'change 보드 첨부'
   var FOLDER_MIME = 'application/vnd.google-apps.folder'
   var MAX_FILES = 20, MAX_BYTES = 5 * 1024 * 1024 * 1024
+  // (화면이 그 뒤에 할 수 있는 일 — 「파일 빼고 보내기」 · 다시 보내기 — 을 붙인다. 음성 녹음도 같은 길로 올린다 — v1.4)
   var DMSG = {
-    'drive-off': '드라이브 올리기가 아직 켜지지 않았어요(이 앱의 Google 프로젝트에서 Drive API 가 꺼져 있음) — 관리자에게 알려 주세요. 파일 대신 링크를 붙여 보낼 수 있어요.',
-    consent: '드라이브에 파일을 올리도록 허락하지 않았어요 — 다시 보내면 다시 물어요. 파일 대신 링크를 붙여 보낼 수 있어요.',
+    'drive-off': '드라이브 올리기가 아직 켜지지 않았어요(이 앱의 Google 프로젝트에서 Drive API 가 꺼져 있음) — 관리자에게 알려 주세요.',
+    consent: '드라이브에 파일을 올리도록 허락하지 않았어요 — 다시 보내면 다시 물어요.',
     auth: '로그인한 지 오래돼 드라이브가 받지 않았어요 — 다시 보내 주세요.',
-    quota: '드라이브 저장 공간이 모자라요 — 파일 대신 링크를 붙여 보낼 수 있어요.',
+    quota: '드라이브 저장 공간이 모자라요.',
   }
   function uerr(code, msg) { var e = new Error(msg); e.code = code; return e }
   // 쓰기와 드라이브를 한 번의 동의로(보내기를 누른 그 자리에서). 드라이브를 빼고 허락하면 drive: false
