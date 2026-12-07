@@ -9,6 +9,7 @@
 //   CB_SOURCE.grant(o) · upload(file, onProgress) → (v1.3 「새 요청」 첨부) 쓰기 + drive.file 한 번의 동의 · 내 드라이브에 올리고 회사 읽기 권한
 //                         (v1.4 서랍에서 녹음한 음성도 같은 길 — 저장소는 기본 「알아서 정하기」 = propose key auto)
 //   (v1.8) CB_SOURCE.readQueues() → { asks: [[…]] | null, qa: [[…]] | null } — 「승인 요청」 · 「질문」 탭만(20초마다 — 종 · 토스트 · 알림)
+//   (v1.9) 「종료」 change 의 「마케팅 · 홍보」 — marketing · marketing-skip 사건, 상태는 질문 큐(분류 「마케팅」)에서
 // 1분마다 다시 읽고(보이는 탭일 때), 헤더에 「N분 전 수집」(시트 「정보」의 마지막 수집 시각)을 보인다.
 (function () {
   'use strict'
@@ -57,11 +58,13 @@
     'archive 폴더', '계획 검토', '승인', // (약속 v1.3 — 계획 검토 표시 「먼저」 · 문서마다 한 줄 「<문서> · <시각> · <그룹> · <이름>」)
     '거절', // (약속 v1.5 — 걸려 있는 거절 「<문서> · <시각> · <그룹> · <이름> · [고침 <시각> · ]까닭: <까닭>」)
     '반영', // (약속 v1.6 — Accept 하면 운영에 나가는 것: 항목마다 「<종류> · <대상> · <병합 전|병합 뒤> · <상태>[ · <메모>]」, 꼴이 틀리면 「꼴 틀림 · <까닭>」)
-    '연구'] // (약속 v1.8 — 추가 연구: 「<요청됨|진행 중|가능|조건부 가능|불가|중단> · <시각>[ · <이름>]」)
+    '연구', // (약속 v1.8 — 추가 연구: 「<요청됨|진행 중|가능|조건부 가능|불가|중단> · <시각>[ · <이름>]」)
+    '정리'] // (약속 v1.8.1 — 작업 트리 정리: 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「지우지 못함(<까닭>)」)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
-    answer: '답', 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기', research: '추가 연구' } // (v1.8)
+    answer: '답', 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기', research: '추가 연구', // (v1.8)
+    marketing: '마케팅 · 홍보', 'marketing-skip': '홍보 안 함' } // (v1.9)
   // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남.
   // (v1.5) 「거절 — spec(비즈니스) · …」(문서를 거절함 — 받아들여진 거절 사건)은 주황 'rej', 「거절: …」(사건을 받지 않음)은 그대로 빨강
   function resultClass(r) {
@@ -244,7 +247,17 @@
       rejections: parseRejections(c.rejections), // (v1.5)
       deploy: parseDeploy(c.deploy), // (v1.6) { items: [{ kind, target, phase, state, note }], error } | null
       research: parseResearch(c.research), // (v1.8) { state: 요청됨 · 진행 중 · 가능 · 조건부 가능 · 불가 · 중단, at, name } | null
+      cleanup: parseCleanup(c.cleanup), // (v1.8.1) { state: removed · kept · pruned, text, backup, gone } | null
     }
+  }
+  // (v1.8.1) 작업 트리 정리 — 스냅숏 cleanup { state, text, backup } · 시트 「정리」 칸 = text 그대로(수집기 discard 가 쓴 글)
+  function parseCleanup(v) {
+    const o = v && typeof v === 'object' ? v : { text: v }
+    const text = str(o.text)
+    if (!text) return null
+    const state = ['removed', 'kept', 'pruned'].includes(str(o.state)) ? str(o.state)
+      : text.startsWith('지우지 못함') ? 'kept' : text.startsWith('작업 트리 정리됨') ? 'pruned' : 'removed'
+    return { state, text, backup: str(o.backup), gone: text.includes('보관본 지남') }
   }
   // (v1.8) 추가 연구 — 스냅숏 research { state, at, name, report } · 시트 「연구」 칸 「<상태> · <시각>[ · <이름>]」(수집기가 record.md 「## 연구」 마지막 줄에서)
   const RS_STATES = ['요청됨', '진행 중', '가능', '조건부 가능', '불가', '중단']
@@ -298,7 +311,7 @@
         updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
-        rejections: c.rejections, deploy: c.deploy, research: c.research })
+        rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup })
     }).filter((c) => c.key)
     return { changes, events: [], roles: null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
       // (v1.8) 스냅숏의 asks · qa = 시트 줄과 같은 칸(머리 이름 → 값)
@@ -322,7 +335,7 @@
         worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
-        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구') }))
+        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리') }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), title: str(raw.title),
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa) }
@@ -541,7 +554,7 @@
       if (!items.length) ul.appendChild(el('li', { class: 'kb-empty', text: '없음' }))
       // 한 열이 길면 앞 KB_LIMIT 장만 — 나머지는 「N개 더 보기」(찾기 · 저장소로 좁히면 다 보일 때가 많다)
       const shown = S.kbAll[st.name] || items.length <= KB_LIMIT + 2 ? items : items.slice(0, KB_LIMIT)
-      shown.forEach((c) => ul.appendChild(el('li', null, [kcCard(c, st)])))
+      shown.forEach((c) => ul.appendChild(el('li', null, [kcCard(c, st), c.stage === '종료' ? mkRow(c) : null]))) // (v1.9) 종료 카드 아래 홍보 단추
       if (shown.length < items.length) {
         ul.appendChild(el('li', null, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
           onclick: () => { S.kbAll[st.name] = 1; render() } }, (items.length - shown.length) + '개 더 보기')]))
@@ -567,9 +580,18 @@
         vidPill(c),
         st.end ? null : deployPill(c),
         researchPill(c),
+        c.stage === '종료' ? mkSlot(c) : null, // (v1.9) 홍보 상태
+        cleanupPill(c),
         evSlot(c),
       ]),
     ])
+  }
+  // (v1.8.1) 버림 · 종료 카드: 작업 트리를 지웠는지(지우지 못했으면 빨강 — 까닭은 title · 자세히 보기에)
+  function cleanupPill(c) {
+    const x = c.cleanup
+    if (!x) return null
+    return el('span', { class: 'pill cl' + (x.state === 'kept' ? ' bad' : ''), 'data-cleanup': x.state, title: '작업 트리 정리 — ' + x.text,
+      text: x.state === 'kept' ? '지우지 못함' : x.text })
   }
   // (v1.8) 연구 상태 배지 — 요청됨 · 진행 중 · 끝: 가능 · 조건부 가능 · 불가 · 중단
   function researchLabel(r) { return r.state === '요청됨' ? '연구 요청됨' : r.state === '진행 중' ? '연구 진행 중' : '연구 끝: ' + r.state }
@@ -631,7 +653,7 @@
     const st = stageOf(c.stage)
     const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': bodyId }, [
       el('span', { class: 'lv-main' }, [
-        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), prPill(c.pr, true), dirtyPill(c), evSlot(c)]),
+        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
         el('span', { class: 'lv-title', text: c.title || c.name }),
         el('span', { class: 'lv-meta' }, [
           el('span', null, '저장소 ' + (c.repo || c.repoShort)),
@@ -688,6 +710,7 @@
       st.end && !(c.stage === '버림' && c.rejections.proposal) ? null : [secTitle('문서 승인'), apprBox(c)], // (v1.5) proposal 거절로 버린 change 는 거절 까닭을 보인다
       RS_STAGES.includes(c.stage) || c.research ? [secTitle('추가 연구 · 기술 검증'), researchBox(c)] : null, // (v1.8)
       c.deploy || c.stage === '검수 대기' ? [secTitle('Accept 하면 운영에 나가는 것'), deployBox(c)] : null, // (v1.6)
+      mkVisible(c) ? [secTitle('마케팅 · 홍보'), mkBox(c)] : null, // (v1.9) Accept 반영이 끝난 종료 change
       st.end && !eventsOf(c.key).length ? null : [secTitle('검수 · 피드백'), actsBox(c)],
     ])
     return box
@@ -778,6 +801,12 @@
     put('바뀐 때', fmtFull(c.updatedAt) + ' · ' + rel(c.updatedAt))
     put('작업 트리', c.worktree ? [el('span', { class: 'mono', text: c.worktree }), copyBtn(c.worktree, '작업 트리 경로')] : el('span', { class: 'faint', text: '없음(PR 브랜치 · main 에서 읽음)' }))
     if (c.branch) put('브랜치', [el('span', { class: 'mono', text: c.branch }), copyBtn(c.branch, '브랜치 이름')])
+    if (c.cleanup) { // (v1.8.1) 버리거나 끝나서 지운 작업 트리 · 가지 — 보관본은 이 맥에 14일
+      const x = c.cleanup
+      put('작업 트리 정리', [el('span', { class: 'cl-text' + (x.state === 'kept' ? ' bad' : ''), 'data-cleanup-text': x.state, text: x.text }),
+        x.backup ? el('span', { class: 'mono cl-backup', text: x.backup }) : null,
+        x.state !== 'kept' && !x.gone ? copyBtn('python3 tools/restore-dropped.py ' + c.key, '되살리는 명령') : null])
+    }
     if (c.worktree) {
       put('로컬 상태', [c.dirty > 0 ? el('span', { class: 'pill dirty', text: '미커밋 ' + c.dirty + '개 파일' }) : el('span', { class: 'faint', text: '미커밋 없음' }),
         c.ahead > 0 ? el('span', { class: 'pill', text: '안 올린 커밋 ' + c.ahead + '개' }) : null,
@@ -977,7 +1006,7 @@
         btn('accept', 'primary', 'Accept', c.deploy && c.deploy.items.length ? '검수 통과 → 병합 · 운영 반영 ' + c.deploy.items.length + '가지' : '검수 통과 → 병합 · archive', !!why || !po, !po ? poTitle : why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
         btn('feedback', fb.open ? 'on' : '', '피드백 보내기', '작업자에게 글로', false),
         held ? btn('unhold', 'on', '보류 풀기', '다시 병합할 수 있게', pendingOf(c, 'unhold') || !po, po ? null : poTitle) : btn('hold', '', '보류', '병합을 멈춰 둠', pendingOf(c, 'hold') || !po, po ? null : poTitle),
-        btn('drop', 'danger', '버림', '병합 안 함 · PR 닫기', pendingOf(c, 'drop') || !po, po ? null : poTitle),
+        btn('drop', 'danger', '버림', dropWipes() ? '병합 안 함 · PR 닫고 지움' : '병합 안 함 · PR 닫기', pendingOf(c, 'drop') || !po, po ? null : poTitle),
       ]))
       if (!po) top.appendChild(el('p', { class: 'act-why', 'data-why': 'role', text: 'Accept · 보류 · 버림은 PO 만 보낼 수 있어요(내 역할: ' + (myRoles() || []).map((x) => ROLE_KO[x]).join(' · ') + '). 피드백 · 문서 승인은 그대로 됩니다.' }))
       else if (why) top.appendChild(el('p', { class: 'act-why', 'data-why': 'accept', text: 'Accept — ' + why + '.' }))
@@ -1033,8 +1062,9 @@
       return
     }
     if (kind === 'drop') {
-      confirmBox({ title: '버림 — 병합하지 않음', ok: '버림 보내기', danger: true, input: '까닭(선택 — 작업자에게 전해져요)',
-        body: [el('b', { text: c.key }), ' 를 병합하지 않고 버립니다. 수집기가 ' + (c.pr && c.pr.number ? 'PR #' + c.pr.number + ' 을 닫고' : '') + ' 결과를 이 카드에 보여 줘요.'] })
+      const wipe = dropWipes() // (v1.8.1) 새 수집기는 버리면 작업 트리 · 가지 · 원격 가지를 지운다(보관본 14일)
+      confirmBox({ title: '버림 — 병합하지 않음', ok: wipe ? '버리고 지우기' : '버림 보내기', danger: true, input: '까닭(선택 — 작업자에게 전해져요)', warn: wipe ? DROP_WARN : null,
+        body: [el('b', { text: c.key }), ' 를 병합하지 않고 버립니다. 수집기가 ' + (c.pr && c.pr.number ? 'PR #' + c.pr.number + ' 을 닫고' : '') + (wipe ? ' 지운 뒤' : '') + ' 결과를 이 카드에 보여 줘요.'] })
         .then((r) => { if (r) send(c, 'drop', r.text) })
       return
     }
@@ -1075,24 +1105,28 @@
       const prev = document.activeElement
       const ta = o.input ? el('textarea', { 'aria-label': o.input, maxlength: '2000', placeholder: o.input, 'aria-required': o.required ? 'true' : null }) : null
       const finish = (v) => { document.removeEventListener('keydown', onKey, true); wrap.remove(); if (prev && prev.isConnected) prev.focus(); resolve(v) }
+      // (v1.9) o.extra: 글 칸 위에 넣을 칸(고르기 등) · o.valid(): 참이어야 보냄(아니면 o.need 를 보인다)
+      const okNow = () => (!o.required || !!ta.value.trim()) && (!o.valid || !!o.valid())
       const okB = el('button', { type: 'button', class: 'btn primary' + (o.danger ? ' danger' : ''), 'data-confirm': 'ok',
-        onclick: () => { if (o.required && !ta.value.trim()) return; finish({ text: ta ? ta.value.trim() : '' }) } }, o.ok || '보내기')
-      const need = o.required ? el('p', { class: 'cf-need', 'data-need': '1', text: o.need || '까닭을 적어야 보낼 수 있어요.' }) : null
-      const sync = () => { if (!o.required) return; const empty = !ta.value.trim(); okB.disabled = empty; need.hidden = !empty }
+        onclick: () => { if (!okNow()) return; finish({ text: ta ? ta.value.trim() : '' }) } }, o.ok || '보내기')
+      const need = o.required || o.valid ? el('p', { class: 'cf-need', 'data-need': '1', text: o.need || '까닭을 적어야 보낼 수 있어요.' }) : null
+      const sync = () => { if (!need) return; const bad = !okNow(); okB.disabled = bad; need.hidden = !bad }
       if (ta) ta.addEventListener('input', sync)
+      if (o.extra) o.extra.addEventListener('change', sync)
       const wrap = el('div', { class: 'cf-wrap' }, [
         el('div', { class: 'scrim', onclick: () => finish(null) }),
         el('div', { class: 'cf-box', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cfTitle' }, [
           el('h4', { id: 'cfTitle', text: o.title }),
           o.warn ? el('p', { class: 'cf-warn', 'data-warn': '1', text: o.warn }) : null,
           el('p', null, o.body),
-          ta ? [el('label', { text: o.input }), ta, need] : null,
+          o.extra || null,
+          ta ? [el('label', { text: o.input }), ta, need] : need,
           el('div', { class: 'cf-foot' }, [el('button', { type: 'button', class: 'btn', 'data-confirm': 'cancel', onclick: () => finish(null) }, '취소'), okB]),
         ]),
       ])
       const onKey = (e) => {
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(null) }
-        if (e.key === 'Tab') { const f = Array.prototype.filter.call(wrap.querySelectorAll('button, textarea'), (n) => !n.disabled); const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus() } }
+        if (e.key === 'Tab') { const f = Array.prototype.filter.call(wrap.querySelectorAll('button, textarea, input'), (n) => !n.disabled); const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus() } }
       }
       document.addEventListener('keydown', onKey, true)
       document.body.appendChild(wrap)
@@ -1109,6 +1143,7 @@
     updateNewBtn()
     renderQueues() // (v1.8) 승인 요청 · 질문 카드의 「처리 중」도 받은 사건으로 정한다
     document.querySelectorAll('.rs-box[data-rs-box]').forEach((n) => { const c = findChange(n.getAttribute('data-rs-box')); if (c) fillResearch(n, c) })
+    refreshMk() // (v1.9)
   }
 
   /* ── 문서(시트 「문서」 — 열 때 읽고, 그 change 의 바뀐 때가 같으면 다시 읽지 않는다) ── */
@@ -1463,12 +1498,19 @@
   // 승인 차례 — proposal → spec → design 가운데 아직 승인 안 된 첫 문서(수집기 textutil.turn_of 와 같음)
   const turnOf = (c) => APPR_DOCS.find((d) => !c.approvals[d]) || null
   const rejectedDocs = (c) => APPR_DOCS.filter((d) => c.rejections && c.rejections[d] && !c.approvals[d])
-  // 시트 「정보」 약속 판이 v 이상인지(모르면 참 — 판단은 수집기가)
+  // 시트 「정보」 약속 판이 v 이상인지(모르면 참 — 판단은 수집기가). (v1.8.1) 끝자리(1.8.1)까지 견준다
   function contractAtLeast(v) {
     const have = str(S.info.contract).split('.').map((x) => parseInt(x, 10)), want = v.split('.').map(Number)
     if (!isFinite(have[0])) return true
-    return have[0] !== want[0] ? have[0] > want[0] : (have[1] || 0) >= want[1]
+    for (let i = 0; i < 3; i++) {
+      const h = isFinite(have[i]) ? have[i] : 0, w = want[i] || 0
+      if (h !== w) return h > w
+    }
+    return true
   }
+  // (v1.8.1) 버림(drop · proposal 거절)이 작업 트리 · 가지 · 원격 가지를 지우는 수집기인지 — 옛 수집기(PR 만 닫음)면 예전 문구
+  const dropWipes = () => contractAtLeast('1.8.1')
+  const DROP_WARN = '이 change 의 작업 트리 · 로컬 가지 · 원격 가지를 지워요. PR 은 닫아요. 이 맥에 14일 동안 보관본이 남아요(그 뒤 자동으로 지움).'
   const canReject = () => contractAtLeast('1.5')
   // (v1.7) 누적 승인 — 뒤 문서를 승인하면 앞의 아직 승인 안 된 문서도 함께 승인된다(수집기 events._prev_docs). 시트 약속 판이
   // 1.7 보다 낮으면(옛 v1.5 · v1.6 수집기는 차례가 아닌 문서를 「거절: 아직 차례가 아님」으로 닫음) v1.5 처럼 차례인 문서만 연다.
@@ -1630,9 +1672,11 @@
     const s = apprState(c, d)
     if (!can(DOC_ROLES[d]) || !canReject() || (s !== 'todo' && s !== 'rejected')) return
     const pr = c.pr && c.pr.number && c.pr.state === 'OPEN' ? c.pr : null
-    confirmBox({ title: d + ' 거절 — ' + (d === 'proposal' ? '버림' : '작업자에게 되돌림'), ok: '거절 보내기', danger: d === 'proposal', required: true,
+    const wipe = d === 'proposal' && dropWipes() // (v1.8.1) proposal 거절 = 버림 = 지우기(보관본 14일)
+    confirmBox({ title: d + ' 거절 — ' + (d === 'proposal' ? '버림' : '작업자에게 되돌림'), ok: wipe ? '버리고 지우기' : '거절 보내기', danger: d === 'proposal', required: true,
       input: '까닭(꼭 적어 주세요 — 작업자에게 그대로 전해져요)',
-      warn: d === 'proposal' ? '버림으로 가요(PR 닫기) — ' + (pr ? 'PR #' + pr.number + ' 을 닫고 ' : '') + '이 change 는 「버림」 열로 가요. 브랜치 · 작업 트리는 남아요.' : null,
+      warn: wipe ? '버림으로 가요 — ' + DROP_WARN
+        : d === 'proposal' ? '버림으로 가요(PR 닫기) — ' + (pr ? 'PR #' + pr.number + ' 을 닫고 ' : '') + '이 change 는 「버림」 열로 가요. 브랜치 · 작업 트리는 남아요.' : null,
       body: [el('b', { text: c.key }), ' 의 ' + d + ' 문서를 ' + DOC_GROUP_LONG[d] + '(으)로 거절해요. ' + (d === 'proposal'
         ? '수집기가 record.md 「## 승인」에 거절 줄(까닭 · 이름 · 시각)을 남기고 버림으로 보내요.'
         : '수집기가 record.md 「## 승인」에 거절 줄을 남기고 까닭을 작업자에게 보내요. 작업자가 고친 뒤 다시 승인을 받아요 — change 는 버리지 않아요.')] })
@@ -2341,10 +2385,11 @@
      화면은 뜻을 읽지 않는다: 칸 값 그대로 보이고, 사건 줄을 덧붙이기만 한다. */
   const QUEUE_MS = Number(window.CB_QUEUE_MS || CFG.queueMs) || 20000
   const ASK_COLS = ['번호', '올린 때', '올린 쪽', 'change', '종류', '제목', '내용', '답함', '답', '답한 때', '답한 사람', '답 글', '처리', '처리 결과', '처리한 때', '답할 역할']
-  const QA_COLS = ['번호', '받은 때', '받은 곳', '분류', '요청', '해석', '상태', '답함', '답', '답한 때', '관련', '이어진 번호', '확인한 때']
+  const QA_COLS = ['번호', '받은 때', '받은 곳', '분류', '요청', '해석', '상태', '답함', '답', '답한 때', '관련', '이어진 번호', '확인한 때',
+    'change', '승인 요청'] // (약속 v1.9 뒤에 덧붙임 — 걸린 change · 걸린 승인 요청 번호)
   const ASK_WAIT = '기다림'
   const QA_OPEN = ['접수', '답하는 중']
-  const QA_DONE = ['확인함', 'change 로 옮김']
+  const QA_DONE = ['확인함', 'change 로 옮김', '안 함', '못 함'] // (v1.9 안 함 · 못 함)
   const QA_MADE = /^(질문|단순 작업) (Q-\d{4}-\d{2,3}) 으로 접수$/
   const ROLE_BY_KO = { PO: 'po', 'UI/UX': 'uiux', 아키텍트: 'architect' }
   const DEC_CLS = { 승인: 'good', 거절: 'rej', 의견: 'wait' }
@@ -2376,7 +2421,7 @@
     if (!/^Q-\d{4}-\d{2,3}$/.test(id)) return null
     return { id, at: parseTime(g['받은 때']), source: str(g['받은 곳']), cls: str(g['분류']) || '질문', text: multi(g['요청']), interpret: str(g['해석']),
       status: str(g['상태']) || '접수', answer: multi(g['답']), answeredAt: parseTime(g['답한 때']), answeredText: str(g['답한 때']), related: str(g['관련']),
-      follow: str(g['이어진 번호']), ackAt: parseTime(g['확인한 때']) }
+      follow: str(g['이어진 번호']), ackAt: parseTime(g['확인한 때']), change: str(g.change), ask: str(g['승인 요청']) }
   }
   const newest = (a, b) => (b.at || 0) - (a.at || 0) || (a.id < b.id ? 1 : -1)
   const firstLine = (t) => (String(t || '').split('\n').find((x) => x.trim()) || '').trim()
@@ -2470,6 +2515,7 @@
     renderAsks()
     renderQa()
     document.querySelectorAll('.ask-box[data-ask-box]').forEach(fillAskBox)
+    refreshMk() // (v1.9) 홍보 상태는 질문 큐 항목 · 걸린 승인 요청에서
     // 질문 칸을 보고 있으면 새 답을 읽은 것으로(이 방문 동안은 「새 답」 표시를 남긴다)
     if (S.space === 'qa' && !document.hidden) {
       const fresh = unreadQa()
@@ -2684,7 +2730,8 @@
   }
 
   /* 질문 카드 */
-  const qaStCls = (s) => (s === '답함' ? 'good' : s === '확인함' ? '' : s === 'change 로 옮김' ? 'moved' : 'wait')
+  const qaStCls = (s) => (s === '답함' ? 'good' : s === '확인함' || s === '안 함' ? '' : s === 'change 로 옮김' ? 'moved' : s === '못 함' ? 'bad' : 'wait')
+  const QA_CLS_PILL = { 질문: 'cls-q', '단순 작업': 'cls-t', 마케팅: 'cls-m' } // (v1.9 마케팅)
   function qaCard(q) {
     const pend = eventsOf(q.id).filter((e) => QA_EV[e.kind] && evStatus(e) === 'pending').pop()
     const unread = q.status === '답함' && q.answeredText && (S.seen.r[q.id] !== q.answeredText || S.justRead[q.id] === q.answeredText)
@@ -2694,7 +2741,7 @@
     return el('li', { class: 'q-card qa', 'data-qa': q.id, 'data-status': q.status, 'data-state': pend ? 'busy' : QA_OPEN.includes(q.status) ? 'wait' : q.status === '답함' ? 'answered' : 'done' }, [
       el('div', { class: 'q-top' }, [
         el('span', { class: 'q-id mono', text: q.id }),
-        el('span', { class: 'pill ' + (q.cls === '단순 작업' ? 'cls-t' : 'cls-q'), 'data-cls': q.cls, title: '분류 — 작업자가 접수할 때 정해요', text: q.cls }),
+        el('span', { class: 'pill ' + (QA_CLS_PILL[q.cls] || 'cls-q'), 'data-cls': q.cls, title: q.cls === '마케팅' ? '분류 — 종료 change 의 「마케팅 · 홍보 진행」에서 왔어요' : '분류 — 작업자가 접수할 때 정해요', text: q.cls }),
         el('span', { class: 'pill ' + qaStCls(q.status), 'data-qa-status': q.status, text: q.status }),
         unread ? el('span', { class: 'pill new', 'data-new': '1', text: '새 답' }) : null,
         el('span', { class: 'q-when', title: '받은 때 ' + fmtFull(q.at), 'data-t': isFinite(q.at) ? q.at : null }, rel(q.at)),
@@ -2704,7 +2751,7 @@
       el('p', { class: 'q-text', text: q.text || '(글 없음)' }),
       q.interpret ? el('p', { class: 'q-interp', text: '작업자 해석: ' + q.interpret }) : null,
       q.answer ? qaAnswerBox(q, unread) : null,
-      moved ? el('p', { class: 'q-change' }, [q.status === 'change 로 옮김' ? 'change 로 옮김' : '관련 change',
+      moved ? el('p', { class: 'q-change' }, [q.status === 'change 로 옮김' ? 'change 로 옮김' : q.cls === '마케팅' ? '홍보할 change' : '관련 change',
         mc ? el('button', { type: 'button', class: 'pill key on', 'data-moved': moved[1], onclick: (e) => openDetail(moved[1], e.currentTarget) }, moved[1])
           : el('span', { class: 'pill key', 'data-moved': moved[1], text: moved[1] })]) : null,
       follows.length ? el('p', { class: 'q-follow' }, ['이어서 물음: '].concat(follows.map((f, i) => [i ? ' · ' : '',
@@ -2736,11 +2783,13 @@
     else {
       const busy = S.sending[q.id]
       const b = (kind, cls, label) => el('button', { type: 'button', class: 'btn ' + cls, 'data-qa-act': kind, disabled: !!busy, onclick: () => qaAct(q, kind) }, busy === kind ? '보내는 중…' : label)
-      box.appendChild(el('div', { class: 'q-acts' }, [
+      const mk = q.cls === '마케팅' // (v1.9) 홍보 항목은 확인함만 — 다시 하려면 그 change 에서
+      const acts = [
         q.status === '답함' ? b('qa-ack', 'primary', '확인함') : null,
-        q.status === '답함' || q.status === '확인함' ? b('qa-followup', '', '다시 묻기') : null,
-        b('qa-reclass', '', 'change 로 바꾸기'),
-      ]))
+        !mk && (q.status === '답함' || q.status === '확인함') ? b('qa-followup', '', '다시 묻기') : null,
+        mk ? null : b('qa-reclass', '', 'change 로 바꾸기'),
+      ].filter(Boolean)
+      if (acts.length) box.appendChild(el('div', { class: 'q-acts' }, acts))
     }
     const last = eventsOf(q.id).filter((e) => QA_EV[e.kind]).pop()
     const m = S.qMsg[q.id] || (last && evStatus(last) === 'bad' ? { text: QA_EV[last.kind] + ' 를 받지 않았어요 — ' + last.result, bad: true } : null)
@@ -2775,6 +2824,169 @@
     done.slice(0, 60).forEach((q) => dl.appendChild(qaCard(q)))
   }
 
+
+  /* ── (v1.9) 마케팅 · 홍보 — Accept 반영이 끝난 「종료」 change 의 홍보를 PO 가 정한다(docs/CONTRACT.md 「마케팅 · 홍보」) ──
+     「마케팅 · 홍보 진행」(확인 창에서 할 것 · 강조할 점 · 「다 되면 홈페이지에 바로 올리기」) → marketing 사건(글 첫 줄 `items=… auto=on|off`)
+     「홍보 안 함」 → marketing-skip. 상태는 질문 큐 항목(분류 「마케팅」 · change 칸)과 그 항목에 걸린 승인 요청으로 낸다 — 작업 트리가
+     지워져도 남는다. 화면은 뜻을 읽지 않는다: 칸 값 그대로. */
+  const MK_CLS = '마케팅'
+  const MK_KINDS = ['marketing', 'marketing-skip']
+  // [약속 낱말, 이름, 기본으로 고름, 덧붙임]
+  const MK_ITEMS = [['blog', '블로그 글(한 · 영)', true, ''], ['card', '메인 페이지 최근 소식 카드', true, ''], ['shorts', '쇼츠 영상(세로)', false, ''],
+    ['product', '제품 페이지 강조', false, '이미 반영한 튜토리얼 · 제품 페이지 말고 추가로']]
+  const MK_LABEL = { pending: '홍보 처리 중', req: '홍보 요청됨', make: '홍보 만드는 중', preview: '홍보 미리 보기', done: '홈페이지 반영됨', skip: '홍보 안 함', fail: '홍보 못 함', open: '홍보 정하기 전' }
+  const MK_CLS_PILL = { pending: 'wait', req: 'wait', make: 'wait', preview: 'rej', done: 'good', skip: '', fail: 'bad', open: '' }
+  function mkItem(c) { return S.qa.filter((q) => q.cls === MK_CLS && q.change === c.key).sort(newest)[0] || null }
+  // 상태: pending(보낸 사건 처리 중 · 받았지만 질문 칸을 아직 못 읽음) · req(접수) · make(답하는 중) · preview(답하는 중 + 걸린 승인 요청이 답 기다림) ·
+  // done(답함 · 확인함 — 홈페이지 반영됨) · skip(안 함) · fail(못 함 — 다시 요청할 수 있음) · null(아직 정하지 않음)
+  function mkState(c) {
+    const q = mkItem(c)
+    const last = eventsOf(c.key).filter((e) => MK_KINDS.includes(e.kind)).pop()
+    const lst = last ? evStatus(last) : ''
+    const after = () => !q || (q.status === '못 함' && (last.at || 0) > (q.answeredAt || 0)) // 못 함 뒤 다시 보낸 것
+    if (last && (busyStatus(lst) || lst === 'ok') && after()) return { st: 'pending', q: null, ev: last }
+    if (!q) return { st: null, q: null, ev: last }
+    const ask = q.ask ? S.asks.find((a) => a.id === q.ask) || null : null
+    const st = q.status === '접수' ? 'req' : q.status === '답하는 중' ? (ask && ask.answer === ASK_WAIT ? 'preview' : 'make')
+      : q.status === '답함' || q.status === '확인함' ? 'done' : q.status === '안 함' ? 'skip' : q.status === '못 함' ? 'fail' : 'make'
+    return { st, q, ask, ev: last }
+  }
+  // Accept 반영이 끝났는지 — 진행 중 · 멈춤(「사건 진행」 칸의 처리 결과)이나 하는 중 · 실패 항목이 있으면 까닭. 기록이 없는(7일 지남 · 채팅 병합) 종료 change 는 끝난 것으로
+  function mkDeployWhy(c) {
+    if (c.stage !== '종료') return '종료된 change 에만 정할 수 있어요'
+    const a = c.action
+    if (a && a.kind === 'accept') {
+      const st = resultClass(a.result)
+      if (busyStatus(st)) return 'Accept 반영이 아직 진행 중이에요'
+      if (st !== 'ok') return 'Accept 반영이 끝나지 않았어요 — ' + a.result
+    }
+    if (c.deploy && c.deploy.items.some((x) => x.state === 'run' || x.state === 'fail')) return '운영 반영이 끝나지 않았어요'
+    return ''
+  }
+  // 줄을 보일지 — 약속 1.9 시트 · 종료 · (정한 것이 있거나 반영이 끝남)
+  function mkVisible(c) { return !!c && c.stage === '종료' && contractAtLeast('1.9') && (!!mkState(c).st || !mkDeployWhy(c)) }
+  function mkWhy(c) {
+    if (!canSend()) return S.preview ? '미리 보기에서는 보내지 않아요 — 배포판에서 로그인하면 정할 수 있어요.' : '이 화면에서는 보낼 수 없어요.'
+    const d = mkDeployWhy(c)
+    if (d) return d + '.'
+    if (S.write === false) return '시트 「받은 사건」에 쓸 수 있는 사람(지금은 시트 소유자)만 보낼 수 있어요.'
+    if (!can(PO_KINDS_ROLE)) return '홍보는 PO 만 정할 수 있어요(Accept 와 같아요) — 역할은 시트 주인이 「역할」 탭에 넣어요.'
+    return ''
+  }
+  const mkWhyTag = (c) => (S.preview ? 'preview' : !canSend() ? 'none' : mkDeployWhy(c) ? 'deploy' : S.write === false ? 'write' : 'role')
+  const mkOpen = (s) => !s.st || s.st === 'fail' // 정할 수 있는 때(못 함이면 다시)
+  function mkPill(st, s) {
+    const q = s && s.q
+    return el('span', { class: 'pill mk ' + MK_CLS_PILL[st], 'data-mk': st, title: '마케팅 · 홍보 — ' + MK_LABEL[st] + (q ? ' · ' + q.id : ''), text: MK_LABEL[st] })
+  }
+  // 카드 · 목록: 상태 배지(정하기 전이고 내가 정할 수 없으면 「홍보 정하기 전」)
+  function mkPills(c) {
+    if (!mkVisible(c)) return []
+    const s = mkState(c)
+    if (s.st) return [mkPill(s.st, s)]
+    return mkWhy(c) ? [mkPill('open', s)] : []
+  }
+  function mkSlot(c) { return el('span', { class: 'mk-slot', 'data-mk-key': c.key }, mkPills(c)) }
+  // 보드 카드 아래 줄 — 정할 수 있는 사람에게만 두 단추(카드는 단추라 그 안에 단추를 넣지 않는다)
+  function mkRow(c) { const row = el('div', { class: 'kc-mk', 'data-mk-row': c.key }); fillMkRow(row, c); return row }
+  function fillMkRow(row, c) {
+    clear(row)
+    const s = mkVisible(c) ? mkState(c) : null
+    row.hidden = !s || !mkOpen(s) || !!mkWhy(c)
+    if (row.hidden) return
+    add(row, [el('span', { class: 'kc-mk-lead', text: s.st === 'fail' ? '홍보 다시' : '홍보할까요?' }), mkButtons(c, true)])
+  }
+  function mkButtons(c, small) {
+    const busy = S.sending[c.key]
+    const b = (kind, cls, label) => el('button', { type: 'button', class: 'btn ' + cls + (small ? ' sm' : ''), 'data-mk-act': kind, disabled: !!busy,
+      onclick: (e) => { e.stopPropagation(); mkAct(c, kind, e.currentTarget) } }, busy === kind ? '보내는 중…' : label)
+    return el('div', { class: 'mk-acts' }, [b('marketing', 'primary', '마케팅 · 홍보 진행'), b('marketing-skip', '', '홍보 안 함')])
+  }
+  // 자세히 보기 「마케팅 · 홍보」
+  function mkBox(c) { const box = el('div', { class: 'mk-box', 'data-mk-box': c.key }); fillMk(box, c); return box }
+  const MK_DESC = {
+    pending: '보냈어요 — 수집기가 1분 안에 받아 작업자에게 전해요.',
+    req: '작업자가 곧 만들기 시작해요.',
+    make: '작업자가 만드는 중이에요.',
+    preview: '다 만들었어요 — 위 「승인 요청」에서 미리 보기를 보고 승인하면 홈페이지에 올려요.',
+    done: '홈페이지에 올렸어요.',
+    skip: '이 change 는 홍보하지 않기로 했어요.',
+    fail: '작업자가 마치지 못했어요 — 까닭을 보고 다시 요청할 수 있어요.',
+  }
+  function fillMk(box, c) {
+    clear(box)
+    const s = mkState(c), q = s.q
+    if (s.st) {
+      box.appendChild(el('p', { class: 'mk-line', 'data-mk-state': s.st }, [mkPill(s.st, s), MK_DESC[s.st],
+        q ? el('button', { type: 'button', class: 'pill key on', 'data-mk-qa': q.id, title: '「질문 · 단순 작업」 칸에서 보기', onclick: () => { closeDetail(); showQa(q.id) } }, q.id) : null]))
+    } else {
+      box.appendChild(el('p', { class: 'mk-line faint', 'data-mk-state': 'none', text: 'Accept 반영이 끝났어요 — 블로그 글 · 메인 페이지 카드 · 쇼츠 같은 홍보를 할지 정해요. 「진행」이면 작업자가 만들어 다 되면 홈페이지에 올리고(또는 미리 보기로 먼저 물어요), 「안 함」이면 여기서 끝나요.' }))
+    }
+    if (q && s.st !== 'pending') {
+      box.appendChild(el('div', { class: 'mk-req', 'data-mk-req': q.id }, [mdBox(q.text, 'md')]))
+      if (s.st === 'preview' && s.ask) {
+        box.appendChild(el('p', { class: 'mk-sub' }, ['미리 보기 승인 요청 ',
+          el('button', { type: 'button', class: 'pill key on', 'data-mk-ask': s.ask.id, onclick: () => { const n = document.querySelector('#drawer .q-card[data-ask="' + CSS.escape(s.ask.id) + '"]'); if (n) { try { n.scrollIntoView({ block: 'center' }) } catch (e) { /* 없음 */ } n.classList.add('flash') } else setSpace('asks', { focus: true }) } }, s.ask.id),
+          ' — ' + s.ask.title]))
+      }
+      if ((s.st === 'done' || s.st === 'fail' || s.st === 'skip') && q.answer) {
+        const related = q.related.replace(/^change \S+(\s+·\s+)?/, '')
+        const links = related ? lineLinks(related) : []
+        box.appendChild(el('div', { class: 'mk-ans' + (s.st === 'fail' ? ' bad' : ''), 'data-mk-ans': s.st }, [
+          el('b', { text: s.st === 'done' ? '작업자 답' + (isFinite(q.answeredAt) ? ' · ' + fmtFull(q.answeredAt) : '') : s.st === 'fail' ? '못 한 까닭' : '안 하는 까닭' }),
+          mdBox(q.answer, 'md'),
+          links.length ? el('p', { class: 'mk-links', 'data-mk-links': links.length }, links.map((l, i) => [i ? ' · ' : '',
+            safeHref(l.url) ? el('a', { href: l.url, target: '_blank', rel: 'noopener', text: l.text || l.ctx || l.url }) : l.url])) : null,
+        ]))
+      }
+    }
+    if (mkOpen(s)) {
+      const why = mkWhy(c)
+      if (why) box.appendChild(el('p', { class: 'act-why', 'data-mk-why': mkWhyTag(c), text: why }))
+      else box.appendChild(mkButtons(c, false))
+    }
+    const m = S.actMsg[c.key] && MK_KINDS.includes(S.actMsg[c.key].kind) ? S.actMsg[c.key] : null
+    const bad = s.ev && evStatus(s.ev) === 'bad' ? s.ev : null
+    // 보내지 못함 > 수집기가 받지 않음 > 보냈어요
+    if (m && (m.bad || !bad)) box.appendChild(el('p', { class: 'act-msg' + (m.bad ? ' bad' : ''), role: 'status', text: m.text }))
+    else if (bad) box.appendChild(el('p', { class: 'act-msg bad', 'data-mk-bad': '1', text: (KIND_KO[bad.kind] || bad.kind) + ' 를 받지 않았어요 — ' + bad.result }))
+  }
+  function refreshMk() {
+    document.querySelectorAll('.mk-slot[data-mk-key]').forEach((n) => { const c = findChange(n.getAttribute('data-mk-key')); clear(n); if (c) add(n, mkPills(c)) })
+    document.querySelectorAll('.kc-mk[data-mk-row]').forEach((n) => { const c = findChange(n.getAttribute('data-mk-row')); if (c) fillMkRow(n, c) })
+    document.querySelectorAll('.mk-box[data-mk-box]').forEach((n) => { const c = findChange(n.getAttribute('data-mk-box')); if (c) fillMk(n, c) })
+  }
+  function mkAct(c, kind) {
+    c = findChange(c.key) || c
+    if (mkWhy(c) || S.sending[c.key]) return
+    const name = c.title || c.name
+    if (kind === 'marketing-skip') {
+      confirmBox({ title: '홍보 안 함 — ' + c.key, ok: '홍보 안 함 보내기', input: '까닭(선택 — 작업자에게 전해져요)',
+        body: [el('b', { text: name }), ' 은(는) 블로그 · 메인 카드 · 쇼츠 같은 홍보를 하지 않아요. 보드에 「홍보 안 함」으로 남아요.'] })
+        .then((r) => { if (r) send(c, 'marketing-skip', r.text) })
+      return
+    }
+    const checks = MK_ITEMS.map((x) => { const i = el('input', { type: 'checkbox', value: x[0], 'data-mk-item': x[0] }); i.checked = x[2]; return { k: x[0], i, label: x[1], sub: x[3] } })
+    const auto = el('input', { type: 'checkbox', 'data-mk-auto': '1' })
+    auto.checked = true
+    const sub = el('small', { 'data-mk-auto-sub': '1' })
+    const syncSub = () => { sub.textContent = auto.checked ? '작업자가 다 만들고 확인한 뒤 홈페이지에 바로 올려요(홈페이지 반영 자동화).' : '다 만든 뒤 미리 보기 주소와 함께 「승인 요청」으로 물어요 — 승인하면 올려요.' }
+    auto.addEventListener('change', syncSub)
+    syncSub()
+    const extra = el('div', { class: 'mk-form' }, [
+      el('fieldset', { class: 'mk-items' }, [el('legend', { text: '무엇을 할까요(여러 개)' })].concat(checks.map((x) =>
+        el('label', { class: 'mk-check' }, [x.i, el('span', null, [x.label, x.sub ? el('small', { text: x.sub }) : null])])))),
+      el('label', { class: 'mk-auto' }, [auto, el('span', null, [el('b', { text: '다 되면 홈페이지에 바로 올리기' }), sub])]),
+    ])
+    confirmBox({ title: '마케팅 · 홍보 진행 — ' + c.key, ok: '홍보 요청 보내기', input: '강조할 점 · 대상 독자(선택)', extra,
+      valid: () => checks.some((x) => x.i.checked), need: '하나 이상 골라야 보낼 수 있어요.',
+      body: ['알릴 것: ', el('b', { text: name }), '. 작업자가 고른 것을 만들고, 진행은 이 카드에 보여 줘요.'] })
+      .then((r) => {
+        if (!r) return
+        const items = checks.filter((x) => x.i.checked).map((x) => x.k)
+        send(c, 'marketing', 'items=' + items.join(',') + ' auto=' + (auto.checked ? 'on' : 'off') + (r.text ? '\n' + r.text : ''))
+      })
+  }
 
   /* ── 서랍 ── */
   function findChange(key) { return S.changes.find((c) => c.key === key) || null }

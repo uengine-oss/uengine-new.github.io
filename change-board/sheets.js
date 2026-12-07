@@ -265,7 +265,8 @@
     return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds()) + '+09:00'
   }
   var KINDS = { accept: 1, feedback: 1, hold: 1, unhold: 1, drop: 1, propose: 1, approve: 1, reject: 1, // (v1.3 propose · approve · v1.5 reject)
-    answer: 1, 'qa-ack': 1, 'qa-followup': 1, 'qa-reclass': 1, research: 1 } // (v1.8 승인 요청 · 질문 · 추가 연구)
+    answer: 1, 'qa-ack': 1, 'qa-followup': 1, 'qa-reclass': 1, research: 1, // (v1.8 승인 요청 · 질문 · 추가 연구)
+    marketing: 1, 'marketing-skip': 1 } // (v1.9 마케팅 · 홍보)
   function send(ev) {
     if (!ev || !KINDS[ev.kind] || !ev.key) return Promise.reject(new Error('보낼 수 없는 사건이에요.'))
     return writeAuth().then(function (a) {
