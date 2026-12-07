@@ -2,8 +2,9 @@
 // These values are public by design: the database rules (firebase-rules.json) are what protect the rooms.
 // 친구 방 on the page (user 2026-12-06: "일단 친구초대하여 멀티로 게임하는 방식은 off 해. (UI 에서도)"): false hides
 // 「친구 방 만들기」, joining by code, invitation links and the 친구 방 line; the game ignores room messages too
-// (GolfGame.RoomsOn). true brings it all back.
-window.GOLF_ROOMS = false;
+// (GolfGame.RoomsOn). true brings it all back — on again (user 2026-12-07: "친구를 카톡이나 링크로 초대하여 친구는
+// 설치없이 가볍게 웹페이지에서 참여하여 플레이 할 수 있도록"): the invitation link joins without an account.
+window.GOLF_ROOMS = true;
 
 window.GOLF_FIREBASE = {
   apiKey: "AIzaSyAKFXbwyIR29DyC2azfPFBl-LJkQM2GvKY",
