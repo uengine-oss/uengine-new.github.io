@@ -71,9 +71,9 @@ PRODUCTS = {
     "nvidia-auto-ontology": dict(name="AX School · NVIDIA Auto Ontology", page="axschool.html", pagelabel="AX School", og="nv-graph.webp", search="검색 (예: 의미 컴파일, check_answerable, API 토큰, 588.80)",
                 foot="이 교재의 화면과 수치는 2026년 11월 15일 NVIDIA Auto Ontology 1.2.0(커밋 c447003)을 Docker 없이 실행하고 OpenAI gpt-6.1-sol 모델을 연결해 얻었습니다. uEngine의 독립 교육 자료이며, NVIDIA와 제휴하거나 NVIDIA의 승인을 받은 자료가 아닙니다. NVIDIA는 NVIDIA Corporation의 상표이며, 그 밖의 제품 이름과 상표는 각 소유자에게 있습니다. 모델이 쓰는 SQL과 답은 실행할 때마다 달라질 수 있습니다.",
                 chapters=[("index", "시작하기"), ("setup", "시작하기"), ("connect", "온톨로지 만들기"), ("compile", "온톨로지 만들기"), ("explore", "온톨로지 만들기"), ("ask", "질문하기"), ("mcp", "다른 도구와 잇기"), ("api", "다른 도구와 잇기"), ("studio", "마무리"), ("troubleshooting", "부록")]),
-    "ai-dev-pipeline": dict(name="AI 개발 자동화 환경", page="axschool.html", pagelabel="AX School", og="overview.webp", search="검색 (예: 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)",
-                foot="이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고, 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.",
-                chapters=[("index", "시작하기"), ("evolution", "시작하기"), ("instructions", "1부 혼자 시작하기"), ("first-skill", "1부 혼자 시작하기"),
+    "ai-dev-pipeline": dict(name="AI 개발 자동화 환경", page="axschool.html", pagelabel="AX School", og="overview.webp", search="검색 (예: 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)",
+                foot="이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.",
+                chapters=[("index", "시작하기"), ("bootstrap", "시작하기", "번호 없음"), ("evolution", "시작하기"), ("instructions", "1부 혼자 시작하기"), ("first-skill", "1부 혼자 시작하기"),
                           ("request-change", "2부 요청에서 구현까지"), ("worktrees", "2부 요청에서 구현까지"), ("tests", "2부 요청에서 구현까지"), ("spec", "2부 요청에서 구현까지"), ("review", "2부 요청에서 구현까지"),
                           ("decisions", "3부 남기고 알리기"), ("polish", "3부 남기고 알리기"), ("videos", "3부 남기고 알리기"),
                           ("change-board", "4부 change 보드로 묶기"), ("plan-review", "4부 change 보드로 묶기"), ("accept", "4부 change 보드로 묶기"), ("recording-loop", "4부 change 보드로 묶기"), ("feature-bundle", "4부 change 보드로 묶기"),
@@ -163,7 +163,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     videos = json.loads(VIDEOS.read_text(encoding="utf-8")) if VIDEOS.exists() else {}
     pages = []
-    for slug, part in P["chapters"]:
+    # 장 하나는 (slug, 부) 또는 (slug, 부, "번호 없음") — 번호 없는 장은 사이드바에 「·」, 머리에 장 번호를 달지 않고
+    # 뒤 장들의 번호를 밀지 않는다(이미 찍은 영상이 「제 N 장」으로 부르는 번호를 지키려고 중간에 끼워 넣는 장).
+    for slug, part, *opt in P["chapters"]:
         if not (SRC / f"{slug}.md").exists():
             sys.exit(f"원고가 없다: {SRC / (slug + '.md')}")
         raw = (SRC / f"{slug}.md").read_text(encoding="utf-8")
@@ -178,7 +180,11 @@ def main():
             body = video(body, videos[slug], title)
         elif slug in videos:  # 아직 올리지 않은 영상: 자리만 표시(화면에는 안 보임) — 업로드 뒤 id 를 채우고 다시 빌드
             body = f"<!-- video:{slug} pending ({videos[slug].get('len', '')}) -->\n" + body
-        pages.append(dict(slug=slug, part=part, title=title, summary=summary, body=body, toc=toc))
+        pages.append(dict(slug=slug, part=part, title=title, summary=summary, body=body, toc=toc, nonum="번호 없음" in opt))
+    n = FIRST
+    for p in pages:  # 장 번호 — index 를 0(erp 는 1)으로, 번호 없는 장은 건너뛴다
+        p["num"] = 0 if p["nonum"] else n
+        n += 0 if p["nonum"] else 1
 
     # 사이드바 — 파트별, 장 번호는 index 를 0 으로.
     def sidebar(cur):
@@ -190,7 +196,7 @@ def main():
                 out.append(f'<div class="nav-part">{html.escape(p["part"])}</div><ul>')
                 last = p["part"]
             on = ' class="on" aria-current="page"' if p["slug"] == cur else ""
-            num = f'<span class="n">{i + FIRST:02d}</span>' if i + FIRST else '<span class="n">·</span>'
+            num = f'<span class="n">{p["num"]:02d}</span>' if p["num"] else '<span class="n">·</span>'
             out.append(f'<li><a href="{page_name(p["slug"])}"{on}>{num}{html.escape(p["title"])}</a></li>')
         out.append("</ul>")
         return "\n".join(out)
@@ -213,7 +219,7 @@ def main():
         pager += (f'<a class="prev" href="{page_name(prev["slug"])}"><span>이전</span>{html.escape(prev["title"])}</a>' if prev else "<span></span>")
         pager += (f'<a class="next" href="{page_name(nxt["slug"])}"><span>다음</span>{html.escape(nxt["title"])}</a>' if nxt else "<span></span>")
         pager += "</nav>"
-        chap = str(i + FIRST) if i + FIRST else ""
+        chap = str(p["num"]) if p["num"] else ""
         # page=None 이면 머리 메뉴에 소개 페이지 링크를 두지 않는다(예지보전 교재: AX School 과 무관, 미완성)
         base = tpl if P["page"] else re.sub(r'\n\s*<a href="\.\./\.\./contents/\{\{page\}\}">\{\{pagelabel\}\}</a>', "", tpl)
         out = (base.replace("{{title}}", html.escape(p["title"]))
