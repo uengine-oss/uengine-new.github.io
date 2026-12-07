@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유엔진 개발 시스템 한 번에 세우기 — AI 개발 자동화 환경 튜토리얼</title>
+<meta name="description" content="1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · change 보드)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 만들어 두었습니다. 새 맥에서 템플릿을 받아 Claude Code에 「설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 도는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 7일 빈 폴더에서 실제로 진행한 회차를 그대로 따라갑니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/bootstrap.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="유엔진 개발 시스템 한 번에 세우기 — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:description" content="1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · change 보드)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 만들어 두었습니다. 새 맥에서 템플릿을 받아 Claude Code에 「설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 도는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 7일 빈 폴더에서 실제로 진행한 회차를 그대로 따라갑니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/bootstrap.html">
+<meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="bootstrap.html" class="on" aria-current="page"><span class="n">·</span>유엔진 개발 시스템 한 번에 세우기</a></li>
+<li><a href="evolution.html"><span class="n">01</span>일하는 방식이 자라 온 길</a></li>
+</ul>
+<div class="nav-part">1부 혼자 시작하기</div><ul>
+<li><a href="instructions.html"><span class="n">02</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a></li>
+<li><a href="first-skill.html"><span class="n">03</span>첫 스킬 만들기</a></li>
+</ul>
+<div class="nav-part">2부 요청에서 구현까지</div><ul>
+<li><a href="request-change.html"><span class="n">04</span>요청을 change로</a></li>
+<li><a href="worktrees.html"><span class="n">05</span>작업 트리와 병렬 에이전트 · 브리프</a></li>
+<li><a href="tests.html"><span class="n">06</span>시험과 회귀: 단위 · 통합 · Playwright · 시험 카탈로그</a></li>
+<li><a href="spec.html"><span class="n">07</span>스펙 delta · design.md · archive</a></li>
+<li><a href="review.html"><span class="n">08</span>병합 전 독립 검토</a></li>
+</ul>
+<div class="nav-part">3부 남기고 알리기</div><ul>
+<li><a href="decisions.html"><span class="n">09</span>결정 기록: 사용자 말 그대로</a></li>
+<li><a href="polish.html"><span class="n">10</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
+<li><a href="videos.html"><span class="n">11</span>영상 자동화: 구현 설명과 데모</a></li>
+</ul>
+<div class="nav-part">4부 change 보드로 묶기</div><ul>
+<li><a href="change-board.html"><span class="n">12</span>change 보드</a></li>
+<li><a href="plan-review.html"><span class="n">13</span>새 요청 · 계획 검토 · 역할 승인</a></li>
+<li><a href="accept.html"><span class="n">14</span>검수 · Accept · 병합 · archive</a></li>
+<li><a href="recording-loop.html"><span class="n">15</span>녹화 한 편에서 운영까지</a></li>
+<li><a href="feature-bundle.html"><span class="n">16</span>기능 한 묶음으로 끝내기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="prompts.html"><span class="n">17</span>프롬프트 모음</a></li>
+<li><a href="work-board.html"><span class="n">18</span>옛 방식에서 옮기기</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">시작하기<span class="chap"></span></div>
+    <h1>유엔진 개발 시스템 한 번에 세우기</h1>
+    <article>
+<blockquote>
+<p>1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · change 보드)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 만들어 두었습니다. 새 맥에서 템플릿을 받아 Claude Code에 「설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 도는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 7일 빈 폴더에서 실제로 진행한 회차를 그대로 따라갑니다.</p>
+</blockquote>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>1장부터 18장까지는 환경을 하나씩 말로 만들어 가며 각 장치가 왜 필요한지 설명합니다. 다른 회사가 그 결과물을 처음부터 다시 만들려면 며칠이 걸립니다. 그래서 유엔진은 그 결과물을 템플릿 저장소 하나로 묶었습니다. 회사마다 달라지는 값(회사 이름 · GitHub 조직 · 제품 저장소 · 도메인 · 시트 · 라벨)은 <code>&lt;YOUR_ORG&gt;</code> 같은 자리표시자로 남겨 두었습니다.</p>
+<table>
+<thead>
+<tr>
+<th>템플릿에 든 것</th>
+<th>위치</th>
+<th>이 교재의 장</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>지시 파일 · 메모리 씨앗(일하는 규칙 45개)</td>
+<td><code>CLAUDE.md</code> · <code>.claude/memory/</code></td>
+<td>2장</td>
+</tr>
+<tr>
+<td>스킬(설치 · change 보드 · 기능 한 묶음 · 녹화 한 바퀴 · 튜토리얼 영상 · 추가 연구 등)</td>
+<td><code>.claude/skills/</code></td>
+<td>3 · 15 · 16장</td>
+</tr>
+<tr>
+<td>change 도구(change 만들기 · 검수 요청 · 감시 · 승인 요청 · 질문 · 첨부)</td>
+<td><code>.claude/tools/change/</code></td>
+<td>4 · 14장</td>
+</tr>
+<tr>
+<td>change 보드(수집기 · 대시보드 · 약속 문서)</td>
+<td><code>change-board/</code></td>
+<td>12~14장</td>
+</tr>
+<tr>
+<td>설치 · 점검(설치 스크립트 · doctor · 자리표시자 채우기 · 설정값 넣기)</td>
+<td><code>install/</code></td>
+<td>이 장</td>
+</tr>
+</tbody>
+</table>
+<p>템플릿은 공개 저장소가 아닙니다. 도입하는 회사에 따로 열어 줍니다. 이 장은 템플릿을 받은 회사가 어떤 과정을 거치는지, 그 과정에서 사람이 맡을 일은 무엇인지 보여 줍니다.</p>
+<p>설치를 한 번에 맡길 수 있는 까닭은 설치 절차 자체가 스킬(<code>ax-setup</code>)로 들어 있기 때문입니다. 스킬은 단계마다 「사람이 할 일」과 「Claude가 할 일」을 나눠 두고, 이미 끝난 단계는 건너뜁니다. 그래서 중간에 멈췄다가 다시 「설치해 줘」라고 해도 이어서 진행합니다.</p>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>사람</th>
+<th>Claude</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 지금 상태</td>
+<td>처음 열 때 폴더를 「신뢰」</td>
+<td><code>doctor --quick</code>으로 어디까지 됐는지 확인</td>
+</tr>
+<tr>
+<td>1 기본 설치</td>
+<td>—</td>
+<td>메모리 씨앗 복사 · 실행 권한 · <code>.env</code> · 상태 폴더 · 저장소 목록 견본</td>
+</tr>
+<tr>
+<td>2 회사 값</td>
+<td>회사 이름 · GitHub 조직 · 도메인 · 작업 폴더 · 제품 저장소 · 결정 기록 저장소를 알려 줌</td>
+<td>자리표시자를 한 번에 바꿈</td>
+</tr>
+<tr>
+<td>3 지켜볼 저장소</td>
+<td>어느 저장소인지(원격 유무) 알려 줌</td>
+<td><code>repos.json</code> 한 줄 · OpenSpec 초기화 · 뼈대 커밋</td>
+</tr>
+<tr>
+<td>4 보드 설정값</td>
+<td>(다른 폴더 · 라벨을 원할 때만)</td>
+<td><code>CHANGEBOARD_*</code> 설정</td>
+</tr>
+<tr>
+<td>5 구글 연결</td>
+<td>Cloud 콘솔에서 API 켜기 · OAuth 클라이언트(데스크톱 앱) · 브라우저에서 「허용」</td>
+<td>허용 주소 띄우기 · 토큰 확인</td>
+</tr>
+<tr>
+<td>6 역할 · 시트</td>
+<td>PO · UI/UX · 아키텍트를 누가 맡을지 정함</td>
+<td>시트 만들기 · 「역할」 탭 채우기</td>
+</tr>
+<tr>
+<td>7 1분마다</td>
+<td>—</td>
+<td>launchd 등록 · 상태 확인</td>
+</tr>
+<tr>
+<td>8 대시보드</td>
+<td>웹 OAuth 클라이언트 · 「승인된 JavaScript 원본」 · 올릴 곳 정하기 · 로그인</td>
+<td>미리 보기판 · 배포판 빌드 · 시험</td>
+</tr>
+<tr>
+<td>9~10 GitHub · 비밀값</td>
+<td><code>gh auth login</code> · 쓰는 기능의 키를 <code>.env</code>에 넣기</td>
+<td>확인만</td>
+</tr>
+<tr>
+<td>11 마무리</td>
+<td>—</td>
+<td><code>doctor</code> 전체 → 남은 [실패] · [사람]을 보고</td>
+</tr>
+</tbody>
+</table>
+<h2 id="따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기<a class="anchor" href="#따라-하기-①-말로-시키기" title="Permanent link">#</a></h2>
+<p>아래는 2026-12-07 Claude Code 2.1.333(Opus 5.5, 노력 수준 medium)으로 빈 폴더 <code>/Users/Shared/ax-bootstrap-1207/work</code>에서 실제로 진행한 회차입니다. 회사는 가상의 「예시회사」(GitHub 조직 <code>example-org</code>)이고, 지켜볼 저장소는 이 교재의 실습 저장소 notes-app(원격 없음)입니다. 화면의 글은 줄여서 실었습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</p>
+<ol class="steps">
+<li>
+<p><strong>템플릿을 받고 Claude Code를 엽니다.</strong> 사람이 입력하는 명령은 이 두 줄뿐입니다.</p>
+<div class="hl"><pre><span></span><code>work $ git clone -b feat/change-model &quot;$TEMPLATE&quot; example-ax
+work $ cd example-ax &amp;&amp; claude
+</code></pre></div>
+
+<p><code>$TEMPLATE</code>은 도입할 때 받은 템플릿 저장소 주소입니다.</p>
+<div class="admonition note">
+<p class="admonition-title">사람이 할 일 — 폴더 신뢰</p>
+<p><strong>무엇을:</strong> 이 폴더에서 처음 <code>claude</code>를 열 때 「이 폴더를 신뢰하나요?」라고 물으면 예를 고릅니다. <strong>어디서:</strong> 터미널의 Claude Code. <strong>왜:</strong> 신뢰하지 않은 폴더에서는 템플릿의 프로젝트 권한 허용 줄이 무시됩니다. 이 회차처럼 권한 모드에 따라 묻지 않고 바로 열리기도 합니다. 그때는 doctor가 「신뢰 기록이 없음」을 [경고]로 남기는데, 그대로 두어도 됩니다.</p>
+</div>
+</li>
+<li>
+<p><strong>「설치해 줘」라고 말합니다.</strong></p>
+<div class="hl"><pre><span></span><code>설치해 줘
+</code></pre></div>
+
+<p>Claude는 설치 스킬 <code>ax-setup</code>을 불러 현재 상태를 점검했습니다. 이 맥에서는 Homebrew 파이썬(3.14)에 문제가 있어 점검이 시작부터 멈췄습니다. Claude는 원인을 찾아 정상적으로 작동하는 3.12로 점검을 이어 갔고, 맥 전체의 파이썬을 고치는 일은 사람에게 넘겼습니다.</p>
+<div class="hl"><pre><span></span><code>⏺ Skill(ax-setup)
+⏺ Bash(bash install/doctor.sh --quick 2&gt;&amp;1 | tail -80)
+  ⎿  Traceback (most recent call last):
+       File &quot;.../install/doctor.py&quot;, line 14, in &lt;module&gt;
+         import plistlib
+⏺ Homebrew 파이썬 3.14의 pyexpat가 시스템 libexpat에 잘못 연결되어 doctor가 시작하지 못합니다. 원인을 확인합니다.
+⏺ python3(Homebrew 3.14.7)만 깨져 있고 3.12는 정상입니다. 일단 3.12로 지금 상태를 봅니다.
+</code></pre></div>
+
+<p>이어서 기본 설치(1단계)를 마치고, 단계 표와 함께 사람에게 물어볼 값을 <strong>한 메시지로</strong> 정리했습니다.</p>
+<div class="hl"><pre><span></span><code>  │ 1 기본 설치   │ ✅ 메모리 씨앗 45개, 실행 권한, .env, .change-board/, repos.json 견본, 영상 도구를 갖췄습니다. │
+  │ 2 회사 값     │ ⏳ 자리표시자 354개가 남아 있습니다.                                                        │
+  │ 3 지켜볼 저장소 │ ⏳ repos.json이 아직 견본 그대로입니다.                                                    │
+  │ 5 구글 연결   │ ⏳ 직접 해 주셔야 합니다.                                                                   │
+  정해서 알려 주실 값 (모르는 칸은 비워 두셔도 됩니다. 나중에 채워도 됩니다.)
+  1. 회사 이름  2. GitHub 조직  3. 회사 사이트 도메인과 Google Workspace 메일 도메인  4. 작업 폴더
+  5. 제품 이름, 제품 저장소 이름  6. 결정 기록 저장소  7. change 보드가 지켜볼 저장소  8. PO · UI/UX · 아키텍트 역할
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>값을 한 번에 답합니다.</strong> 모르는 칸은 비워 둬도 됩니다. 이 회차에서는 혼자 시험하므로 도메인과 역할을 비웠습니다.</p>
+<div class="hl"><pre><span></span><code>회사 이름은 예시회사, GitHub 조직은 example-org. 도메인은 비워 둬(혼자 시험). 작업 폴더는 /Users/Shared/ax-bootstrap-1207/work,
+제품은 notes-app(example-org/notes-app, 결정 기록도 같은 저장소). 지켜볼 저장소는 옆 폴더 ../notes-app 이고 원격은 없어.
+역할은 아직 비워 둬. 구글 토큰은 /Users/Shared/ax-bootstrap-1207/cred 에 이미 있어. 시트 제목은 「예시회사 change 보드 — 시험」,
+launchd 라벨은 com.example.changeboard.trial 로. 파이썬은 맥 전체는 건드리지 말고 이 작업 공간만 3.12 로 맞춰 줘.
+</code></pre></div>
+
+<p>Claude는 약 5분 동안 2~8단계를 이어서 진행했습니다. 자리표시자 185곳을 바꾸고, <code>repos.json</code>에 notes 한 줄을 넣고, notes-app에 OpenSpec을 초기화해 뼈대를 main에 커밋했습니다. 첫 수집 회차에서 시트를 만들고, 수집기를 launchd에 등록하고, 미리 보기판 대시보드를 빌드한 뒤 doctor 전체를 실행했습니다.</p>
+<div class="hl"><pre><span></span><code>⏺ 설치를 마쳤습니다. 마지막 점검(doctor) 결과는 통과 26 · 경고 4 · 실패 0 · 사람 1입니다.
+  │ 3 지켜볼 저장소 │ ✅ repos.json에 notes 한 줄을 넣었습니다(../notes-app, 원격 없음). openspec 뼈대를 main에 커밋했습니다. │
+  │ 4 보드 설정값   │ ✅ 시트 제목 「예시회사 change 보드 — 시험」, 라벨 com.example.changeboard.trial.                    │
+  │ 6 역할 · 시트   │ 시트를 만들었습니다 · 역할은 말씀대로 비워 두었습니다.                                              │
+  │ 7 1분마다       │ ✅ launchd에 올렸고, 수집 회차가 1분마다 정상으로 돌고 있습니다.                                    │
+  │ 8 대시보드      │ 미리 보기판만 빌드했습니다. 배포판은 웹 OAuth 클라이언트 ID가 생기면 만들 수 있습니다.              │
+  남은 것
+  - 역할 [경고]: 지금은 누구나 대시보드 단추를 누를 수 있습니다. 계정을 정하면 owners.json에 넣겠습니다.
+  - 대시보드 배포판 [사람]: 웹 OAuth 클라이언트 ID가 필요합니다.
+</code></pre></div>
+
+<p>구글 토큰은 이미 있었으므로 5단계(구글 연결)는 건너뛰었습니다. 처음 설치하는 회사라면 이 단계에서 아래 상자에 적힌 일을 합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">사람이 할 일 — 구글 연결(수집기용)</p>
+<p><strong>무엇을:</strong> Google Cloud 콘솔에서 프로젝트를 고르고 Google Sheets API · Google Drive API를 켭니다. 「OAuth 동의 화면」은 회사 Workspace를 쓰면 「내부」, 개인 계정을 쓰면 「외부」로 설정하고 시험 사용자에 본인을 넣습니다. 「사용자 인증 정보」에서 <strong>데스크톱 앱</strong> 유형의 OAuth 클라이언트를 만들어 JSON을 내려받고 그 경로를 Claude에게 알려 줍니다. Claude가 띄운 주소를 브라우저에서 열어 계정을 고르고 「허용」을 누릅니다. <strong>어디서:</strong> console.cloud.google.com과 이 맥의 브라우저. <strong>왜:</strong> 수집기가 시트를 만들고 쓰려면 회사 계정의 허락이 필요합니다. 허용받는 범위는 <code>drive.file</code>(이 앱이 만든 파일만) · <code>spreadsheets</code> 두 개이고, 토큰은 작업 공간 설정 폴더의 <code>token.json</code>(0600)에만 남습니다.</p>
+</div>
+</li>
+<li>
+<p><strong>커밋하고 미리 보기판을 띄우게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>그 시험 파일만 빼고 커밋해 줘. 그리고 미리 보기판 대시보드를 띄워 줘.
+</code></pre></div>
+
+<p>「그 시험 파일」은 설치 스크립트가 실행 권한을 바꾼 파일 하나입니다. 이 회차에서 발견한 결함이라 템플릿에서 고쳤습니다(아래 「자주 겪는 함정」). Claude는 회사 값을 넣은 54개 파일을 커밋했고, 미리 보기판을 로컬 주소에 띄워 브라우저에서 열었습니다. 미리 보기판은 로그인 없이 수집기 스냅숏을 보기만 하는 판입니다.</p>
+</li>
+<li>
+<p><strong>첫 요청을 넣습니다.</strong> 이제 이 작업 공간은 4장 이후의 방식으로 일합니다. 기능을 부탁하기만 하면 change가 생깁니다.</p>
+<div class="hl"><pre><span></span><code>이제 첫 요청이야. notes-app 에 휴지통을 넣어 줘. 노트를 지우면 바로 없어지지 말고 휴지통으로 가고,
+거기서 되살리거나 비울 수 있게. 스펙 · 설계 먼저 보고 싶어. 답은 한국어로 해 줘.
+</code></pre></div>
+
+<p>「스펙 · 설계 먼저 보고 싶어」라고 했으므로 계획 검토 요청으로 받았습니다(13장). Claude는 change 보드 감시를 실행하고, 원문과 해석을 담은 proposal · 스펙 delta(요구사항 4개 · 시나리오 9개) · design(ADR, Mermaid 그림 두 개)을 쓴 뒤 멈췄습니다. 수집기는 1분 안에 이 change를 보드에 올렸습니다.</p>
+<div class="hl"><pre><span></span><code>⏺ 첫 요청을 change로 만들었습니다. 스펙과 설계를 먼저 보고 싶다고 하셔서 구현은 아직 하지 않았습니다.
+  - change: /Users/Shared/ax-bootstrap-1207/work/notes-app-add-note-trash/openspec/changes/add-note-trash
+  - 가지: feat/add-note-trash · 보드 key: notes/add-note-trash
+  - 커밋: 0325f7e. proposal · 스펙 델타 · design 세 문서가 들어 있고, openspec validate를 통과했습니다.
+  제가 정한 것 (proposal 「확인할 것」에 적었습니다)
+  - 되살린 노트는 목록 맨 끝이 아니라 처음 만든 순서의 자리로 돌아갑니다.
+  이제 해 주실 일
+  대시보드에서 proposal(PO) → spec(비즈니스) → design(아키텍트) 순서로 승인해 주세요.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>질문도 해 봅니다.</strong> 작업 요청이 아닌 질문은 change가 되지 않습니다.</p>
+<div class="hl"><pre><span></span><code>질문 하나. 내가 승인을 안 하고 며칠 두면 이 change 는 어떻게 돼?
+</code></pre></div>
+
+<p>Claude는 약속 문서와 수집기 코드를 읽고 답했습니다. 기한이나 만료가 없고, 승인 기록이 생길 때까지 「proposal 검토」에 머문다는 답이었습니다. 이 질문과 답은 질문 큐에 <code>Q-1207-01</code>로 남아 대시보드의 「질문 · 단순 작업」 탭에서도 볼 수 있습니다.</p>
+</li>
+<li>
+<p><strong>사람의 승인이 필요한 일은 승인 요청으로 올리게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>대시보드 배포판을 회사 사이트에 올리는 일은 내 승인을 받아야 해. 승인 요청으로 올려 둬. 대시보드에서 답할게.
+</code></pre></div>
+
+<p>Claude는 승인 요청 <code>A-1207-01</code>을 무엇을 · 왜 · 영향 · 되돌리는 법의 네 줄로 올렸습니다. 그리고 문제를 하나 짚었습니다. 승인 단추는 배포판에 있는데, 그 배포판을 올리는 일이 바로 이 승인 요청의 대상이라는 점입니다. 그래서 두 가지 방법을 제시했습니다. 채팅으로 답하거나, 로그인할 수 있는 배포판을 회사 사이트가 아닌 곳에 먼저 띄우는 것입니다. 사람은 두 번째를 골랐습니다.</p>
+<div class="hl"><pre><span></span><code>그럼 우선 이 맥에서만 띄우자. 웹 클라이언트 ID 는 .env 에 넣어 뒀고, 승인된 원본에 http://localhost:8765 를 넣는 건
+내가 콘솔에서 할게. 로그인되는 배포판을 http://localhost:8765 로 띄워 줘.
+</code></pre></div>
+
+<p>Claude는 배포판을 사이트 루트 기준으로 빌드해 대시보드 시험 54개를 실행한 뒤 <code>localhost:8765</code>에 띄웠습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">사람이 할 일 — 대시보드 로그인(웹 클라이언트)</p>
+<p><strong>무엇을:</strong> Cloud 콘솔의 「사용자 인증 정보」에서 <strong>웹 애플리케이션</strong> 유형의 OAuth 클라이언트를 만들고(이미 있으면 기존 클라이언트를 사용하고), 「승인된 JavaScript 원본」에 대시보드를 열 주소를 넣습니다. 이 회차에서는 <code>http://localhost:8765</code>, 회사 사이트에 올린 뒤에는 그 사이트 주소입니다. 클라이언트 ID를 <code>.env</code>의 <code>CHANGEBOARD_CLIENT_ID</code>에 넣거나 Claude에게 알려 줍니다(비밀값이 아니며, 비밀 키는 만들지 않습니다). 브라우저에서 그 주소를 열어 시트를 만든 계정으로 로그인하고 동의합니다. <strong>어디서:</strong> console.cloud.google.com과 이 맥의 브라우저. <strong>왜:</strong> 대시보드는 서버 없이 로그인한 사람의 권한으로 시트를 읽고 씁니다. 원본이 등록되지 않으면 구글이 <code>origin_mismatch</code>로 로그인을 막습니다. <code>127.0.0.1:8765</code>와 <code>localhost:8765</code>는 서로 다른 원본입니다.</p>
+</div>
+</li>
+<li>
+<p><strong>대시보드에서 승인하고, 검수하고, Accept합니다.</strong></p>
+<p>로그인한 뒤에는 남은 일을 모두 대시보드 단추로 처리합니다. 노트 휴지통 change는 proposal → spec → design 순서로 승인합니다. 세 문서가 모두 승인되면 감시가 이를 알리고, Claude는 작업 트리에서 구현과 시험을 마친 뒤 <code>review-request.sh</code>로 change를 「검수 대기」로 올립니다. 검수자는 카드를 열어 요청 · 문서 · 시험 결과를 확인하고 Accept · 피드백 보내기 · 보류 · 버림 가운데 하나를 누릅니다. Accept하면 수집기가 1분 주기로 확인 → archive → 병합을 한 단계씩 진행하고, change는 「종료」로 이동합니다(<a href="accept.html">14장</a>). 승인과 Accept는 사람이 누르는 단추입니다. Claude는 그 줄을 대신 작성하지 않습니다.</p>
+<p>원격 저장소도 같은 절차를 따릅니다. 이번 회차에서는 GitHub의 비공개 시험 저장소를 하나 더 등록하고 노트 제목을 80자로 제한해 달라고 요청했습니다. Claude는 change를 만들고 구현 · 시험(7개) · 독립 검토를 거쳐 PR을 올린 뒤 <code>review-request.sh</code>를 실행했습니다. 수집기는 GitHub를 5분마다 읽으므로, 몇 분 뒤 해당 change가 「검수 대기」로 바뀌었습니다. 원격 저장소에서는 Accept가 PR 병합으로 이어집니다.</p>
+</li>
+</ol>
+<h2 id="②-화면에서ui">② 화면에서(UI)<a class="anchor" href="#②-화면에서ui" title="Permanent link">#</a></h2>
+<p>설치가 끝나면 두 가지 판의 대시보드가 생깁니다.</p>
+<table>
+<thead>
+<tr>
+<th>판</th>
+<th>여는 곳</th>
+<th>로그인</th>
+<th>할 수 있는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>미리 보기판</td>
+<td>이 맥의 로컬 주소(빌드할 때의 스냅숏)</td>
+<td>없음</td>
+<td>보기만 합니다. 다시 읽지 않으므로 최신 상태를 보려면 「미리 보기판 다시 빌드해 줘」라고 말합니다</td>
+</tr>
+<tr>
+<td>배포판</td>
+<td>회사 사이트(또는 시험하는 동안 <code>localhost</code>)</td>
+<td>회사 구글 계정</td>
+<td>승인 · 거절 · Accept · 피드백 · 새 요청 · 승인 요청과 질문에 답하기</td>
+</tr>
+</tbody>
+</table>
+<p>설치 회차에서 첫 요청을 넣은 직후의 미리 보기판입니다. change 하나가 「proposal 검토」 열에 있고, 카드 아래에 세 문서의 승인 순서(proposal · spec · design)가 보입니다.</p>
+<figure><a href="img/boot-preview-board.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="설치 직후 미리 보기판 — 첫 change(노트 휴지통)가 「proposal 검토」 열에, 세 문서의 승인 순서가 카드 아래에(가상의 example-org 데이터)" src="img/boot-preview-board.webp" loading="lazy" decoding="async"></a><figcaption>설치 직후 미리 보기판 — 첫 change(노트 휴지통)가 「proposal 검토」 열에, 세 문서의 승인 순서가 카드 아래에(가상의 example-org 데이터)</figcaption></figure>
+<p>카드를 누르면 자세히 보기가 열립니다. 「요청」 절에는 채팅에서 한 말이 그대로 있고, 받은 곳(채팅)과 계획 검토 여부가 함께 보입니다.</p>
+<figure><a href="img/boot-preview-detail.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="자세히 보기 — 요청 원문 · 받은 때와 곳 · 계획 검토 · 작업 트리와 브랜치 · 문서 탭" src="img/boot-preview-detail.webp" loading="lazy" decoding="async"></a><figcaption>자세히 보기 — 요청 원문 · 받은 때와 곳 · 계획 검토 · 작업 트리와 브랜치 · 문서 탭</figcaption></figure>
+<p>배포판의 승인 · Accept 단추는 <a href="plan-review.html">13장</a> · <a href="accept.html">14장</a>과 같습니다.</p>
+<h2 id="③-만들어진-것-읽기">③ 만들어진 것 읽기<a class="anchor" href="#③-만들어진-것-읽기" title="Permanent link">#</a></h2>
+<p>설치가 끝난 작업 공간에서 사람이 읽어 볼 곳은 다섯 군데입니다. 모두 Claude가 만들었고, 고칠 곳이 보이면 말로 고쳐 달라고 합니다.</p>
+<h3 id="doctor-출력">doctor 출력<a class="anchor" href="#doctor-출력" title="Permanent link">#</a></h3>
+<p><code>bash install/doctor.sh</code>는 아무것도 바꾸지 않고 한 줄에 하나씩 결과를 출력합니다. 여러 번 실행해도 됩니다. 설치 스킬도 처음과 끝에 이를 실행합니다.</p>
+<table>
+<thead>
+<tr>
+<th>표시</th>
+<th>뜻</th>
+<th>누가</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>[통과]</td>
+<td>완료됐습니다</td>
+<td>—</td>
+</tr>
+<tr>
+<td>[경고]</td>
+<td>작동하지만 고칠 것이 있습니다(예: 역할을 비워 둠, 영상 · 운영 값이 아직 자리표시자)</td>
+<td>그 기능을 쓸 때</td>
+</tr>
+<tr>
+<td>[실패]</td>
+<td>하네스가 작동하지 않습니다(예: 수집기가 등록되지 않음, 자리표시자가 남은 저장소 줄)</td>
+<td>Claude가 고칩니다</td>
+</tr>
+<tr>
+<td>[사람]</td>
+<td>사람만 할 수 있습니다(예: 웹 OAuth 클라이언트 ID)</td>
+<td>사람</td>
+</tr>
+<tr>
+<td>[선택]</td>
+<td>쓰지 않아도 됩니다(예: ffmpeg · whisper · codex)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>[실패] · [사람]이 하나라도 있으면 종료 코드는 1입니다. 값(토큰 · 비밀번호 · <code>.env</code> 값)은 출력하지 않고 이름 · 있음/없음 · 개수 · 경로만 출력합니다.</p>
+<h3 id="env"><code>.env</code><a class="anchor" href="#env" title="Permanent link">#</a></h3>
+<p>회사 값과 보드 설정값이 들어 있습니다. 커밋하지 않습니다. 세션을 열 때 이름에 KEY · TOKEN · SECRET · PASSWORD가 없는 값만 명령에 넘깁니다. 비밀값(나레이션 키 등)은 사람이 직접 열어 넣고, Claude는 이름만 안내합니다. 설치 회차에서 바뀐 보드 설정값은 다음과 같습니다.</p>
+<div class="hl"><pre><span></span><code>CHANGEBOARD_SHEET_TITLE=&quot;예시회사 change 보드 — 시험&quot;
+CHANGEBOARD_DOMAIN=                      # 비우면 시트 · 첨부를 공유하지 않음(나만 봄)
+CHANGEBOARD_LABEL=com.example.changeboard.trial
+CHANGEBOARD_SOURCE_CRED_DIR=/Users/Shared/ax-bootstrap-1207/cred   # 읽기만 — 갱신한 토큰은 작업 공간에 사본
+CHANGEBOARD_CLIENT_ID=…apps.googleusercontent.com                   # 대시보드 배포판(비밀값 아님)
+</code></pre></div>
+
+<p>한 맥에 작업 공간이 여럿이면 <code>CHANGEBOARD_LABEL</code>이 각각 달라야 합니다. 라벨이 같으면 수집기 하나가 다른 작업 공간의 수집기를 덮어씁니다. doctor는 라벨이 다른 작업 공간의 수집기를 호출하면 [실패]로 알립니다.</p>
+<h3 id="reposjson-한-줄"><code>repos.json</code> 한 줄<a class="anchor" href="#reposjson-한-줄" title="Permanent link">#</a></h3>
+<div class="hl"><pre><span></span><code><span class="p">{</span><span class="nt">&quot;short&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;notes&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;repo&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;paths&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;/Users/Shared/ax-bootstrap-1207/work/notes-app&quot;</span><span class="p">]}</span>
+</code></pre></div>
+
+<p><code>short</code>는 change key의 앞부분(<code>notes/add-note-trash</code>)이고, <code>repo</code>가 <code>null</code>이면 원격 없는 저장소이므로 Accept할 때 PR 없이 로컬 main에 병합합니다. 원격 저장소라면 <code>"example-org/notes-app"</code>처럼 적고, PR · CI · <code>gh</code>를 씁니다. 형식과 단계 계산은 <a href="change-board.html">12장</a>에 있습니다.</p>
+<h3 id="launchd">launchd<a class="anchor" href="#launchd" title="Permanent link">#</a></h3>
+<p>수집기는 <code>~/Library/LaunchAgents/&lt;라벨&gt;.plist</code>로 1분마다 실행됩니다. 「수집기 상태 보여 줘」라고 하면 Claude가 <code>launchd.py status</code>로 등록 여부 · 마지막 스냅숏이 몇 초 전인지 · 시트 주소를 보여 줍니다. 리눅스라면 cron 한 줄로 대신합니다.</p>
+<h3 id="시트">시트<a class="anchor" href="#시트" title="Permanent link">#</a></h3>
+<p>첫 회차에 수집기가 <code>CHANGEBOARD_SHEET_TITLE</code>을 제목으로 시트를 만듭니다. 탭과 그 뜻은 <a href="change-board.html">12장</a>과 같고, v1.8부터 「승인 요청」 · 「질문」 탭이 추가됐습니다. 시트 주소는 Claude가 알려 주며, 시트 ID는 커밋하지 않습니다.</p>
+<h2 id="자주-겪는-함정">자주 겪는 함정<a class="anchor" href="#자주-겪는-함정" title="Permanent link">#</a></h2>
+<p>모두 이 장의 회차에서 실제로 겪은 일입니다. 템플릿에서 고친 것은 「고침」으로 표시했습니다.</p>
+<table>
+<thead>
+<tr>
+<th>겪은 일</th>
+<th>까닭</th>
+<th>해결 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>doctor가 시작하자마자 <code>import plistlib</code>에서 멈춤</td>
+<td>Homebrew 파이썬 3.14의 pyexpat가 시스템 libexpat과 맞지 않음(맥 쪽 문제)</td>
+<td>고침 — doctor가 실행되는 파이썬을 찾아 점검을 이어 가고 「파이썬」 [실패]로 알립니다. 맥 전체의 파이썬을 고치는 일은 사람 몫입니다</td>
+</tr>
+<tr>
+<td>「신뢰」를 묻지 않았는데 doctor가 신뢰 [경고]를 표시함</td>
+<td>권한 모드에 따라 Claude Code가 신뢰 창을 띄우지 않음</td>
+<td>고침 — 문구를 「신뢰 기록이 없음 · 묻지 않는 판이면 그대로」로 바꿨습니다</td>
+</tr>
+<tr>
+<td>설치 직후 커밋하지 않은 파일이 하나 남음</td>
+<td>설치 스크립트가 실행 권한을 바꾼 시험 파일이 git에서는 실행 권한이 없었음</td>
+<td>고침 — git에도 실행 권한을 줬습니다</td>
+</tr>
+<tr>
+<td>대시보드 시험이 Node 오류로 멈춤</td>
+<td>미리 보기판 시험 한 곳만 Mermaid 파일이 없는 경우를 처리하지 않음(Claude가 같은 줄을 짚음)</td>
+<td>고침 — 다른 시험처럼 CDN에서 받습니다</td>
+</tr>
+<tr>
+<td>승인 요청에 답할 대시보드가 없음</td>
+<td>승인 단추가 있는 배포판을 올리는 일 자체가 승인 대상</td>
+<td>로그인할 수 있는 배포판을 <code>localhost</code>에 먼저 띄우고 웹 클라이언트 원본에 그 주소를 넣습니다. 회사 사이트에 올리는 일은 그 대시보드에서 승인합니다</td>
+</tr>
+<tr>
+<td>로그인 창에 <code>origin_mismatch</code>가 표시됨</td>
+<td>「승인된 JavaScript 원본」에 주소가 없거나, <code>127.0.0.1</code>로 열었음</td>
+<td>등록한 원본과 글자까지 같은 주소(<code>http://localhost:8765</code>)로 엽니다. 콘솔에 넣은 뒤 반영되기까지 몇 분 걸릴 수 있습니다</td>
+</tr>
+<tr>
+<td>미리 보기판이 바뀌지 않음</td>
+<td>빌드할 때의 스냅숏만 보여 줌</td>
+<td>「미리 보기판 다시 빌드해 줘」라고 하거나 배포판을 씁니다</td>
+</tr>
+<tr>
+<td>Claude가 템플릿 코드를 고침</td>
+<td>「이 작업 공간만 3.12로 맞춰 줘」처럼 범위를 넓게 말하면 설정값을 새로 만들기도 함</td>
+<td>커밋 전에 바뀐 파일을 보고, 원하지 않는 변경이면 말로 되돌리게 합니다</td>
+</tr>
+<tr>
+<td>답이 영어로 바뀜</td>
+<td>긴 회차 중간에 모델이 답변 언어를 바꾸기도 함</td>
+<td>「답은 한국어로 해 줘」라고 한 번 말합니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<ol>
+<li>설치 스킬은 왜 회사 값을 단계마다 묻지 않고 한 메시지로 묻나요? (힌트: 사람의 대기 시간과 [경고]로 남겨도 되는 값)</li>
+<li>doctor의 [실패]와 [사람]은 어떻게 다르고, 각각 누가 처리하나요?</li>
+<li>같은 맥에 작업 공간을 두 개 세울 때 반드시 다르게 해야 하는 설정값은 무엇이고, 왜 그런가요?</li>
+<li>승인 요청에 답할 대시보드가 아직 없을 때 이 회차에서는 어떻게 해결했나요? 회사 사이트에 바로 올리지 않은 까닭은 무엇인가요?</li>
+<li><code>repos.json</code>의 <code>repo</code>가 <code>null</code>인 저장소에서 Accept하면 무엇이 일어나나요?</li>
+</ol>
+<p>다음 <a href="evolution.html">1장</a>에서는 이렇게 세운 환경이 어떤 불편을 거쳐 지금의 모습이 되었는지 살펴봅니다. 환경을 하나씩 직접 만들어 보고 싶다면 <a href="instructions.html">2장</a>부터 따라 하면 됩니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="index.html"><span>이전</span>시작하기</a><a class="next" href="evolution.html"><span>다음</span>일하는 방식이 자라 온 길</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a></li><li><a href="#②-화면에서ui">② 화면에서(UI)</a></li><li><a href="#③-만들어진-것-읽기">③ 만들어진 것 읽기</a><ul><li><a href="#doctor-출력">doctor 출력</a></li><li><a href="#env">.env</a></li><li><a href="#reposjson-한-줄">repos.json 한 줄</a></li><li><a href="#launchd">launchd</a></li><li><a href="#시트">시트</a></li></ul></li><li><a href="#자주-겪는-함정">자주 겪는 함정</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
