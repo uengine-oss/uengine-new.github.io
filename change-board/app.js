@@ -34,8 +34,8 @@
     { name: 'spec 검토', cls: 'st-gate', desc: '계획 검토 — 비즈니스 그룹(PO · UI/UX)의 spec 승인 · 거절을 기다림', review: 'spec' },
     { name: 'design 검토', cls: 'st-gate', desc: '계획 검토 — 아키텍트의 design 승인 · 거절을 기다림', review: 'design' },
     { name: '구현 중', cls: 'st-work', desc: '구현하는 중 — PR 이 초안이거나, PR 없는 change 가 아직 검수 요청 전' }, // (v1.5) v1.4 「작업 중」
-    { name: '검수 대기', cls: 'st-review', desc: '열린 PR(초안 아님) 또는 PR 없는 change 의 검수 요청 — Accept 는 이 단계에서만' }, // (v1.3) record.md 「- 검수 요청 · <시각>」
-    { name: '병합 실패', cls: 'st-fail', desc: '열린 PR 이 충돌하거나 필수 CI 가 실패' },
+    { name: '검수 대기', cls: 'st-review', desc: '열린 PR(초안 아님) 또는 PR 없는 change 의 검수 요청 — Accept 는 이 단계와 병합 실패에서' }, // (v1.3) record.md 「- 검수 요청 · <시각>」
+    { name: '병합 실패', cls: 'st-fail', desc: '열린 PR 이 충돌하거나 필수 CI 가 실패 — Accept 하면 풀린 뒤 이어서 병합' },
     { name: '스펙 반영 대기', cls: 'st-spec', desc: 'PR 병합됨 — archive(스펙 반영)를 기다림' },
     { name: '종료', cls: 'st-done', desc: 'archive 끝 — 30일 동안 보임', end: true },
     { name: '버림', cls: 'st-drop', desc: 'PR 이 병합 없이 닫혔거나 proposal 이 거절됨 — 30일 동안 보임', end: true },
@@ -1019,7 +1019,10 @@
   // PR 없는 검수 대기(원격 없는 저장소 · 코드 없는 change)는 head 없이 보낸다 — 수집기가 로컬 archive · 병합
   function acceptWhy(c) {
     // (v1.3) Accept 는 「검수 대기」에서만 — 수집기도 다른 단계의 Accept 는 「거절: 아직 검수 대기가 아님(…)」으로 닫는다
-    if (c.stage === '병합 실패') return '충돌 · CI 실패를 먼저 풀어야 병합할 수 있어요'
+    // (v1.11) 「병합 실패」(열린 PR)에서도 받는다 — 검수 끝 · 풀리면(main 합치기 · CI) 수집기가 다시 검수하지 않고 이어서 병합
+    const blockedOk = c.stage === '병합 실패' && acceptWhileBlocked()
+    if (c.stage === '병합 실패' && !blockedOk) return '충돌 · CI 실패를 먼저 풀어야 병합할 수 있어요'
+    if (blockedOk && !(c.pr && c.pr.number && c.pr.state === 'OPEN')) return '열린 PR 이 없어요'
     // (v1.5) 문서 검토 단계 · 구현 중
     if (c.stage === '접수') return '아직 접수 단계예요 — 작업자가 proposal 을 채우면 PO 가 「문서 승인」에서 승인해요. Accept 는 구현이 끝나 검수 대기가 되면 열려요'
     if (isReviewStage(c.stage)) return c.stage + ' 중이에요 — 문서는 위 「문서 승인」에서 문서를 승인하고, Accept 는 구현이 끝나 검수 대기가 되면 열려요'
@@ -1029,19 +1032,22 @@
       return c.pr && c.pr.state === 'OPEN' && c.pr.draft ? 'PR 이 아직 초안이에요(구현 중) — 검수 대기가 되면 열려요'
         : '아직 구현 중이에요 — 작업자가 검수 요청을 하면 검수 대기가 되고 그때 열려요. 문서 승인은 위 「문서 승인」에서'
     }
-    if (c.stage !== '검수 대기') return '검수 대기에서만 보낼 수 있어요(지금: ' + stageOf(c.stage).name + ')'
+    if (c.stage !== '검수 대기' && !blockedOk) return '검수 대기에서만 보낼 수 있어요(지금: ' + stageOf(c.stage).name + ')'
     if (c.deploy && c.deploy.error) return 'deploy.json 꼴이 틀려요(' + c.deploy.error + ') — 작업자가 고치면 열려요' // (v1.6)
     if (isHeld(c)) return '보류 중이에요 — 먼저 보류를 풀어 주세요'
     if (acceptBusy(c)) return '보낸 Accept 를 처리하는 중이에요'
     const pr = c.pr
     if (pr && pr.number && pr.state === 'OPEN') {
       if (pr.draft) return 'PR 이 초안이에요'
-      if (pr.conflict) return 'PR 이 충돌해요'
+      if (pr.conflict && !acceptWhileBlocked()) return 'PR 이 충돌해요'
       if (!pr.head) return 'PR 의 지금 커밋(head)을 아직 몰라요 — 수집기가 5분 안에 시트에 적어요'
     } else if (pr && pr.number && pr.state === 'MERGED') return 'PR 이 이미 병합됐어요'
     return ''
   }
   const acceptPr = (c) => (c.pr && c.pr.number && c.pr.state === 'OPEN' && c.pr.head ? c.pr : null)
+  const acceptWhileBlocked = () => contractAtLeast('1.11') // (v1.11)
+  // (v1.11) 충돌 · CI 실패 중의 Accept — 확인 창에 「바로 병합하지 않고 기다림」을 말한다
+  const blockedNow = (c) => c.stage === '병합 실패' || !!(c.pr && c.pr.conflict)
   function actsBox(c) {
     const root = el('div', { class: 'acts', 'data-acts': c.key })
     const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
@@ -1138,7 +1144,9 @@
       const dep = c.deploy && c.deploy.items.length ? c.deploy.items : null // (v1.6) Accept = 운영 반영 승인
       confirmBox({ title: dep ? 'Accept — 검수 통과 · 운영 반영' : 'Accept — 검수 통과', ok: dep ? 'Accept · 운영 반영 보내기' : 'Accept 보내기',
         warn: dep ? 'Accept 하면 운영에 나가요 — ' + dep.map((x) => (x.phase === 'pre' ? '(병합 전) ' : '') + deployLabel(x)).join(' · ') + '. 따로 묻지 않아요.' : null,
-        body: pr
+        body: pr && blockedNow(c)
+          ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 지금은 병합 실패(충돌 · CI 실패)라 바로 병합하지 않고 기다려요 — 작업자가 main 을 합치거나 CI 를 다시 돌려 풀면, 다시 검수하지 않고 이어서 병합해요(main 합치기 말고 다른 커밋이 오면 멈추고 다시 검수를 받아요). 기다리는 동안 카드는 병합 실패 칸에 있어요.']
+          : pr
           ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 수집기가 change 를 archive 하고 CI 를 기다려 그 커밋을 병합해요(그 사이 PR 에 새 커밋이 오면 멈춰요). 걸음마다 이 카드에 보여 줘요.']
           : [el('b', { text: c.key }), ' — PR 이 없는 change 예요. 수집기가 change 를 archive 하고 main 에 합친 뒤 결과를 이 카드에 보여 줘요.'] })
         .then((r) => { if (r) send(c, 'accept', pr ? 'head=' + pr.head : '') })
