@@ -945,14 +945,37 @@
     return out
   }
   // record.md 의 PR · 유튜브 링크(이름은 링크 앞 글 · 표의 첫 칸)
+  // (12-08) 다시 찍어 밀려난 영상: 링크 앞 글(괄호 안 제외)이나 그 줄의 제목에 이 말 — 수집기 textutil.OLD_VIDEO_MARKS 와 같음
+  const OLD_VIDEO_MARKS = ['이전 버전', '이전 판', '이전 영상', '예전']
+  function stripParens(s) {
+    let out = '', depth = 0
+    for (const ch of String(s)) { if (ch === '(' || ch === '（') depth++; else if ((ch === ')' || ch === '）') && depth) depth--; else if (!depth) out += ch }
+    return out
+  }
+  const hasOldMark = (s) => OLD_VIDEO_MARKS.some((m) => s.includes(m))
   function recordLinks(body) {
     const prs = [], videos = []
-    String(body || '').split('\n').forEach((line) => lineLinks(line).forEach((l) => {
-      const pm = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/.exec(l.url)
-      if (pm) { if (!prs.some((x) => x.url === pm[0])) prs.push({ url: pm[0], repo: pm[1] + '/' + pm[2], number: +pm[3], label: l.text && !/^#?\d+$/.test(l.text) && !/^https?:/.test(l.text) ? l.text : l.ctx }); return }
-      const ym = YT.exec(l.url)
-      if (ym && !videos.some((x) => x.id === ym[1])) videos.push({ url: 'https://www.youtube.com/watch?v=' + ym[1], id: ym[1], label: l.text && !/^https?:/.test(l.text) ? l.text : l.ctx })
-    }))
+    let heading = ''
+    String(body || '').split('\n').forEach((line) => {
+      const h = /^\s{0,3}#{1,6}\s+(.*)$/.exec(line)
+      if (h) { heading = stripParens(h[1]); return }
+      lineLinks(line).forEach((l) => {
+        const pm = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)/.exec(l.url)
+        if (pm) { if (!prs.some((x) => x.url === pm[0])) prs.push({ url: pm[0], repo: pm[1] + '/' + pm[2], number: +pm[3], label: l.text && !/^#?\d+$/.test(l.text) && !/^https?:/.test(l.text) ? l.text : l.ctx }); return }
+        const ym = YT.exec(l.url)
+        if (!ym) return
+        const at = line.indexOf(l.url)
+        const before = stripParens(at < 0 ? '' : line.slice(0, at))
+        const old = hasOldMark(heading) || hasOldMark(before)
+        // 이전 판은 「이전 버전 · 데모|설명」 — 링크 앞에서 가장 가까운 이름(수집기 _last_kind 와 같은 규칙)
+        const kind = before.lastIndexOf('설명') > before.lastIndexOf('데모') ? '설명' : before.includes('데모') ? '데모' : '영상'
+        const label = old ? '이전 버전 · ' + kind : l.text && !/^https?:/.test(l.text) ? l.text : l.ctx
+        const seen = videos.find((x) => x.id === ym[1])
+        if (seen) { if (seen.old && !old) Object.assign(seen, { old: false, label }) ; return }
+        videos.push({ url: 'https://www.youtube.com/watch?v=' + ym[1], id: ym[1], label, old })
+      })
+    })
+    videos.sort((a, b) => a.old - b.old)
     return { prs, videos }
   }
   function specCaps(c) {
