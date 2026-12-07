@@ -39,6 +39,7 @@
         <link rel="stylesheet" href="../../css/bootstrap.min.css">
         <link rel="stylesheet" href="../../css/style.css?after">
         <link rel="stylesheet" href="../../css/ontological-industry-videos.css">
+        <link rel="stylesheet" href="../../css/ontological-scale-perf.css">
         <link rel="stylesheet" href="../../css/style-responsive.css">
         <link rel="stylesheet" href="../../css/vertical-rhythm.min.css">
         <link rel="stylesheet" href="../../css/magnific-popup.css">
@@ -914,6 +915,71 @@
                                 </figure>
                             </div>
                         </div>
+                    </div>
+                </section>
+                <!-- End Section -->
+
+                <!-- Divider -->
+                <hr class="mt-0 mb-0"/>
+                <!-- End Divider -->
+
+                <!-- Performance at scale Section -->
+                <section class="page-section os-perf" id="scale-performance" aria-labelledby="scale-performance-title">
+                    <div class="container">
+                        <div class="text-center mb-50 mb-sm-30">
+                            <p class="section-caption-border mb-25">PERFORMANCE AT SCALE</p>
+                            <h2 class="section-title mb-20" id="scale-performance-title">Measured on 100 million and 1 billion rows</h2>
+                            <p class="section-descr mb-0">Large data from several business systems stayed in a cloud data warehouse. We built an ontology over it and asked questions in natural language, without moving the data.</p>
+                        </div>
+
+                        <div class="os-perf-stats">
+                            <div class="os-perf-stat">
+                                <b>3.8<small>× faster</small></b>
+                                <h4>1- to 10-hop relationship questions</h4>
+                                <p>Ten questions following relationships from 1 to 10 steps. Studio 328 s in total, a general-purpose text-to-SQL agent 1,253 s. Both answered 10/10 correctly.</p>
+                            </div>
+                            <div class="os-perf-stat">
+                                <b>1.03<small>×</small></b>
+                                <h4>Ten times the data, almost the same time</h4>
+                                <p>The same ten questions on 1 billion rows took 337 s — 3% more than on 100 million rows (328 s). 10/10 correct.</p>
+                            </div>
+                            <div class="os-perf-stat">
+                                <b>9.7<small>min</small></b>
+                                <h4>An ontology over 1 billion rows</h4>
+                                <p>Given only the intent and 8 golden questions, the agent designed, verified and published it in 581 s: 16 classes, 24 relationships, 9 behaviors. LLM cost $3.39.</p>
+                            </div>
+                        </div>
+
+                        <div class="os-perf-chart">
+                            <h4>Ten 1- to 10-hop questions, total time</h4>
+                            <p class="os-perf-sub">From question to answer, lower is better (same LLM, same data warehouse)</p>
+                            <div class="os-perf-row"><span>Studio · 100M rows</span><div class="os-perf-track"><div class="os-perf-bar is-studio" style="width:26.1%"></div></div><em>328 s</em></div>
+                            <div class="os-perf-row"><span>Studio · 1B rows</span><div class="os-perf-track"><div class="os-perf-bar is-studio" style="width:26.9%"></div></div><em>337 s</em></div>
+                            <div class="os-perf-row"><span>Text-to-SQL agent · 100M rows</span><div class="os-perf-track"><div class="os-perf-bar" style="width:100%"></div></div><em>1,253 s</em></div>
+                        </div>
+
+                        <div class="os-perf-table">
+                            <table class="tbl-default">
+                                <tr class="border-bottom-n">
+                                    <th class="tbl-title-gray">Why it is fast</th>
+                                    <th class="tbl-title-gray">What it does</th>
+                                </tr>
+                                <tr>
+                                    <td class="border-left-n" style="font-weight: 600; white-space: nowrap;">Runs at the source, whole</td>
+                                    <td>When every table in a query lives on the same source, the whole SQL statement is translated to that source's SQL and runs there. Even a 10-step join takes one or two statements, 2–7 s each.</td>
+                                </tr>
+                                <tr>
+                                    <td class="border-left-n" style="font-weight: 600; white-space: nowrap;">The ontology is the map</td>
+                                    <td>The agent reads class, relationship and column descriptions and verified behaviors, and writes SQL straight away — no re-exploring table structures for every question. On 11 simpler questions it was 325 s against 546 s.</td>
+                                </tr>
+                                <tr>
+                                    <td class="border-left-n" style="font-weight: 600; white-space: nowrap;">Data stays where it is</td>
+                                    <td>Nothing is copied into Studio. The 1 billion rows stay in the source warehouse; Studio connects to them as virtual nodes.</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <p class="os-perf-note">Measured 2026-12-04 (100M) and 2026-12-07 (1B). The data is synthetic, sized to a real business; the 1B set is the same reference data with a longer history. Source: the smallest size of a cloud data warehouse. The comparison is an open-source text-to-SQL agent that sees the same tables and writes SQL; LLM: claude-opus-5-5 on both sides. Times run from sending the question to the end of the answer, most of it LLM reasoning. Two of the 1B results were measured again after a fix to SQL translation, which ships in the next version.</p>
                     </div>
                 </section>
                 <!-- End Section -->
