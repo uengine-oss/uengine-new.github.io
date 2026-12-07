@@ -930,14 +930,14 @@
                         <div class="text-center mb-50 mb-sm-30">
                             <p class="section-caption-border mb-25">PERFORMANCE AT SCALE</p>
                             <h2 class="section-title mb-20" id="scale-performance-title">Measured on 100 million and 1 billion rows</h2>
-                            <p class="section-descr mb-0">Nationwide-scale telecom fault and facility data (6 source systems, 20 tables) stayed in Databricks. We built an ontology over it and asked questions in natural language, without moving the data.</p>
+                            <p class="section-descr mb-0">Large data from several business systems stayed in a cloud data warehouse. We built an ontology over it and asked questions in natural language, without moving the data.</p>
                         </div>
 
                         <div class="os-perf-stats">
                             <div class="os-perf-stat">
                                 <b>3.8<small>× faster</small></b>
                                 <h4>1- to 10-hop relationship questions</h4>
-                                <p>Ten questions following relationships 1 to 10 steps, from a fault ticket to IP links. Studio 328 s in total, MindsDB 1,253 s. Both answered 10/10 correctly.</p>
+                                <p>Ten questions following relationships from 1 to 10 steps. Studio 328 s in total, a general-purpose text-to-SQL agent 1,253 s. Both answered 10/10 correctly.</p>
                             </div>
                             <div class="os-perf-stat">
                                 <b>1.03<small>×</small></b>
@@ -953,10 +953,10 @@
 
                         <div class="os-perf-chart">
                             <h4>Ten 1- to 10-hop questions, total time</h4>
-                            <p class="os-perf-sub">From question to answer, lower is better (same LLM, same Databricks warehouse)</p>
+                            <p class="os-perf-sub">From question to answer, lower is better (same LLM, same data warehouse)</p>
                             <div class="os-perf-row"><span>Studio · 100M rows</span><div class="os-perf-track"><div class="os-perf-bar is-studio" style="width:26.1%"></div></div><em>328 s</em></div>
                             <div class="os-perf-row"><span>Studio · 1B rows</span><div class="os-perf-track"><div class="os-perf-bar is-studio" style="width:26.9%"></div></div><em>337 s</em></div>
-                            <div class="os-perf-row"><span>MindsDB · 100M rows</span><div class="os-perf-track"><div class="os-perf-bar" style="width:100%"></div></div><em>1,253 s</em></div>
+                            <div class="os-perf-row"><span>Text-to-SQL agent · 100M rows</span><div class="os-perf-track"><div class="os-perf-bar" style="width:100%"></div></div><em>1,253 s</em></div>
                         </div>
 
                         <div class="os-perf-table">
@@ -967,7 +967,7 @@
                                 </tr>
                                 <tr>
                                     <td class="border-left-n" style="font-weight: 600; white-space: nowrap;">Runs at the source, whole</td>
-                                    <td>When every table in a query lives on the same Databricks, the whole SQL statement is translated to Databricks SQL and runs there. Even a 10-step join takes one or two statements, 2–7 s each.</td>
+                                    <td>When every table in a query lives on the same source, the whole SQL statement is translated to that source's SQL and runs there. Even a 10-step join takes one or two statements, 2–7 s each.</td>
                                 </tr>
                                 <tr>
                                     <td class="border-left-n" style="font-weight: 600; white-space: nowrap;">The ontology is the map</td>
@@ -975,12 +975,12 @@
                                 </tr>
                                 <tr>
                                     <td class="border-left-n" style="font-weight: 600; white-space: nowrap;">Data stays where it is</td>
-                                    <td>Nothing is copied into Studio. The 1 billion rows (3.5 GB) stay in Databricks; Studio connects to them as virtual nodes.</td>
+                                    <td>Nothing is copied into Studio. The 1 billion rows stay in the source warehouse; Studio connects to them as virtual nodes.</td>
                                 </tr>
                             </table>
                         </div>
 
-                        <p class="os-perf-note">Measured 2026-12-04 (100M) and 2026-12-07 (1B). The data is synthetic, sized to a real national carrier (central offices, cables, poles, ducts, equipment, circuits, fault tickets); the 1B set is the same network with a longer fault and performance history (ticket and impact tables 27× larger). Source: Databricks Serverless 2X-Small. LLM: claude-opus-5-5 on both sides; MindsDB 26.1.0. Times run from sending the question to the end of the answer, most of it LLM reasoning. Two of the 1B results were measured again after a fix to SQL translation, which ships in the next version.</p>
+                        <p class="os-perf-note">Measured 2026-12-04 (100M) and 2026-12-07 (1B). The data is synthetic, sized to a real business; the 1B set is the same reference data with a longer history. Source: the smallest size of a cloud data warehouse. The comparison is an open-source text-to-SQL agent that sees the same tables and writes SQL; LLM: claude-opus-5-5 on both sides. Times run from sending the question to the end of the answer, most of it LLM reasoning. Two of the 1B results were measured again after a fix to SQL translation, which ships in the next version.</p>
                     </div>
                 </section>
                 <!-- End Section -->
