@@ -25,7 +25,7 @@
   <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
   <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
   <div class="search">
-    <input id="q" type="search" placeholder="검색 (예: 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
+    <input id="q" type="search" placeholder="검색 (예: 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
     <div id="results" class="results" hidden></div>
   </div>
   <nav class="links">
@@ -37,6 +37,7 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="bootstrap.html"><span class="n">·</span>유엔진 개발 시스템 한 번에 세우기</a></li>
 <li><a href="evolution.html"><span class="n">01</span>일하는 방식이 자라 온 길</a></li>
 </ul>
 <div class="nav-part">1부 혼자 시작하기</div><ul>
@@ -452,7 +453,7 @@ Merge made by the &#39;ort&#39; strategy.
 <p>다음 <a href="recording-loop.html">15장</a>에서는 화면 녹화 한 편을 change로 받아 고치고 검수에 올리는 한 차례의 과정을 살펴봅니다.</p>
     </article>
     <nav class="pager"><a class="prev" href="plan-review.html"><span>이전</span>새 요청 · 계획 검토 · 역할 승인</a><a class="next" href="recording-loop.html"><span>다음</span>녹화 한 편에서 운영까지</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고, 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
   <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a></li><li><a href="#②-화면에서ui">② 화면에서(UI)</a><ul><li><a href="#accept">Accept</a></li><li><a href="#병합-실패-까닭과-푸는-법">병합 실패 — 까닭과 푸는 법</a></li><li><a href="#코드-없는-change">코드 없는 change</a></li><li><a href="#피드백-보류-버림">피드백 · 보류 · 버림</a></li><li><a href="#병합-뒤-마케팅">병합 뒤 — 마케팅</a></li></ul></li><li><a href="#③-만들어진-것-읽기">③ 만들어진 것 읽기</a><ul><li><a href="#recordmd의-검수-요청-줄">record.md의 「검수 요청」 줄</a></li><li><a href="#review-requestsh-우리-환경에서-claude가-부르는-도구">review-request.sh — 우리 환경에서 Claude가 부르는 도구</a></li><li><a href="#accept-상태-기계">Accept 상태 기계</a></li><li><a href="#처리-결과-수집기가-단계를-먼저-보는-법">처리 결과 — 수집기가 단계를 먼저 보는 법</a></li><li><a href="#원격이-없는-저장소에서-accept가-하는-일">원격이 없는 저장소에서 Accept가 하는 일</a></li><li><a href="#archive-뒤의-메인-스펙">archive 뒤의 메인 스펙</a></li><li><a href="#git-그래프-읽기">git 그래프 읽기</a></li></ul></li><li><a href="#자주-겪는-함정">자주 겪는 함정</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
