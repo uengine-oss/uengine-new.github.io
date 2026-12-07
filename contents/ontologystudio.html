@@ -36,6 +36,7 @@
         <link rel="stylesheet" href="../css/bootstrap.min.css">
         <link rel="stylesheet" href="../css/style.css?after">
         <link rel="stylesheet" href="../css/ontological-industry-videos.css">
+        <link rel="stylesheet" href="../css/ontological-scale-perf.css">
         <link rel="stylesheet" href="../css/style-responsive.css">
         <link rel="stylesheet" href="../css/vertical-rhythm.min.css">
         <link rel="stylesheet" href="../css/magnific-popup.css">
@@ -948,6 +949,71 @@
                                 </figure>
                             </div>
                         </div>
+                    </div>
+                </section>
+                <!-- End Section -->
+
+                <!-- Divider -->
+                <hr class="mt-0 mb-0"/>
+                <!-- End Divider -->
+
+                <!-- 대용량 데이터 성능 Section -->
+                <section class="page-section os-perf" id="scale-performance" aria-labelledby="scale-performance-title">
+                    <div class="container">
+                        <div class="text-center mb-50 mb-sm-30">
+                            <p class="section-caption-border mb-25">PERFORMANCE AT SCALE</p>
+                            <h2 class="section-title mb-20" id="scale-performance-title">1억 · 10억 건에서 잰 성능</h2>
+                            <p class="section-descr mb-0">전국 통신망 규모의 장애·설비 데이터(원천 6개 시스템, 20개 테이블)를 Databricks에 두고, 데이터를 옮기지 않은 채 온톨로지를 만들고 자연어로 물었습니다.</p>
+                        </div>
+
+                        <div class="os-perf-stats">
+                            <div class="os-perf-stat">
+                                <b>3.8<small>배 빠름</small></b>
+                                <h4>1~10단계 관계 질의</h4>
+                                <p>장애 티켓에서 IP 링크까지 관계를 1~10단계 따라가는 질문 10개. Studio 합계 328초, MindsDB 1,253초. 두 쪽 모두 10/10 정답.</p>
+                            </div>
+                            <div class="os-perf-stat">
+                                <b>1.03<small>배</small></b>
+                                <h4>데이터 10배에도 거의 그대로</h4>
+                                <p>같은 10개 질문을 10억 건 데이터에 다시 물었을 때 337초로, 1억 건(328초)과 3% 차이입니다. 10/10 정답.</p>
+                            </div>
+                            <div class="os-perf-stat">
+                                <b>9.7<small>분</small></b>
+                                <h4>10억 건 위에 온톨로지 구축</h4>
+                                <p>구축 의도와 골든 퀘스천 8개만 주고 에이전트가 설계·검증·발행까지 581초. 클래스 16 · 관계 24 · 행동 9. LLM 비용 $3.39.</p>
+                            </div>
+                        </div>
+
+                        <div class="os-perf-chart">
+                            <h4>1~10단계 관계 질의 10문항, 총 소요시간</h4>
+                            <p class="os-perf-sub">질문 → 답까지, 짧을수록 좋음 (같은 LLM · 같은 Databricks 웨어하우스)</p>
+                            <div class="os-perf-row"><span>Studio · 1억 건</span><div class="os-perf-track"><div class="os-perf-bar is-studio" style="width:26.1%"></div></div><em>328초</em></div>
+                            <div class="os-perf-row"><span>Studio · 10억 건</span><div class="os-perf-track"><div class="os-perf-bar is-studio" style="width:26.9%"></div></div><em>337초</em></div>
+                            <div class="os-perf-row"><span>MindsDB · 1억 건</span><div class="os-perf-track"><div class="os-perf-bar" style="width:100%"></div></div><em>1,253초</em></div>
+                        </div>
+
+                        <div class="os-perf-table">
+                            <table class="tbl-default">
+                                <tr class="border-bottom-n">
+                                    <th class="tbl-title-gray">왜 빠른가</th>
+                                    <th class="tbl-title-gray">무엇을 하나</th>
+                                </tr>
+                                <tr>
+                                    <td class="border-left-n" style="font-weight: 600; white-space: nowrap;">원천에서 한 번에 실행</td>
+                                    <td>질의에 쓰인 테이블이 모두 같은 Databricks에 있으면 SQL 전체를 Databricks SQL로 바꿔 원천에서 실행합니다. 10단계 조인도 SQL 한두 건, 건당 2~7초로 끝납니다.</td>
+                                </tr>
+                                <tr>
+                                    <td class="border-left-n" style="font-weight: 600; white-space: nowrap;">온톨로지가 주는 지도</td>
+                                    <td>에이전트는 클래스·관계·열 설명과 검증된 행동(behavior)을 보고 바로 SQL을 씁니다. 질문마다 테이블 구조를 다시 탐색하지 않아, 단순 질문 11개 비교에서도 325초 대 546초였습니다.</td>
+                                </tr>
+                                <tr>
+                                    <td class="border-left-n" style="font-weight: 600; white-space: nowrap;">데이터는 그대로</td>
+                                    <td>원천 데이터를 Studio로 복사하지 않습니다. 10억 건(3.5GB)은 Databricks에 있고, Studio는 가상 노드로 연결만 합니다.</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <p class="os-perf-note">측정: 2026-12-04(1억) · 2026-12-07(10억). 데이터는 국사·케이블·전주·관로·장비·회선·장애 티켓을 실제 국내 사업자 규모에 맞춰 만든 합성 데이터이며, 10억 판은 같은 망에 장애·성능 이력만 길게 쌓았습니다(티켓·영향 테이블 27배). 원천은 Databricks Serverless 2X-Small, LLM은 양쪽 모두 claude-opus-5-5, MindsDB 26.1.0. 시간은 질문을 보낸 때부터 답이 끝날 때까지이며 대부분이 LLM 추론 시간입니다. 10억 건 결과 중 2개 문항은 SQL 변환 보완 후 다시 잰 값으로, 이 보완은 다음 버전에 포함됩니다.</p>
                     </div>
                 </section>
                 <!-- End Section -->
