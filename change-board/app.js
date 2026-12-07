@@ -10,6 +10,7 @@
 //                         (v1.4 서랍에서 녹음한 음성도 같은 길 — 저장소는 기본 「알아서 정하기」 = propose key auto)
 //   (v1.8) CB_SOURCE.readQueues() → { asks: [[…]] | null, qa: [[…]] | null } — 「승인 요청」 · 「질문」 탭만(20초마다 — 종 · 토스트 · 알림)
 //   (v1.9) 「종료」 change 의 「마케팅 · 홍보」 — marketing · marketing-skip 사건, 상태는 질문 큐(분류 「마케팅」)에서
+//   (v1.10) 영상이 없는 change 의 「영상 만들기」 — video 사건 · 상태는 「영상 만들기」 칸(record.md 「## 영상 요청」)
 // 1분마다 다시 읽고(보이는 탭일 때), 헤더에 「N분 전 수집」(시트 「정보」의 마지막 수집 시각)을 보인다.
 (function () {
   'use strict'
@@ -59,12 +60,14 @@
     '거절', // (약속 v1.5 — 걸려 있는 거절 「<문서> · <시각> · <그룹> · <이름> · [고침 <시각> · ]까닭: <까닭>」)
     '반영', // (약속 v1.6 — Accept 하면 운영에 나가는 것: 항목마다 「<종류> · <대상> · <병합 전|병합 뒤> · <상태>[ · <메모>]」, 꼴이 틀리면 「꼴 틀림 · <까닭>」)
     '연구', // (약속 v1.8 — 추가 연구: 「<요청됨|진행 중|가능|조건부 가능|불가|중단> · <시각>[ · <이름>]」)
-    '정리'] // (약속 v1.8.1 — 작업 트리 정리: 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「지우지 못함(<까닭>)」)
+    '정리', // (약속 v1.8.1 — 작업 트리 정리: 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「지우지 못함(<까닭>)」)
+    '영상 만들기'] // (약속 v1.10 — 「있음 · N편」 · 「없음」 · 「<요청됨|만드는 중|못 만듦> · <시각>[ · <메모>]」)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
     answer: '답', 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기', research: '추가 연구', // (v1.8)
-    marketing: '마케팅 · 홍보', 'marketing-skip': '홍보 안 함' } // (v1.9)
+    marketing: '마케팅 · 홍보', 'marketing-skip': '홍보 안 함', // (v1.9)
+    video: '영상 만들기' } // (v1.10)
   // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남.
   // (v1.5) 「거절 — spec(비즈니스) · …」(문서를 거절함 — 받아들여진 거절 사건)은 주황 'rej', 「거절: …」(사건을 받지 않음)은 그대로 빨강
   function resultClass(r) {
@@ -248,7 +251,15 @@
       deploy: parseDeploy(c.deploy), // (v1.6) { items: [{ kind, target, phase, state, note }], error } | null
       research: parseResearch(c.research), // (v1.8) { state: 요청됨 · 진행 중 · 가능 · 조건부 가능 · 불가 · 중단, at, name } | null
       cleanup: parseCleanup(c.cleanup), // (v1.8.1) { state: removed · kept · pruned, text, backup, gone } | null
+      videoReq: parseVideoReq(c.videoReq), // (v1.10) { state: 요청됨 · 만드는 중 · 못 만듦, at, note } | null
     }
+  }
+  // (v1.10) 영상 만들기 — 스냅숏 videoReq { state, at, note } · 시트 「영상 만들기」 칸(있음 · N편 / 없음 / <상태> · <시각>[ · <메모>])
+  const VR_STATES = ['요청됨', '만드는 중', '못 만듦']
+  function parseVideoReq(v) {
+    if (v && typeof v === 'object') return VR_STATES.includes(str(v.state)) ? { state: str(v.state), at: str(v.at), note: str(v.note) } : null
+    const p = str(v).split(' · ').map((x) => x.trim())
+    return VR_STATES.includes(p[0]) ? { state: p[0], at: p[1] || '', note: p.slice(2).join(' · ') } : null
   }
   // (v1.8.1) 작업 트리 정리 — 스냅숏 cleanup { state, text, backup } · 시트 「정리」 칸 = text 그대로(수집기 discard 가 쓴 글)
   function parseCleanup(v) {
@@ -311,7 +322,7 @@
         updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
-        rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup })
+        rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq })
     }).filter((c) => c.key)
     return { changes, events: [], roles: null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
       // (v1.8) 스냅숏의 asks · qa = 시트 줄과 같은 칸(머리 이름 → 값)
@@ -335,7 +346,7 @@
         worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
-        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리') }))
+        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기') }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), title: str(raw.title),
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa) }
@@ -481,7 +492,12 @@
     return el('span', { class: 'meter' + (t[0] >= t[1] ? ' full' : ''), title: '할 일(tasks.md) ' + t[0] + '/' + t[1] + ' · ' + pct + '%' },
       [el('span', { class: 'bar' }, [el('i', { style: 'width:' + pct + '%' })]), el('b', { class: 'num', text: t[0] + '/' + t[1] })])
   }
-  function vidPill(c) { return c.videos.length ? el('span', { class: 'pill', title: '영상 ' + c.videos.length + '편', 'data-videos': c.videos.length }, ['▶ ', String(c.videos.length)]) : null }
+  function vidPill(c) {
+    if (c.videos.length) return el('span', { class: 'pill', title: '영상 ' + c.videos.length + '편', 'data-videos': c.videos.length }, ['▶ ', String(c.videos.length)])
+    // (v1.10) 영상이 없고 만들기를 요청했으면 그 상태
+    const r = c.videoReq
+    return r ? el('span', { class: 'pill vr', 'data-video-req': r.state, title: '영상 만들기 — ' + r.state + (r.at ? ' · ' + r.at : '') + (r.note ? ' · ' + r.note : ''), text: '▶ ' + r.state }) : null
+  }
   function dirtyPill(c) { return c.dirty > 0 ? el('span', { class: 'pill dirty', title: '작업 트리에 커밋하지 않은 파일 ' + c.dirty + '개', 'data-dirty': c.dirty, text: '미커밋 ' + c.dirty }) : null }
 
   /* ── 받은 사건(2단계) — 시트의 줄 + 방금 보내 아직 시트에서 못 읽은 줄 ── */
@@ -704,7 +720,7 @@
       infoKv(c),
       secTitle('출처 · 산출물'),
       provBox(c),
-      c.videos.length ? [secTitle('영상 · ' + c.videos.length + '편'), videoThumbs(c)] : null,
+      c.videos.length ? [secTitle('영상 · ' + c.videos.length + '편'), videoThumbs(c)] : videoVisible(c) ? [secTitle('영상'), videoBox(c)] : null, // (v1.10) 없으면 「영상 만들기」
       secTitle('문서'),
       docsBox(c),
       st.end && !(c.stage === '버림' && c.rejections.proposal) ? null : [secTitle('문서 승인'), apprBox(c)], // (v1.5) proposal 거절로 버린 change 는 거절 까닭을 보인다
@@ -790,6 +806,50 @@
     else box.appendChild(el('button', { type: 'button', class: 'btn', 'data-research-btn': c.key, onclick: (e) => openResearch(c, e.currentTarget) }, '추가 연구 · 기술 검증 요청'))
     if (last && evStatus(last) === 'bad') box.appendChild(el('p', { class: 'act-msg bad', role: 'status', text: '연구 요청을 받지 않았어요 — ' + last.result }))
     else if (last && evStatus(last) === 'ok' && isFinite(last.doneAt) && Date.now() - last.doneAt < EV_SHOW_MS) box.appendChild(el('p', { class: 'act-msg', role: 'status', text: last.result }))
+  }
+  // (v1.10) 영상 만들기 — 영상이 아직 없는 change(구현 중부터 끝나기 전까지)에 단추. 보내면 video 사건 → 수집기가 record.md
+  // 「## 영상 요청」에 요청 줄 · 작업자가 시험 화면을 찍고 데모 · 구현 설명 영상을 만들어 「## 영상」에 링크(→ 이 자리가 썸네일로 바뀜).
+  const VIDEO_STAGES = ['구현 중', '검수 대기', '병합 실패', '스펙 반영 대기']
+  function videoVisible(c) { return !!c && (VIDEO_STAGES.includes(c.stage) || !!c.videoReq) && contractAtLeast('1.10') }
+  function videoWhy(c) {
+    if (!c) return '보드에 없는 change 예요'
+    if (!VIDEO_STAGES.includes(c.stage)) return '구현 중부터 끝나기 전까지만 요청할 수 있어요(지금 ' + c.stage + ').'
+    return sendWhy(ROLES)
+  }
+  function videoBox(c) {
+    const box = el('div', { class: 'vr-box', 'data-vr-box': c.key })
+    fillVideo(box, c)
+    return box
+  }
+  function fillVideo(box, c) {
+    clear(box)
+    const r = c.videoReq
+    const evs = eventsOf(c.key).filter((e) => e.kind === 'video')
+    const pend = evs.filter((e) => evStatus(e) === 'pending').pop()
+    const last = evs[evs.length - 1]
+    if (r) {
+      const tail = r.state === '요청됨' ? ' — 작업자가 곧 시험 화면 녹화를 시작해요'
+        : r.state === '만드는 중' ? ' — 시험 화면 사진 · 데모 영상 · 구현 설명 영상을 만드는 중(다 되면 여기에 썸네일로 채워져요)'
+          : ' — 다시 요청할 수 있어요'
+      box.appendChild(el('p', { class: 'vr-line', 'data-vr-state': r.state }, [vidPill(c), (r.at || '') + (r.note ? ' · ' + r.note : '') + tail]))
+    } else box.appendChild(el('p', { class: 'vr-line faint', 'data-vr-state': 'none', text: '아직 영상이 없어요. 「영상 만들기」를 누르면 작업자가 시험을 돌리며 화면을 찍고, 데모 영상과 구현 설명 영상을 만들어 이 자리에 채워요.' }))
+    if (pend) {
+      box.appendChild(el('p', { class: 'act-note', 'data-vr-pending': '1', text: '처리 중 — 수집기가 1분 안에 작업자에게 전해요.' }))
+      return
+    }
+    if (r && r.state !== '못 만듦') return
+    if (!VIDEO_STAGES.includes(c.stage)) return
+    const why = videoWhy(c)
+    if (why) box.appendChild(el('p', { class: 'act-note', 'data-vr-why': S.preview ? 'preview' : S.write === false ? 'write' : 'role', text: why }))
+    else box.appendChild(el('button', { type: 'button', class: 'btn', 'data-video-btn': c.key, disabled: S.sending[c.key] ? '' : null, onclick: () => askVideo(c) }, r ? '영상 다시 만들기' : '영상 만들기'))
+    if (last && evStatus(last) === 'bad') box.appendChild(el('p', { class: 'act-msg bad', role: 'status', text: '영상 만들기를 받지 않았어요 — ' + last.result }))
+    else if (last && evStatus(last) === 'ok' && isFinite(last.doneAt) && Date.now() - last.doneAt < EV_SHOW_MS) box.appendChild(el('p', { class: 'act-msg', role: 'status', text: last.result }))
+  }
+  function askVideo(c) {
+    if (videoWhy(c) || S.sending[c.key]) return
+    confirmBox({ title: '영상 만들기', ok: '영상 만들기 보내기', input: '덧붙일 말(선택 — 보여 줄 장면 · 휴대폰 화면 등)',
+      body: [el('b', { text: c.key }), ' 의 시험을 돌리며 화면을 찍고, 데모 영상과 구현 설명 영상(안치윤 목소리 · 유튜브 일부 공개)을 만들어 「영상」에 채워요. 보통 한두 시간 걸려요.'] })
+      .then((x) => { if (x) send(c, 'video', x.text) })
   }
   function infoKv(c) {
     const dl = el('dl', { class: 'kv info-kv' })
@@ -1143,6 +1203,7 @@
     updateNewBtn()
     renderQueues() // (v1.8) 승인 요청 · 질문 카드의 「처리 중」도 받은 사건으로 정한다
     document.querySelectorAll('.rs-box[data-rs-box]').forEach((n) => { const c = findChange(n.getAttribute('data-rs-box')); if (c) fillResearch(n, c) })
+    document.querySelectorAll('.vr-box[data-vr-box]').forEach((n) => { const c = findChange(n.getAttribute('data-vr-box')); if (c) fillVideo(n, c) }) // (v1.10)
     refreshMk() // (v1.9)
   }
 
