@@ -154,6 +154,10 @@ button.kpi:hover { border-color: var(--axis); }
 :root { --recv: #0f8b8d; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --recv: #36b9bb; } }
 :root[data-theme="dark"] { --recv: #36b9bb; }
+/* (v1.9) 마케팅 · 홍보 — 다른 분류와 구분되는 색 */
+:root { --mk-soft: #fbe7f3; --mk-ink: #a3266f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --mk-soft: #3a1630; --mk-ink: #f29bcf; } }
+:root[data-theme="dark"] { --mk-soft: #3a1630; --mk-ink: #f29bcf; }
 .st-recv { --st: var(--recv); }
 .st-gate { --st: var(--plan); }
 .st-work { --st: var(--blue); }
@@ -440,6 +444,37 @@ body.space-other .filters, body.space-other #kpis, body.space-other #reqs, body.
 .rs-box { display: flex; flex-direction: column; gap: 8px; }
 .rs-line { margin: 0; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rs-box .btn { align-self: flex-start; }
+.pill.cls-m { background: var(--mk-soft); color: var(--mk-ink); }
+/* (v1.9) 마케팅 · 홍보 — 종료 카드 배지 · 카드 아래 단추 줄 · 자세히 보기 칸 · 확인 창 고르기 */
+.pill.mk { background: var(--mk-soft); color: var(--mk-ink); }
+.pill.mk[data-mk="done"] { background: transparent; color: var(--good-ink); border: 1px solid currentColor; height: 18px; }
+.pill.mk[data-mk="fail"] { background: var(--crit-soft); color: var(--crit); }
+.pill.mk[data-mk="skip"], .pill.mk[data-mk="open"] { background: var(--surface-3); color: var(--ink-2); }
+.pill.mk[data-mk="preview"] { background: var(--warn-soft); color: var(--warn-ink); }
+.kc-mk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 4px 0; padding: 8px 9px 7px; border: 1px solid var(--hair); border-top: 0;
+  border-radius: 0 0 10px 10px; background: var(--mk-soft); }
+.kc-mk[hidden] { display: none; }
+.kc-mk-lead { font-size: 12px; font-weight: 600; color: var(--mk-ink); flex: 1 0 100%; }
+.mk-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.kc-mk .mk-acts .btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+.mk-box { display: flex; flex-direction: column; gap: 8px; }
+.mk-line { margin: 0; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mk-sub { margin: 0; font-size: 13px; color: var(--ink-2); }
+.mk-req { padding: 8px 12px; border-radius: 10px; background: var(--surface-2, var(--surface-3)); font-size: 13px; }
+.mk-req .md > :first-child { margin-top: 0; } .mk-req .md > :last-child { margin-bottom: 0; }
+.mk-ans { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 13px; }
+.mk-ans.bad { border-color: var(--crit); }
+.mk-ans > b { font-size: 12px; color: var(--ink-2); }
+.mk-links { margin: 6px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.mk-box .mk-acts .btn { min-width: 120px; justify-content: center; }
+.mk-form { display: flex; flex-direction: column; gap: 10px; }
+.mk-items { margin: 0; padding: 8px 10px 4px; border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 2px; }
+.mk-items legend { padding: 0 4px; font-size: 12.5px; color: var(--ink-2); }
+.cf-box label.mk-check, .cf-box label.mk-auto { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--ink); line-height: 1.45; padding: 5px 0; cursor: pointer; }
+.mk-check input, .mk-auto input { margin: 2px 0 0; width: 16px; height: 16px; flex: none; accent-color: var(--blue); }
+.mk-check small, .mk-auto small { display: block; color: var(--ink-2); font-size: 12px; }
+.cf-box label.mk-auto { padding: 8px 10px; border-radius: 10px; background: var(--blue-soft); }
+.mk-auto b { font-weight: 650; }
 /* (v1.8.1) 작업 트리 정리 — 카드 배지(지우지 못함은 빨강, 까닭은 자세히 보기) · 자세히 보기 「작업 트리 정리」 줄 */
 .pill.cl { background: var(--surface-3); color: var(--ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .pill.cl.bad { background: var(--crit-soft); color: var(--crit); }
@@ -536,7 +571,7 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
   background: var(--ink); color: var(--surface); font-size: 13px; line-height: 1.5; box-shadow: var(--shadow-lg); }
 /* 확인 창 */
 .cf-wrap { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; }
-.cf-box { position: relative; width: min(460px, 100%); background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+.cf-box { position: relative; width: min(460px, 100%); background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 32px); overflow-y: auto; }
 .cf-box h4 { margin: 0; font-size: 16px; }
 .cf-box p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); overflow-wrap: anywhere; }
 .cf-box label { font-size: 12.5px; color: var(--ink-2); }
@@ -763,7 +798,7 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
       <div class="qv-head"><h2 id="qaTitle">질문 · 단순 작업</h2><span class="kb-count num" id="qaCount">0</span>
         <span class="faint small">OpenSpec 없이 답만 하는 요청 — 작업자가 접수할 때 질문 · 단순 작업 · change 로 나눠요</span></div>
       <ul class="q-list" id="qaList"></ul>
-      <details class="qv-done" id="qaDone"><summary>끝난 것(확인함 · change 로 옮김) <span class="num" id="qaDoneN">0</span></summary><ul class="q-list" id="qaDoneList"></ul></details>
+      <details class="qv-done" id="qaDone"><summary>끝난 것(확인함 · change 로 옮김 · 안 함 · 못 함) <span class="num" id="qaDoneN">0</span></summary><ul class="q-list" id="qaDoneList"></ul></details>
     </section>
     <section class="reqs" id="reqs" aria-labelledby="reqsTitle" hidden>
       <div class="reqs-head">
