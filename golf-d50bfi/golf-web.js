@@ -8,7 +8,9 @@
 //   players: {uid: {name, female, here, game (the game is open: ready to start), seen (server time, every 15 s),
 //   app: web|app}},
 //   scores/{seed}/{seat}/{hole}: {s, p}, ai/{seed}/{hole}: {s: [4], p: [4]} (the empty seats, rolled by the host),
-//   progress/{seat}: {h, st, x, z, in, sd} (where that ball lies after each shot; in = holed; sd = the round's seed) }.
+//   progress/{seat}: {h, st, x, z, in, sd, rv} (where that ball lies after each shot; in = holed; sd = the round's seed;
+//     rv = shots sent so far), and between a shot and its ball's next place {sh, sn} (the launch, for the others to
+//     watch it fly; sn = hole * 100 + stroke) }.
 
 const FB = 'https://www.gstatic.com/firebasejs/12.6.0/';
 const $ = (id) => document.getElementById(id);
@@ -140,6 +142,18 @@ async function startFirebase() {
   auth = A.getAuth(app);
   db = D.getDatabase(app);
   fb = { ...A, ...D };
+  // The invitation's 「바로 참가」 (user 2026-12-07: "친구는 설치없이 가볍게 웹페이지에서 참여 … url 이 던져지면 해당
+  // 세션으로 바로 들어오면"): no Google account — an anonymous one (as the app's), with the name typed here. Sign-in
+  // then takes the friend into the room and opens the game (signedIn). Google sign-in cannot work inside 카카오톡's
+  // own browser anyway (Google refuses web views), where an invitation is usually opened.
+  const guest = async () => {
+    store('golfGuestName', ($('guestName').value || '').trim().slice(0, 8) || '친구');
+    $('guestBtn').disabled = true;
+    try { await A.signInAnonymously(auth); }
+    catch (e) { $('guestBtn').disabled = false; showAuthError(e); }
+  };
+  $('guestBtn').onclick = guest;
+  $('guestName').addEventListener('keydown', (e) => { if (e.key === 'Enter') guest(); });
   if (emuName) {
     A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     D.connectDatabaseEmulator(db, '127.0.0.1', 9000);
@@ -170,9 +184,15 @@ function showAuthError(e) {
 // 친구 방 off (config.js GOLF_ROOMS): its buttons, the code box and the feature line are hidden; no invitation joins.
 const ROOMS = window.GOLF_ROOMS !== false;
 if (!ROOMS) document.querySelectorAll('.rooms-only').forEach(e => { e.hidden = true; e.style.display = 'none'; });
+// The invitation link's room (?room=CODE), read before sign-in takes it out of the address.
+const invited = (() => {
+  const c = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
+  return ROOMS && /^[A-Z2-9]{5}$/.test(c) ? c : '';
+})();
 
 function signedIn(u) {
-  const name = (u.displayName || '골퍼').split(' ')[0];
+  // (a guest from an invitation: the name typed there)
+  const name = u.isAnonymous ? store('golfGuestName') || '친구' : (u.displayName || '골퍼').split(' ')[0];
   user = { uid: u.uid, name };
   $('userName').textContent = name;
   $('signedOut').hidden = true;
@@ -186,7 +206,8 @@ function signedIn(u) {
   }
   const want = linked || store('golfRoom');
   if (!ROOMS) { if (want) store('golfRoom', null); return; }
-  if (want && !room) joinRoom(want.toUpperCase(), !linked);
+  // From an invitation: into the room, then straight into the game (where the room waits for its maker's start).
+  if (want && !room) joinRoom(want.toUpperCase(), !linked).then((ok) => { if (ok && linked) openGame(); });
 }
 // The address stays the page's own (user 2026-12-04: "웹주소가 자꾸 왜 바뀌나? 유지되어야"): the room is kept here.
 function store(k, v) {
@@ -198,6 +219,14 @@ function store(k, v) {
 }
 function signedOut() {
   user = null;
+  // An invitation: 「바로 참가」 first, Google below it.
+  $('inviteJoin').hidden = !invited;
+  $('loginLead').textContent = invited ? '구글 계정으로 참가할 수도 있어요' : '구글 로그인 후 플레이할 수 있어요';
+  if (invited) {
+    $('inviteCode').textContent = invited;
+    if (!$('guestName').value) $('guestName').value = store('golfGuestName');
+    $('guestBtn').disabled = false;
+  }
   $('signedOut').hidden = false;
   $('signedIn').hidden = true;
   $('roomCard').hidden = true;
@@ -256,6 +285,7 @@ async function joinRoom(code, quiet) {
   if (!seated && Object.keys(r.seats || {}).length >= size) return no(`방이 꽉 찼어요 (${size}명)`);
   await fb.update(fb.ref(db, `rooms/${code}/players/${user.uid}`), { name: user.name, here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' });
   enterRoom(code);
+  return true;
 }
 
 function enterRoom(code) {
@@ -410,7 +440,7 @@ function tellGameRoom() {
     const key = `pg/${seat}/${JSON.stringify(v)}`;
     if (sent.has(key)) continue;
     sent.add(key);
-    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h, stroke: v.st, x: v.x || 0, z: v.z || 0, holed: !!v.in, seed: v.sd || 0, ev: v.ev || '', en: v.en || 0 });
+    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h, stroke: v.st, x: v.x || 0, z: v.z || 0, holed: !!v.in, seed: v.sd || 0, ev: v.ev || '', en: v.en || 0, sh: v.sh || '', sn: v.sn || 0 });
   }
 }
 
@@ -435,6 +465,7 @@ window.golfWeb = {
       return;
     }
     if (!room || !db) return;
+    if (m.t === 'invite') { sendInvite(); return; }
     const mine = (room.data.seats || {})[user.uid];
     if (m.t === 'player') fb.update(rref(`players/${user.uid}`), { name: m.name, female: !!m.female });
     else if (m.t === 'settings' && room.data.host === user.uid && room.data.status === 'lobby')
@@ -445,7 +476,10 @@ window.golfWeb = {
     else if (m.t === 'ai' && room.data.host === user.uid && room.data.start) fb.set(rref(`ai/${room.data.start.seed}/h${m.hole}`), { s: m.ai, p: m.aiPen });
     // (the game's own seed for the round: its first messages can come before the room's start is back here)
     else if (m.t === 'progress' && mine && (m.seed || room.data.start))
-      fb.set(rref(`progress/${mine}`), { h: m.hole, st: m.stroke, x: Math.round(m.x * 100) / 100, z: Math.round(m.z * 100) / 100, in: !!m.holed, sd: m.seed || room.data.start.seed });
+      fb.set(rref(`progress/${mine}`), { h: m.hole, st: m.stroke, x: Math.round(m.x * 100) / 100, z: Math.round(m.z * 100) / 100, in: !!m.holed, sd: m.seed || room.data.start.seed, rv: m.rv || 0 });
+    // A shot, at impact (turns: the others watch it fly): beside the ball's place, which the next progress replaces.
+    else if (m.t === 'shot' && mine && (m.seed || room.data.start))
+      fb.update(rref(`progress/${mine}`), { sh: m.sh || '', sn: m.sn || 0, sd: m.seed || room.data.start.seed });
     // A bad shot (OB, water …), at once: beside the ball's place, which the next progress replaces.
     else if (m.t === 'oops' && mine && (m.seed || room.data.start))
       fb.update(rref(`progress/${mine}`), { ev: m.ev || '', en: m.en || 0, sd: m.seed || room.data.start.seed });
@@ -494,19 +528,27 @@ $('leaveBtn').onclick = () => leaveRoom();
 // The invitation (user 2026-12-04: "멀티게임 친구 초대 카카오로 할 수 있게"): on a phone the share sheet, where
 // 카카오톡 is; on a computer the link is copied, to paste into a 카카오톡 chat. The page's og: tags make the card there.
 const inviteUrl = () => location.origin + location.pathname + '?room=' + room.code;
-const inviteText = () => `골프가 좋아 친구 방 ${room.code} — 같이 쳐요!\n앱: 메뉴 › 친구 방 › 코드 ${room.code} 입력 후 참가`;
+const inviteText = () => `골프가 좋아 친구 방 ${room.code} — 같이 쳐요!\n링크를 누르면 설치 없이 바로 참가해요 (앱: 메뉴 › 친구 방 › 코드 ${room.code})`;
 const touch = () => matchMedia('(pointer: coarse)').matches;
 async function copyInvite(btn, done) {
-  try { await navigator.clipboard.writeText(inviteText() + '\n' + inviteUrl()); btn.textContent = done; $('inviteNote').textContent = '복사했어요. 카카오톡 대화방에 붙여 넣어 보내세요'; }
+  try {
+    await navigator.clipboard.writeText(inviteText() + '\n' + inviteUrl());
+    if (btn) btn.textContent = done;
+    $('inviteNote').textContent = '복사했어요. 카카오톡 대화방에 붙여 넣어 보내세요';
+    if (gameOpen) toGame({ t: 'note', name: '초대 링크를 복사했어요. 카카오톡 대화방에 붙여 넣어 보내세요' });
+  }
   catch { prompt('이 링크를 카카오톡으로 보내세요', inviteUrl()); }
 }
-$('kakaoBtn').onclick = async () => {
+// The invitation: from the page's button, or the game's 「카톡 초대」 (in a room, where the page is behind the game).
+async function sendInvite() {
+  if (!room) return;
   if (navigator.share && touch()) {
     try { await navigator.share({ title: '골프가 좋아 친구 방', text: inviteText(), url: inviteUrl() }); } catch { /* closed */ }
     return;
   }
   copyInvite($('kakaoBtn'), '✓ 초대 글 복사됨');
-};
+}
+$('kakaoBtn').onclick = sendInvite;
 $('shareBtn').onclick = () => copyInvite($('shareBtn'), '✓ 링크 복사됨');
 
 startFirebase();

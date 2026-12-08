@@ -154,6 +154,10 @@ button.kpi:hover { border-color: var(--axis); }
 :root { --recv: #0f8b8d; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --recv: #36b9bb; } }
 :root[data-theme="dark"] { --recv: #36b9bb; }
+/* (v1.9) 마케팅 · 홍보 — 다른 분류와 구분되는 색 */
+:root { --mk-soft: #fbe7f3; --mk-ink: #a3266f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --mk-soft: #3a1630; --mk-ink: #f29bcf; } }
+:root[data-theme="dark"] { --mk-soft: #3a1630; --mk-ink: #f29bcf; }
 .st-recv { --st: var(--recv); }
 .st-gate { --st: var(--plan); }
 .st-work { --st: var(--blue); }
@@ -375,6 +379,122 @@ button.kpi:hover { border-color: var(--axis); }
 .rq-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-text { margin: 6px 0 4px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .rq-meta { margin: 0; font-size: 11.5px; color: var(--ink-3); }
+/* (v1.8) 종 · 칸(변경 · 질문 · 승인 요청) · 카드 */
+.bell { position: relative; }
+.bell.on { color: var(--crit); border-color: color-mix(in srgb, var(--crit) 45%, var(--line)); }
+.bell-n { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--crit); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--page); }
+.spaces { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.sp-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-3); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.sp-tabs::-webkit-scrollbar { display: none; }
+.sp { display: inline-flex; align-items: center; gap: 6px; flex: none; border: 0; background: transparent; height: 32px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; color: var(--ink-2); white-space: nowrap; }
+.sp svg { width: 15px; height: 15px; }
+.sp[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: 650; box-shadow: var(--shadow); }
+.sp-n { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 999px; font-size: 11.5px; font-weight: 700; line-height: 18px; text-align: center; background: var(--surface-2); color: var(--ink-2); }
+.sp-n:empty { display: none; }
+.sp-n.hot { background: var(--crit); color: #fff; }
+#notifyBtn[aria-pressed="true"] { color: var(--good-ink); }
+body.space-other .filters, body.space-other #kpis, body.space-other #reqs, body.space-other #boardView, body.space-other #listView { display: none !important; }
+.qv { margin: 0 0 16px; }
+.qv-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 2px 10px; }
+.qv-head h2 { margin: 0; font-size: 16px; font-weight: 650; }
+.qv-head .kb-count { margin-left: 0; background: var(--surface-3); }
+.q-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 10px; align-items: start; }
+.q-empty { padding: 28px 10px; text-align: center; color: var(--ink-2); grid-column: 1 / -1; }
+.q-card { min-width: 0; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+.q-card[data-state="wait"], .q-card[data-status="답함"] { border-color: color-mix(in srgb, var(--warn) 70%, var(--line)); }
+.q-card[data-state="busy"] { border-color: var(--blue); }
+.q-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.q-id { font-weight: 600; font-size: 12.5px; color: var(--ink-2); }
+.q-when, .q-from { font-size: 11.5px; color: var(--ink-3); }
+.q-title { margin: 6px 0 2px; font-size: 15px; font-weight: 650; line-height: 1.4; }
+.q-change { margin: 4px 0 0; font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.q-body { font-size: 13.5px; }
+.q-body > :first-child { margin-top: 6px; }
+.q-text { margin: 6px 0 2px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
+.q-interp { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.q-ans { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
+.q-ans > summary { cursor: pointer; font-weight: 600; font-size: 12.5px; color: var(--ink-2); }
+.q-ans .md { font-size: 13.5px; }
+.q-ans p.q-line { margin: 0; }
+.q-ans p.q-line + p.q-line { margin-top: 4px; }
+.q-ans .q-quote { white-space: pre-wrap; color: var(--ink); }
+.q-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.q-card .act-note { margin-top: 10px; }
+.q-card .act-msg { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.q-card .act-msg.bad { color: var(--crit); }
+.q-follow { margin: 6px 0 0; font-size: 12px; color: var(--ink-3); }
+.pill.cls-q { background: var(--blue-soft); color: var(--blue-ink); }
+.pill.cls-t { background: var(--plan-soft); color: var(--plan-ink); }
+.pill.new { background: var(--crit); color: #fff; }
+.pill.moved { background: var(--plan-soft); color: var(--plan-ink); }
+.qv-done { margin-top: 14px; }
+.qv-done > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-2); padding: 4px 2px; margin-bottom: 8px; }
+.ask-box .q-list { grid-template-columns: minmax(0, 1fr); }
+.ask-box { margin: 12px 0 4px; }
+/* (v1.8) 추가 연구 · 기술 검증 — 새 요청 서랍을 연구 요청으로(저장소 · 종류 · 음성 · 계획 먼저는 숨김) · 상태 배지 · 문서 탭의 근거(접힘) */
+.nr-drawer:not(.nr-research) .nr-rs-only, .nr-drawer.nr-research .nr-only-new { display: none !important; }
+.nr-field > span.nr-rs-only { font-weight: 600; color: var(--ink-2); font-size: 12.5px; }
+.pill.rs { background: var(--plan-soft); color: var(--plan-ink); }
+.pill.rs[data-research="진행 중"], .pill.rs[data-research="요청됨"] { background: var(--blue-soft); color: var(--blue-ink); }
+.pill.rs[data-research="가능"] { background: transparent; color: var(--good-ink); border: 1px solid currentColor; }
+.pill.rs[data-research="조건부 가능"] { background: var(--warn-soft); color: var(--warn-ink); }
+.pill.rs[data-research="불가"] { background: var(--crit-soft); color: var(--crit); }
+.pill.rs[data-research="중단"] { background: var(--surface-3); color: var(--ink-2); }
+.rs-box { display: flex; flex-direction: column; gap: 8px; }
+/* (v1.10) 영상 만들기 */
+.vr-box { display: flex; flex-direction: column; gap: 8px; }
+.vr-line { margin: 0; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vr-box .btn { align-self: flex-start; }
+.pill.vr { background: var(--blue-soft); color: var(--blue-ink); }
+.pill.vr[data-video-req="못 만듦"] { background: var(--crit-soft); color: var(--crit); }
+.rs-line { margin: 0; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rs-box .btn { align-self: flex-start; }
+.pill.cls-m { background: var(--mk-soft); color: var(--mk-ink); }
+/* (v1.9) 마케팅 · 홍보 — 종료 카드 배지 · 카드 아래 단추 줄 · 자세히 보기 칸 · 확인 창 고르기 */
+.pill.mk { background: var(--mk-soft); color: var(--mk-ink); }
+.pill.mk[data-mk="done"] { background: transparent; color: var(--good-ink); border: 1px solid currentColor; height: 18px; }
+.pill.mk[data-mk="fail"] { background: var(--crit-soft); color: var(--crit); }
+.pill.mk[data-mk="skip"], .pill.mk[data-mk="open"] { background: var(--surface-3); color: var(--ink-2); }
+.pill.mk[data-mk="preview"] { background: var(--warn-soft); color: var(--warn-ink); }
+.kc-mk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 4px 0; padding: 8px 9px 7px; border: 1px solid var(--hair); border-top: 0;
+  border-radius: 0 0 10px 10px; background: var(--mk-soft); }
+.kc-mk[hidden] { display: none; }
+.kc-mk-lead { font-size: 12px; font-weight: 600; color: var(--mk-ink); flex: 1 0 100%; }
+.mk-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.kc-mk .mk-acts .btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+.mk-box { display: flex; flex-direction: column; gap: 8px; }
+.mk-line { margin: 0; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mk-sub { margin: 0; font-size: 13px; color: var(--ink-2); }
+.mk-req { padding: 8px 12px; border-radius: 10px; background: var(--surface-2, var(--surface-3)); font-size: 13px; }
+.mk-req .md > :first-child { margin-top: 0; } .mk-req .md > :last-child { margin-bottom: 0; }
+.mk-ans { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 13px; }
+.mk-ans.bad { border-color: var(--crit); }
+.mk-ans > b { font-size: 12px; color: var(--ink-2); }
+.mk-links { margin: 6px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.mk-box .mk-acts .btn { min-width: 120px; justify-content: center; }
+.mk-form { display: flex; flex-direction: column; gap: 10px; }
+.mk-items { margin: 0; padding: 8px 10px 4px; border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 2px; }
+.mk-items legend { padding: 0 4px; font-size: 12.5px; color: var(--ink-2); }
+.cf-box label.mk-check, .cf-box label.mk-auto { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--ink); line-height: 1.45; padding: 5px 0; cursor: pointer; }
+.mk-check input, .mk-auto input { margin: 2px 0 0; width: 16px; height: 16px; flex: none; accent-color: var(--blue); }
+.mk-check small, .mk-auto small { display: block; color: var(--ink-2); font-size: 12px; }
+.cf-box label.mk-auto { padding: 8px 10px; border-radius: 10px; background: var(--blue-soft); }
+.mk-auto b { font-weight: 650; }
+/* (v1.8.1) 작업 트리 정리 — 카드 배지(지우지 못함은 빨강, 까닭은 자세히 보기) · 자세히 보기 「작업 트리 정리」 줄 */
+.pill.cl { background: var(--surface-3); color: var(--ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pill.cl.bad { background: var(--crit-soft); color: var(--crit); }
+.cl-text { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.cl-text.bad { color: var(--crit); font-weight: 600; }
+.cl-backup { font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; min-width: 0; }
+.rs-subs { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.rs-sub { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--surface); }
+.rs-sub > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.rs-sub .md { margin-top: 6px; }
+.q-card.flash { animation: nrfresh 2.4s ease-out; }
+.toast-go { margin-left: 10px; height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--surface) 45%, transparent); background: transparent;
+  color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
+.toast-go:hover { background: color-mix(in srgb, var(--surface) 15%, transparent); }
 /* (v1.3) 새 요청 서랍 */
 .nr-drawer { width: min(580px, 100vw); }
 .nr { padding-top: 16px; display: flex; flex-direction: column; gap: 14px; }
@@ -457,7 +577,7 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
   background: var(--ink); color: var(--surface); font-size: 13px; line-height: 1.5; box-shadow: var(--shadow-lg); }
 /* 확인 창 */
 .cf-wrap { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; }
-.cf-box { position: relative; width: min(460px, 100%); background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+.cf-box { position: relative; width: min(460px, 100%); background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg); padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 32px); overflow-y: auto; }
 .cf-box h4 { margin: 0; font-size: 16px; }
 .cf-box p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); overflow-wrap: anywhere; }
 .cf-box label { font-size: 12.5px; color: var(--ink-2); }
@@ -576,6 +696,9 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
   .appr-list li { grid-template-columns: minmax(0, 1fr) auto; }
   .appr-st { grid-column: 1 / -1; grid-row: 2; }
   .rq-list { grid-template-columns: minmax(0, 1fr); }
+  .spaces { margin-right: -16px; }
+  .sp-tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 24px; }
+  .q-acts .btn { flex: 1 1 auto; min-width: 84px; justify-content: center; white-space: nowrap; }
   .nr-files li { grid-template-columns: minmax(0, 1fr) minmax(0, auto) 26px; }
   .nr-fsize { display: none; }
   .nr-fst { max-width: 150px; }
@@ -623,6 +746,10 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
     </div>
     <div class="top-actions">
       <span class="read-at" id="readAt" aria-live="polite">시트를 읽는 중…</span>
+      <button class="btn icon bell" id="bellBtn" type="button" aria-label="알림" title="알림" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="bell-n num" id="bellCount" hidden>0</span>
+      </button>
       <button class="btn primary" id="newReqBtn" type="button" aria-label="새 요청" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span class="txt">새 요청</span>
@@ -638,6 +765,16 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
   </header>
 
   <div class="banner" id="banner" role="status" hidden></div>
+
+  <!-- (v1.8) 칸: 변경(change 보드) · 질문 · 단순 작업 · 승인 요청 — 「승인 요청」 · 「질문」 탭이 있을 때만 -->
+  <nav class="spaces" id="spaces" aria-label="칸" hidden>
+    <div class="sp-tabs" role="tablist" aria-label="칸 고르기">
+      <button type="button" class="sp" role="tab" id="spTab-changes" data-space="changes" aria-selected="true" aria-controls="main">변경 <span class="sp-n num" id="spN-changes"></span></button>
+      <button type="button" class="sp" role="tab" id="spTab-qa" data-space="qa" aria-selected="false" aria-controls="qaView">질문 · 단순 작업 <span class="sp-n num" id="spN-qa"></span></button>
+      <button type="button" class="sp" role="tab" id="spTab-asks" data-space="asks" aria-selected="false" aria-controls="asksView"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>승인 요청 <span class="sp-n num" id="spN-asks"></span></button>
+    </div>
+    <button type="button" class="btn sm" id="notifyBtn" aria-pressed="false" hidden>알림 켜기</button>
+  </nav>
 
   <div class="filters" role="toolbar" aria-label="보기 · 거르기">
     <div class="seg" role="radiogroup" aria-label="보기" id="viewSeg">
@@ -657,6 +794,18 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
   <section class="kpis" id="kpis" aria-label="한눈에"></section>
 
   <main id="main">
+    <section class="qv" id="asksView" aria-labelledby="asksTitle" role="tabpanel" hidden>
+      <div class="qv-head"><h2 id="asksTitle">승인 요청</h2><span class="kb-count num" id="asksCount">0</span>
+        <span class="faint small">작업자(오케스트레이터)가 push · 병합 · 배포 · 운영 SQL · 지우기 전에 묻는 것 — 답하면 수집기가 1분 안에 전해요</span></div>
+      <ul class="q-list" id="asksList"></ul>
+      <details class="qv-done" id="asksDone"><summary>답한 것 <span class="num" id="asksDoneN">0</span></summary><ul class="q-list" id="asksDoneList"></ul></details>
+    </section>
+    <section class="qv" id="qaView" aria-labelledby="qaTitle" role="tabpanel" hidden>
+      <div class="qv-head"><h2 id="qaTitle">질문 · 단순 작업</h2><span class="kb-count num" id="qaCount">0</span>
+        <span class="faint small">OpenSpec 없이 답만 하는 요청 — 작업자가 접수할 때 질문 · 단순 작업 · change 로 나눠요</span></div>
+      <ul class="q-list" id="qaList"></ul>
+      <details class="qv-done" id="qaDone"><summary>끝난 것(확인함 · change 로 옮김 · 안 함 · 못 함) <span class="num" id="qaDoneN">0</span></summary><ul class="q-list" id="qaDoneList"></ul></details>
+    </section>
     <section class="reqs" id="reqs" aria-labelledby="reqsTitle" hidden>
       <div class="reqs-head">
         <h2 id="reqsTitle">접수 대기</h2><span class="kb-count num" id="reqsCount">0</span>
@@ -696,14 +845,19 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
   <div class="scrim" data-nr-close></div>
   <aside class="drawer nr-drawer" role="dialog" aria-modal="true" aria-labelledby="nrTitle">
     <header class="drawer-head">
-      <h3 id="nrTitle">새 요청<span class="sub">시트 「받은 사건」에 한 줄 — 수집기가 받고, 작업자가 저장소를 정해 change 로 만들어요</span></h3>
+      <h3 id="nrTitle"><span class="nr-only-new">새 요청<span class="sub">시트 「받은 사건」에 한 줄 — 수집기가 받고, 작업자가 저장소를 정해 change 로 만들어요</span></span><span class="nr-rs-only">추가 연구 · 기술 검증 요청<span class="sub" id="nrRsSub"></span></span></h3>
       <button class="close" type="button" data-nr-close aria-label="닫기">×</button>
     </header>
     <div class="drawer-body nr">
-      <label class="nr-field"><span>저장소 <em>(고르지 않으면 작업자가 내용을 보고 정해요)</em></span><select id="nrRepo" aria-label="저장소"></select></label>
-      <label class="nr-field"><span>요청 글 <em>(글 · 음성 · 파일 · 링크 가운데 하나만 있어도 돼요)</em></span>
+      <label class="nr-field nr-only-new" id="nrKindField" hidden><span>종류 <em>(고르지 않으면 작업자가 질문 · 단순 작업 · change 로 나눠요)</em></span><select id="nrKind" aria-label="종류">
+        <option value="">알아서 — 작업자가 내용을 보고 나눠요</option>
+        <option value="question">질문 — 현황 조사 · 구현 설명 · 반영 확인처럼 답만</option>
+        <option value="task">작업 — 보드 · 도구 · 정리처럼 OpenSpec 없이 바로</option>
+      </select></label>
+      <label class="nr-field nr-only-new"><span>저장소 <em>(고르지 않으면 작업자가 내용을 보고 정해요)</em></span><select id="nrRepo" aria-label="저장소"></select></label>
+      <label class="nr-field"><span class="nr-only-new">요청 글 <em>(글 · 음성 · 파일 · 링크 가운데 하나만 있어도 돼요)</em></span><span class="nr-rs-only">우려 · 질문 <em>(꼭 적어야 해요 — 그대로 작업자에게 전해져요)</em></span>
         <textarea id="nrText" rows="6" maxlength="8000" placeholder="무엇이 불편한지, 무엇을 바라는지 적어 주세요. 적은 글이 그대로 proposal 의 「요청」이 돼요. 말로 하려면 아래 「녹음」을 누르세요. 화면 캡처는 여기에 붙여 넣으면 바로 첨부돼요."></textarea></label>
-      <div class="nr-field"><span id="nrVLabel">음성 <em>(글 대신 말로 — 보낼 때 내 드라이브에 올려요)</em></span>
+      <div class="nr-field nr-only-new"><span id="nrVLabel">음성 <em>(글 대신 말로 — 보낼 때 내 드라이브에 올려요)</em></span>
         <div class="nr-voice" id="nrVoice" data-state="idle" role="group" aria-labelledby="nrVLabel">
           <div class="nr-vrow">
             <button type="button" class="btn nr-rec" id="nrRec" data-rec="start" aria-label="녹음 시작">녹음</button>
@@ -715,7 +869,7 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
           <p class="nr-vmsg" id="nrVMsg" role="status" aria-live="polite"></p>
         </div>
       </div>
-      <label class="nr-check"><input type="checkbox" id="nrReview">
+      <label class="nr-check nr-only-new"><input type="checkbox" id="nrReview">
         <span><b>스펙 · 설계를 먼저 검토하고 구현</b>
           <span class="faint" id="nrReviewHint">켜면 change 를 만든 뒤 proposal(PO) · spec(비즈니스) · design(아키텍트) 승인을 받은 다음에 구현해요. 끄면 바로 구현해요.</span></span></label>
       <div class="nr-field"><span>첨부 <em>(끌어다 놓기 · 붙여 넣기 · 고르기)</em></span>
