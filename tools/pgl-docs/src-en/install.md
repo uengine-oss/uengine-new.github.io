@@ -102,6 +102,7 @@ These are the values you'll change most often.
 | `SMTP_HOST` and other `SMTP_*` | empty | For sending login codes as real email. If empty, they go to the bundled mailbox |
 | `DEMO_LOGIN` | `0` | If `1`, the fixed code `000000` is also accepted (see the warning below) |
 | `PUBLIC_URL`, `LITE_BIND` | `http://localhost:18080`, `127.0.0.1` | Change these to connect from other PCs |
+| `FOLDERS_IMPORT_MAX_MB` | `2048` | How much one 「New folder」 import from a GitHub address takes (MB, 2GB by default) — separate from the upload limit (200MB). See "New folder from a GitHub address — import limits" below |
 
 After editing `.env`, run `./install.sh` again and the containers restart with the new values. Your data stays as it is.
 
@@ -120,6 +121,21 @@ Things that grow while Lite is used — each person's server browser profile, th
 | `RUN_JOURNAL_DAYS`, `RUN_JOURNAL` | `14`, `1` | The run journal (what browser tasks and agent turns did, how long each step took, why they stopped — "Run log" under a task card's details) is kept 14 days and swept once a day. `RUN_JOURNAL=0` keeps nothing. Typed text, passwords, page text and tokens are never kept |
 
 The full description is in `install/README.md` in the install folder, under 「운영 설정」 (operations settings).
+
+### New folder from a GitHub address — import limits
+
+When you paste a GitHub address in 「New folder」, the server takes only the newest commit of that branch with git (no past history). Files over 50MB are not downloaded at all; the folder page lists them under "Not taken" as large files. The size GitHub reports includes the whole history, so it never refuses a repository on that number alone. What is actually taken is bounded by these values.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `FOLDERS_IMPORT_MAX_MB` | `2048` | How much one import takes (MB). It stops once what was received, or the kept files together, go over this |
+| `FOLDERS_IMPORT_MAX_FILES` | `20000` | How many files are kept |
+| `FOLDERS_IMPORT_TIMEOUT_S` | `900` | How long one import may take (seconds) |
+| `FOLDERS_IMPORT_KEEP_FREE_MB`, `FOLDERS_IMPORT_KEEP_FREE_PCT` | `1024`, `0` | Space left free on the folders' disk after an import — the larger of the two (MB, or a percentage of the disk) |
+
+- While it runs, an import uses up to about three times the kept files' size on the folders' disk, about twice once it is done. Without room it says so before anything is taken, and it stops if the disk runs short while receiving.
+- Folders synced with GitHub use the same size and time limits.
+- On Kubernetes, set the same values as the server's environment variables (`PRO_FOLDERS_IMPORT_MAX_MB` and the other `PRO_` names).
 
 ## Ports and addresses
 
