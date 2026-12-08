@@ -237,7 +237,9 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const rref = (path) => fb.ref(db, `rooms/${room.code}${path ? '/' + path : ''}`);
 
-async function makeRoom() {
+// players: 2 for the game's 「1:1 대결」, 4 for 「3·4인 방」 and the page's own button (the maker can change it in the game).
+async function makeRoom(players) {
+  const size = players >= 2 && players <= 4 ? players : 4;
   if (!ROOMS) return;   // 친구 방 off
   if (!db) return note('친구 방은 로그인 설정이 끝나면 열려요');
   // My room again: the one this browser made last time, if it is still mine, opens with the same code (the link sent
@@ -248,7 +250,7 @@ async function makeRoom() {
       const snap = await fb.get(fb.ref(db, `rooms/${last}/host`));
       if (snap.exists() && snap.val() === user.uid) {
         await fb.update(fb.ref(db, `rooms/${last}`), {
-          status: 'lobby', start: null, [`seats/${user.uid}`]: 's0',
+          status: 'lobby', start: null, [`seats/${user.uid}`]: 's0', 'settings/players': size,
           [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' },
         });
         return enterRoom(last);
@@ -260,7 +262,7 @@ async function makeRoom() {
     try {
       await fb.update(fb.ref(db, `rooms/${code}`), {
         host: user.uid, created: fb.serverTimestamp(), status: 'lobby',
-        [`seats/${user.uid}`]: 's0',
+        [`seats/${user.uid}`]: 's0', 'settings/players': size,
         [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' },
       });
       store('golfMyRoom', code);
@@ -464,8 +466,14 @@ window.golfWeb = {
       tellGameRoom();
       return;
     }
+    // The game's title screen (user 2026-12-08: 「1:1 대결」 · 「3·4인 방」 · 「코드로 참가」 · 「방 나가기」 · 「링크 복사」):
+    // the page does the room, the game hears it as from the page's own buttons.
+    if (m.t === 'make') { if (!room) makeRoom(m.players); return; }
+    if (m.t === 'join') { if (!room) joinRoom(m.code); return; }
+    if (m.t === 'leave') { leaveRoom(); toGame({ t: 'left' }); return; }
     if (!room || !db) return;
     if (m.t === 'invite') { sendInvite(); return; }
+    if (m.t === 'copy') { copyInvite($('shareBtn'), '✓ 링크 복사됨', true); return; }
     const mine = (room.data.seats || {})[user.uid];
     if (m.t === 'player') fb.update(rref(`players/${user.uid}`), { name: m.name, female: !!m.female });
     else if (m.t === 'settings' && room.data.host === user.uid && room.data.status === 'lobby')
@@ -511,7 +519,8 @@ function openGame() {
   document.body.appendChild(s);
 }
 
-function note(t) { $('roomNote').textContent = t; }
+// (with the game open, the game shows it: the page is behind it)
+function note(t) { $('roomNote').textContent = t; if (t && gameOpen) toGame({ t: 'note', name: t }); }
 
 // The app (Android, Mac: RoomLink.cs) plays in the same rooms over Firebase's REST API. It cannot leave an "on
 // disconnect" note, so everyone writes `seen` every 15 s, and one whose `seen` has stood still for 50 s has gone.
@@ -528,14 +537,15 @@ $('leaveBtn').onclick = () => leaveRoom();
 // The invitation (user 2026-12-04: "멀티게임 친구 초대 카카오로 할 수 있게"): on a phone the share sheet, where
 // 카카오톡 is; on a computer the link is copied, to paste into a 카카오톡 chat. The page's og: tags make the card there.
 const inviteUrl = () => location.origin + location.pathname + '?room=' + room.code;
-const inviteText = () => `골프가 좋아 친구 방 ${room.code} — 같이 쳐요!\n링크를 누르면 설치 없이 바로 참가해요 (앱: 메뉴 › 친구 방 › 코드 ${room.code})`;
+const inviteText = () => `골프가 좋아 친구 방 ${room.code} — 같이 쳐요!\n링크를 누르면 설치 없이 바로 참가해요 (앱: 첫 화면 › 친구와 › 코드로 참가 › ${room.code})`;
 const touch = () => matchMedia('(pointer: coarse)').matches;
-async function copyInvite(btn, done) {
+// linkOnly: 「링크 복사」 — the link alone (카카오톡 makes its card from it); else the invitation with the link.
+async function copyInvite(btn, done, linkOnly) {
   try {
-    await navigator.clipboard.writeText(inviteText() + '\n' + inviteUrl());
+    await navigator.clipboard.writeText(linkOnly ? inviteUrl() : inviteText() + '\n' + inviteUrl());
     if (btn) btn.textContent = done;
     $('inviteNote').textContent = '복사했어요. 카카오톡 대화방에 붙여 넣어 보내세요';
-    if (gameOpen) toGame({ t: 'note', name: '초대 링크를 복사했어요. 카카오톡 대화방에 붙여 넣어 보내세요' });
+    if (gameOpen) toGame({ t: 'note', name: (linkOnly ? '링크를' : '초대 링크를') + ' 복사했어요. 카카오톡 대화방에 붙여 넣어 보내세요' });
   }
   catch { prompt('이 링크를 카카오톡으로 보내세요', inviteUrl()); }
 }
@@ -549,6 +559,6 @@ async function sendInvite() {
   copyInvite($('kakaoBtn'), '✓ 초대 글 복사됨');
 }
 $('kakaoBtn').onclick = sendInvite;
-$('shareBtn').onclick = () => copyInvite($('shareBtn'), '✓ 링크 복사됨');
+$('shareBtn').onclick = () => copyInvite($('shareBtn'), '✓ 링크 복사됨', true);
 
 startFirebase();
