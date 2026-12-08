@@ -2924,8 +2924,15 @@
   const MK_CLS = '마케팅'
   const MK_KINDS = ['marketing', 'marketing-skip']
   // [약속 낱말, 이름, 기본으로 고름, 덧붙임]
-  const MK_ITEMS = [['blog', '블로그 글(한 · 영)', true, ''], ['card', '메인 페이지 최근 소식 카드', true, ''], ['shorts', '쇼츠 영상(세로)', false, ''],
-    ['product', '제품 페이지 강조', false, '이미 반영한 튜토리얼 · 제품 페이지 말고 추가로']]
+  const MK_ITEMS = [['blog', '블로그 글(한 · 영)', true, ''], ['card', '메인 페이지 최근 소식 카드', true, ''], ['tutorial', '튜토리얼 반영', true, ''],
+    ['shorts', '쇼츠 영상(세로)', false, ''], ['product', '제품 페이지 강조', false, '이미 반영한 튜토리얼 · 제품 페이지 말고 추가로']]
+  // (v1.12) 튜토리얼 반영 — 1.12 수집기만 이 낱말을 받는다. Accept 때 홈페이지(튜토리얼 · 제품 페이지)를 이미 반영한 change 는 기본으로 끈다
+  const mkHomepageDone = (c) => !!(c.deploy && c.deploy.items && c.deploy.items.some((x) => x.kind === 'homepage'))
+  function mkItemsFor(c) {
+    return MK_ITEMS.filter((x) => x[0] !== 'tutorial' || contractAtLeast('1.12')).map((x) => x[0] !== 'tutorial' ? x
+      : mkHomepageDone(c) ? [x[0], x[1], false, 'Accept 때 홈페이지를 이미 반영했어요 — 장을 더 고치거나 영상을 바꿀 때만']
+        : [x[0], x[1], true, '그 기능을 다루는 장에 따라 하기 · 화면 그림 · 장 영상을 넣어요'])
+  }
   const MK_LABEL = { pending: '홍보 처리 중', req: '홍보 요청됨', make: '홍보 만드는 중', preview: '홍보 미리 보기', done: '홈페이지 반영됨', skip: '홍보 안 함', fail: '홍보 못 함', open: '홍보 정하기 전' }
   const MK_CLS_PILL = { pending: 'wait', req: 'wait', make: 'wait', preview: 'rej', done: 'good', skip: '', fail: 'bad', open: '' }
   function mkItem(c) { return S.qa.filter((q) => q.cls === MK_CLS && q.change === c.key).sort(newest)[0] || null }
@@ -3012,7 +3019,7 @@
       box.appendChild(el('p', { class: 'mk-line', 'data-mk-state': s.st }, [mkPill(s.st, s), MK_DESC[s.st],
         q ? el('button', { type: 'button', class: 'pill key on', 'data-mk-qa': q.id, title: '「질문 · 단순 작업」 칸에서 보기', onclick: () => { closeDetail(); showQa(q.id) } }, q.id) : null]))
     } else {
-      box.appendChild(el('p', { class: 'mk-line faint', 'data-mk-state': 'none', text: 'Accept 반영이 끝났어요 — 블로그 글 · 메인 페이지 카드 · 쇼츠 같은 홍보를 할지 정해요. 「진행」이면 작업자가 만들어 다 되면 홈페이지에 올리고(또는 미리 보기로 먼저 물어요), 「안 함」이면 여기서 끝나요.' }))
+      box.appendChild(el('p', { class: 'mk-line faint', 'data-mk-state': 'none', text: 'Accept 반영이 끝났어요 — 블로그 글 · 메인 페이지 카드 · 튜토리얼 · 쇼츠 같은 홍보를 할지 정해요. 「진행」이면 작업자가 만들어 다 되면 홈페이지에 올리고(또는 미리 보기로 먼저 물어요), 「안 함」이면 여기서 끝나요.' }))
     }
     if (q && s.st !== 'pending') {
       box.appendChild(el('div', { class: 'mk-req', 'data-mk-req': q.id }, [mdBox(q.text, 'md')]))
@@ -3058,7 +3065,7 @@
         .then((r) => { if (r) send(c, 'marketing-skip', r.text) })
       return
     }
-    const checks = MK_ITEMS.map((x) => { const i = el('input', { type: 'checkbox', value: x[0], 'data-mk-item': x[0] }); i.checked = x[2]; return { k: x[0], i, label: x[1], sub: x[3] } })
+    const checks = mkItemsFor(c).map((x) => { const i = el('input', { type: 'checkbox', value: x[0], 'data-mk-item': x[0] }); i.checked = x[2]; return { k: x[0], i, label: x[1], sub: x[3] } })
     const auto = el('input', { type: 'checkbox', 'data-mk-auto': '1' })
     auto.checked = true
     const sub = el('small', { 'data-mk-auto-sub': '1' })
