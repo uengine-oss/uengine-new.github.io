@@ -184,11 +184,27 @@ function showAuthError(e) {
 // 친구 방 off (config.js GOLF_ROOMS): its buttons, the code box and the feature line are hidden; no invitation joins.
 const ROOMS = window.GOLF_ROOMS !== false;
 if (!ROOMS) document.querySelectorAll('.rooms-only').forEach(e => { e.hidden = true; e.style.display = 'none'; });
-// The invitation link's room (?room=CODE), read before sign-in takes it out of the address.
+// The web for invitations only (config.js GOLF_WEB_FULL, user 2026-12-08: "웹은 앱 설치를 유도하는 용도일뿐"): no Google
+// sign-in, 혼자 라운드, 친구 방 만들기, joining by code or inviting others — the app's stores instead. (All of it is
+// still here for GOLF_WEB_FULL = true.)
+const WEB_FULL = window.GOLF_WEB_FULL === true;
+if (!WEB_FULL) document.querySelectorAll('.web-full').forEach(e => { e.hidden = true; e.style.display = 'none'; });
+// The app's stores.
+const STORES = window.GOLF_STORES || {};
+if (STORES.play) $('playLink').href = STORES.play; else $('playLink').classList.add('off');
+if (STORES.ios) { $('iosLink').href = STORES.ios; $('iosLink').target = '_blank'; $('iosLink').classList.remove('off'); $('iosLink').textContent = ' App Store에서 받기'; }
+// The invitation link's room (?room=CODE) and who sent it (&from=이름: user 2026-12-08 "초대시 누가 초대했는지 이름이
+// 나와야"), read before sign-in takes them out of the address.
+const params = new URLSearchParams(location.search);
 const invited = (() => {
-  const c = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
+  const c = (params.get('room') || '').trim().toUpperCase();
   return ROOMS && /^[A-Z2-9]{5}$/.test(c) ? c : '';
 })();
+const inviter = invited ? (params.get('from') || '').trim().slice(0, 12) : '';
+if (inviter) { $('inviteFrom').textContent = `${inviter}님이 초대했어요`; $('inviteFrom').hidden = false; }
+// Nothing to join (no invitation, no room this browser was in): only the app's stores — no sign-in at all.
+const joinOnlyIdle = !WEB_FULL && !invited && !(() => { try { return localStorage.getItem('golfRoom'); } catch { return ''; } })();
+if (joinOnlyIdle) $('authCard').hidden = true;
 
 function signedIn(u) {
   // (a guest from an invitation: the name typed there)
@@ -202,6 +218,7 @@ function signedIn(u) {
   if (linked) {
     const q = new URLSearchParams(location.search);
     q.delete('room');
+    q.delete('from');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
   }
   const want = linked || store('golfRoom');
@@ -240,7 +257,7 @@ const rref = (path) => fb.ref(db, `rooms/${room.code}${path ? '/' + path : ''}`)
 // players: 2 for the game's 「1:1 대결」, 4 for 「3·4인 방」 and the page's own button (the maker can change it in the game).
 async function makeRoom(players) {
   const size = players >= 2 && players <= 4 ? players : 4;
-  if (!ROOMS) return;   // 친구 방 off
+  if (!ROOMS || !WEB_FULL) return;   // 친구 방 off, or the web for invitations only (rooms are made in the app)
   if (!db) return note('친구 방은 로그인 설정이 끝나면 열려요');
   // My room again: the one this browser made last time, if it is still mine, opens with the same code (the link sent
   // to friends once stays good).
@@ -312,9 +329,10 @@ function enterRoom(code) {
   note('');
 }
 
+let leaving = Promise.resolve();
 function leaveRoom() {
   if (!room) return;
-  fb.update(rref(`players/${user.uid}`), { here: false, game: false });
+  leaving = fb.update(rref(`players/${user.uid}`), { here: false, game: false }).catch(() => {});
   clearInterval(beat);
   room.unsub && room.unsub();
   room = null;
@@ -468,9 +486,12 @@ window.golfWeb = {
     }
     // The game's title screen (user 2026-12-08: 「1:1 대결」 · 「3·4인 방」 · 「코드로 참가」 · 「방 나가기」 · 「링크 복사」):
     // the page does the room, the game hears it as from the page's own buttons.
-    if (m.t === 'make') { if (!room) makeRoom(m.players); return; }
-    if (m.t === 'join') { if (!room) joinRoom(m.code); return; }
-    if (m.t === 'leave') { leaveRoom(); toGame({ t: 'left' }); return; }
+    if (m.t === 'make') { if (!room && WEB_FULL) makeRoom(m.players); return; }
+    if (m.t === 'join') { if (!room && WEB_FULL) joinRoom(m.code); return; }
+    // Out of the room: the web for invitations only goes back to its first page (the app's stores); else the game
+    // stays open. The game's 나가기 (quit): back to the first page either way.
+    if (m.t === 'leave') { leaveRoom(); if (WEB_FULL) toGame({ t: 'left' }); else backToIntro(); return; }
+    if (m.t === 'quit') { leaveRoom(); backToIntro(); return; }
     if (!room || !db) return;
     if (m.t === 'invite') { sendInvite(); return; }
     if (m.t === 'copy') { copyInvite($('shareBtn'), '✓ 링크 복사됨', true); return; }
@@ -494,6 +515,13 @@ window.golfWeb = {
     else if (m.t === 'end' && room.data.host === user.uid) fb.update(rref(''), { status: 'lobby' });
   },
 };
+
+/// The page's first screen again, without the game (and without the invitation in the address): after the room's
+/// "left" is written (or a moment, at most).
+async function backToIntro() {
+  await Promise.race([leaving, new Promise((r) => setTimeout(r, 1500))]);
+  location.replace(location.pathname);
+}
 
 function openGame() {
   if (!user || gameOpen) return;
@@ -536,8 +564,8 @@ $('openGameBtn').onclick = () => openGame();
 $('leaveBtn').onclick = () => leaveRoom();
 // The invitation (user 2026-12-04: "멀티게임 친구 초대 카카오로 할 수 있게"): on a phone the share sheet, where
 // 카카오톡 is; on a computer the link is copied, to paste into a 카카오톡 chat. The page's og: tags make the card there.
-const inviteUrl = () => location.origin + location.pathname + '?room=' + room.code;
-const inviteText = () => `골프가 좋아 친구 방 ${room.code} — 같이 쳐요!\n링크를 누르면 설치 없이 바로 참가해요 (앱: 첫 화면 › 친구와 › 코드로 참가 › ${room.code})`;
+const inviteUrl = () => location.origin + location.pathname + '?room=' + room.code + '&from=' + encodeURIComponent(user.name);
+const inviteText = () => `${user.name}님이 「골프가 좋아」 친구 방에 초대했어요!\n링크를 누르면 설치 없이 바로 같이 쳐요 (앱: 첫 화면 › 친구와 › 코드로 참가 › ${room.code})`;
 const touch = () => matchMedia('(pointer: coarse)').matches;
 // linkOnly: 「링크 복사」 — the link alone (카카오톡 makes its card from it); else the invitation with the link.
 async function copyInvite(btn, done, linkOnly) {
@@ -561,4 +589,4 @@ async function sendInvite() {
 $('kakaoBtn').onclick = sendInvite;
 $('shareBtn').onclick = () => copyInvite($('shareBtn'), '✓ 링크 복사됨', true);
 
-startFirebase();
+if (!joinOnlyIdle) startFirebase();   // (nothing to join: no sign-in either)
