@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Process mining — from ad hoc work to a formal process — Process GPT Lite Tutorial</title>
-<meta name="description" content="Work that starts from an email and passes between people and agents leaves handover records. Once the same flow has piled up a few times, process mining finds the pattern and suggests it to an admin. When the admin registers it, the process starts on its own from the next similar email, and each step goes to the right person or agent.">
+<meta name="description" content="Work that starts from an email and passes between people and agents leaves handover records. Once the same flow has piled up a few times, process mining finds the pattern and tells an admin. When the admin brings that flow into the company process map as a process and adopts it, the process starts on its own from the next similar email, and each step goes to the right person or agent.">
 <link rel="canonical" href="https://www.uengine.org/en/docs/process-gpt-lite/mining.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Process mining — from ad hoc work to a formal process — Process GPT Lite Tutorial">
-<meta property="og:description" content="Work that starts from an email and passes between people and agents leaves handover records. Once the same flow has piled up a few times, process mining finds the pattern and suggests it to an admin. When the admin registers it, the process starts on its own from the next similar email, and each step goes to the right person or agent.">
+<meta property="og:description" content="Work that starts from an email and passes between people and agents leaves handover records. Once the same flow has piled up a few times, process mining finds the pattern and tells an admin. When the admin brings that flow into the company process map as a process and adopts it, the process starts on its own from the next similar email, and each step goes to the right person or agent.">
 <meta property="og:url" content="https://www.uengine.org/en/docs/process-gpt-lite/mining.html">
 <meta property="og:image" content="https://www.uengine.org/en/docs/process-gpt-lite/img/home.webp">
 <link rel="icon" href="../../../images/processgptlite/pgl-mark.svg" type="image/svg+xml">
@@ -90,9 +90,9 @@
     <h1>Process mining — from ad hoc work to a formal process</h1>
     <article>
 <blockquote>
-<p>Work that starts from an email and passes between people and agents leaves handover records. Once the same flow has piled up a few times, process mining finds the pattern and suggests it to an admin. When the admin registers it, the process starts on its own from the next similar email, and each step goes to the right person or agent.</p>
+<p>Work that starts from an email and passes between people and agents leaves handover records. Once the same flow has piled up a few times, process mining finds the pattern and tells an admin. When the admin brings that flow into the company process map as a process and adopts it, the process starts on its own from the next similar email, and each step goes to the right person or agent.</p>
 </blockquote>
-<div class="video"><iframe src="https://www.youtube.com/embed/NrLzBfhxeUc" title="Process mining — from ad hoc work to a formal process — video 3:34" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="video"><iframe src="https://www.youtube.com/embed/NrLzBfhxeUc" title="Process mining — from ad hoc work to a formal process — video 3:34" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <h2 id="drawing-from-the-top-vs-finding-from-the-bottom">Drawing from the top vs. finding from the bottom<a class="anchor" href="#drawing-from-the-top-vs-finding-from-the-bottom" title="Permanent link">#</a></h2>
 <p>In <a href="process-create.html">Chapter 17</a> you <strong>drew a process from the top</strong>. Team lead Jinyoung Jang described the flow in words, and the assistant turned it into BPMN. The travel expense settlement in <a href="process-run.html">Chapter 18</a> was also a definition someone had drawn in advance. That works well when you already know the flow.</p>
 <p>But most work doesn't start as a process. The Moonlight Coffee Store #2 job also began with one email and was handled case by case through <a href="email-to-quote.html">Chapter 9</a>–<a href="meetings.html">Chapter 16</a>. Process mining means <strong>finding the recurring flow from the bottom, in the records of that ad hoc work</strong>.</p>
@@ -208,7 +208,7 @@
 <p>An admin who can work in the server folder can use the practice-data script that comes with Lite to load three past cases (Receive request mail → Draw floor plan, Write proposal, Prepare quote → Finance review → Reply to customer) and set up the admin: <code>node server/scripts/seed-mining-demo.mjs &lt;sales account email&gt; &lt;finance account email&gt; &lt;admin account email&gt;</code> (with the install bundle, from the <code>install/</code> folder: <code>docker compose exec -w /app/server server node scripts/seed-mining-demo.mjs …</code>). For the English cases, use <code>--lang en</code> (it loads them into the English demo tenant, <code>en-demo</code>, so with the install bundle also add <code>--tenant lite</code>). Add the one email you handled yourself in <a href="email-to-quote.html">Chapter 9</a> — drafts, a share with Finance, and the reply — and you have 4, as in this chapter's screens. If you can't use the script, read along with the screenshots in this chapter to learn the flow.</p>
 </div>
 <h2 id="try-it-2-the-miner-finds-the-pattern">Try it 2 — The miner finds the pattern<a class="anchor" href="#try-it-2-the-miner-finds-the-pattern" title="Permanent link">#</a></h2>
-<p>Every minute, the Lite server asks Process GPT's process miner (a calculation service that finds recurring flows), "Is there a recurring flow?" The miner finds flows with fixed calculations and no AI model, so the same records always give the same answer.</p>
+<p>Every minute, the Lite server asks Process GPT's process miner (a calculation service that finds recurring flows), "Is there a recurring flow?" (only on a server connected to the company process map — on a server without it, the search is off) The miner finds flows with fixed calculations and no AI model, so the same records always give the same answer.</p>
 <ol>
 <li>It builds the set of activities for each case and groups cases whose sets overlap by 60% or more (so that different kinds of work don't merge into one model).</li>
 <li>Within a group, it treats the activities that appear in at least half of the cases as <strong>core activities</strong>, and takes the most common order as the <strong>main flow</strong>.</li>
@@ -252,81 +252,86 @@
 </table>
 <div class="admonition tip">
 <p class="admonition-title">Watch the video</p>
-<p>The <a href="https://youtu.be/RFZOcq9Pj9E">process mining demo video</a> shows the whole run in one go: email work records → suggestion → registration → the next email starting as a process (the demo accounts and customer names differ from this chapter).</p>
+<p>The <a href="https://youtu.be/RFZOcq9Pj9E">process mining demo video</a> shows the whole run in one go: email work records → suggestion → registration → the next email starting as a process (the video shows the screens from before the mining screen was merged into the company process map; the demo accounts and customer names differ from this chapter).</p>
 </div>
-<h2 id="try-it-3-the-suggestion-reaches-the-admin">Try it 3 — The suggestion reaches the admin<a class="anchor" href="#try-it-3-the-suggestion-reaches-the-admin" title="Permanent link">#</a></h2>
-<p>Suggestions go <strong>only to admins</strong>. The admin's Home shows the notification card "I found a recurring flow: Design proposal &amp; quote." The card description says how many cases were handled and in what order.</p>
+<h2 id="try-it-3-open-the-admins-suggestion-on-the-company-process-map">Try it 3 — Open the admin's suggestion on the company process map<a class="anchor" href="#try-it-3-open-the-admins-suggestion-on-the-company-process-map" title="Permanent link">#</a></h2>
+<p>Suggestion <strong>notifications</strong> go <strong>only to admins</strong>, who decide whether to make it a process. The admin's Home shows the notification card "I found a recurring flow: Design proposal &amp; quote." The card description says how many cases were handled and in what order, and asks the admin to decide on the company process map whether to make it a process.</p>
 <blockquote>
-<p>The last 5 mail jobs were handled in the same order (Receive request mail → Draw floor plan → Write proposal → Prepare quote → Finance review → Reply to customer) …</p>
+<p>The last 5 mail jobs were handled in the same order (Receive request mail → Draw floor plan → Write proposal → Prepare quote → Finance review → Reply to customer). Decide on the company process map whether to make it a process.</p>
 </blockquote>
-<figure><a href="img/mining-notice.webp" target="_blank" rel="noopener" title="View larger"><img alt="The admin's Home (Jinyoung Jang) — the &quot;Suggestion&quot; card. Click &quot;Review&quot; to open the suggestion screen" src="img/mining-notice.webp" / loading="lazy" decoding="async"></a><figcaption>The admin's Home (Jinyoung Jang) — the &quot;Suggestion&quot; card. Click &quot;Review&quot; to open the suggestion screen</figcaption></figure>
-<p>When someone who isn't an admin opens the mining screen (address ending in <code>/mining</code>), the server refuses the suggestion list and the suggestion details. In the current English version the screen then simply shows no suggestions (the Korean screen says "Only admins can see this.").</p>
-<figure><a href="img/mining-denied.webp" target="_blank" rel="noopener" title="View larger"><img alt="Minji Kim (not an admin) on the mining screen — no suggestions are listed for her. Only admins see suggestions, register them and put them on hold" src="img/mining-denied.webp" / loading="lazy" decoding="async"></a><figcaption>Minji Kim (not an admin) on the mining screen — no suggestions are listed for her. Only admins see suggestions, register them and put them on hold</figcaption></figure>
-<p>Open the suggestion from the notification card or the mining screen, and you see the following. In this chapter the admin is team lead Jinyoung Jang.</p>
-<figure><a href="img/mining-detail.webp" target="_blank" rel="noopener" title="View larger"><img alt="Suggestion screen — 5 cases repeated, 29 handover records, 52% handled by agents. For each step of the discovered flow: person or agent, the role, the tools and skills used, how many cases it appeared in (5/5, Finance review 4/5), and who has done it" src="img/mining-detail.webp" / loading="lazy" decoding="async"></a><figcaption>Suggestion screen — 5 cases repeated, 29 handover records, 52% handled by agents. For each step of the discovered flow: person or agent, the role, the tools and skills used, how many cases it appeared in (5/5, Finance review 4/5), and who has done it</figcaption></figure>
-<figure><a href="img/mining-cases.webp" target="_blank" rel="noopener" title="View larger"><img alt="Real cases handled — one email is one case, and practice data is marked &quot;Sample data&quot;. The two Moonlight Coffee cases are the live ones (48 min and 25 min); the second had no Finance review. Below are the evidence (4 cases in one order, 1 without Finance review) and the &quot;On hold&quot; and &quot;Register as a process&quot; buttons" src="img/mining-cases.webp" / loading="lazy" decoding="async"></a><figcaption>Real cases handled — one email is one case, and practice data is marked &quot;Sample data&quot;. The two Moonlight Coffee cases are the live ones (48 min and 25 min); the second had no Finance review. Below are the evidence (4 cases in one order, 1 without Finance review) and the &quot;On hold&quot; and &quot;Register as a process&quot; buttons</figcaption></figure>
+<figure><a href="img/mining-notice.webp" target="_blank" rel="noopener" title="View larger"><img alt="The admin's Home (Jinyoung Jang) — the &quot;Suggestion&quot; card (taken before its description changed). Clicking it opens the company process map" src="img/mining-notice.webp" / loading="lazy" decoding="async"></a><figcaption>The admin's Home (Jinyoung Jang) — the &quot;Suggestion&quot; card (taken before its description changed). Clicking it opens the company process map</figcaption></figure>
+<p>There is no separate mining screen. The flows mining finds are shown on the <strong>company process map in the Process tab</strong> — the map already covers flows, evidence, adoption and BPMN, so in December 2026 the mining screen was merged into it. Click the notification card and the <strong>＋ New process</strong> panel opens on the left of the map, with the suggestion already chosen as material in its <strong>Mining suggestions</strong> tab. The panel opens even when the map is still empty or being counted. Old addresses (starting with <code>/mining</code>) open the map too.</p>
+<figure><a href="img/map-mining-panel.webp" target="_blank" rel="noopener" title="View larger"><img alt="The map opened from the notification card — in the ＋ New process panel on the left, the &quot;Mining suggestions&quot; tab has the suggestion chosen as material. Click &quot;Draw on the map&quot; to see its flow drawn on the map" src="img/map-mining-panel.webp" / loading="lazy" decoding="async"></a><figcaption>The map opened from the notification card — in the ＋ New process panel on the left, the &quot;Mining suggestions&quot; tab has the suggestion chosen as material. Click &quot;Draw on the map&quot; to see its flow drawn on the map</figcaption></figure>
+<p>Under the source line at the top of the map are two source filters, <strong>Mail</strong> and <strong>Projects</strong>. Each button shows how many flows and cases came from that source. Turn one off and the flows that came only from that source leave the chip row and <strong>New</strong>. Both are on at first, the choice is remembered per person on that device, and the last one that's on can't be turned off. A flow opened from a link stays on the map even when its source is off.</p>
+<figure><a href="img/map-sources-filter.webp" target="_blank" rel="noopener" title="View larger"><img alt="The company process map — the source filters &quot;Mail 2 flows · 9&quot; and &quot;Projects 1 flow · 3&quot; under the source line, with two flows found in mail and one found in projects on the chip row" src="img/map-sources-filter.webp" / loading="lazy" decoding="async"></a><figcaption>The company process map — the source filters &quot;Mail 2 flows · 9&quot; and &quot;Projects 1 flow · 3&quot; under the source line, with two flows found in mail and one found in projects on the chip row</figcaption></figure>
+<p>People who aren't admins see the same map, filters and evidence. Only admins change a process's stage (adoption) and <strong>Recount</strong>. In the evidence, another person's email subject and text are shown only to that mailbox's owner, and a project's steps and the people who did them only to that project's owner.</p>
+<figure><a href="img/map-member-evidence.webp" target="_blank" rel="noopener" title="View larger"><img alt="The map for someone who isn't an admin — clicking the step &quot;Merge&quot; of a project flow shows &quot;Only the project's owner can see this&quot; in the evidence" src="img/map-member-evidence.webp" / loading="lazy" decoding="async"></a><figcaption>The map for someone who isn't an admin — clicking the step &quot;Merge&quot; of a project flow shows &quot;Only the project's owner can see this&quot; in the evidence</figcaption></figure>
 <table>
 <thead>
 <tr>
-<th>Part</th>
-<th>What it shows</th>
+<th>What you want</th>
+<th>On the map</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Discovered flows</td>
-<td>The steps in order — people steps (role owners get a notification) and agent steps (run on their own) shown apart</td>
+<td>See a flow found</td>
+<td>Click its chip — the map draws its steps, owners and case counts; click a step to open its panel</td>
 </tr>
 <tr>
-<td>Steps</td>
-<td>For each step, the role, the tools and skills used, and how many cases it appeared in</td>
+<td>See the evidence</td>
+<td>The step panel's <strong>Evidence</strong> — each email and handover read as that step</td>
 </tr>
 <tr>
-<td>Evidence</td>
-<td>The real cases handled — customer, email subject, time taken, owner of each step. Cases loaded for practice are marked <strong>Sample data</strong></td>
+<td>Make it a process</td>
+<td><strong>＋ New process</strong> → choose material in <strong>Mining suggestions</strong> → <strong>Draw on the map</strong></td>
 </tr>
 <tr>
-<td>Decision</td>
-<td><strong>Register as a process</strong> · <strong>On hold</strong></td>
+<td>Decide (formerly register · on hold)</td>
+<td><strong>Manage ▾</strong> › <strong>This process's stage</strong> — Watch · Proposal · Auto (admins)</td>
+</tr>
+<tr>
+<td>Search again now</td>
+<td><strong>Manage ▾</strong> › <strong>Recount</strong> (admins)</td>
 </tr>
 </tbody>
 </table>
-<h2 id="try-it-4-register-it-as-a-process">Try it 4 — Register it as a process<a class="anchor" href="#try-it-4-register-it-as-a-process" title="Permanent link">#</a></h2>
-<p>When the admin clicks <strong>Register as a process</strong>, the miner derives the flow once more from all the cases so far and saves it through Process GPT's own process-definition save path.</p>
-<table>
-<thead>
-<tr>
-<th>What registering creates</th>
-<th>Details</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Process definition</td>
-<td>BPMN, a form for each step, a start (request email arrives) and an end (reply sent)</td>
-</tr>
-<tr>
-<td>Agent steps</td>
-<td>Drawing the floor plan and writing the proposal and quote run on their own, with the skills used so far (<code>cadcraft-floor-plan</code>, <code>docx-proposal</code>, <code>xlsx</code>) attached as they are</td>
-</tr>
-<tr>
-<td>Role owners</td>
-<td>For people steps, the teammates who have been doing that work become the owners (Sales → Jinyoung Jang, Finance → Seoyeon Park)</td>
-</tr>
-<tr>
-<td>Link to the next email</td>
-<td>When an email matches the clues in the table above (2 or more formats, or 2 or more words), it starts this process</td>
-</tr>
-</tbody>
-</table>
-<p>Click <strong>On hold</strong> and the suggestion folds away, and the same pattern isn't suggested again. As more cases pile up, the decision stays the same and only the evidence grows. Even if newly grouped cases overlap more than half with an existing suggestion's cases, no new suggestion is made; they're added as evidence to that suggestion, so the same flow is never suggested twice.</p>
-<figure><a href="img/mining-registered.webp" target="_blank" rel="noopener" title="View larger"><img alt="Registered — the label on the same screen changed from &quot;Suggestion&quot; to &quot;Registered&quot;" src="img/mining-registered.webp" / loading="lazy" decoding="async"></a><figcaption>Registered — the label on the same screen changed from &quot;Suggestion&quot; to &quot;Registered&quot;</figcaption></figure>
 <div class="admonition note">
-<p class="admonition-title">Check the case list before you register</p>
-<p>Registering derives the flow again from the cases so far, so a case that includes handovers unrelated to the flow can add unneeded branches to the definition. Shares after the customer reply are no longer added to cases, but skim the case list once before you register. If the derived flow has steps that run at the same time, the registered definition's BPMN draws them with a <strong>parallel gateway</strong> (a diamond with ＋), and branches where only one path is taken with an exclusive gateway (a diamond with ×). In our run, the one case without a Finance review gave the definition an exclusive <strong>Split</strong> before Finance review with two placeholder conditions (<strong>Condition 1</strong>, <strong>Condition 2</strong>) that nobody filled in; when the next email started the process, both Finance review and Reply to customer were handed out as to-dos at once.</p>
+<p class="admonition-title">A server without the company process map</p>
+<p>Lite uses the company process map (an Ontological DB) by default. On a server where it isn't connected, the recurring-work search and suggestion notifications are off, and the Process tab's process list shows one line: "Connect the company process map and recurring work will be found for you."</p>
+</div>
+<h2 id="try-it-4-bring-it-into-the-map-and-adopt-it">Try it 4 — Bring it into the map and adopt it<a class="anchor" href="#try-it-4-bring-it-into-the-map-and-adopt-it" title="Permanent link">#</a></h2>
+<p>Click <strong>Draw on the map</strong> in the panel and the suggested flow is drawn on the map as a preview. Apply the preview and the flow goes onto the map as a new process. The admin then sets its stage under <strong>Manage ▾</strong> › <strong>This process's stage</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>When the next similar email arrives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Auto (adopted)</td>
+<td>The process starts on its own, and people watch</td>
+</tr>
+<tr>
+<td>Proposal</td>
+<td>It asks before starting, and people decide at each step</td>
+</tr>
+<tr>
+<td>Watch (formerly "On hold")</td>
+<td>It doesn't start; it only watches</td>
+</tr>
+</tbody>
+</table>
+<p>The owner role, agent steps, forms and skills of each step are set with the map's <strong>Edit ▾</strong> and the step panel. Before adopting, the simulation and the pre-adoption check show any warnings.</p>
+<div class="admonition note">
+<p class="admonition-title">Flows registered before</p>
+<p>Flows registered on the old mining screen before December 2026 still take their email (only the emails the map didn't take). To change or stop one, bring it into the map through <strong>＋ New process</strong> › <strong>Mining suggestions</strong> and decide there.</p>
 </div>
 <h2 id="try-it-5-the-next-email-becomes-a-process">Try it 5 — The next email becomes a process<a class="anchor" href="#try-it-5-the-next-email-becomes-a-process" title="Permanent link">#</a></h2>
-<p>Once the process is registered, when a new design request email comes in, the assistant starts the registered process instead of making ad hoc drafts. The chat of the person who got the email shows this:</p>
+<p>The pictures in this section were taken before the mining screen was merged into the company process map, when flows were registered on the mining screen. Now a process adopted (Auto) on the map takes the next email the same way (the chat text and card may look different), and a flow registered before takes only the emails the map didn't take.</p>
+<p>Once the process is adopted (or was registered before), when a new design request email comes in, the assistant starts that process instead of making ad hoc drafts. The chat of the person who got the email shows this:</p>
 <blockquote>
 <p>I'll handle the … mail with the registered 'Design proposal &amp; quote' process. The step agents make the floor plan, proposal and quote, and the finance review goes to Finance.</p>
 </blockquote>
@@ -362,7 +367,7 @@
     <nav class="pager"><a class="prev" href="process-run.html"><span>Previous</span>Run a process — to-dos moving between people and agents</a><a class="next" href="bottleneck.html"><span>Next</span>Find the bottleneck — where does the time leak?</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">Contact</a> · Every screen and result in this tutorial comes from actually running Process GPT Lite in English mode.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">In this chapter</div><ul><li><a href="#drawing-from-the-top-vs-finding-from-the-bottom">Drawing from the top vs. finding from the bottom</a></li><li><a href="#what-gets-recorded-handover-records">What gets recorded — handover records</a></li><li><a href="#try-it-1-build-up-past-records">Try it 1 — Build up past records</a></li><li><a href="#try-it-2-the-miner-finds-the-pattern">Try it 2 — The miner finds the pattern</a></li><li><a href="#try-it-3-the-suggestion-reaches-the-admin">Try it 3 — The suggestion reaches the admin</a></li><li><a href="#try-it-4-register-it-as-a-process">Try it 4 — Register it as a process</a></li><li><a href="#try-it-5-the-next-email-becomes-a-process">Try it 5 — The next email becomes a process</a></li><li><a href="#next">Next</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">In this chapter</div><ul><li><a href="#drawing-from-the-top-vs-finding-from-the-bottom">Drawing from the top vs. finding from the bottom</a></li><li><a href="#what-gets-recorded-handover-records">What gets recorded — handover records</a></li><li><a href="#try-it-1-build-up-past-records">Try it 1 — Build up past records</a></li><li><a href="#try-it-2-the-miner-finds-the-pattern">Try it 2 — The miner finds the pattern</a></li><li><a href="#try-it-3-open-the-admins-suggestion-on-the-company-process-map">Try it 3 — Open the admin&#x27;s suggestion on the company process map</a></li><li><a href="#try-it-4-bring-it-into-the-map-and-adopt-it">Try it 4 — Bring it into the map and adopt it</a></li><li><a href="#try-it-5-the-next-email-becomes-a-process">Try it 5 — The next email becomes a process</a></li><li><a href="#next">Next</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>
