@@ -23,6 +23,8 @@
   var EVENTS = '받은 사건'
   var ROLES = '역할' // (v1.3) 역할 데이터베이스 — 시트 주인이 고치는 탭(이메일 · 이름 · po · uiux · architect 체크박스)
   var ASKS = '승인 요청', QA = '질문' // (v1.8) 수집기가 비추는 두 탭 — 없으면(옛 수집기) 읽지 않는다(없는 범위는 batchGet 전체를 실패시킨다)
+  var STATS = '통계', REVIEWERS = '검수자 평가' // (v1.13) 사람 · 유형 · 재작업 · 영상 통계 · 역할별 검수자 평가 — 없으면(옛 수집기) 읽지 않는다
+  var SCOUT = '조사' // (v1.14) 조사 에이전트가 찾은 것 — 수집기가 비춘다(없으면 읽지 않음)
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var KEY = 'cb-auth'
   var auth = null // {access_token, exp, scope, me: {email, name}}
@@ -211,8 +213,8 @@
   // 시트 이름 · 「받은 사건」 탭 보호(이 사람이 고칠 수 있는지) — 한 번만 읽는다(실패하면 다음 읽기 때 다시)
   var metaP = null, metaAt = 0
   function meta() {
-    // (v1.8) 「승인 요청」 · 「질문」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
-    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa) && Date.now() - metaAt > 600000) metaP = null }, function () {})
+    // (v1.8) 「승인 요청」 · 「질문」 · (v1.13) 「통계」 · 「검수자 평가」 · (v1.14) 「조사」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
+    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout) && Date.now() - metaAt > 600000) metaP = null }, function () {})
     if (!metaP) {
       metaAt = Date.now()
       metaP = api('?fields=' + encodeURIComponent('properties.title,sheets(properties.title,protectedRanges(requestingUserCanEdit,unprotectedRanges))')).then(function (j) {
@@ -226,7 +228,8 @@
             : pr.some(function (x) { return x.unprotectedRanges && x.unprotectedRanges.length }) ? null : false
         }
         var has = function (t) { return (j.sheets || []).some(function (x) { return x.properties && x.properties.title === t }) }
-        return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA) }
+        return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA),
+          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT) }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -240,13 +243,19 @@
       var qi = ranges.length
       if (mt.hasAsks) ranges.push(q(ASKS))
       if (mt.hasQa) ranges.push(q(QA))
+      var si = ranges.length // (v1.13)
+      if (mt.hasStats) ranges.push(q(STATS))
+      if (mt.hasReviewers) ranges.push(q(REVIEWERS))
+      var ci = ranges.length // (v1.14) 「조사」
+      if (mt.hasScout) ranges.push(q(SCOUT))
       // (v1.3) 「역할」은 값 그대로(체크박스 = 참 · 거짓) 따로 읽는다 — 못 읽으면 null(화면은 「쓸 수 있는 사람 = 모든 역할」로)
       var roles = mt.hasRoles ? api('/values/' + q(ROLES) + '!A2:E?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE')
         .then(function (j) { return j.values || [] }, function () { return null }) : Promise.resolve(null)
       return Promise.all([batch(ranges), roles]).then(function (x) {
         var r = x[0]
         return { kind: 'sheet', change: r[0], info: r[1], events: mt.hasEvents ? r[2] : null, roles: x[1], title: mt.title,
-          asks: mt.hasAsks ? r[qi] : null, qa: mt.hasQa ? r[qi + (mt.hasAsks ? 1 : 0)] : null }
+          asks: mt.hasAsks ? r[qi] : null, qa: mt.hasQa ? r[qi + (mt.hasAsks ? 1 : 0)] : null,
+          stats: mt.hasStats ? r[si] : null, reviewers: mt.hasReviewers ? r[si + (mt.hasStats ? 1 : 0)] : null, scout: mt.hasScout ? r[ci] : null }
       })
     })
   }
@@ -267,7 +276,8 @@
   var KINDS = { accept: 1, feedback: 1, hold: 1, unhold: 1, drop: 1, propose: 1, approve: 1, reject: 1, // (v1.3 propose · approve · v1.5 reject)
     answer: 1, 'qa-ack': 1, 'qa-followup': 1, 'qa-reclass': 1, research: 1, // (v1.8 승인 요청 · 질문 · 추가 연구)
     marketing: 1, 'marketing-skip': 1, // (v1.9 마케팅 · 홍보)
-    video: 1 } // (v1.10 영상 만들기)
+    video: 1, // (v1.10 영상 만들기)
+    'scout-deepen': 1, 'scout-adopt': 1, 'scout-drop': 1, 'scout-request': 1 } // (v1.14 조사 — 추가 조사 · 채택 · 버림 · 조사 요청)
   function send(ev) {
     if (!ev || !KINDS[ev.kind] || !ev.key) return Promise.reject(new Error('보낼 수 없는 사건이에요.'))
     return writeAuth().then(function (a) {

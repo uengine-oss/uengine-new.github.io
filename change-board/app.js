@@ -11,6 +11,7 @@
 //   (v1.8) CB_SOURCE.readQueues() → { asks: [[…]] | null, qa: [[…]] | null } — 「승인 요청」 · 「질문」 탭만(20초마다 — 종 · 토스트 · 알림)
 //   (v1.9) 「종료」 change 의 「마케팅 · 홍보」 — marketing · marketing-skip 사건, 상태는 질문 큐(분류 「마케팅」)에서
 //   (v1.10) 영상이 없는 change 의 「영상 만들기」 — video 사건 · 상태는 「영상 만들기」 칸(record.md 「## 영상 요청」)
+//   (v1.13) 「통계」 보기 — 유형별 · 재작업 · 사람 · 영상 · 검수자 평가(시트 「통계」 · 「검수자 평가」 탭, 수집기가 셈) · 거르기(기간 · 요청자 · 유형 · 저장소)
 // 1분마다 다시 읽고(보이는 탭일 때), 헤더에 「N분 전 수집」(시트 「정보」의 마지막 수집 시각)을 보인다.
 (function () {
   'use strict'
@@ -61,7 +62,8 @@
     '반영', // (약속 v1.6 — Accept 하면 운영에 나가는 것: 항목마다 「<종류> · <대상> · <병합 전|병합 뒤> · <상태>[ · <메모>]」, 꼴이 틀리면 「꼴 틀림 · <까닭>」)
     '연구', // (약속 v1.8 — 추가 연구: 「<요청됨|진행 중|가능|조건부 가능|불가|중단> · <시각>[ · <이름>]」)
     '정리', // (약속 v1.8.1 — 작업 트리 정리: 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「지우지 못함(<까닭>)」)
-    '영상 만들기'] // (약속 v1.10 — 「있음 · N편」 · 「없음」 · 「<요청됨|만드는 중|못 만듦> · <시각>[ · <메모>]」)
+    '영상 만들기', // (약속 v1.10 — 「있음 · N편」 · 「없음」 · 「<요청됨|만드는 중|못 만듦> · <시각>[ · <메모>]」)
+    '유형', '요청자', '재작업'] // (약속 v1.13 — 유형(시트 주인이 고를 수 있음) · 요청자 이름 · 재작업 횟수)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
@@ -92,6 +94,8 @@
     roles: null, // (v1.3) 「역할」 탭: { 이메일(소문자): { name, roles: ['po' …] } } — null 이면 못 읽음(탭 없음)
     // (v1.8) 「승인 요청」 · 「질문」 탭 — 둘 다 없으면(옛 수집기) queuesOn 거짓: 칸 · 종을 보이지 않는다
     asks: [], qa: [], queuesOn: false, qSig: null, qRead: 0, qLoading: false, space: 'changes', qMsg: {}, qaOpen: {}, justRead: {}, sendingDec: {},
+    // (v1.13) 「통계」 · 「검수자 평가」 탭(null = 탭 없음 · 옛 수집기) · 거르기(기간 · 요청자 · 유형)
+    stats: null, reviewers: null, period: 'all', requester: '', type: '',
   }
   const $ = (id) => document.getElementById(id)
 
@@ -252,6 +256,7 @@
       research: parseResearch(c.research), // (v1.8) { state: 요청됨 · 진행 중 · 가능 · 조건부 가능 · 불가 · 중단, at, name } | null
       cleanup: parseCleanup(c.cleanup), // (v1.8.1) { state: removed · kept · pruned, text, backup, gone } | null
       videoReq: parseVideoReq(c.videoReq), // (v1.10) { state: 요청됨 · 만드는 중 · 못 만듦, at, note } | null
+      type: normType(c.type), requester: str(c.requester), rework: int(c.rework), // (v1.13)
     }
   }
   // (v1.10) 영상 만들기 — 스냅숏 videoReq { state, at, note } · 시트 「영상 만들기」 칸(있음 · N편 / 없음 / <상태> · <시각>[ · <메모>])
@@ -322,11 +327,15 @@
         updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
-        rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq })
+        rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
+        type: c.type, requester: c.requester, rework: c.rework })
     }).filter((c) => c.key)
     return { changes, events: [], roles: null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
       // (v1.8) 스냅숏의 asks · qa = 시트 줄과 같은 칸(머리 이름 → 값)
-      asks: Array.isArray(snap.asks) ? snap.asks.map(normAsk).filter(Boolean) : null, qa: Array.isArray(snap.qa) ? snap.qa.map(normQa).filter(Boolean) : null }
+      asks: Array.isArray(snap.asks) ? snap.asks.map(normAsk).filter(Boolean) : null, qa: Array.isArray(snap.qa) ? snap.qa.map(normQa).filter(Boolean) : null,
+      // (v1.13) 스냅숏의 stats · reviewers(수집기 people 이 만든 그대로)
+      stats: Array.isArray(snap.stats) ? snap.stats.map(normStat).filter(Boolean) : null, reviewers: Array.isArray(snap.reviewers) ? snap.reviewers.map(normReviewer).filter(Boolean) : null,
+      scout: Array.isArray(snap.scout) ? snap.scout.map(normScout).filter(Boolean) : null } // (v1.14) 조사
   }
   function fromSheet(raw) {
     const rows = raw.change || []
@@ -346,10 +355,13 @@
         worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
-        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기') }))
+        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'),
+        type: g('유형'), requester: g('요청자'), rework: g('재작업') }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), title: str(raw.title),
-      asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa) }
+      asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
+      stats: raw.stats ? statsFromSheet(raw.stats) : null, reviewers: raw.reviewers ? reviewersFromSheet(raw.reviewers) : null, // (v1.13)
+      scout: parseQueue(raw.scout, SCOUT_COLS, normScout) } // (v1.14) 조사
   }
   // 「받은 사건」: 머리 이름으로 칸을 찾는다(없으면 약속 순서). 처리 결과는 수집기가 쓴 글 그대로 — 「실패: …」로 시작하면 실패
   function parseEvents(rows) {
@@ -396,18 +408,22 @@
   }
   function visible() {
     const words = S.q.toLowerCase().split(/\s+/).filter(Boolean)
-    return S.changes.filter((c) => (!S.repo || c.repoShort === S.repo) && matches(c, words))
+    const st = statsOn() // (v1.13) 요청자 · 유형 거르기는 보드 · 목록에도
+    return S.changes.filter((c) => (!S.repo || c.repoShort === S.repo) && matches(c, words) &&
+      (!st || ((!S.requester || c.requester === S.requester) && typeOk(c.type))))
   }
   const KB_LIMIT = 12
   const byChanged = (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) || a.key.localeCompare(b.key)
 
   /* ── 그리기 ── */
   function render() {
+    if (S.view === 'stats' && S.readOk && !statsOn()) { S.view = 'board'; applyView() } // (v1.13) 옛 수집기 시트 — 통계 보기 없음
+    fillStatsFilters()
     const list = visible()
-    $('clearFilter').hidden = !(S.repo || S.q)
+    $('clearFilter').hidden = !(S.repo || S.q || S.requester || S.type || S.period !== 'all')
     renderKpis(list)
     renderReqs()
-    if (S.view === 'list') renderList(list); else renderBoard(list)
+    if (S.view === 'list') renderList(list); else if (S.view === 'stats') renderStats(); else renderBoard(list)
     renderFoot()
     updateNewBtn()
   }
@@ -590,6 +606,7 @@
       failLine(c),
       el('span', { class: 'kc-meta' }, [
         el('span', { class: 'kc-when', 'data-t': c.updatedAt, title: '바뀐 때 ' + fmtFull(c.updatedAt), text: rel(c.updatedAt) }),
+        typePill(c), reworkPill(c), // (v1.13)
         prPill(c.pr),
         st.end ? null : dirtyPill(c),
         st.end || !c.tasks ? null : meter(c.tasks),
@@ -669,7 +686,7 @@
     const st = stageOf(c.stage)
     const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': bodyId }, [
       el('span', { class: 'lv-main' }, [
-        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
+        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
         el('span', { class: 'lv-title', text: c.title || c.name }),
         el('span', { class: 'lv-meta' }, [
           el('span', null, '저장소 ' + (c.repo || c.repoShort)),
@@ -857,6 +874,14 @@
     const gh = /^[\w.-]+\/[\w.-]+$/.test(c.repo) ? 'https://github.com/' + c.repo : ''
     put('저장소', gh ? el('a', { class: 'lnk', href: gh, target: '_blank', rel: 'noopener noreferrer', text: c.repo }) : c.repo || c.repoShort)
     put('change', [el('span', { class: 'mono', text: c.name })])
+    if (statsOn()) { // (v1.13) 유형 · 요청자 · 재작업(회차마다 — 언제 · 갈래 · 누가)
+      const e = statOf(c.key)
+      put('유형', c.type ? [typePill(c), e && e.typeFrom ? el('span', { class: 'faint small', text: e.typeFrom + '에서' }) : null] : el('span', { class: 'faint', text: '없음' }))
+      if (c.requester) put('요청자', c.requester + (e && e.via ? ' · ' + e.via : ''))
+      const rs = roundsOf(c)
+      put('재작업', rs.length ? el('ul', { class: 'rw-rounds' }, rs.map((r) => el('li', { 'data-round': r.kind },
+        fmtFull(r.at) + ' · ' + r.kind + ' · ' + (r.by.join(' / ') || '기록 없음') + (r.ref ? ' · ' + r.ref : '')))) : el('span', { class: 'faint', text: c.rework > 0 ? c.rework + '번' : '없음' }))
+    }
     put('만든 때', c.createdDay ? fmtDay(c.createdAt) + ' · ' + relDay(c.createdAt) : fmtFull(c.createdAt) + ' · ' + rel(c.createdAt))
     put('바뀐 때', fmtFull(c.updatedAt) + ' · ' + rel(c.updatedAt))
     put('작업 트리', c.worktree ? [el('span', { class: 'mono', text: c.worktree }), copyBtn(c.worktree, '작업 트리 경로')] : el('span', { class: 'faint', text: '없음(PR 브랜치 · main 에서 읽음)' }))
@@ -1864,7 +1889,7 @@
     const host = $('reqs')
     if (!host) return
     const items = S.readOk ? pendingReqs() : []
-    host.hidden = !items.length
+    host.hidden = !items.length || S.view === 'stats' // (v1.13) 통계 보기에서는 접수 대기를 숨김
     $('reqsCount').textContent = String(items.length)
     const ul = clear($('reqsList'))
     items.forEach((it) => {
@@ -2000,9 +2025,10 @@
     NR.research = null
     $('nrText').placeholder = NR_PH
     document.querySelector('.nr-drawer').classList.remove('nr-research')
+    leaveScoutReq() // (v1.14) 조사 요청으로 열었으면 그 표시도
     renderNrFiles(); renderVoice()
   }
-  const nrWhy = () => (NR.research ? researchWhy(findChange(NR.research)) : newWhy())
+  const nrWhy = () => (NR.scout ? scoutReqWhy() : NR.research ? researchWhy(findChange(NR.research)) : newWhy()) // (v1.14 조사 요청)
   function openNew(opener) {
     if (newWhy() || NR.open) return
     NR.open = true
@@ -2328,7 +2354,8 @@
     m.className = 'nr-msg' + (bad ? ' bad' : '')
   }
   // 보낼 것이 하나라도 있는지(글 · 음성 · 파일 · 링크) — 모두 비면 「보내기」를 닫는다
-  function nrHasContent() { return NR.research ? !!$('nrText').value.trim() : !!($('nrText').value.trim() || $('nrLinks').value.trim() || NR.files.length || NR.voice) }
+  function nrHasContent() { return NR.scout ? !!($('nrText').value.trim() || $('nrLinks').value.trim() || NR.files.length) // (v1.14) 조사 요청: 글 또는 첨부
+    : NR.research ? !!$('nrText').value.trim() : !!($('nrText').value.trim() || $('nrLinks').value.trim() || NR.files.length || NR.voice) }
   function nrFailed() { return NR.files.filter((f) => f.state === 'bad').concat(NR.voice && NR.voice.state === 'bad' ? [NR.voice] : []) }
   // 「… 빼고 보내기」를 눌러도 보낼 것이 남는지 — 글 · 링크 · 이미 올린 것. 음성만(또는 파일만) 있는 요청은 빈 채로 보내지 않는다
   function nrRestAfterSkip() {
@@ -2348,8 +2375,8 @@
     const send = $('nrSend')
     const why = nrWhy(), empty = !nrHasContent(), rec = !!VO.rec
     send.disabled = NR.sending || !!why || empty || rec
-    send.textContent = NR.sending ? '보내는 중…' : NR.research ? '연구 요청 보내기' : '보내기'
-    send.title = rec ? '녹음을 멈춘 뒤 보낼 수 있어요' : empty ? (NR.research ? '우려 · 질문 글을 적어야 보낼 수 있어요' : '글 · 음성 · 파일 · 링크 가운데 하나는 있어야 보낼 수 있어요') : why || ''
+    send.textContent = NR.sending ? '보내는 중…' : NR.scout ? '조사 요청 보내기' : NR.research ? '연구 요청 보내기' : '보내기' // (v1.14 조사 요청)
+    send.title = rec ? '녹음을 멈춘 뒤 보낼 수 있어요' : empty ? (NR.scout ? SCOUT_REQ_EMPTY : NR.research ? '우려 · 질문 글을 적어야 보낼 수 있어요' : '글 · 음성 · 파일 · 링크 가운데 하나는 있어야 보낼 수 있어요') : why || ''
     send.setAttribute('data-why', NR.sending ? 'sending' : why ? 'role' : rec ? 'recording' : empty ? 'empty' : '')
     const skip = $('nrSkip')
     skip.hidden = !(NR.failed && !NR.sending && nrFailed().length && nrRestAfterSkip())
@@ -2361,8 +2388,9 @@
     const why = nrWhy()
     if (why) { nrMsg(why, true); return }
     if (VO.rec) { nrMsg('녹음을 멈춘 뒤 보내 주세요.', true); return }
-    if (!nrHasContent()) { nrMsg(NR.research ? '우려 · 질문 글을 적어야 보낼 수 있어요.' : '글 · 음성 · 파일 · 링크 가운데 하나는 있어야 보낼 수 있어요.', true); $('nrText').focus(); return }
+    if (!nrHasContent()) { nrMsg(NR.scout ? SCOUT_REQ_EMPTY + '.' : NR.research ? '우려 · 질문 글을 적어야 보낼 수 있어요.' : '글 · 음성 · 파일 · 링크 가운데 하나는 있어야 보낼 수 있어요.', true); $('nrText').focus(); return }
     const rsKey = NR.research // (v1.8) 연구 요청 — key = change, 종류 research, 글은 review= 줄 없이 글 + 첨부
+    const scReq = !!NR.scout // (v1.14) 조사 요청 — key new, 종류 scout-request, 글은 연구 요청과 같은 꼴(글 + 첨부)
     const hint = !rsKey && contractAtLeast('1.8') ? $('nrKind').value : '' // (v1.8) 질문 · 작업 — 분류는 작업자가 하되 사람이 고르면 그대로
     const repo = rsKey || $('nrRepo').value || AUTO, text = $('nrText').value.trim(), review = !rsKey && !hint && $('nrReview').checked
     const lk = parseLinks($('nrLinks').value)
@@ -2425,10 +2453,10 @@
       const att = (NR.voice ? [{ name: NR.voice.name, url: NR.voice.driveUrl, kind: 'audio', mime: NR.voice.mime, seconds: NR.voice.seconds }] : [])
         .concat(NR.files.map((f) => ({ name: f.name, url: f.url, kind: 'file', mime: f.mime })), lk.links)
       const body = rsKey ? text + (att.length ? '\n\n첨부:\n' + att.map(attLine).join('\n') : '') : composeText(text, review, att, hint)
-      return Promise.resolve(SRC.send({ key: repo, kind: rsKey ? 'research' : 'propose', text: body })).then((r) => ({ r, body }))
+      return Promise.resolve(SRC.send({ key: scReq ? SCOUT_REQ_KEY : repo, kind: scReq ? 'scout-request' : rsKey ? 'research' : 'propose', text: body })).then((r) => ({ r, body }))
     }).then((done) => {
       const row = (done.r && done.r.row) || []
-      S.localEv.push({ local: true, at: parseTime(row[0]) || Date.now(), atText: str(row[0]), who: str(row[1]) || meEmail(), key: repo, kind: rsKey ? 'research' : 'propose', text: done.body, doneAt: NaN, result: '', sentAt: Date.now() })
+      S.localEv.push({ local: true, at: parseTime(row[0]) || Date.now(), atText: str(row[0]), who: str(row[1]) || meEmail(), key: scReq ? SCOUT_REQ_KEY : repo, kind: scReq ? 'scout-request' : rsKey ? 'research' : 'propose', text: done.body, doneAt: NaN, result: '', sentAt: Date.now() })
       S.write = true
       S.me = S.me || (SRC.me && SRC.me())
       const shareBad = NR.files.filter((f) => f.shareError).length + (NR.voice && NR.voice.shareError ? 1 : 0)
@@ -2437,7 +2465,7 @@
         $('nrText').value = ''; $('nrLinks').value = ''
         leaveResearch(true)
         closeNew()
-        flash('연구 요청을 보냈어요 — 수집기가 1분 안에 작업자에게 전하고, 보고서는 문서 탭 「연구 · …」에 보여요.' + (shareBad ? ' (파일 ' + shareBad + '개는 회사 읽기 권한을 못 줘 나만 열 수 있어요)' : ''))
+        flash((scReq ? SCOUT_REQ_SENT : '연구 요청을 보냈어요 — 수집기가 1분 안에 작업자에게 전하고, 보고서는 문서 탭 「연구 · …」에 보여요.') + (shareBad ? ' (파일 ' + shareBad + '개는 회사 읽기 권한을 못 줘 나만 열 수 있어요)' : '')) // (v1.14 조사 요청)
         refreshEvents()
         setTimeout(load, 300)
         return
@@ -2488,7 +2516,7 @@
   const DEC_TOKEN = { approve: '승인', reject: '거절', comment: '의견' }
   const QA_EV = { 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기' }
   const SEEN_KEY = 'change-board-queue-seen', NOTIFY_KEY = 'change-board-notify'
-  const SPACES = ['changes', 'qa', 'asks']
+  const SPACES = ['changes', 'qa', 'asks', 'scout'] // (v1.14 조사)
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -2554,13 +2582,14 @@
 
   /* 칸 · 종 */
   function setSpace(sp, opt) {
-    sp = SPACES.includes(sp) && (sp === 'changes' || S.queuesOn) ? sp : 'changes'
+    sp = SPACES.includes(sp) && (sp === 'changes' || (sp === 'scout' ? scoutOn() : S.queuesOn)) ? sp : 'changes' // (v1.14 조사는 따로)
     const changed = S.space !== sp
     S.space = sp
     document.body.classList.toggle('space-other', sp !== 'changes')
     $('asksView').hidden = sp !== 'asks'
     $('qaView').hidden = sp !== 'qa'
-    SPACES.forEach((x) => { const t = $('spTab-' + x); t.setAttribute('aria-selected', String(x === sp)); t.tabIndex = x === sp ? 0 : -1 })
+    if ($('scoutView')) $('scoutView').hidden = sp !== 'scout' // (v1.14)
+    SPACES.forEach((x) => { const t = $('spTab-' + x); if (!t) return; t.setAttribute('aria-selected', String(x === sp)); t.tabIndex = x === sp ? 0 : -1 })
     setUrl()
     if (changed) renderQueues()
     if (opt && opt.focus) { const t = $('spTab-' + sp); if (t) { t.focus(); try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }) } catch (e) { /* 없음 */ } } }
@@ -2597,8 +2626,8 @@
   }
   function renderQueues() {
     if (!$('spaces')) return
-    $('spaces').hidden = !S.queuesOn
-    if (!S.queuesOn && S.space !== 'changes') setSpace('changes')
+    $('spaces').hidden = !(S.queuesOn || scoutOn()) // (v1.14 조사 칸만 있어도)
+    if (S.space !== 'changes' && !(S.space === 'scout' ? scoutOn() : S.queuesOn)) setSpace('changes')
     const waiting = S.asks.filter((a) => a.answer === ASK_WAIT)
     spN('changes', S.changes.filter((c) => !stageOf(c.stage).end).length, false)
     spN('qa', S.qa.filter((q) => !QA_DONE.includes(q.status)).length, unreadQa().length > 0)
@@ -2615,6 +2644,7 @@
       if (fresh.length) { seenSave(); spN('qa', S.qa.filter((q) => !QA_DONE.includes(q.status)).length, false) }
     }
     renderBell()
+    renderScout() // (v1.14) 조사 — 처리 중도 받은 사건으로 정한다
   }
 
   /* 알림: 화면 안 토스트 · (켠 사람만) 시스템 알림 */
@@ -3153,6 +3183,357 @@
     document.querySelectorAll('[data-t]').forEach((n) => { const t = +n.getAttribute('data-t'); if (isFinite(t)) n.textContent = (n.getAttribute('data-pre') || '') + rel(t) })
   }
 
+  /* ── (v1.13) 통계 보기 — 유형별 · 재작업 · 사람 · 영상 · 검수자 평가(옛 작업 보드 대시보드의 패널을 change 모델로) ──
+     숫자는 수집기가 셈해 시트 「통계」(change 마다 한 줄 — 보드에서 빠진 것도 365일) · 「검수자 평가」(역할별)에 쓴 것이다. 이 화면은 거르기
+     (기간 · 요청자 · 유형 · 저장소)와 묶어 세기만 한다. 검수자 평가는 거르기와 상관없이 수집기 숫자 그대로. 약속 판 1.13 미만 시트(옛 수집기)에서는 숨긴다. */
+  const TYPES = ['결함 수정', '기능 추가', '개선', '운영', '문서 · 영상', '조사'] // 옛 작업 보드와 같은 낱말 · 같은 순서(수집기 people.TYPES)
+  const NO_TYPE = '유형 없음'
+  const UNKNOWN = '알 수 없음'
+  const ROLE_ROWS = ['PO', '비즈니스', '아키텍트']
+  const STATS_COLS = ['key', '저장소', '제목', '단계', '유형', '유형 출처', '요청자', '받은 곳', '만든 때', '처음 결과', '끝난 때', '재작업', '사람', '영상', '고치는 change']
+  const RVW_COLS = ['검수자', '역할', '승인', '놓침', '잡아냄', '지켜보는 중', '유지율', '잡아낸 비율', '점수(하한)', '마지막 검수']
+  const RVW_HELP = [['검수자', ''], ['역할', 'PO = proposal 승인 · Accept, 비즈니스 = spec 승인, 아키텍트 = design 승인 — 한 사람이 여러 역할이면 줄을 나눔'],
+    ['승인', '그 역할로 승인한 change 회차 수'], ['놓침', '승인한 뒤 14일 안에 같은 change 에 재작업이 생긴 수'],
+    ['잡아냄', '그 사람이 낸 이슈로 실제 재작업이 생긴 수 · spec · design 을 거절한 뒤 고쳐진 수'], ['지켜보는 중', '승인한 지 14일이 안 됐고 아직 재작업이 없는 승인'],
+    ['유지율', '(승인 − 놓침) ÷ 승인'], ['잡아낸 비율', '잡아냄 ÷ (잡아냄 + 놓침)'], ['점수(하한)', '유지율의 윌슨 하한(95%) — 승인이 적으면 낮게'], ['마지막 검수', '마지막으로 승인 · 거절하거나 이슈를 낸 때']]
+  const DAY = 86400000
+  const statsOn = () => !!S.stats && contractAtLeast('1.13')
+  function normType(v) { v = str(v).replace(/\s*[·•‧・]\s*/g, ' · '); return TYPES.includes(v) ? v : '' }
+  const lines = (v) => String(v == null ? '' : v).split(/\n+/).map((x) => x.trim()).filter(Boolean)
+  // 「재작업」 칸: 회차마다 `<시각> · <검수 중|Accept 뒤|후속 change> · <누가(「 / 」로)|기록 없음>[ · <후속 key>]`
+  function parseRounds(v) {
+    if (Array.isArray(v)) return v.map((r) => ({ at: parseTime(r.at), kind: str(r.kind), by: (r.by || []).map(str).filter(Boolean), ref: str(r.ref) }))
+    return lines(v).map((l) => {
+      const p = l.split(' · ')
+      return { at: parseTime(p[0]), kind: str(p[1]), by: p[2] && str(p[2]) !== '기록 없음' ? p[2].split(' / ').map(str).filter(Boolean) : [], ref: str(p.slice(3).join(' · ')) }
+    })
+  }
+  // 「사람」 칸: 일마다 `<역할> · <이름> · <일> · <시각>` — 역할 = 등록 · PO · 비즈니스 · 아키텍트 · 피드백
+  function parseActs(v) {
+    if (Array.isArray(v)) return v.map((a) => ({ role: str(a.role), name: str(a.name) || UNKNOWN, act: str(a.act), at: parseTime(a.at) }))
+    return lines(v).map((l) => { const p = l.split(' · '); return p.length >= 3 ? { role: str(p[0]), name: str(p[1]) || UNKNOWN, act: str(p[2]), at: parseTime(p.slice(3).join(' · ')) } : null }).filter(Boolean)
+  }
+  // 「영상」 칸: `<N>편 · 이전 <M> · 요청 <…> · 마케팅 <…> · 제작 파일 <지움|남김|모름>`
+  function parseVideoStat(v) {
+    if (v && typeof v === 'object') return { now: +v.now || 0, old: +v.old || 0, req: str(v.req), marketing: str(v.marketing), files: str(v.files) || '모름' }
+    const o = { now: 0, old: 0, req: '', marketing: '', files: '모름' }
+    for (const t of str(v).split(' · ')) {
+      let m
+      if ((m = /^(\d+)편$/.exec(t))) o.now = +m[1]
+      else if ((m = /^이전 (\d+)$/.exec(t))) o.old = +m[1]
+      else if (t.startsWith('요청 ')) o.req = t.slice(3) === '없음' ? '' : t.slice(3)
+      else if (t.startsWith('마케팅 ')) o.marketing = t.slice(4) === '안 정함' ? '' : t.slice(4)
+      else if (t.startsWith('제작 파일 ')) o.files = t.slice(6) || '모름'
+    }
+    return o
+  }
+  function normStat(o) {
+    const key = str(o && o.key)
+    if (!key) return null
+    return { key, repo: str(o.repo), repoShort: str(o.repoShort) || key.split('/')[0], title: str(o.title) || key, stage: stageOf(o.stage).name,
+      type: normType(o.type), typeFrom: str(o.typeFrom), requester: str(o.requester) || UNKNOWN, via: str(o.via),
+      createdAt: parseTime(o.createdAt), firstResultAt: parseTime(o.firstResultAt), endedAt: parseTime(o.endedAt),
+      rounds: parseRounds(o.rounds), acts: parseActs(o.acts), video: parseVideoStat(o.video), follows: str(o.follows) }
+  }
+  function statsFromSheet(rows) {
+    return tabRows(rows, STATS_COLS).map((g) => normStat({ key: g['key'], repo: g['저장소'], title: g['제목'], stage: g['단계'], type: g['유형'], typeFrom: g['유형 출처'],
+      requester: g['요청자'], via: g['받은 곳'], createdAt: g['만든 때'], firstResultAt: g['처음 결과'], endedAt: g['끝난 때'], rounds: g['재작업'], acts: g['사람'],
+      video: g['영상'], follows: g['고치는 change'] })).filter(Boolean)
+  }
+  function rvNum(v) {
+    if (typeof v === 'number') return v
+    const s = str(v)
+    if (!s) return null
+    const m = /^(-?[\d.]+)\s*%$/.exec(s)
+    if (m) return +m[1] / 100
+    const n = Number(s)
+    return isFinite(n) ? n : null
+  }
+  function normReviewer(o) {
+    const name = str(o && o.name)
+    if (!name) return null
+    const unknown = o.unknown === true || name === UNKNOWN
+    const rate = (x) => { const n = rvNum(x); return unknown || n == null ? null : Math.max(0, Math.min(1, n)) }
+    const cnt = (x) => { const n = parseInt(x, 10); return isFinite(n) && n > 0 ? n : 0 }
+    return { name, role: str(o.role) || 'PO', unknown, approvals: cnt(o.approvals), escaped: cnt(o.escaped), caught: cnt(o.caught), watching: cnt(o.watching),
+      held: rate(o.held), catchRate: rate(o.catchRate), score: rate(o.score), last: parseTime(o.last) }
+  }
+  // 「검수자 평가」 탭: 2행부터 첫 빈 「검수자」까지(그 아래 「읽는 법」은 읽지 않음)
+  function reviewersFromSheet(rows) {
+    const out = []
+    for (const g of tabRows(rows, RVW_COLS)) {
+      if (!str(g['검수자'])) break
+      const r = normReviewer({ name: g['검수자'], role: g['역할'], approvals: g['승인'], escaped: g['놓침'], caught: g['잡아냄'], watching: g['지켜보는 중'],
+        held: g['유지율'], catchRate: g['잡아낸 비율'], score: g['점수(하한)'], last: g['마지막 검수'] })
+      if (r) out.push(r)
+    }
+    return out
+  }
+  const statOf = (key) => (S.stats || []).find((e) => e.key === key) || null
+  const roundsOf = (c) => { const e = statOf(c.key); return e ? e.rounds : [] }
+  function typePill(c) {
+    if (!statsOn() || !c.type) return null
+    return el('span', { class: 'pill type', 'data-type': c.type, title: '유형' + (statOf(c.key) && statOf(c.key).typeFrom ? ' — ' + statOf(c.key).typeFrom + '에서' : ''), text: c.type })
+  }
+  function reworkPill(c) {
+    if (!statsOn() || !(c.rework > 0)) return null
+    return el('span', { class: 'pill rw', 'data-rework': c.rework, title: '재작업 ' + c.rework + '번 — 결과가 나온 뒤 다시 일이 더해짐', text: '↺ ' + c.rework })
+  }
+  // 거르기(통계 보기): 기간(만든 때) · 요청자 · 유형 · 저장소 · 찾기
+  function periodOk(t) {
+    if (S.period === 'all') return true
+    if (!isFinite(t)) return false
+    if (S.period === 'month') { const a = kst(t), b = kst(Date.now()); return a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth() }
+    return t >= Date.now() - 28 * DAY
+  }
+  const typeOk = (t) => !S.type || (S.type === NO_TYPE ? !t : t === S.type)
+  function statsVisible() {
+    const words = S.q.toLowerCase().split(/\s+/).filter(Boolean)
+    return (S.stats || []).filter((e) => (!S.repo || e.repoShort === S.repo) && (!S.requester || e.requester === S.requester) && typeOk(e.type) && periodOk(e.createdAt) &&
+      (!words.length || words.every((w) => [e.key, e.title, e.requester, e.type, e.stage].join('\n').toLowerCase().includes(w))))
+  }
+  function fillStatsFilters() {
+    const on = statsOn()
+    $('requesterSelWrap').hidden = !on
+    $('typeSelWrap').hidden = !on
+    $('statsViewBtn').hidden = !on
+    $('periodSeg').hidden = !on || S.view !== 'stats'
+    if (!on) { S.requester = ''; S.type = ''; return }
+    const reqs = {}, types = {}
+    for (const e of S.stats) { reqs[e.requester] = (reqs[e.requester] || 0) + 1; const t = e.type || NO_TYPE; types[t] = (types[t] || 0) + 1 }
+    const rs = clear($('requesterSel'))
+    rs.appendChild(el('option', { value: '' }, '모두'))
+    Object.keys(reqs).sort((a, b) => reqs[b] - reqs[a] || a.localeCompare(b, 'ko')).forEach((n) => rs.appendChild(el('option', { value: n }, n + ' (' + reqs[n] + ')')))
+    if (S.requester && !reqs[S.requester]) rs.appendChild(el('option', { value: S.requester }, S.requester))
+    rs.value = S.requester
+    const ts = clear($('typeSel'))
+    ts.appendChild(el('option', { value: '' }, '모두'))
+    TYPES.concat([NO_TYPE]).forEach((t) => { if (types[t] || S.type === t) ts.appendChild(el('option', { value: t }, t + ' (' + (types[t] || 0) + ')')) })
+    ts.value = S.type
+  }
+  function setType(t) { S.type = TYPES.includes(t) || t === NO_TYPE ? t : ''; $('typeSel').value = S.type; render() }
+  function setRequester(n) { S.requester = n || ''; $('requesterSel').value = S.requester; render() }
+  const pct = (k, n) => (n ? Math.round(k / n * 100) : 0)
+
+  // 가로 막대(옛 보드 hbars): rows = [{ name, label?, n, rw?, x?(값 옆 덧말), title? }]
+  function hbars(box, rows, opts) {
+    clear(box)
+    if (!rows.length) { box.appendChild(el('div', { class: 'empty', text: opts.empty })); return }
+    const max = rows.reduce((a, r) => Math.max(a, r.n), 1), lim = opts.limit || 8
+    rows.slice(0, lim).forEach((r) => {
+      const track = el('span', { class: 'hbar-track', 'aria-hidden': 'true' })
+      if (opts.split) {
+        const plain = r.n - r.rw
+        if (plain) track.appendChild(el('i', { class: 'c-blue', style: 'width:' + (plain / max * 100) + '%' }))
+        if (r.rw) track.appendChild(el('i', { class: 'c-orange', style: 'width:' + (r.rw / max * 100) + '%' }))
+      } else track.appendChild(el('i', { class: 'c-blue', style: 'width:' + (r.n / max * 100) + '%' }))
+      const on = !!(opts.isOn && opts.isOn(r.name))
+      const x = r.x != null ? r.x : opts.split && r.rw ? '재작업 ' + r.rw : ''
+      box.appendChild(el(opts.onClick ? 'button' : 'div', { type: opts.onClick ? 'button' : null, class: 'hbar' + (on ? ' is-on' : ''), 'aria-pressed': opts.isOn ? String(on) : null,
+        'data-name': r.name, title: r.title || null, onclick: opts.onClick ? () => opts.onClick(r.name) : null }, [
+        el('span', { class: 'hbar-name', text: r.label || r.name }), track,
+        el('span', { class: 'hbar-val' }, [el('b', { class: 'num', text: String(r.n) }), opts.unit || '건', x ? el('span', { class: 'x', text: ' · ' + x }) : null])]))
+    })
+    if (rows.length > lim) box.appendChild(el('div', { class: 'more', text: '그 밖 ' + (rows.length - lim) + (opts.more || '명') }))
+  }
+  // 재작업률 막대(0~100%)
+  function rateBars(box, rows, opts) {
+    clear(box)
+    if (!rows.length) { box.appendChild(el('div', { class: 'empty', text: opts.empty })); return }
+    rows.forEach((r) => {
+      const p = pct(r.rwres, r.res), on = !!opts.isOn(r.name)
+      box.appendChild(el('button', { type: 'button', class: 'hbar' + (on ? ' is-on' : ''), 'aria-pressed': String(on), 'data-name': r.name,
+        title: r.name + ' 재작업률 ' + p + '% — 결과가 나온 ' + r.res + '건 중 ' + r.rwres + '건', onclick: () => opts.onClick(r.name) }, [
+        el('span', { class: 'hbar-name', text: r.name }),
+        el('span', { class: 'hbar-track', 'aria-hidden': 'true' }, r.rwres ? el('i', { class: 'c-orange', style: 'width:' + (r.rwres / r.res * 100) + '%' }) : null),
+        el('span', { class: 'hbar-val' }, [el('b', { class: 'num', text: p + '%' }), el('span', { class: 'x', text: ' · ' + r.res + '건 중 ' + r.rwres })])]))
+    })
+  }
+  function groupType(list) {
+    const g = {}
+    list.forEach((e) => {
+      const t = e.type || NO_TYPE
+      const x = g[t] = g[t] || { name: t, n: 0, rw: 0, res: 0, rwres: 0 }
+      const rw = e.rounds.length > 0
+      x.n++; if (rw) x.rw++
+      if (isFinite(e.firstResultAt)) { x.res++; if (rw) x.rwres++ }
+    })
+    const order = TYPES.concat([NO_TYPE])
+    return Object.values(g).sort((a, b) => b.n - a.n || order.indexOf(a.name) - order.indexOf(b.name))
+  }
+  function weekStart(ms) { const k = kst(ms); return Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - (k.getUTCDay() + 6) % 7) - KST }
+  const fmtMD = (ms) => { const k = kst(ms); return (k.getUTCMonth() + 1) + '/' + k.getUTCDate() }
+  function svgEl(tag, attrs) {
+    const n = document.createElementNS('http://www.w3.org/2000/svg', tag)
+    Object.keys(attrs || {}).forEach((k) => n.setAttribute(k, attrs[k]))
+    return n
+  }
+  // 주별 재작업률 — 결과가 처음 나온 주(월~일, 한국 시각) 기준 · 재작업 1번 이상 ÷ 결과가 나온 건
+  function drawWeekChart(box, list) {
+    clear(box)
+    const map = {}
+    list.forEach((e) => {
+      if (!isFinite(e.firstResultAt)) return
+      const w = weekStart(e.firstResultAt)
+      const g = map[w] = map[w] || { w, n: 0, k: 0 }
+      g.n++; if (e.rounds.length) g.k++
+    })
+    const keys = Object.keys(map).map(Number)
+    if (!keys.length) { box.appendChild(el('div', { class: 'empty', text: '결과가 나온 change 가 아직 없습니다.' })); return }
+    const cur = weekStart(Date.now()), span = window.innerWidth < 560 ? 5 : 8
+    const from = Math.max(Math.min.apply(null, keys), cur - (span - 1) * 7 * DAY)
+    const weeks = []
+    for (let w = from; w <= cur + 1; w += 7 * DAY) weeks.push(map[w] || { w, n: 0, k: 0 })
+    const W = Math.max(260, box.clientWidth || 480), Ht = 210, L = 38, R = 6, T = 22, B = 42
+    const ph = Ht - T - B, pw = W - L - R, band = pw / weeks.length, bw = Math.min(24, band * 0.5)
+    const s = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + Ht, width: W, height: Ht, role: 'img',
+      'aria-label': '주별 재작업률: ' + weeks.map((w) => fmtMD(w.w) + ' 주 ' + (w.n ? pct(w.k, w.n) + '%' : '결과 없음')).join(', ') })
+    ;[0, 50, 100].forEach((v) => {
+      const y = T + ph - v / 100 * ph
+      s.appendChild(svgEl('line', { class: v ? 'grid' : 'base', x1: L, x2: W - R, y1: y, y2: y }))
+      const t = svgEl('text', { class: 'tick num', x: L - 8, y: y + 4, 'text-anchor': 'end' }); t.textContent = v + '%'; s.appendChild(t)
+    })
+    weeks.forEach((w, i) => {
+      const cx = L + band * i + band / 2, g = svgEl('g', { 'data-week': fmtMD(w.w) })
+      const h = w.n ? Math.max(w.k / w.n * ph, w.k ? 2 : 0) : 0, x = cx - bw / 2, y0 = T + ph, y = y0 - h
+      const tt = svgEl('title', {}); tt.textContent = fmtMD(w.w) + ' 주(월~일) — ' + (w.n ? '결과가 나온 ' + w.n + '건 중 재작업 있음 ' + w.k + '건 · ' + pct(w.k, w.n) + '%' : '결과 없음'); g.appendChild(tt)
+      if (h > 0) { const r = Math.min(4, h, bw / 2); g.appendChild(svgEl('path', { class: 'col', d: 'M' + x + ',' + y0 + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + r) + 'V' + y0 + 'Z' })) }
+      const cap = svgEl('text', { class: 'cap num', x: cx, y: y - 6, 'text-anchor': 'middle' }); cap.textContent = w.n ? pct(w.k, w.n) + '%' : '—'; g.appendChild(cap)
+      const xl = svgEl('text', { class: 'xl num', x: cx, y: y0 + 17, 'text-anchor': 'middle' }); xl.textContent = fmtMD(w.w); g.appendChild(xl)
+      const xn = svgEl('text', { class: 'xn num', x: cx, y: y0 + 32, 'text-anchor': 'middle' }); xn.textContent = w.n ? w.n + '건 중 ' + w.k : '결과 없음'; g.appendChild(xn)
+      s.appendChild(g)
+    })
+    box.appendChild(s)
+  }
+  function renderStats() {
+    const list = statsVisible()
+    const res = list.filter((e) => isFinite(e.firstResultAt)), rw = res.filter((e) => e.rounds.length)
+    const nRounds = list.reduce((a, e) => a + e.rounds.length, 0)
+    const sum = clear($('stSum'))
+    add(sum, [el('span', null, ['change ', el('b', { class: 'num', text: String(list.length) }), '건(보드에서 빠진 것 포함)']),
+      el('span', null, ['결과가 나온 건 ', el('b', { class: 'num', text: String(res.length) })]),
+      el('span', { 'data-st': 'rate' }, ['재작업률 ', el('b', { class: 'num', text: res.length ? pct(rw.length, res.length) + '%' : '—' }), ' (' + res.length + '건 중 ' + rw.length + ')']),
+      el('span', null, ['재작업 ', el('b', { class: 'num', text: String(nRounds) }), '번']),
+      el('span', null, ['영상 있는 change ', el('b', { class: 'num', text: String(list.filter((e) => e.video.now > 0).length) })])])
+    // 유형별
+    const types = groupType(list)
+    const anyType = (S.stats || []).some((e) => e.type)
+    const isOn = (n) => S.type === n, onType = (n) => setType(S.type === n ? '' : n)
+    hbars($('byType'), types, { split: true, empty: anyType ? '이 거르기에는 change 가 없습니다.' : '아직 유형이 붙은 change 가 없습니다 — 수집기가 약속 1.13 이 되면 proposal 의 「- 유형:」 줄 · types.json · 시트 「유형」 칸에서 붙습니다.', isOn, onClick: onType, limit: 8, more: '가지' })
+    rateBars($('typeRework'), types.filter((r) => r.res).sort((a, b) => b.rwres / b.res - a.rwres / a.res || b.res - a.res), { empty: '이 거르기에는 결과가 나온 change 가 없습니다.', isOn, onClick: onType })
+    const none = list.filter((e) => !e.type).length
+    $('typeSub').textContent = 'change 유형마다 건수와 재작업률 — 막대를 누르면 그 유형만 봅니다' + (none ? ' · 유형이 없는 change ' + none + '건은 「유형 없음」' : '')
+    // 재작업이 많은 건 · 주별 재작업률
+    const box = clear($('reworkTop'))
+    const top = list.filter((e) => e.rounds.length).sort((a, b) => b.rounds.length - a.rounds.length || (b.rounds[b.rounds.length - 1].at || 0) - (a.rounds[a.rounds.length - 1].at || 0)).slice(0, 6)
+    if (!top.length) box.appendChild(el('div', { class: 'empty', text: '재작업한 change 가 없습니다.' }))
+    top.forEach((e) => {
+      const kinds = {}
+      e.rounds.forEach((r) => { kinds[r.kind] = (kinds[r.kind] || 0) + 1 })
+      const onBoard = !!findChange(e.key)
+      box.appendChild(el(onBoard ? 'button' : 'div', { type: onBoard ? 'button' : null, class: 'rw-item', 'data-key': e.key,
+        onclick: onBoard ? (ev) => openDetail(e.key, ev.currentTarget) : null, title: e.rounds.map((r) => fmtFull(r.at) + ' · ' + r.kind + ' · ' + (r.by.join(' / ') || '기록 없음') + (r.ref ? ' · ' + r.ref : '')).join('\n') }, [
+        el('span', { class: 'rw-count num' }, [String(e.rounds.length), el('small', null, '회')]),
+        el('span', { style: 'min-width:0' }, [
+          el('span', { class: 'rw-title', text: e.title, style: 'display:block' }),
+          el('span', { class: 'rw-meta', style: 'display:block', text: e.key + ' · ' + e.requester + ' · ' + Object.keys(kinds).map((k) => k + ' ' + kinds[k]).join(' · ') + ' · 지금 ' + e.stage }),
+        ]),
+      ]))
+    })
+    drawWeekChart($('weekChart'), list)
+    // 사람 — 요청자별(재작업 나눔) · 역할별 검수 · 피드백 · 이슈
+    const rq = {}
+    list.forEach((e) => { const x = rq[e.requester] = rq[e.requester] || { name: e.requester, n: 0, rw: 0 }; x.n++; if (e.rounds.length) x.rw++ })
+    hbars($('byRequester'), Object.values(rq).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ko')), { split: true, empty: '요청이 없습니다.',
+      isOn: (n) => S.requester === n, onClick: (n) => setRequester(S.requester === n ? '' : n) })
+    const roles = {}, fb = {}
+    list.forEach((e) => e.acts.forEach((a) => {
+      if (ROLE_ROWS.includes(a.role)) {
+        const k = a.name + '\u0000' + a.role
+        const x = roles[k] = roles[k] || { name: k, label: a.name + ' · ' + a.role, n: 0, keys: {}, acts: {} }
+        x.keys[e.key] = 1; x.acts[a.act] = (x.acts[a.act] || 0) + 1
+      } else if (a.role === '피드백') {
+        const x = fb[a.name] = fb[a.name] || { name: a.name, n: 0, issues: 0 }
+        x.n++; if (a.act === '이슈') x.issues++
+      }
+    }))
+    const roleRows = Object.values(roles).map((x) => {
+      x.n = Object.keys(x.keys).length
+      const acts = Object.keys(x.acts).sort((a, b) => x.acts[b] - x.acts[a])
+      x.x = acts.slice(0, 2).map((a) => a + ' ' + x.acts[a]).join(' · ')
+      x.title = x.label + ' — change ' + x.n + '건: ' + acts.map((a) => a + ' ' + x.acts[a]).join(' · ')
+      return x
+    }).sort((a, b) => b.n - a.n || ROLE_ROWS.indexOf(a.label.split(' · ').pop()) - ROLE_ROWS.indexOf(b.label.split(' · ').pop()))
+    hbars($('byRole'), roleRows, { empty: '아직 검수 · 승인한 사람이 없습니다.', more: '줄' })
+    hbars($('byIssuer'), Object.values(fb).sort((a, b) => b.n - a.n).map((x) => Object.assign(x, { x: x.issues ? '이슈 ' + x.issues : '', unit: '번',
+      title: x.name + ' — 피드백 ' + x.n + '번 가운데 이슈(검수 중 · Accept 뒤에 낸 것) ' + x.issues + '번' })), { empty: '아직 피드백을 보낸 사람이 없습니다.', unit: '번' })
+    renderVideoStats(list)
+    renderReviewerTable()
+    renderStatsFoot()
+  }
+  // 영상 — 유형별: change 수 · 영상 있음 · 없음 · 이전 판(편) · 못 만듦 · 마케팅 함 · 제작 파일 지움 · 모름
+  function renderVideoStats(list) {
+    const box = clear($('videoBox'))
+    const g = {}
+    list.forEach((e) => {
+      const t = e.type || NO_TYPE, v = e.video
+      const x = g[t] = g[t] || { name: t, n: 0, has: 0, none: 0, old: 0, fail: 0, mk: 0, del: 0, unk: 0 }
+      x.n++; if (v.now > 0) x.has++; else x.none++
+      x.old += v.old; if (v.req === '못 만듦') x.fail++
+      if (['요청됨', '만드는 중', '홈페이지 반영됨', '못 함'].includes(v.marketing)) x.mk++
+      if (v.files === '지움') x.del++; else if (v.files !== '남김') x.unk++
+    })
+    const order = TYPES.concat([NO_TYPE])
+    const rows = Object.values(g).sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name))
+    if (!rows.length) { box.appendChild(el('div', { class: 'empty', text: '이 거르기에는 change 가 없습니다.' })); return }
+    const tot = rows.reduce((a, r) => { Object.keys(r).forEach((k) => { if (k !== 'name') a[k] = (a[k] || 0) + r[k] }); return a }, { name: '모두' })
+    const COLSV = [['유형', ''], ['change', ''], ['영상 있음', '「## 영상」에 지금 판 링크가 있는 change'], ['영상 없음', ''], ['이전 판', '다시 찍어 밀려난 영상 편수'],
+      ['못 만듦', '영상 만들기가 「못 만듦」으로 끝난 change'], ['마케팅 함', '홍보를 요청한 change(요청됨 · 만드는 중 · 반영됨 · 못 함)'],
+      ['제작 파일 지움', 'record.md 에 「- 제작 파일 삭제 · <시각>」 줄이 있는 change'], ['모름', '제작 파일 줄이 없는 change']]
+    const tr = (r, cls) => el('tr', { class: cls || null, 'data-type-row': r.name }, [el('td', { text: r.name }), ...['n', 'has', 'none', 'old', 'fail', 'mk', 'del', 'unk'].map((k) => el('td', { class: 'num', text: String(r[k] || 0) }))])
+    box.appendChild(el('div', { class: 'rv-wrap' }, el('table', { class: 'rv-table vs-table', 'aria-label': '유형별 영상' }, [
+      el('thead', null, el('tr', null, COLSV.map((c) => el('th', { scope: 'col', title: c[1] || null, text: c[0] })))),
+      el('tbody', null, rows.map((r) => tr(r)).concat(rows.length > 1 ? [tr(tot, 'is-total')] : [])),
+    ])))
+    box.appendChild(el('p', { class: 'vs-rule' }, [el('b', null, '제작 파일 '), '결함 수정처럼 홍보하지 않는 change 의 영상은 올린 뒤 보고 확인만 합니다. 녹화 · 편집 · 나레이션 같은 제작 파일은 바로 지웁니다(영상 브리프 8번). ' +
+      '파일을 지운 change 는 record.md 에 「- 제작 파일 삭제 · <시각>」 한 줄을 남깁니다. 이 줄이 없으면 「모름」으로 셉니다.']))
+  }
+  function rvPct(x) { return x == null ? '—' : Math.round(x * 100) + '%' }
+  function renderReviewerTable() {
+    const box = clear($('reviewerBox'))
+    box.appendChild(el('ul', { class: 'rv-help' }, [
+      el('li', null, [el('b', null, '역할'), ' — PO 는 proposal 승인과 Accept(결과 검수)로, 비즈니스는 spec 승인으로, 아키텍트는 design 승인으로 셉니다. 한 사람이 여러 역할을 맡으면 각 역할의 줄을 따로 나눕니다.']),
+      el('li', null, [el('b', null, '승인'), ' — 그 역할로 승인한 change 회차 수입니다(같은 회차에 두 번 승인해도 한 번). ', el('b', null, '놓침'), ' — 승인한 뒤 14일 안에 같은 change 에 재작업이 생긴 수입니다(누가 이슈를 냈든). 자기가 낸 이슈로 다시 작업하면 놓침이 아니라 잡아냄입니다.']),
+      el('li', null, [el('b', null, '잡아냄'), ' — 그 사람이 낸 이슈(검수 중 · Accept 뒤 피드백, 후속 change 요청)로 실제 재작업이 생긴 수와, 그 사람이 spec · design 을 거절한 뒤 고쳐진 수입니다. ', el('b', null, '지켜보는 중'), ' — 승인한 지 14일이 안 됐고 아직 재작업이 없는 승인입니다(승인 수에 들어 있고, 놓침으로 바뀔 수 있음).']),
+      el('li', null, [el('b', null, '유지율'), ' = (승인 − 놓침) ÷ 승인 · ', el('b', null, '잡아낸 비율'), ' = 잡아냄 ÷ (잡아냄 + 놓침).']),
+      el('li', null, [el('b', null, '점수(하한)'), ' = 유지율의 윌슨 하한(95%) — 승인이 적으면 낮게 나옵니다. 몇 건만 보고 모두 통과시킨 사람이 높은 점수를 받지 않게 하려는 것입니다. 「알 수 없음」 = 검수자 이름 없이 끝난 병합(옛 기록) — 점수에서 뺍니다. 「채팅」 = 채팅에서 승인해 병합한 것.']),
+    ]))
+    box.appendChild(el('p', { class: 'rv-ex' }, '예: 승인 10 · 놓침 2 → 유지율 80% · 점수 49%. 승인 2 · 놓침 0 → 유지율 100% 이지만 점수 34%. 승인 10 · 놓침 0 → 점수 72%.'))
+    if (!S.reviewers) { box.appendChild(el('div', { class: 'empty', 'data-rv': 'no-tab', text: '시트에 「검수자 평가」 탭이 아직 없어요 — 수집기가 약속 1.13 이 되면 생깁니다.' })); return }
+    if (!S.reviewers.length) { box.appendChild(el('div', { class: 'empty', 'data-rv': 'empty', text: '아직 승인한 기록이 없습니다.' })); return }
+    const body = el('tbody', null, S.reviewers.map((r) => {
+      const score = r.score == null ? el('span', { class: 'faint', title: r.unknown ? '검수자 이름이 없어 점수에서 뺌' : '승인이 없어 셈할 수 없음', text: '—' })
+        : el('span', { class: 'rv-score' }, [el('span', { class: 'rv-meter', 'aria-hidden': 'true' }, el('i', { style: 'width:' + Math.round(r.score * 1000) / 10 + '%' })), el('b', { class: 'num', text: rvPct(r.score) })])
+      return el('tr', { class: r.unknown ? 'is-unknown' : null, 'data-reviewer': r.name + ' · ' + r.role }, [
+        el('td', { title: r.unknown ? '검수자 이름 없이 끝난 병합 — 점수에서 뺌' : r.name, text: r.name }), el('td', { class: 'rv-role', text: r.role }),
+        el('td', { class: 'num', text: String(r.approvals) }), el('td', { class: 'num', text: String(r.escaped) }), el('td', { class: 'num', text: String(r.caught) }),
+        el('td', { class: 'num', text: String(r.watching) }), el('td', { class: 'num', text: rvPct(r.held) }), el('td', { class: 'num', text: rvPct(r.catchRate) }),
+        el('td', null, score), el('td', { class: 'num', text: isFinite(r.last) ? fmtFull(r.last) : '—' }),
+      ])
+    }))
+    box.appendChild(el('div', { class: 'rv-wrap' }, el('table', { class: 'rv-table', 'aria-label': '검수자 평가' }, [
+      el('thead', null, el('tr', null, RVW_HELP.map((c) => el('th', { scope: 'col', title: c[1] || null, text: c[0] })))), body])))
+  }
+  function renderStatsFoot() {
+    const f = clear($('statsFoot'))
+    add(f, [el('b', null, '읽는 법 '),
+      '재작업 = 결과가 나온 뒤 일이 다시 더해진 것입니다. 세 갈래로 나누어 셉니다. 「검수 중」은 검수 요청(검수 대기) 뒤에 피드백이 오고 그다음 change 폴더에 커밋이 더해졌거나, 검수 요청을 거두고 「구현 중」으로 돌아갔다가 다시 검수를 요청한 때입니다(피드백에 답만 하고 끝나면 세지 않습니다). 「Accept 뒤」는 Accept 로 끝난 change 에 다시 피드백이 온 때입니다. 「후속 change」는 새 change 가 「- 고치는 change: <key>」로 그 change 를 고칠 때입니다. ',
+      '재작업률 = 재작업 1번 이상 ÷ 결과가 나온 change 입니다. 결과가 나온 때 = 처음 검수를 요청하거나 병합 · Accept 된 때입니다. 주별 재작업률은 이때가 속한 주(월~일)로 셉니다. ',
+      '이슈 = 검수 중이거나 Accept 뒤에 낸 피드백입니다(그 전의 피드백은 방향을 잡는 말로 봅니다). 기간 거르기는 만든 때(요청을 받은 때)를 기준으로 합니다. 검수자 평가는 거르기와 상관없이 지금까지의 모든 기록을 봅니다.',
+      el('br'), el('b', null, '유형 '), 'change 마다 하나(' + TYPES.map((t) => t === '문서 · 영상' ? '「문서 · 영상」' : t).join(' · ') + ')입니다. 시트 「변경」의 「유형」 칸에서 고른 값을 먼저 따릅니다. 그다음은 proposal 의 「- 유형:」 줄, 마지막은 이 맥의 types.json(작업자가 proposal 을 읽고 정한 것)을 따릅니다.',
+      el('br'), el('b', null, '영상 '), '홍보하지 않는 change(결함 수정 같은 것)의 영상은 보고 확인만 한 뒤 제작 파일을 바로 지웁니다. 지웠다는 줄이 없으면 그 change 는 「모름」으로 셉니다.'])
+  }
+
   /* ── 머리 · 바닥 ── */
   function renderHeader() {
     const ra = clear($('readAt'))
@@ -3200,6 +3581,316 @@
     sel.value = keep
   }
 
+  /* ── (v1.14) 조사 — 조사 에이전트(이 맥 · 매일 새벽 5시)가 찾은 시장 · UI/UX · 재작업 해법 · 기술 동향(docs/CONTRACT.md 「조사」) ──
+     시트 「조사」 탭(수집기만 씀)을 그대로 보인다 — 화면은 뜻을 읽지 않는다. 사람이 고르는 것은 받은 사건 셋:
+     「추가 조사」 scout-deepen(역할 있는 누구나 — 블로그식 보고) · 「채택」 scout-adopt(PO — 새 요청 → change) · 「버림」 scout-drop(PO — 글 첫 줄 `reason=…`).
+     약속 1.14 시트(또는 스냅숏의 scout)에서만 보인다 — 1.13 이하 시트는 칸 · 단추를 모두 숨긴다. */
+  const SCOUT_COLS = ['번호', '찾은 때', '갈래', '제목', '요약', '쓸모', '관련 기능', '출처', '상태', '보고', '보고한 때', 'change', '처리']
+  const SCOUT_KINDS = ['재작업 해법', 'UI/UX', '신제품', '뉴스', '기술', '요청'] // 요청 = 사람이 직접 맡긴 조사(대시보드 「조사 요청」 · 채팅)
+  const SCOUT_KIND_CLS = { '재작업 해법': 'k-rework', 'UI/UX': 'k-uiux', 신제품: 'k-product', 뉴스: 'k-news', 기술: 'k-tech', 요청: 'k-request' }
+  const SCOUT_OPEN = ['새로', '추가 조사 중', '보고 있음']
+  const SCOUT_ADOPTED = ['채택', 'change 만듦']
+  const SCOUT_ST_CLS = { 새로: 'wait', '추가 조사 중': 'wait', '보고 있음': 'dirty', 채택: 'plan', 'change 만듦': 'good', 버림: '' }
+  const SCOUT_EV = { 'scout-deepen': '추가 조사', 'scout-adopt': '채택', 'scout-drop': '버림' }
+  // 채택 두 갈래 — [단추 이름표(data-sc-act), 글 첫 줄 낱말, 단추 글, 처리 줄의 이름]
+  const SCOUT_ADOPT = [['scout-adopt-change', 'as=change', '채택 · 새 기능', '새 기능'], ['scout-adopt-demo', 'as=demo', '채택 · 데모 · 예제', '데모 · 예제']]
+  // (조사 요청) 받은 사건 scout-request — key 는 약속 낱말 new, 글은 연구 요청과 같은 꼴(요청 글 · 빈 줄 · 「첨부:」 · 「- … <이름> <주소>」)
+  const SCOUT_REQ_KEY = 'new', SCOUT_REQ_DRAFT = 'scout:new'
+  const SCOUT_REQ_EMPTY = '조사할 글 · 링크 · 파일 가운데 하나는 있어야 보낼 수 있어요'
+  const SCOUT_REQ_SENT = '「조사 요청」 보냈어요 — 수집기가 1분 안에 받아 조사 에이전트를 바로 깨워요.'
+  const SCOUT_REQ_PH = '무엇을 조사할지 적어 주세요. 예: 이 회의 녹음으로 우리 제품 데모를 만들 수 있을까요? 이 제품은 우리와 무엇이 다른가요? 파일 · 링크만 줘도 돼요. 화면 캡처는 여기에 붙여 넣으면 바로 첨부돼요.'
+  // 버림 까닭 — [약속 낱말, 이름]
+  const SCOUT_DROP = [['known', '이미 알고 있음'], ['irrelevant', '우리 제품과 상관없음'], ['low', '가치가 낮음'], ['dup', '다른 항목과 같음'], ['other', '기타']]
+  const SCOUT_STATES = [['open', '열린 것', (x) => SCOUT_OPEN.includes(x.status)], ['adopted', '채택 · change 만듦', (x) => SCOUT_ADOPTED.includes(x.status)],
+    ['dropped', '버림', (x) => x.status === '버림'], ['all', '전체', () => true]]
+  const SCOUT_SEEN_KEY = 'change-board-scout-seen'
+  const SCOUT_DEEPEN_ON = ['새로', '보고 있음']
+  Object.assign(S, { scout: null, scoutKind: '', scoutState: 'open', scoutJust: {}, scoutRepOpen: {} })
+  NR.scout = false // 새 요청 서랍을 조사 요청으로 열었는지(연구 요청 길을 함께 쓴다 — NR.research = SCOUT_REQ_DRAFT)
+  const scoutOn = () => S.scout != null && contractAtLeast('1.14')
+  // 출처 칸: 줄마다 `<제목> <주소>`(주소 = 마지막 낱말, http(s))
+  function scoutSources(v) {
+    return multi(v).split('\n').map((ln) => {
+      const t = ln.trim().split(/\s+/)
+      const url = t.length && /^https?:\/\//i.test(t[t.length - 1]) ? t.pop() : ''
+      const title = t.join(' ').trim()
+      return title || url ? { title: title || url, url } : null
+    }).filter(Boolean)
+  }
+  const splitDot = (v) => str(v).split(/\s+·\s+/).map(str).filter(Boolean)
+  function normScout(g) {
+    const id = str(g['번호'])
+    if (!/^R-\d{4}-\d{2,3}$/.test(id)) return null
+    return { id, at: parseTime(g['찾은 때']), kind: str(g['갈래']), title: str(g['제목']) || id, summary: multi(g['요약']), value: str(g['쓸모']),
+      caps: splitDot(g['관련 기능']), sources: scoutSources(g['출처']), status: str(g['상태']) || '새로', report: multi(g['보고']),
+      reportedAt: parseTime(g['보고한 때']), reportedText: str(g['보고한 때']), changes: splitDot(g.change),
+      history: multi(g['처리']).split('\n').map(str).filter(Boolean) }
+  }
+  // 이 브라우저가 본 것(localStorage): i = 본 항목 번호, r = 본 보고(번호 → 보고한 때)
+  function scoutSeenLoad() {
+    let d = null
+    try { d = JSON.parse(localStorage.getItem(SCOUT_SEEN_KEY) || 'null') } catch (e) { d = null }
+    d = d && typeof d === 'object' ? d : {}
+    return { i: d.i || {}, r: d.r || {} }
+  }
+  S.scoutSeen = scoutSeenLoad()
+  function scoutSeenSave() { try { localStorage.setItem(SCOUT_SEEN_KEY, JSON.stringify(S.scoutSeen)) } catch (e) { /* 없음 */ } }
+  const scoutNewItem = (x) => !S.scoutSeen.i[x.id]
+  const scoutNewReport = (x) => x.status === '보고 있음' && !!x.reportedText && S.scoutSeen.r[x.id] !== x.reportedText
+  function ensureScoutDom() {
+    if ($('scoutView')) return
+    const tabs = document.querySelector('#spaces .sp-tabs')
+    tabs.appendChild(el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-scout', 'data-space': 'scout', 'aria-selected': 'false', 'aria-controls': 'scoutView', tabindex: '-1' }, [
+      svgIcon('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2M11 8v6M8 11h6'), '조사 ', el('span', { class: 'sp-n num', id: 'spN-scout' })]))
+    const view = el('section', { class: 'qv', id: 'scoutView', 'aria-labelledby': 'scoutTitle', role: 'tabpanel', hidden: true }, [
+      el('div', { class: 'qv-head' }, [el('h2', { id: 'scoutTitle', text: '조사' }), el('span', { class: 'kb-count num', id: 'scoutCount', title: '열린 것(새로 · 추가 조사 중 · 보고 있음)', text: '0' }),
+        el('span', { class: 'faint small', text: '조사 에이전트가 매일 새벽 5시에 시장 · UI/UX · 재작업 해법 · 기술 동향에서 새로 본 것만 올려요' }),
+        el('div', { class: 'sc-req', id: 'scoutReq' })]),
+      el('div', { class: 'sc-filters' }, [
+        el('div', { class: 'lv-chips', id: 'scoutKinds', role: 'group', 'aria-label': '갈래로 거르기' }),
+        el('div', { class: 'lv-chips', id: 'scoutStates', role: 'group', 'aria-label': '상태로 거르기' })]),
+      el('ul', { class: 'q-list', id: 'scoutList' }),
+    ])
+    $('qaView').after(view)
+    $('scoutKinds').addEventListener('click', (e) => { const b = e.target.closest('button[data-sc-kind]'); if (!b) return; const k = b.getAttribute('data-sc-kind'); S.scoutKind = S.scoutKind === k ? '' : k; renderScout() })
+    $('scoutStates').addEventListener('click', (e) => { const b = e.target.closest('button[data-sc-state]'); if (b) { S.scoutState = b.getAttribute('data-sc-state'); renderScout() } })
+  }
+  function applyScout(list) {
+    S.scout = list || null
+    const on = scoutOn()
+    if (on) ensureScoutDom()
+    if ($('spTab-scout')) $('spTab-scout').hidden = !on
+    $('spaces').hidden = !(S.queuesOn || on)
+    if (!on && S.space === 'scout') setSpace('changes')
+    renderScout()
+  }
+  function renderScout() {
+    if (!$('scoutView')) return
+    const on = scoutOn()
+    $('spTab-scout').hidden = !on
+    if (!on) return
+    const all = S.scout || []
+    const open = all.filter((x) => SCOUT_OPEN.includes(x.status))
+    // 칸을 보고 있으면 본 것으로(이 방문 동안은 「새로 옴」 · 펼친 보고를 남긴다)
+    if (S.space === 'scout' && !document.hidden) {
+      let n = 0
+      all.forEach((x) => {
+        if (scoutNewItem(x)) { S.scoutSeen.i[x.id] = 1; S.scoutJust[x.id] = Object.assign(S.scoutJust[x.id] || {}, { i: 1 }); n++ }
+        if (scoutNewReport(x)) { S.scoutSeen.r[x.id] = x.reportedText; S.scoutJust[x.id] = Object.assign(S.scoutJust[x.id] || {}, { r: x.reportedText }); n++ }
+      })
+      // 지금 목록에 없는 번호는 잊는다
+      ;['i', 'r'].forEach((k) => Object.keys(S.scoutSeen[k]).forEach((id) => { if (!all.some((x) => x.id === id)) delete S.scoutSeen[k][id] }))
+      if (n) scoutSeenSave()
+    }
+    spN('scout', all.filter((x) => x.status === '새로' || x.status === '보고 있음').length, all.some((x) => scoutNewItem(x) || scoutNewReport(x)))
+    if (S.space === 'scout') { // 칸 단추 줄이 휴대폰에서 넘치면 고른 칸(맨 끝)이 보이게 — 가로로만 민다
+      const t = $('spTab-scout'), bar = t.parentNode, tr = t.getBoundingClientRect(), br = bar.getBoundingClientRect()
+      if (tr.right > br.right) bar.scrollLeft += tr.right - br.right + 6
+    }
+    $('scoutCount').textContent = String(open.length)
+    fillScoutReq()
+    // 거르기: 갈래(전체 + 다섯) · 상태(열린 것 · 채택 · change 만듦 · 버림 · 전체)
+    const stF = (SCOUT_STATES.find((s) => s[0] === S.scoutState) || SCOUT_STATES[0])[2]
+    const byState = all.filter(stF)
+    const kinds = clear($('scoutKinds')), keepK = kinds.scrollLeft
+    const kOpts = [['', '전체', byState.length]].concat(SCOUT_KINDS.map((k) => [k, k, byState.filter((x) => x.kind === k).length]))
+    all.forEach((x) => { if (x.kind && !SCOUT_KINDS.includes(x.kind) && !kOpts.some((o) => o[0] === x.kind)) kOpts.push([x.kind, x.kind, byState.filter((y) => y.kind === x.kind).length]) })
+    kOpts.forEach((o) => kinds.appendChild(el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String(S.scoutKind === o[0]), 'data-sc-kind': o[0] },
+      [o[0] ? el('i', { class: 'dot sc-dot ' + (SCOUT_KIND_CLS[o[0]] || '') }) : null, o[1] + ' ', el('b', { class: 'num', text: String(o[2]) })])))
+    kinds.scrollLeft = keepK
+    const states = clear($('scoutStates'))
+    SCOUT_STATES.forEach((s) => states.appendChild(el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String(S.scoutState === s[0]), 'data-sc-state': s[0] },
+      [s[1] + ' ', el('b', { class: 'num', text: String(all.filter(s[2]).length) })])))
+    const shown = byState.filter((x) => !S.scoutKind || x.kind === S.scoutKind) // (줄 순서는 수집기가 정한 그대로)
+    const ul = clear($('scoutList'))
+    if (!shown.length) {
+      ul.appendChild(el('li', { class: 'q-empty', 'data-sc-empty': '1', text: !all.length
+        ? '아직 조사한 것이 없어요 — 조사 에이전트가 매일 새벽 5시에 웹 · SNS · 딥 리서치로 찾아 새로 본 것만 여기에 올려요(하루 5개까지).'
+        : '이 거르기에 맞는 항목이 없어요.' }))
+    }
+    shown.forEach((x) => ul.appendChild(scoutCard(x)))
+  }
+  function scoutCard(x) {
+    const evs = eventsOf(x.id).filter((e) => SCOUT_EV[e.kind])
+    const pend = evs.filter((e) => evStatus(e) === 'pending').pop()
+    const just = S.scoutJust[x.id] || {}
+    const isNew = scoutNewItem(x) || !!just.i
+    const freshRep = scoutNewReport(x) || (!!just.r && just.r === x.reportedText)
+    const kindCls = SCOUT_KIND_CLS[x.kind] || ''
+    return el('li', { class: 'q-card sc', 'data-scout': x.id, 'data-status': x.status, 'data-state': pend ? 'busy' : SCOUT_OPEN.includes(x.status) ? (x.status === '보고 있음' ? 'answered' : 'open') : 'done' }, [
+      el('div', { class: 'q-top' }, [
+        el('span', { class: 'q-id mono', text: x.id }),
+        x.kind ? el('span', { class: 'pill sc-kind ' + kindCls, 'data-sc-kind-pill': x.kind, title: '갈래', text: x.kind }) : null,
+        el('span', { class: 'pill ' + (pend ? 'wait' : SCOUT_ST_CLS[x.status] || ''), 'data-sc-status': pend ? 'busy' : x.status, text: pend ? '처리 중' : x.status }),
+        SCOUT_ADOPTED.includes(x.status) && adoptAs(x) ? el('span', { class: 'pill sc-as', 'data-sc-adopt': adoptAs(x), title: '채택한 갈래', text: adoptAs(x) === 'demo' ? '데모 · 예제' : '새 기능' }) : null,
+        isNew ? el('span', { class: 'pill new', 'data-sc-new': '1', text: '새로 옴' }) : freshRep ? el('span', { class: 'pill new', 'data-sc-new': 'report', text: '새 보고' }) : null,
+        el('span', { class: 'q-when', title: '찾은 때 ' + fmtFull(x.at), 'data-t': isFinite(x.at) ? x.at : null }, rel(x.at)),
+      ]),
+      el('h3', { class: 'q-title', text: x.title }),
+      x.summary ? el('p', { class: 'q-text sc-sum', text: x.summary }) : null,
+      x.value ? el('p', { class: 'sc-line', 'data-sc-value': '1' }, [el('b', { text: '쓸모' }), ' ' + x.value]) : null,
+      x.caps.length ? el('p', { class: 'sc-line sc-caps', 'data-sc-caps': '1' }, [el('b', { text: '관련 기능' })].concat(x.caps.map((c) => [' ', el('span', { class: 'pill', text: c })]))) : null,
+      x.sources.length ? el('div', { class: 'sc-src' }, [el('b', { text: '출처' }), el('ul', null, x.sources.map((s) => el('li', null,
+        s.url && safeHref(s.url) ? el('a', { href: s.url, target: '_blank', rel: 'noopener', title: s.url, text: s.title }) : s.title)))]) : null,
+      x.report ? scoutReport(x, freshRep) : x.status === '추가 조사 중' ? el('p', { class: 'sc-line faint', 'data-sc-wait': '1', text: '보고를 쓰는 중이에요 — 조사 에이전트가 매시 정각에 이어서 써요.' }) : null,
+      x.changes.length ? el('p', { class: 'q-change', 'data-sc-changes': '1' }, ['만든 change'].concat(x.changes.map((k) => {
+        const c = findChange(k)
+        return c ? el('button', { type: 'button', class: 'pill key on', 'data-sc-change': k, title: '눌러서 이 change 자세히 보기', onclick: (e) => openDetail(k, e.currentTarget) }, k)
+          : el('span', { class: 'pill key', 'data-sc-change': k, title: '지금 보드에 없는 change', text: k })
+      }))) : null,
+      x.history.length ? el('details', { class: 'sc-hist' }, [el('summary', { text: '처리 ' + x.history.length }),
+        el('ul', null, x.history.map((h) => el('li', { text: h })))]) : null,
+      SCOUT_OPEN.includes(x.status) || pend ? scoutActs(x, pend, evs) : null,
+    ])
+  }
+  function scoutReport(x, fresh) {
+    const d = el('details', { class: 'q-ans sc-rep', 'data-sc-report': x.id }, [
+      el('summary', { text: '보고' + (isFinite(x.reportedAt) ? ' · ' + fmtFull(x.reportedAt) : '') }),
+      mdBox(x.report.replace(/…\(잘림\)\s*$/, ''), 'md'),
+      /…\(잘림\)\s*$/.test(x.report) ? el('p', { class: 'q-line faint small', text: '…(잘림) — 시트 칸 하나에 45000자까지라 뒤가 잘렸어요.' }) : null,
+    ])
+    d.open = x.id in S.scoutRepOpen ? S.scoutRepOpen[x.id] : !!fresh
+    d.addEventListener('toggle', () => { S.scoutRepOpen[x.id] = d.open })
+    return d
+  }
+  function scoutActs(x, pend, evs) {
+    const box = el('div', { class: 'q-act-box' })
+    if (pend) {
+      box.appendChild(el('p', { class: 'act-note', 'data-sc-pending': pend.kind, text: '처리 중 · ' + SCOUT_EV[pend.kind] + ' — 수집기가 1분 안에 받아요.' }))
+      return box
+    }
+    const why = sendWhy(ROLES)
+    if (why) box.appendChild(el('p', { class: 'act-note', 'data-sc-why': whyTag(), text: why }))
+    else {
+      const busy = S.sending[x.id]
+      const b = (act, cls, label) => el('button', { type: 'button', class: 'btn ' + cls, 'data-sc-act': act, disabled: !!busy, onclick: () => scoutAct(x, act) }, busy === act ? '보내는 중…' : label)
+      const po = !sendWhy(['po'])
+      const acts = [SCOUT_DEEPEN_ON.includes(x.status) ? b('scout-deepen', x.status === '새로' ? 'primary' : '', '추가 조사') : null]
+        .concat(po ? SCOUT_ADOPT.map((a, i) => b(a[0], x.status !== '새로' && !i ? 'primary' : '', a[2])) : [], [po ? b('scout-drop', 'danger-line', '버림') : null]).filter(Boolean)
+      if (acts.length) box.appendChild(el('div', { class: 'q-acts' }, acts))
+      if (!po) box.appendChild(el('p', { class: 'act-note', 'data-sc-why': 'po', text: '채택 · 버림은 ' + sendWhy(['po']) }))
+    }
+    const last = evs[evs.length - 1]
+    const m = S.qMsg[x.id] || (last && /^(bad|rej)$/.test(evStatus(last)) ? { text: '「' + SCOUT_EV[last.kind] + '」 보낸 것을 받지 않았어요 — ' + last.result, bad: true } : null)
+    if (m) box.appendChild(el('p', { class: 'act-msg' + (m.bad ? ' bad' : ''), role: 'status', text: m.text }))
+    return box
+  }
+  function scoutAct(x, act) {
+    const kind = act // (추가 조사 · 버림은 단추 이름표가 곧 종류)
+    if (sendWhy(act === 'scout-deepen' ? ROLES : ['po'])) return
+    if (kind === 'scout-deepen') {
+      confirmBox({ title: '추가 조사 — ' + x.title, ok: '추가 조사 보내기', input: '더 알고 싶은 것(선택)',
+        body: [el('b', { text: x.id }), ' — 조사 에이전트가 매시 정각에 이 항목을 더 깊이 조사해 블로그식 보고(무엇인가 · 어떻게 동작하나 · 다른 제품은 · 우리 제품에 넣는다면 · 위험 · 출처)를 써요. 다 쓰면 「보고 있음」이 돼요.'] })
+        .then((r) => { if (r) sendScout(x.id, kind, r.text, '추가 조사') })
+      return
+    }
+    const ad = SCOUT_ADOPT.find((a) => a[0] === act)
+    if (ad) {
+      confirmBox({ title: ad[2] + ' — ' + x.title, ok: ad[2] + ' 보내기', input: '덧붙일 말(선택)',
+        body: [el('b', { text: x.id }), ad[1] === 'as=demo'
+          ? ' — 지금 기능만으로 따라 할 수 있는 데모 · 예제를 만드는 새 요청으로 넘겨요(요청 글 머리에 「데모 · 예제 만들기」). 작업자(오케스트레이터)가 change 를 만들어 데모 · 예제를 만들어요. 만들면 「change 만듦」이 되고 그 change 로 이어져요.'
+          : ' — 이 항목을 새 기능 요청(change)으로 넘겨요. 작업자(오케스트레이터)가 내용을 보고 저장소를 정해 change 를 만들고 구현해요. 만들면 「change 만듦」이 되고 그 change 로 이어져요.'] })
+        .then((r) => { if (r) sendScout(x.id, 'scout-adopt', ad[1] + (r.text ? '\n' + r.text : ''), ad[2], act) })
+      return
+    }
+    const box = el('fieldset', { class: 'sc-reasons', 'data-sc-reasons': '1' }, [el('legend', { text: '버리는 까닭' })].concat(SCOUT_DROP.map((o) =>
+      el('label', { class: 'sc-reason' }, [el('input', { type: 'radio', name: 'scReason', value: o[0], 'data-sc-reason': o[0] }), o[1]]))))
+    const picked = () => { const n = box.querySelector('input[name="scReason"]:checked'); return n ? n.value : '' }
+    confirmBox({ title: '버림 — ' + x.title, ok: '버리기', danger: true, input: '메모(선택)', extra: box, valid: () => !!picked(), need: '까닭을 골라야 보낼 수 있어요.',
+      body: [el('b', { text: x.id }), ' — 조사 에이전트가 이 항목을 다시 제안하지 않아요(본 것 장부에 까닭과 함께 남아요).'] })
+      .then((r) => { if (r && picked()) sendScout(x.id, kind, 'reason=' + picked() + (r.text ? '\n' + r.text : ''), '버림') })
+  }
+  // (조사 요청) 칸 머리의 단추 · 마지막 조사 요청의 처리 줄(처리 중 · 받음 · 실패 — 하루 안의 것만)
+  const scoutReqWhy = () => (!scoutOn() ? '약속 1.14 시트에서만 조사 요청을 보낼 수 있어요.' : sendWhy(ROLES))
+  function fillScoutReq() {
+    const box = $('scoutReq')
+    if (!box) return
+    clear(box)
+    const why = scoutReqWhy()
+    if (why) box.appendChild(el('p', { class: 'act-note', 'data-sc-req-why': whyTag(), text: '조사 요청 — ' + why }))
+    else box.appendChild(el('button', { type: 'button', class: 'btn sm primary', 'data-sc-req': '1', disabled: NR.open && NR.scout, title: '글 · 링크 · 파일을 주면 조사 에이전트가 바로 조사해 블로그식 보고를 써요',
+      onclick: (e) => openScoutReq(e.currentTarget) }, [svgIcon('M12 5v14M5 12h14'), '조사 요청']))
+    const last = eventsOf(SCOUT_REQ_KEY).filter((e) => e.kind === 'scout-request').pop()
+    if (!last) return
+    const st = evStatus(last)
+    if (st === 'pending') { box.appendChild(el('p', { class: 'act-note', 'data-sc-req-pending': '1', text: '처리 중 · 조사 요청 — 수집기가 1분 안에 받아 조사 에이전트를 바로 깨워요.' })); return }
+    if (Date.now() - ((isFinite(last.doneAt) ? last.doneAt : last.at) || 0) > EV_SHOW_MS) return
+    const m = /R-\d{4}-\d{2,3}/.exec(last.result || ''), it = m ? (S.scout || []).find((x) => x.id === m[0]) : null
+    box.appendChild(el('p', { class: 'act-msg' + (/^(bad|rej)$/.test(st) ? ' bad' : ''), role: 'status', 'data-sc-req-last': st }, ['조사 요청 · ' + last.result,
+      it ? [' ', el('button', { type: 'button', class: 'pill key on', 'data-sc-goto': it.id, title: '눌러서 그 항목 보기', onclick: () => showScout(it.id) }, it.id)] : null]))
+  }
+  function showScout(id) {
+    const it = (S.scout || []).find((x) => x.id === id)
+    if (!it) return
+    if (S.scoutKind && S.scoutKind !== it.kind) S.scoutKind = ''
+    const stF = (SCOUT_STATES.find((x) => x[0] === S.scoutState) || SCOUT_STATES[0])[2]
+    if (!stF(it)) S.scoutState = 'all'
+    setSpace('scout')
+    renderScout()
+    const n = document.querySelector('#scoutList .q-card.sc[data-scout="' + CSS.escape(id) + '"]')
+    if (n) { try { n.scrollIntoView({ block: 'center' }) } catch (e) { /* 없음 */ } n.classList.add('flash') }
+  }
+  // 새 요청 서랍을 조사 요청으로 연다 — 연구 요청과 같은 길(저장소 · 종류 · 음성 · 계획 먼저는 숨김 · 글 · 파일 · 링크만 · 쓰던 새 요청은 닫을 때 돌려놓음)
+  function ensureScoutDrawer() {
+    if (document.querySelector('.nr-drawer .nr-sc-only')) return
+    $('nrTitle').appendChild(el('span', { class: 'nr-sc-only' }, ['조사 요청', el('span', { class: 'sub', text: '글 · 링크 · 파일을 주면 조사 에이전트가 바로 조사해 블로그식 보고를 써요' })]))
+    $('nrText').before(el('span', { class: 'nr-sc-only' }, ['조사할 것 ', el('em', { text: '(글 · 링크 · 파일 가운데 하나만 있어도 돼요 — 그대로 조사 에이전트에게 전해져요)' })]))
+  }
+  function openScoutReq(opener) {
+    if (scoutReqWhy() || NR.open) return
+    ensureScoutDrawer()
+    NR.stash = { text: $('nrText').value, links: $('nrLinks').value, files: NR.files, voice: NR.voice }
+    const d = NR.rsDraft[SCOUT_REQ_DRAFT] || {}
+    NR.research = SCOUT_REQ_DRAFT
+    NR.scout = true
+    NR.files = d.files || []
+    NR.voice = null
+    $('nrText').value = d.text || ''
+    $('nrLinks').value = d.links || ''
+    $('nrText').placeholder = SCOUT_REQ_PH
+    document.querySelector('.nr-drawer').classList.add('nr-research', 'nr-scout')
+    NR.open = true
+    NR.opener = opener || null
+    $('toast').hidden = true
+    renderNrFiles()
+    nrMsg('')
+    $('newDrawer').hidden = false
+    document.body.style.overflow = 'hidden'
+    fillNewFoot()
+    setTimeout(() => { $('nrText').focus() }, 30)
+  }
+  function leaveScoutReq() {
+    if (!NR.scout) return
+    NR.scout = false
+    document.querySelector('.nr-drawer').classList.remove('nr-scout')
+  }
+  // 채택 갈래 — 처리 칸의 마지막 「채택 · <시각> · <이름> · <새 기능|데모 · 예제>[ · <메모>]」 줄에서
+  function adoptAs(x) {
+    const ln = x.history.filter((h) => /^채택 · /.test(h)).pop() || ''
+    return / · 데모 · 예제( · |$)/.test(ln) ? 'demo' : / · 새 기능( · |$)/.test(ln) ? 'change' : ''
+  }
+  // 받은 사건 한 줄(승인 요청 · 질문의 sendQ 와 같은 길 — 처리 중은 받은 사건으로 정한다)
+  function sendScout(key, kind, text, label, act) {
+    if (S.sending[key] || !canSend()) return
+    S.sending[key] = act || kind // 누른 단추(채택 두 갈래를 가른다)
+    S.qMsg[key] = null
+    renderScout()
+    Promise.resolve().then(() => SRC.send({ key, kind, text: text || '' })).then((r) => {
+      const row = (r && r.row) || []
+      S.localEv.push({ local: true, at: parseTime(row[0]) || Date.now(), atText: str(row[0]), who: str(row[1]) || meEmail(), key, kind, text: text || '', doneAt: NaN, result: '', sentAt: Date.now() })
+      S.write = true
+      S.me = S.me || (SRC.me && SRC.me())
+      S.qMsg[key] = { text: '「' + label + '」 보냈어요 — 수집기가 1분 안에 받아요.' }
+    }, (err) => {
+      if (err && err.code === 'forbidden') S.write = false
+      S.qMsg[key] = { text: '보내지 못했어요 — ' + ((err && err.message) || err), bad: true }
+    }).then(() => {
+      delete S.sending[key]
+      renderScout()
+      if (S.localEv.some((e) => e.key === key)) setTimeout(load, 300)
+    })
+  }
+
   /* ── 불러오기 ── */
   function load() {
     if (S.loading || !SRC) return
@@ -3211,10 +3902,11 @@
   function onData(raw) {
     let m
     try { m = raw && raw.kind === 'snapshot' ? fromSnapshot(raw.snapshot) : fromSheet(raw || {}) } catch (e) { onFail(e); return }
-    const sig = JSON.stringify([m.changes, m.title])
+    const sig = JSON.stringify([m.changes, m.title, m.stats, m.reviewers])
     const first = !S.readOk
     S.changes = m.changes; S.info = m.info; S.title = m.title || S.title
     S.roles = m.roles || null
+    S.stats = m.stats || null; S.reviewers = m.reviewers || null // (v1.13)
     S.lastRead = Date.now(); S.readOk = true
     // 받은 사건: 시트에 보이게 된 내 줄은 지역 사본에서 뺀다(같은 key · 종류 · 누가 · 시각). 3분이 지나도 안 보이면 버린다
     S.events = m.events || []
@@ -3223,6 +3915,7 @@
     errBanner('')
     renderHeader()
     applyQueues(m.asks, m.qa) // (v1.8) 승인 요청 · 질문 — 종 · 칸 · 알림
+    applyScout(m.scout) // (v1.14) 조사
     if (first || sig !== S.sig) {
       S.sig = sig
       fillRepos()
@@ -3249,8 +3942,8 @@
       Promise.resolve().then(() => SRC.access()).then((a) => { if (S.write !== true) S.write = a ? a.write : null; refreshEvents() }, () => {})
     }
     if (first) {
-      const sp = new URLSearchParams(location.search).get('space') // (v1.8) ?space=asks · qa
-      if (sp && S.queuesOn) setSpace(sp)
+      const sp = new URLSearchParams(location.search).get('space') // (v1.8) ?space=asks · qa · (v1.14) scout — 칸이 없으면 setSpace 가 「변경」으로
+      if (sp) setSpace(sp)
       const want = new URLSearchParams(location.search).get('open')
       if (want && !S.open) openDetail(want, null)
     }
@@ -3266,21 +3959,24 @@
   function setUrl() {
     try {
       const u = new URL(location.href)
-      if (S.view === 'list') u.searchParams.set('view', 'list'); else u.searchParams.delete('view')
+      if (S.view === 'list' || S.view === 'stats') u.searchParams.set('view', S.view); else u.searchParams.delete('view')
       if (S.open) u.searchParams.set('open', S.open); else u.searchParams.delete('open')
       if (S.space && S.space !== 'changes') u.searchParams.set('space', S.space); else u.searchParams.delete('space') // (v1.8)
       history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash)
     } catch (e) { /* (file: 주소 등) */ }
   }
   function applyView() {
-    const isList = S.view === 'list'
-    $('boardView').hidden = isList
+    const isList = S.view === 'list', isStats = S.view === 'stats'
+    $('boardView').hidden = isList || isStats
     $('listView').hidden = !isList
+    $('statsView').hidden = !isStats
+    $('periodSeg').hidden = !isStats || !statsOn()
     document.body.classList.toggle('view-list', isList)
+    document.body.classList.toggle('view-stats', isStats)
     Array.prototype.forEach.call(document.querySelectorAll('#viewSeg button'), (b) => b.setAttribute('aria-checked', String(b.getAttribute('data-view') === S.view)))
   }
   function setView(v) {
-    if (v !== 'list' && v !== 'board') return
+    if (v !== 'list' && v !== 'board' && v !== 'stats') return
     S.view = v
     try { localStorage.setItem('change-board-view', v) } catch (e) { /* 없음 */ }
     applyView(); setUrl(); render()
@@ -3311,7 +4007,8 @@
   /* ── 이벤트 ── */
   try {
     const q = new URLSearchParams(location.search)
-    S.view = q.get('view') === 'list' ? 'list' : q.get('view') === 'board' ? 'board' : (localStorage.getItem('change-board-view') === 'list' ? 'list' : 'board')
+    const saved = localStorage.getItem('change-board-view')
+    S.view = ['list', 'board', 'stats'].includes(q.get('view')) ? q.get('view') : ['list', 'stats'].includes(saved) ? saved : 'board' // (v1.13) 통계 보기
     S.lvSort = localStorage.getItem('change-board-sort') || 'changed'
   } catch (e) { /* 없음 */ }
   applyView()
@@ -3330,9 +4027,23 @@
     if (on) { on.focus(); try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }) } catch (x) { /* 없음 */ } }
   })
   $('repoSel').addEventListener('change', (e) => { S.repo = e.target.value; render() })
+  // (v1.13) 거르기: 기간(통계 보기) · 요청자 · 유형
+  $('requesterSel').addEventListener('change', (e) => setRequester(e.target.value))
+  $('typeSel').addEventListener('change', (e) => setType(e.target.value))
+  $('periodSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-period]')
+    if (!b) return
+    S.period = b.getAttribute('data-period')
+    document.querySelectorAll('#periodSeg button').forEach((x) => x.setAttribute('aria-checked', String(x === b)))
+    render()
+  })
   let qt = null
   $('query').addEventListener('input', (e) => { clearTimeout(qt); const v = e.target.value; qt = setTimeout(() => { S.q = v; render() }, 120) })
-  $('clearFilter').addEventListener('click', () => { S.repo = ''; S.q = ''; $('repoSel').value = ''; $('query').value = ''; render() })
+  $('clearFilter').addEventListener('click', () => {
+    S.repo = ''; S.q = ''; S.requester = ''; S.type = ''; S.period = 'all'; $('repoSel').value = ''; $('query').value = ''
+    document.querySelectorAll('#periodSeg button').forEach((x) => x.setAttribute('aria-checked', String(x.getAttribute('data-period') === 'all')))
+    render()
+  })
   $('refreshBtn').addEventListener('click', () => load())
   // (v1.8) 칸 · 종 · 알림 켜기 · 새 요청 종류
   $('spaces').addEventListener('click', (e) => { const b = e.target.closest('button[data-space]'); if (b) setSpace(b.getAttribute('data-space')) })
@@ -3340,8 +4051,9 @@
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
     const b = e.target.closest('button[data-space]')
     if (!b) return
-    const i = SPACES.indexOf(b.getAttribute('data-space')), j = (i + (e.key === 'ArrowRight' ? 1 : SPACES.length - 1)) % SPACES.length
-    setSpace(SPACES[j]); $('spTab-' + SPACES[j]).focus()
+    const vis = SPACES.filter((x) => $('spTab-' + x) && !$('spTab-' + x).hidden) // (v1.14) 숨은 칸(조사)은 건너뜀
+    const i = vis.indexOf(b.getAttribute('data-space')), j = (i + (e.key === 'ArrowRight' ? 1 : vis.length - 1)) % vis.length
+    setSpace(vis[j]); $('spTab-' + vis[j]).focus()
   })
   $('bellBtn').addEventListener('click', () => { const w = S.asks.some((a) => a.answer === ASK_WAIT); setSpace(w || !unreadQa().length ? 'asks' : 'qa', { focus: true }) })
   $('notifyBtn').addEventListener('click', toggleNotify)
@@ -3388,7 +4100,8 @@
 
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
   window.__cb = { state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
-    fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr } }
+    fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr },
+    stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn } } // (v1.13)
   if (!SRC) { errBanner('데이터 출처가 없어요 — tools/build.mjs 로 만든 화면을 여세요.'); return }
   load()
 })()
