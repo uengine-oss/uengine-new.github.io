@@ -166,7 +166,7 @@
     d.setAttribute('role', 'dialog')
     d.setAttribute('aria-modal', 'true')
     d.setAttribute('aria-labelledby', 'cbGateTitle')
-    d.innerHTML = '<div class="cb-card"><h2 id="cbGateTitle">change 보드</h2>'
+    d.innerHTML = '<div class="cb-card"><h2 id="cbGateTitle">소프트웨어 공장</h2>'
       + '<p class="cb-sub">' + (CFG.domain ? esc(CFG.domain) + ' Google 계정으로 로그인하세요. ' : '') + 'change 보드 시트를 볼 수 있는 사람만 들어올 수 있어요.</p>'
       + (CFG.clientId ? '<button type="button" class="btn primary cb-in">Google 계정으로 로그인</button>' : '<p class="cb-msg bad">Google 로그인 설정(클라이언트 ID)이 아직 없어요 — 관리자가 설정하면 열려요.</p>')
       + '<p class="cb-msg" role="status" aria-live="polite"></p>'

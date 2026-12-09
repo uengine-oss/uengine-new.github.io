@@ -87,7 +87,7 @@
 
   const S = {
     changes: [], info: {}, title: '', preview: !!(SRC && SRC.preview), sig: '',
-    view: 'board', repo: '', q: '', lvStage: '', lvSort: 'changed', lvOpen: {}, kbAll: {},
+    view: 'board', layout: 'cols', repo: '', q: '', lvStage: '', lvSort: 'changed', lvOpen: {}, kbAll: {},
     open: null, opener: null, loading: false, lastRead: 0, readOk: false, docCache: {}, docTab: {},
     // 2단계(검수 · 피드백): 시트 「받은 사건」 · 방금 보낸 것(시트에 보일 때까지) · 쓸 수 있는지(null = 모름) · 보내는 중 · 알림 · 피드백 초안
     events: [], localEv: [], evSig: '', write: null, me: null, sending: {}, actMsg: {}, fb: {},
@@ -579,7 +579,9 @@
     const cols = STAGES.slice()
     list.forEach((c) => { const st = stageOf(c.stage); if (st.unknown && !cols.some((x) => x.name === st.name)) cols.push(st) })
     // (v1.5) 열 열 개 — 카드가 있는 열은 넓게, 빈 열은 좁게(너비는 CSS 변수 · 좁은 화면 규칙). 넘치면 보드를 옆으로 민다
-    host.style.gridTemplateColumns = cols.map((st) => list.some((c) => c.stage === st.name) ? (st.end ? 'var(--kb-col-end)' : 'var(--kb-col)') : 'var(--kb-col-empty)').join(' ')
+    // (2026-12-10) 세로 보기는 같은 열을 한 줄씩 위에서 아래로(모양은 CSS body.layout-rows) — 열 너비는 쓰지 않는다
+    host.style.gridTemplateColumns = S.layout === 'rows' ? '' : cols.map((st) => list.some((c) => c.stage === st.name) ? (st.end ? 'var(--kb-col-end)' : 'var(--kb-col)') : 'var(--kb-col-empty)').join(' ')
+    host.setAttribute('data-layout', S.layout)
     for (const st of cols) {
       const items = list.filter((c) => c.stage === st.name).sort(byChanged)
       const ul = el('ul', { class: 'kb-cards' })
@@ -588,7 +590,7 @@
       const shown = S.kbAll[st.name] || items.length <= KB_LIMIT + 2 ? items : items.slice(0, KB_LIMIT)
       shown.forEach((c) => ul.appendChild(el('li', null, [kcCard(c, st), c.stage === '종료' ? mkRow(c) : null]))) // (v1.9) 종료 카드 아래 홍보 단추
       if (shown.length < items.length) {
-        ul.appendChild(el('li', null, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
+        ul.appendChild(el('li', { class: 'kb-more-li' }, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
           onclick: () => { S.kbAll[st.name] = 1; render() } }, (items.length - shown.length) + '개 더 보기')]))
       }
       host.appendChild(el('section', { class: 'kb-col ' + st.cls + (items.length ? '' : ' is-empty'), 'data-stage': st.name, 'aria-label': st.name + ' ' + items.length + '건' }, [
@@ -2671,7 +2673,7 @@
     if (newAns.length) parts.push(newAns.length === 1 ? '새 답 — ' + newAns[0].id + ' ' + cut(firstLine(newAns[0].text), 40) : '질문 새 답 ' + newAns.length + '건')
     const go = newAsks.length ? 'asks' : 'qa'
     flash(parts.join(' · '), go)
-    if (notifyOn()) sysNotify(newAsks.length ? 'change 보드 — 승인 요청' : 'change 보드 — 질문 새 답', parts.join('\n'), go)
+    if (notifyOn()) sysNotify(newAsks.length ? '소프트웨어 공장 — 승인 요청' : '소프트웨어 공장 — 질문 새 답', parts.join('\n'), go)
   }
   const notifySupported = () => !S.preview && typeof window.Notification === 'function'
   function notifyOn() {
@@ -4180,6 +4182,7 @@
     try {
       const u = new URL(location.href)
       if (S.view === 'list' || S.view === 'stats') u.searchParams.set('view', S.view); else u.searchParams.delete('view')
+      if (S.view === 'board' && S.layout === 'rows') u.searchParams.set('layout', 'rows'); else u.searchParams.delete('layout') // (2026-12-10) 세로 보기
       if (S.open) u.searchParams.set('open', S.open); else u.searchParams.delete('open')
       if (S.space && S.space !== 'changes') u.searchParams.set('space', S.space); else u.searchParams.delete('space') // (v1.8)
       history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash)
@@ -4194,11 +4197,23 @@
     document.body.classList.toggle('view-list', isList)
     document.body.classList.toggle('view-stats', isStats)
     Array.prototype.forEach.call(document.querySelectorAll('#viewSeg button'), (b) => b.setAttribute('aria-checked', String(b.getAttribute('data-view') === S.view)))
+    // (2026-12-10) 보드 모양(가로 · 세로) — 보드 보기에서만
+    $('layoutSeg').hidden = isList || isStats
+    document.body.classList.toggle('layout-rows', S.layout === 'rows')
+    Array.prototype.forEach.call(document.querySelectorAll('#layoutSeg button'), (b) => b.setAttribute('aria-checked', String(b.getAttribute('data-layout') === S.layout)))
   }
   function setView(v) {
     if (v !== 'list' && v !== 'board' && v !== 'stats') return
     S.view = v
     try { localStorage.setItem('change-board-view', v) } catch (e) { /* 없음 */ }
+    applyView(); setUrl(); render()
+  }
+  // (2026-12-10) 보드 모양: 가로(cols — 기본) · 세로(rows). 고른 값은 이 기기에 남고(change-board-layout), 세로면 주소에 ?layout=rows
+  const LAYOUTS = ['cols', 'rows']
+  function setLayout(v) {
+    if (!LAYOUTS.includes(v)) return
+    S.layout = v
+    try { localStorage.setItem('change-board-layout', v) } catch (e) { /* 없음 */ }
     applyView(); setUrl(); render()
   }
 
@@ -4229,10 +4244,13 @@
     const q = new URLSearchParams(location.search)
     const saved = localStorage.getItem('change-board-view')
     S.view = ['list', 'board', 'stats'].includes(q.get('view')) ? q.get('view') : ['list', 'stats'].includes(saved) ? saved : 'board' // (v1.13) 통계 보기
+    const savedLayout = localStorage.getItem('change-board-layout')
+    S.layout = LAYOUTS.includes(q.get('layout')) ? q.get('layout') : LAYOUTS.includes(savedLayout) ? savedLayout : 'cols' // (2026-12-10) 세로 보기
     S.lvSort = localStorage.getItem('change-board-sort') || 'changed'
   } catch (e) { /* 없음 */ }
   applyView()
   $('viewSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-view]'); if (b && b.getAttribute('data-view') !== S.view) setView(b.getAttribute('data-view')) })
+  $('layoutSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-layout]'); if (b && b.getAttribute('data-layout') !== S.layout) setLayout(b.getAttribute('data-layout')) })
   LIST_SORTS.forEach((o) => $('lvSort').appendChild(el('option', { value: o[0] }, o[1])))
   if (!LIST_SORTS.some((o) => o[0] === S.lvSort)) S.lvSort = 'changed'
   $('lvSort').value = S.lvSort
