@@ -724,6 +724,39 @@ button.rw-item:hover { background: var(--surface-2); }
 .pill.type[data-type="운영"] { background: var(--warn-soft); color: var(--warn-ink); }
 .pill.rw { background: var(--orange-soft); color: var(--orange-ink); }
 .rw-rounds { margin: 0; padding: 0 0 0 16px; font-size: 12.5px; }
+.rw-rounds li[data-round-root] { color: var(--ink-3); }
+/* (v1.15) 같은 이슈 묶음 */
+.si-block { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); min-width: 0; }
+.si-block h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.si-count { font-size: 12.5px; font-weight: 400; }
+.si-list { display: flex; flex-direction: column; }
+.si-item { border-bottom: 1px solid var(--line); min-width: 0; }
+.si-item:last-child { border-bottom: 0; }
+.si-item > summary { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: start; padding: 9px 6px; cursor: pointer; list-style: none; }
+.si-item > summary::-webkit-details-marker { display: none; }
+.si-item > summary:hover { background: var(--surface-2); }
+.si-item.flash { animation: nrfresh 2.4s ease-out; }
+.si-item .rw-count small { white-space: nowrap; }
+.si-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.si-main .rw-title, .si-main .rw-meta { display: block; }
+.si-why { font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.si-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 2px; }
+.pill.si-hard { background: var(--crit-soft); color: var(--crit); }
+.pill.si-scout { background: var(--plan-soft); color: var(--plan-ink); }
+.si-rows { margin: 0 0 10px; padding: 0 6px 0 60px; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.si-rows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.si-rows .si-t { min-width: 0; overflow-wrap: anywhere; }
+.si-rows .si-why { flex-basis: 100%; }
+.si-role { font-size: 11.5px; font-weight: 600; color: var(--orange-ink); white-space: nowrap; }
+.si-role.is-root { color: var(--ink-2); }
+.si-note { margin: 0 6px 10px 60px; padding: 8px 10px; border-radius: 8px; background: var(--crit-soft); color: var(--ink); font-size: 12.5px; line-height: 1.55; }
+.si-scouts { margin: 0 6px 12px 60px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.si-link { border: 0; background: transparent; padding: 0; color: var(--blue-ink); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.si-detail { display: inline; line-height: 1.7; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .si-rows { padding-left: 6px; }
+  .si-note, .si-scouts { margin-left: 6px; }
+}
 @media (max-width: 1180px) { .cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .cols-2, .cols-3 { grid-template-columns: minmax(0, 1fr); gap: 22px; } }
 @media (max-width: 560px) {
@@ -983,13 +1016,13 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
           </div>
           <div>
             <h3>유형별 재작업률</h3>
-            <p class="sub-note">재작업 1번 이상 ÷ 결과가 나온 change</p>
+            <p class="sub-note" id="typeRwNote">재작업 1번 이상 ÷ 결과가 나온 change</p>
             <div class="hbar-list" id="typeRework"></div>
           </div>
         </div>
       </section>
       <section class="card" id="reworkCard" aria-labelledby="reworkTitle">
-        <div class="card-head"><h2 id="reworkTitle">재작업</h2><p>결과가 나온 뒤 다시 일이 더해진 change — 검수 중 · Accept 뒤 · 후속 change</p></div>
+        <div class="card-head"><h2 id="reworkTitle">재작업</h2><p>결과가 나온 뒤 다시 일이 더해진 change — 검수 중 · Accept 뒤 · 후속 change(같은 이슈로 다시 온 change 는 처음 change 에 모아 셈)</p></div>
         <div class="cols-2">
           <div>
             <h3>재작업이 많은 change</h3>
@@ -997,9 +1030,15 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
           </div>
           <div>
             <h3>주별 재작업률</h3>
-            <p class="sub-note">결과가 처음 나온 주 기준 · 재작업 1번 이상 ÷ 결과가 나온 change</p>
+            <p class="sub-note" id="weekNote">결과가 처음 나온 주 기준 · 재작업 1번 이상 ÷ 결과가 나온 change</p>
             <div class="wchart" id="weekChart"></div>
           </div>
+        </div>
+        <!-- (v1.15) 같은 이슈 묶음 — 같은 문제 · 같은 요청이 change 여럿으로 다시 온 것(뿌리에 모아 셈) -->
+        <div class="si-block" id="sameIssueBlock" hidden>
+          <h3>같은 이슈 묶음 <span class="si-count faint" id="siCount"></span></h3>
+          <p class="sub-note">같은 문제 · 같은 요청이 change 여럿으로 다시 온 것 — 처음 change(뿌리)에 재작업을 모아 셉니다. 누르면 펼쳐요.</p>
+          <div class="si-list" id="sameIssues"></div>
         </div>
       </section>
       <section class="card" id="peopleCard" aria-labelledby="peopleTitle">
