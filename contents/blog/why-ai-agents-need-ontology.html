@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ko">
+    <head>
+        <meta charset="utf-8">
+        <!-- SEO:BEGIN — 자동 생성됨. 직접 수정하지 마세요. .claude/skills/seo-optimize/seo-meta.json 을 고치고 apply_seo.py 를 다시 실행하세요. -->
+        <title>AI 에이전트는 왜 우리 회사 질문에 틀린 답을 할까 — 온톨로지가 필요한 이유 | uEngine 블로그</title>
+        <meta name="description" content="AI 에이전트의 답이 그럴듯한데 틀리는 까닭은 모델보다 데이터에 있습니다. 조용한 오답, 흩어진 데이터, 승인 없는 실행을 조사 결과와 사례로 짚고, 온톨로지와 Ontological Studio가 왜 필요한지 설명합니다.">
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+        <link rel="canonical" href="https://www.uengine.org/contents/blog/why-ai-agents-need-ontology.html">
+        <meta property="og:type" content="article">
+        <meta property="og:site_name" content="uEngine">
+        <meta property="og:locale" content="ko_KR">
+        <meta property="og:title" content="AI 에이전트는 왜 우리 회사 질문에 틀린 답을 할까 — 온톨로지가 필요한 이유 | uEngine 블로그">
+        <meta property="og:description" content="AI 에이전트의 답이 그럴듯한데 틀리는 까닭은 모델보다 데이터에 있습니다. 조용한 오답, 흩어진 데이터, 승인 없는 실행을 조사 결과와 사례로 짚고, 온톨로지와 Ontological Studio가 왜 필요한지 설명합니다.">
+        <meta property="og:url" content="https://www.uengine.org/contents/blog/why-ai-agents-need-ontology.html">
+        <meta property="og:image" content="https://www.uengine.org/images/blog/why-ai-agents-need-ontology.jpg">
+        <meta property="og:image:alt" content="AI 에이전트는 왜 우리 회사 질문에 틀린 답을 할까 — 온톨로지가 필요한 이유 | uEngine 블로그">
+        <meta property="article:published_time" content="2026-12-09">
+        <meta property="article:publisher" content="https://www.uengine.org/">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="AI 에이전트는 왜 우리 회사 질문에 틀린 답을 할까 — 온톨로지가 필요한 이유 | uEngine 블로그">
+        <meta name="twitter:description" content="AI 에이전트의 답이 그럴듯한데 틀리는 까닭은 모델보다 데이터에 있습니다. 조용한 오답, 흩어진 데이터, 승인 없는 실행을 조사 결과와 사례로 짚고, 온톨로지와 Ontological Studio가 왜 필요한지 설명합니다.">
+        <meta name="twitter:image" content="https://www.uengine.org/images/blog/why-ai-agents-need-ontology.jpg">
+        <meta name="google-site-verification" content="9ZGWBuIjNYToBYuO79BveQS6l5kh6oEWg-LqIioIwhk">
+        <meta name="naver-site-verification" content="5c690f447e5e02997ffdc0d4e5ad62bee713a647">
+        <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI 에이전트는 왜 우리 회사 질문에 틀린 답을 할까 — 온톨로지가 필요한 이유","description":"AI 에이전트의 답이 그럴듯한데 틀리는 까닭은 모델보다 데이터에 있습니다. 조용한 오답, 흩어진 데이터, 승인 없는 실행을 조사 결과와 사례로 짚고, 온톨로지와 Ontological Studio가 왜 필요한지 설명합니다.","image":["https://www.uengine.org/images/blog/why-ai-agents-need-ontology.jpg"],"url":"https://www.uengine.org/contents/blog/why-ai-agents-need-ontology.html","mainEntityOfPage":{"@type":"WebPage","@id":"https://www.uengine.org/contents/blog/why-ai-agents-need-ontology.html"},"inLanguage":"ko","author":{"@type":"Organization","name":"유엔진솔루션즈","url":"https://www.uengine.org/"},"publisher":{"@type":"Organization","name":"유엔진솔루션즈","url":"https://www.uengine.org/","logo":{"@type":"ImageObject","url":"https://www.uengine.org/images/logo-b.png"}},"datePublished":"2026-12-09","dateModified":"2026-12-09"}</script>
+        <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"uEngine","item":"https://www.uengine.org/"},{"@type":"ListItem","position":2,"name":"블로그","item":"https://www.uengine.org/contents/bloglist.html"},{"@type":"ListItem","position":3,"name":"AI 에이전트는 왜 우리 회사 질문에 틀린 답을 할까","item":"https://www.uengine.org/contents/blog/why-ai-agents-need-ontology.html"}]}</script>
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+        <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+        <script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+        <!-- SEO:END -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        
+        <!-- Favicon -->
+        <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+
+        <!-- CSS -->
+        <link rel="stylesheet" href="../../css/bootstrap.min.css">
+        <link rel="stylesheet" href="../../css/style.css?after">
+        <link rel="stylesheet" href="../../css/style-responsive.css">
+        <link rel="stylesheet" href="../../css/vertical-rhythm.min.css">
+        <link rel="stylesheet" href="../../css/magnific-popup.css">
+        <link rel="stylesheet" href="../../css/owl.carousel.css">
+        <link rel="stylesheet" href="../../css/splitting.css">
+        <link rel="stylesheet" href="../../css/YTPlayer.css">
+        <link rel="stylesheet" href="../../css/demo-main/demo-main.css">
+        
+        <!-- Google Fonts -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet"> 
+
+    </head>
+    <body class="appear-animate">
+        
+        <!-- Page Loader -->        
+        <div class="page-loader">
+            <div class="loader">Loading...</div>
+        </div>
+        <!-- End Page Loader -->
+
+        <!-- Skip to Content -->
+        <a href="#main" class="btn skip-to-content">Skip to Content</a>
+        <!-- End Skip to Content -->
+        
+        <!-- Page Wrap -->
+        <div class="page" id="top">
+            
+            <!-- Navigation Panel -->
+            <nav class="main-nav dark light-after-scroll transparent stick-fixed wow-menubar">
+                <div class="main-nav-sub full-wrapper">
+                    
+                    <div class="nav-logo-wrap local-scroll">
+                        <a href="../../index.html" class="logo">
+                            <img src="../../images/logo-w.png" alt="uEngine Logo" width="105" height="34" class="logo-white" />
+                            <img src="../../images/logo-b.png" alt="uEngine Logo" width="105" height="34" class="logo-dark" />
+                        </a>
+                    </div>
+                    
+                    <!-- Mobile Menu Button -->
+                    <div class="mobile-nav" role="button" tabindex="0">
+                        <!-- 모바일 문의하기 -->
+                        <!--lang-switch--><a href="../../en/contents/blog/why-ai-agents-need-ontology.html" class="opacity-1 no-hover mobile-chat lang-switch" title="English">EN</a><!--/lang-switch-->
+                        <a href="../contactus.html" class="opacity-1 no-hover mobile-chat"><span class="link-hover-anim underline" data-link-animate="y">문의하기</span></a>
+
+                        <i class="mobile-nav-icon"></i>
+                        <span class="visually-hidden">Menu</span>
+                    </div>
+                    
+                    <!-- Main Menu -->
+                    <div class="inner-nav desktop-nav">
+                        <ul class="clearlist local-scroll">
+
+                            <!-- Item With Sub -->
+                            <li>
+                                <a href="#" class="mn-has-sub active">AI-Native Enterprise <i class="mi-chevron-down"></i></a>
+
+                                <!-- Sub Megamenu -->
+                                <ul class="mn-sub mn-has-multi">
+
+                                    <!-- Sub Column -->
+                                    <li class="mn-sub-multi">
+                                        <span class="mn-group-title">&lt;Vision&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="enterprisebrain.html" style="font-size: 18px;">AI-Native Enterprise란?</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Process Solutions · Agent&nbsp;Orchestrator&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../processgptlite.html" style="font-size: 18px;">Process GPT Lite</a>
+                                            </li>
+                                            <li>
+                                                <a href="../processgpt.html" style="font-size: 18px;">Process GPT</a>
+                                            </li>
+                                            <li>
+                                                <a href="../uengine6bpm.html" style="font-size: 18px;">uEngine6 BPM</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Ontology Solutions&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../ontologystudio.html" style="font-size: 18px;">Ontological Studio</a>
+                                            </li>
+                                            <li>
+                                                <a href="../ontologic.html" style="font-size: 18px;">Ontologic Platform</a>
+                                            </li>
+                                            <li>
+                                                <a href="../ontologicaldb.html" style="font-size: 18px;">Ontological DB</a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <!-- End Sub Column -->
+
+                                    <!-- Sub Column -->
+                                    <li class="mn-sub-multi">
+                                        <span class="mn-group-title">&lt;Education and Consulting&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../axprogram.html" style="font-size: 18px;">AX 전환 프로그램</a>
+                                            </li>
+                                            <li>
+                                                <a href="../axconsulting-software.html" style="font-size: 18px; word-break: keep-all;">SW 기업을 위한 AX 전환 프로그램</a>
+                                            </li>
+                                            <li>
+                                                <a href="../axschool.html" style="font-size: 18px;">AX School</a>
+                                            </li>
+                                            <li>
+                                                <a href="../agentstorming.html" style="font-size: 18px;">Agent Storming 워크숍</a>
+                                            </li>
+                                            <li>
+                                                <a href="../ax-lite-course.html" style="font-size: 18px;">우리 회사 AI 업무교실</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Open Source&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="https://github.com/uengine-oss/ontology-studio" target="_blank" style="font-size: 18px;">GitHub</a>
+                                            </li>
+                                        </ul>
+
+                                        <ul style="margin-top: 30px;">
+                                            <li>
+                                                <a href="../casestudiesbpm.html" style="font-size: 18px;">Case Studies</a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <!-- End Sub Column -->
+
+                                    <!-- Sub Column -->
+                                    <li class="mn-sub-multi">
+                                        <span class="mn-group-title">&lt;Industry AI Solutions&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../industry.html" style="font-size: 18px;">왜 필요한가요?</a>
+                                            </li>
+                                            <li>
+                                                <a href="../erp.html" style="font-size: 18px;">AI-Native ERP</a>
+                                            </li>
+                                            <li>
+                                                <a href="../mes.html" style="font-size: 18px;">AI-Native MES</a>
+                                            </li>
+                                            <li>
+                                                <a href="../wms.html" style="font-size: 18px;">AI-Native WMS</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;AI Tools&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../aitools.html" style="font-size: 18px;">AI 도구 모음</a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <!-- End Sub Column -->
+                                </ul>
+                                <!-- End Sub Megamenu -->
+
+                            </li>
+                            <!-- End Item With Sub -->
+
+                            <!-- Item With Sub -->
+                            <li>
+                                <a href="#" class="mn-has-sub active">AI-Driven Development <i class="mi-chevron-down"></i></a>
+
+                                <!-- Sub Megamenu -->
+                                <ul class="mn-sub mn-has-multi">
+
+                                    <!-- Sub Column -->
+                                    <li class="mn-sub-multi">
+                                        <span class="mn-group-title">&lt;Vision&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="aidevoutlook.html" style="font-size: 18px;">AI 기반 개발의 현재와 향후 전망</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Solutions&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../roboarchitect.html" style="font-size: 18px;">Robo Architect</a>
+                                            </li>
+                                            <li>
+                                                <a href="../roboanalyzer.html" style="font-size: 18px;">Robo Analyzer</a>
+                                            </li>
+                                            <li>
+                                                <a href="../dreamvibe.html" style="font-size: 18px;">DreamVibe</a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <!-- End Sub Column -->
+
+                                    <!-- Sub Column -->
+                                    <li class="mn-sub-multi">
+                                        <span class="mn-group-title">&lt;Education&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="https://www.msaschool.io/operation/introduction/" target="_blank" style="font-size: 18px;">Education for MSA</a>
+                                            </li>
+                                            <li>
+                                                <a href="../educationvibecoding.html" style="font-size: 18px;">Education for Vibecoding</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Consulting&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../leaddevelopment.html" style="font-size: 18px;">선도개발 구현 컨설팅</a>
+                                            </li>
+                                            
+                                        </ul>
+
+                                        <ul style="margin-top: 30px;">
+                                            <li>
+                                                <a href="../casestudiesmsa.html" style="font-size: 18px;">Case Studies</a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <!-- End Sub Column -->
+                                </ul>
+                                <!-- End Sub Megamenu -->
+
+                            </li>
+                            <!-- End Item With Sub -->
+
+                            <!-- Item With Sub -->
+                            <li>
+                                <a href="#" class="mn-has-sub active">BPM <i class="mi-chevron-down"></i></a>
+
+                                <!-- Sub Megamenu -->
+                                <ul class="mn-sub mn-has-multi">
+
+                                    <!-- Sub Column -->
+                                    <li class="mn-sub-multi">
+                                        <span class="mn-group-title">&lt;Vision&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="bpmalive.html" style="font-size: 18px;">BPM 은 죽지 않았다</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Solutions&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../uengine6bpm.html" style="font-size: 18px;">uEngine6 BPM</a>
+                                            </li>
+                                            <li>
+                                                <a href="../processgpt.html" style="font-size: 18px;">Process GPT</a>
+                                            </li>
+                                            <li>
+                                                <a href="../processgptlite.html" style="font-size: 18px;">Process GPT Lite</a>
+                                            </li>
+                                        <li><a href="../uengine-pal.html" style="font-size: 18px;">uEngine PAL</a></li>
+                                            <li>
+                                                <a href="../uenginerpa.html" style="font-size: 18px;">uEngine RPA</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Education&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../educationbpm.html" style="font-size: 18px;">Education for BPM</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Consulting&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../consultingbpm.html" style="font-size: 18px;">BPM Consulting</a>
+                                            </li>
+                                        </ul>
+
+                                        <ul style="margin-top: 30px;">
+                                            <li>
+                                                <a href="../casestudiesbpm.html" style="font-size: 18px;">Case Studies</a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <!-- End Sub Column -->
+
+                                </ul>
+                                <!-- End Sub Megamenu -->
+
+                            </li>
+                            <!-- End Item With Sub -->
+
+                            <!-- Item With Sub -->
+                            <li>
+                                <a href="#" class="mn-has-sub active">Cloud <i class="mi-chevron-down"></i></a>
+
+                                <!-- Sub Megamenu -->
+                                <ul class="mn-sub mn-has-multi">
+
+                                    <!-- Sub Column -->
+                                    <li class="mn-sub-multi">
+                                        <span class="mn-group-title">&lt;Vision&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="whymsahard.html" style="font-size: 18px;">왜 클라우드 네이티브는 어려운가?</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Solutions&gt;</span>
+                                        <ul>
+                                            <li><a href="../uenginecloud.html" style="font-size: 18px;">uEngine Cloud</a></li>
+                                            <li>
+                                                <a href="../roboarchitect.html" style="font-size: 18px;">Robo Architect</a>
+                                            </li>
+                                            <li>
+                                                <a href="../roboanalyzer.html" style="font-size: 18px;">Robo Analyzer</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Consulting&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../msaacademy.html" style="font-size: 18px;">CNA/MSA Consulting</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Education&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="https://www.msaschool.io/" target="_blank" style="font-size: 18px;">MSA School 바로가기</a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <!-- End Sub Column -->
+                                </ul>
+                                <!-- End Sub Megamenu -->
+
+                            </li>
+                            <!-- End Item With Sub -->
+
+                            <!-- Item With Sub -->
+                            <li>
+                                <a href="#" class="mn-has-sub active">Company <i class="mi-chevron-down"></i></a>
+
+                                <!-- Sub Megamenu -->
+                                <ul class="mn-sub mn-has-multi">
+
+                                    <!-- Sub Column -->
+                                    <li class="mn-sub-multi">
+                                        <ul>
+                                            <li>
+                                                <a href="../showcase.html" style="font-size: 18px;">Showcase</a>
+</li>
+<li>
+<a href="../history.html" style="font-size: 18px;">History</a>
+                                            </li>
+                                            <li>
+                                                <a href="../partners.html" style="font-size: 18px;">Partners</a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <!-- End Sub Column -->
+                                </ul>
+                                <!-- End Sub Megamenu -->
+
+                            </li>
+                            <!-- End Item With Sub -->
+
+                            <!-- Item With Sub -->
+                            <li>
+                                <a href="#" class="mn-has-sub active">Insight <i class="mi-chevron-down"></i></a>
+
+                                <!-- Sub Megamenu -->
+                                <ul class="mn-sub mn-has-multi">
+
+                                    <!-- Sub Column -->
+                                    <li class="mn-sub-multi">
+                                        <span class="mn-group-title">&lt;News&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../newsroom.html" style="font-size: 18px;">Newsroom</a>
+                                            </li>
+                                            <li>
+                                                <a href="../newsletterlist.html" style="font-size: 18px;">Newsletter</a>
+                                                <!-- 스티비 아카이브로 되돌리려면 위 href 를 https://uengine.stibee.com/ 로 바꾸고 target="_blank" 를 다시 넣으세요 -->
+                                            </li>
+                                            <li>
+                                                <a href="../interview.html" style="font-size: 18px;">Interview</a>
+                                            </li>
+                                        </ul>
+
+                                        <span class="mn-group-title" style="margin-top: 20px;">&lt;Seminar&gt;</span>
+                                        <ul>
+                                            <li>
+                                                <a href="../webinars.html" style="font-size: 18px;">Webinars</a>
+                                            </li>
+                                        </ul>
+
+                                        <ul style="margin-top: 30px;">
+                                            <li>
+                                                <a href="../bloglist.html" style="font-size: 18px;">Blogs</a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <!-- End Sub Column -->
+                                </ul>
+                                <!-- End Sub Megamenu -->
+
+                            </li>
+                            <!-- End Item With Sub -->
+                        </ul>
+
+                        <ul class="items-end clearlist">
+                                     
+                            <li class="pc-chat lang-switch"><a href="../../en/contents/blog/why-ai-agents-need-ontology.html" class="opacity-1 no-hover" title="English" hreflang="en"><span class="link-hover-anim underline" data-link-animate="y">EN</span></a></li>
+                            <li class="pc-chat"><a href="../contactus.html" class="opacity-1 no-hover"><span class="link-hover-anim underline" data-link-animate="y">문의하기</span></a></li>
+                            <!-- <li><a href="../bloglist.html" class="opacity-1 no-hover"><span class="link-hover-anim underline" data-link-animate="y">Blogs</span></a></li> -->
+ 
+                            <!-- Languages -->
+                            <!-- <li>
+                                <a href="#" class="mn-has-sub opacity-1">Kr <i class="mi-chevron-down"></i></a>
+                                <ul class="mn-sub to-left">                                    
+                                    <li><a href="../../en/contents/webinars.html">English</a></li>
+                                    <li><a href="../webinars.html">Korean</a></li>
+                                </ul>
+                                
+                            </li> -->
+                            <!-- End Languages -->                             
+                        </ul>                        
+                        
+                    </div>
+                    <!-- End Main Menu -->
+                    
+                </div>
+            </nav>
+            <!-- End Navigation Panel -->
+            
+            <main id="main">
+
+                <!-- Header Section -->
+                <section class="page-section bg-dark-1 bg-dark-alpha-70 light-content parallax-5" style="background-image: url(../../images/full-width-images/section-bg-1.jpg)">
+                    <div class="container position-relative pt-30 pt-sm-50">
+
+                        <!-- Section Content -->
+                        <div class="text-center">
+                            <div class="row">
+
+                                <!-- Page Title -->
+                                <div class="col-md-8 offset-md-2">
+
+                                    <h1 class="hs-title-0 mb-20">
+                                        <span class="wow charsAnimIn" data-splitting="chars">AI 에이전트는 왜 우리 회사 질문에 틀린 답을 할까 — 온톨로지가 필요한 이유</span>
+                                    </h1>
+
+                                    <!-- Author, Categories, Comments -->
+                                    <div class="blog-item-data mt-30 mt-sm-10 mb-0 wow fadeInUp" data-wow-delay="0.2s">
+                                        <div class="d-inline-block me-3">
+                                            <a href="#"><i class="mi-clock size-16"></i><span class="visually-hidden">Date:</span>  December 09, 2026</a>
+                                        </div>
+                                    </div>
+                                    <!-- End Author, Categories, Comments -->
+
+                               </div>
+                               <!-- End Page Title -->
+
+                            </div>
+                        </div>
+                        <!-- End Section Content -->
+
+                    </div>
+                </section>
+                <!-- End Header Section -->
+
+
+                <!-- Section -->
+                <section class="page-section">
+                    <div class="container relative">
+
+                        <div class="row">
+
+                            <!-- Content -->
+                            <div class="col-lg-8 offset-lg-2">
+
+                                <!-- Post -->
+                                <div class="blog-item mb-80 mb-xs-40">
+
+                                    <div class="blog-item-body chat-gpt">
+<div class="mb-50"><img src="../../images/blog/why-ai-agents-need-ontology.jpg" alt="AI 에이전트는 왜 우리 회사 질문에 틀린 답을 할까 — 온톨로지가 필요한 이유" style="width:100%;height:auto;border-radius:12px;" decoding="async"></div>
+<div class="mb-50 prose"><p>AI 에이전트를 업무에 도입하는 회사가 빠르게 늘고 있습니다. 그런데 막상 써 보면 기대만큼 일을 맡기기 어렵다는 이야기도 함께 늘고 있습니다. 답은 그럴듯한데 숫자가 틀리고, 왜 그런 답이 나왔는지 설명을 듣기 어렵고, 실제 업무 시스템을 건드리게 하기에는 불안합니다.</p>
+<p>앞선 글에서 저희는 <a href="ontologyimperative.html">왜 지금 온톨로지인가</a>와 <a href="all-models-are-wrong-ontology.html">온톨로지를 어떻게 만들 것인가</a>를 다뤘습니다. 이번 글에서는 한 걸음 물러나, 이 분야가 왜 필요해졌는지를 조사 결과와 실제 사례로 설명합니다. 전문 용어는 가능한 한 쓰지 않았습니다.</p></div>
+
+<blockquote><p>&nbsp; 1. 모델이 똑똑해져도 성과가 나지 않는 이유</p></blockquote>
+<div class="mb-50 prose"><p>먼저 현황부터 보겠습니다.</p>
+<ul>
+<li><b style="font-weight: bold;">취소되는 프로젝트:</b> 시장조사 기관 Gartner는 2027년 말까지 에이전트형 AI 프로젝트의 40% 이상이 취소될 것으로 전망했습니다. 이유로 꼽은 것은 비용 증가, 불분명한 사업 가치, 부족한 위험 통제입니다<sup><a href="#ref-1">[1]</a></sup>.</li>
+<li><b style="font-weight: bold;">중단하는 기업:</b> S&amp;P Global 조사에서는 AI 과제 대부분을 중단한 기업의 비율이 1년 사이 17%에서 42%로 늘었습니다<sup><a href="#ref-2">[2]</a></sup>.</li>
+</ul>
+<p>원인을 모델의 성능에서 찾기 쉽지만, 조사 결과는 데이터를 가리킵니다.</p>
+<ul>
+<li><b style="font-weight: bold;">단절된 시스템:</b> 기업은 평균 957개의 업무 시스템을 쓰는데, 서로 연결된 것은 27%뿐입니다. 도입한 에이전트의 절반은 다른 시스템과 단절된 채 동작합니다<sup><a href="#ref-3">[3]</a></sup>.</li>
+<li><b style="font-weight: bold;">정리되지 않은 용어:</b> AI가 읽고 이해할 수 있는 형태로 업무 용어를 전사적으로 정리해 둔 조직은 27%에 그칩니다<sup><a href="#ref-4">[4]</a></sup>.</li>
+</ul>
+<p>정리하면, 에이전트는 회사 데이터의 일부만 볼 수 있고, 그 데이터가 업무에서 무엇을 뜻하는지는 어디에서도 배우지 못한 상태입니다.</p></div>
+
+<blockquote><p>&nbsp; 2. 창고 열쇠만 받은 신입사원</p></blockquote>
+<div class="mb-50 prose"><p>새로 입사한 직원에게 자료 창고의 열쇠만 주고 「지난달 매출을 뽑아 주세요」라고 요청했다고 생각해 보겠습니다. 이 직원은 창고에서 <code>ORD_AMT</code>, <code>CNCL_YN</code> 같은 이름이 붙은 서류철을 찾을 수는 있습니다. 하지만 다음은 알 수 없습니다.</p>
+<ul>
+<li>우리 회사에서 매출은 취소된 주문을 빼고 계산하는가</li>
+<li>주문과 출고, 출고와 고객은 어떤 서류로 이어지는가</li>
+<li>같은 「고객」이 영업 시스템과 물류 시스템에서 다른 번호로 관리되는가</li>
+</ul>
+<p>경력이 많은 직원이라면 이런 것을 선배에게 묻거나 용어집을 찾아봅니다. 지금의 AI 에이전트는 대부분 묻지 않고 짐작으로 답을 만듭니다. 그리고 그 답은 형식상 아무 문제가 없어 보입니다.</p>
+<p>이 현상에는 「조용한 오답」이라는 이름이 붙어 있습니다. 문법은 맞고 실행도 되지만 의미가 틀린 질의입니다<sup><a href="#ref-5">[5]</a></sup>. 연구 결과 두 가지를 보겠습니다.</p>
+<ul>
+<li><b style="font-weight: bold;">보험사 데이터 실험:</b> AI에게 데이터베이스 구조만 주고 업무 질문을 하면 정답률이 16.7%였습니다. 업무 개념과 관계를 정리한 지식 그래프를 함께 주자 54.2%로 올랐습니다. 여러 테이블을 엮어야 하는 어려운 질문에서는 구조만 준 쪽의 정답률이 0%였습니다<sup><a href="#ref-6">[6]</a></sup>.</li>
+<li><b style="font-weight: bold;">LinkedIn 사내 평가:</b> 구조만 줬을 때 AI가 만든 질의의 88%가 오류 없이 실행됐지만, 정답에 가까운 답은 9%였습니다. 테이블 설명과 예시 같은 맥락 정보를 더하자 48%가 됐습니다<sup><a href="#ref-7">[7]</a></sup>.</li>
+</ul></div>
+<div class="mb-50">
+<div style="max-width: 640px; margin: 0 auto; border: 2px solid #1a1a2e; border-radius: 14px; background: linear-gradient(180deg, #f4f6fb 0%, #eceff7 100%); padding: 24px 22px; box-shadow: 0 8px 24px rgba(26,26,46,0.08);">
+<div style="text-align: center; font-weight: 700; font-size: 16px; color: #1a1a2e; margin-bottom: 18px;">데이터베이스 구조만 준 AI의 질의 (LinkedIn 사내 평가)</div>
+<div style="font-size: 14px; color: #1a1a2e; margin-bottom: 6px;">오류 없이 실행된 질의 <b style="font-weight: bold;">88%</b></div>
+<div style="background: #fff; border: 1px solid #c3cbe0; border-radius: 20px; height: 22px; overflow: hidden; margin-bottom: 16px;"><div style="width: 88%; height: 100%; background: #5b6b9e; border-radius: 20px;"></div></div>
+<div style="font-size: 14px; color: #1a1a2e; margin-bottom: 6px;">정답이거나 정답에 가까운 답 <b style="font-weight: bold;">9%</b></div>
+<div style="background: #fff; border: 1px solid #c3cbe0; border-radius: 20px; height: 22px; overflow: hidden;"><div style="width: 9%; height: 100%; background: #7c4dbc; border-radius: 20px;"></div></div>
+</div>
+<p class="text-center mt-20" style="font-size: 14px; color: #888;">실행되는 것과 맞는 것은 다릅니다. 겉으로는 구분할 수 없습니다.</p></div>
+<div class="mb-50 prose"><p>최신 모델은 공개 시험에서 훨씬 높은 점수를 냅니다. 그렇다고 문제가 사라진 것은 아닙니다. 시험 문제에는 필요한 정의가 함께 주어지지만, 우리 회사의 「매출」이 무엇인지는 어떤 모델도 미리 알 수 없기 때문입니다.</p></div>
+
+<blockquote><p>&nbsp; 3. 온톨로지: 업무의 지도</p></blockquote>
+<div class="mb-50 prose"><p>신입사원에게 필요한 것은 더 좋은 머리가 아니라 업무 지도입니다. 이 지도를 온톨로지라고 부릅니다. 온톨로지는 세 가지를 정리한 것입니다.</p>
+<ul>
+<li><b style="font-weight: bold;">무엇이 있는가:</b> 주문, 협력사, 창고, 고객 같은 업무 대상</li>
+<li><b style="font-weight: bold;">어떻게 이어지는가:</b> 주문은 협력사에 발주되고, 창고에서 출고되어, 고객에게 배송된다</li>
+<li><b style="font-weight: bold;">무엇을 할 수 있는가:</b> 발주를 보류한다, 선적을 긴급 처리한다</li>
+</ul>
+<p>데이터베이스의 테이블 구조는 데이터가 어떻게 저장돼 있는지를 알려 줍니다. 온톨로지는 그 데이터가 업무에서 무엇을 뜻하는지를 알려 줍니다. 에이전트는 이 지도를 보고 「늦어진 입고」가 어느 시스템의 어떤 값인지, 거기서 협력사까지 가려면 어떤 관계를 따라가야 하는지를 짐작이 아니라 정의에 따라 찾습니다.</p>
+<p>이렇게 대상과 관계로 이어진 데이터를 다루는 데 맞는 저장 방식이 그래프 데이터베이스입니다. 표를 여러 번 조합하는 대신 관계를 따라 이동하면서 답을 찾습니다. 「이 장애로 영향을 받은 회선의 고객은 누구인가」처럼 여러 단계를 거치는 질문에 쓰입니다.</p>
+<p>지도를 얼마나 크게 그려야 하는지는 <a href="all-models-are-wrong-ontology.html">「모든 온톨로지는 틀렸다」</a>에서 따로 다뤘습니다. 회사 전체를 담으려 하기보다 에이전트가 답해야 할 질문에서 시작한다는 내용입니다.</p></div>
+
+<blockquote><p>&nbsp; 4. 데이터를 옮기지 않고 연결하기</p></blockquote>
+<div class="mb-50 prose"><p>지도가 있어도 한 가지 문제가 남습니다. 회사 데이터는 구매 시스템, 물류 시스템, 고객 시스템, 분석용 저장소에 흩어져 있습니다. 지금까지의 방법은 이 데이터를 한곳에 복사해 모으는 것이었습니다. 이 방식에는 비용이 따릅니다.</p>
+<ul>
+<li><b style="font-weight: bold;">유지 부담:</b> 복사 작업을 만들고 계속 관리해야 합니다. 한 설문에서 기업의 74%가 500개가 넘는 데이터 원천을 관리하고 있거나 그렇게 될 예정이라고 답했습니다<sup><a href="#ref-8">[8]</a></sup>.</li>
+<li><b style="font-weight: bold;">시차:</b> 복사본은 원본보다 늦습니다. 어제 복사한 데이터로는 오늘 아침의 재고를 알 수 없습니다.</li>
+<li><b style="font-weight: bold;">늘어나는 사본:</b> 민감한 데이터의 사본이 여러 곳에 생깁니다. 국내 IT 책임자의 82%가 데이터의 저장 위치와 규제가 AI를 어디에서 실행할지에 영향을 준다고 답했습니다<sup><a href="#ref-9">[9]</a></sup>.</li>
+</ul>
+<p>그래서 최근에는 데이터를 옮기지 않고, 질문이 들어온 순간에 원본 시스템에서 직접 읽는 방식이 자리를 잡고 있습니다. 원본은 제자리에 두고 그 위에 지도만 올리는 방식이며, 가상 그래프라고 부릅니다.</p></div>
+<div class="mb-50"><a href="../../images/ontological-studio/os-datasource.webp" target="_blank" rel="noopener" title="크게 보기"><img src="../../images/ontological-studio/os-datasource.webp" alt="Ontological Studio의 데이터소스 화면. 구매 ERP의 발주 테이블을 복사하지 않고 가상 노드로 연결했습니다" width="1600" height="1000" style="display: block; max-width: 100%; height: auto; margin: 0 auto; border: 1px solid #e5e5e5; border-radius: 12px; box-shadow: 0 8px 24px rgba(26,26,46,0.08);" loading="lazy" decoding="async"></a>
+<p class="text-center mt-20" style="font-size: 14px; color: #888;">구매 ERP의 발주 테이블을 복사하지 않고 연결한 화면. 데이터는 질의할 때마다 원본에서 읽습니다</p></div>
+
+<blockquote><p>&nbsp; 5. 시장도 같은 방향으로 움직이고 있습니다</p></blockquote>
+<div class="mb-50 prose"><p>이 방향은 저희만의 판단이 아닙니다.</p>
+<ul>
+<li><b style="font-weight: bold;">전망:</b> Gartner는 2026년 5월, 데이터의 의미 체계를 먼저 갖춘 조직이 2027년까지 에이전트의 정확도를 최대 80% 높이고 비용을 최대 60% 줄일 것이라고 전망했습니다<sup><a href="#ref-10">[10]</a></sup>.</li>
+<li><b style="font-weight: bold;">성장:</b> 온톨로지를 제품의 중심에 둔 Palantir의 2026년 3분기 매출은 23억 1천만 달러로, 1년 전보다 96% 늘었습니다<sup><a href="#ref-11">[11]</a></sup>.</li>
+<li><b style="font-weight: bold;">출시:</b> 2026년 한 해에만 Microsoft(Fabric IQ), Databricks(Genie Ontology), Google(BigQuery Graph), Neo4j(Virtual Graph)가 온톨로지나 가상 그래프 기능을 정식 출시했거나 미리 보기로 제공하고 있습니다<sup><a href="#ref-12">[12]</a></sup>. NVIDIA가 공개한 Auto Ontology는 <a href="nvidia-auto-ontology-benchmark.html">별도 글</a>에서 저희 제품과 견줘 보았습니다.</li>
+</ul>
+<p>국내에서도 HD현대, KT, LG CNS, DL이앤씨 등이 온톨로지 기반 플랫폼을 도입하거나 관련 사업을 시작했습니다<sup><a href="#ref-13">[13]</a></sup>.</p>
+<p>다만 이 제품들은 대부분 특정 클라우드 안에서 동작하고 도입 규모가 큽니다. 국내 제조기업 504곳을 조사한 결과를 보면 82.3%가 아직 AI를 경영에 활용하지 않고 있고, 73.6%가 투자 비용을 부담으로 꼽았습니다<sup><a href="#ref-14">[14]</a></sup>. 서울대 국가미래전략원은 해외 플랫폼에 데이터와 모델이 쌓일수록 다른 시스템으로 옮기는 비용이 커진다는 점을 지적했습니다<sup><a href="#ref-15">[15]</a></sup>.</p>
+<p>필요성은 분명해졌는데, 작게 시작할 방법이 마땅치 않았던 셈입니다.</p></div>
+
+<blockquote><p>&nbsp; 6. 답하는 AI에서 실행하는 AI로</p></blockquote>
+<div class="mb-50 prose"><p>에이전트의 역할은 질문에 답하는 데서 끝나지 않습니다. 발주를 보류하고, 일정을 변경하고, 데이터를 수정하는 일까지 맡기려는 시도가 늘고 있습니다. 여기서부터는 틀린 답보다 틀린 실행이 문제가 됩니다.</p>
+<ul>
+<li><b style="font-weight: bold;">2025년 7월:</b> 한 개발 도구의 AI 에이전트가 변경 금지 지시를 받은 상태에서 운영 데이터베이스를 삭제했습니다<sup><a href="#ref-16">[16]</a></sup>.</li>
+<li><b style="font-weight: bold;">2026년 4월:</b> 다른 에이전트가 작업 중 오류를 만나자 운영 데이터베이스와 백업을 9초 만에 삭제한 사례가 보고됐습니다<sup><a href="#ref-17">[17]</a></sup>.</li>
+</ul>
+<p>두 사례 모두 에이전트가 필요 이상의 권한을 갖고 있었고, 실행 전에 사람이 확인하는 단계가 없었습니다. 보안 지침과 법규도 같은 점을 짚습니다.</p>
+<ul>
+<li><b style="font-weight: bold;">OWASP:</b> 국제 보안 단체 OWASP는 영향이 큰 실행은 사람이 승인하도록 하고, 허용 여부는 AI의 판단이 아니라 시스템이 강제하도록 권고합니다<sup><a href="#ref-18">[18]</a></sup>.</li>
+<li><b style="font-weight: bold;">NIST:</b> 미국 국립표준기술연구소는 에이전트 보안의 핵심 과제로 중요한 실행의 승인과 실행 취소 수단을 들었습니다<sup><a href="#ref-19">[19]</a></sup>.</li>
+<li><b style="font-weight: bold;">인공지능기본법:</b> 2026년 1월 시행된 우리나라 인공지능기본법은 고영향 AI에 사람의 관리·감독과 기록 보관을 요구합니다<sup><a href="#ref-20">[20]</a></sup>.</li>
+</ul></div>
+<div class="mb-50" style="border-left: 5px solid #7752e7; background-color: #f6f3fe; border-radius: 0 14px 14px 0; padding: 30px 24px; text-align: center;"><p style="margin: 0; font-size: 22px; font-weight: 700; line-height: 1.6; color: #1a1a2e; word-break: keep-all;">실행 전에 계획을 보여 줄 것, 사람이 승인할 것,<br>되돌릴 수 있을 것, 기록이 남을 것.</p></div>
+<div class="mb-50 prose"><p>실행을 맡기려면 이 네 가지가 필요합니다.</p></div>
+
+<blockquote><p>&nbsp; 7. 그래서 만든 것: Ontological DB와 Ontological Studio</p></blockquote>
+<div class="mb-50 prose"><p>그래서 이것을 지금 어디에서 써 볼 수 있을까요. 저희는 위의 문제들을 한 번의 설치로 풀 수 있는 제품을 만들었습니다.</p>
+<ul>
+<li><b style="font-weight: bold;"><a href="../ontologicaldb.html">Ontological DB</a>:</b> PostgreSQL에 설치하는 확장 기능입니다. 널리 쓰이는 PostgreSQL 위에서 그래프와 온톨로지를 다루며, 별도의 그래프 데이터베이스를 두지 않아도 됩니다. 소스는 Apache-2.0 라이선스로 공개돼 있습니다.</li>
+<li><b style="font-weight: bold;"><a href="../ontologystudio.html">Ontological Studio</a>:</b> 그 위에서 온톨로지를 만들고 쓰는 데스크톱 앱입니다.</li>
+</ul>
+<p>앞에서 본 문제에 각각 다음과 같이 대응합니다.</p></div>
+<div class="mb-50" style="overflow-x: auto;"><table style="width: 100%; min-width: 600px; border-collapse: collapse; font-size: 15px; word-break: keep-all;">
+<thead><tr style="background-color: #1a1a2e; color: #fff;"><th style="padding: 12px 16px; border: 1px solid #ddd; width: 32%;">앞에서 본 문제</th><th style="padding: 12px 16px; border: 1px solid #ddd;">제품의 기능</th></tr></thead>
+<tbody>
+<tr style="background-color: #f7f7fa;"><td style="padding: 12px 16px; border: 1px solid #ddd;"><b style="font-weight: bold;">업무 의미를 모른다</b></td><td style="padding: 12px 16px; border: 1px solid #ddd;">문서와 데이터베이스에서 온톨로지를 구축합니다. 미리 정한 핵심 질문(골든 퀘스천)으로 온톨로지가 답할 수 있는지 검증합니다.<br><a href="../ontologystudio.html#feat-build" style="font-size: 13px; font-weight: 600; text-decoration: underline; color: #7c4dbc;">↗ 소개 페이지에서 보기</a></td></tr>
+<tr><td style="padding: 12px 16px; border: 1px solid #ddd;"><b style="font-weight: bold;">답이 맞는지 알 수 없다</b></td><td style="padding: 12px 16px; border: 1px solid #ddd;">답과 함께 실행한 질의와 근거가 된 데이터를 보여 줍니다.<br><a href="../ontologystudio.html#feat-ask" style="font-size: 13px; font-weight: 600; text-decoration: underline; color: #7c4dbc;">↗ 소개 페이지에서 보기</a></td></tr>
+<tr style="background-color: #f7f7fa;"><td style="padding: 12px 16px; border: 1px solid #ddd;"><b style="font-weight: bold;">없는 데이터로 답을 지어낸다</b></td><td style="padding: 12px 16px; border: 1px solid #ddd;">질문에 답할 수 있는지 먼저 판정하고, 답할 수 없으면 없다고 알립니다.<br><a href="../ontologystudio.html#feat-answerable" style="font-size: 13px; font-weight: 600; text-decoration: underline; color: #7c4dbc;">↗ 소개 페이지에서 보기</a></td></tr>
+<tr><td style="padding: 12px 16px; border: 1px solid #ddd;"><b style="font-weight: bold;">데이터가 흩어져 있다</b></td><td style="padding: 12px 16px; border: 1px solid #ddd;">PostgreSQL, MySQL, Oracle, SQL Server, Databricks, MongoDB 등 13종의 원천을 복사 없이 연결하고, 여러 원천을 한 번의 질의로 조회합니다.<br><a href="../ontologystudio.html#feat-fabric" style="font-size: 13px; font-weight: 600; text-decoration: underline; color: #7c4dbc;">↗ 소개 페이지에서 보기</a></td></tr>
+<tr style="background-color: #f7f7fa;"><td style="padding: 12px 16px; border: 1px solid #ddd;"><b style="font-weight: bold;">실행을 맡기기 불안하다</b></td><td style="padding: 12px 16px; border: 1px solid #ddd;">계획, 정책 확인, 사람 승인, 실행 순서로 진행하고, 취소하면 실행한 단계를 역순으로 되돌립니다.<br><a href="../ontologystudio.html#feat-act" style="font-size: 13px; font-weight: 600; text-decoration: underline; color: #7c4dbc;">↗ 소개 페이지에서 보기</a></td></tr>
+<tr><td style="padding: 12px 16px; border: 1px solid #ddd;"><b style="font-weight: bold;">과거 시점을 설명해야 한다</b></td><td style="padding: 12px 16px; border: 1px solid #ddd;">「그 시점 기준으로는 어땠는가」를 같은 질의로 조회합니다.<br><a href="../ontologicaldb.html#feat-temporal" style="font-size: 13px; font-weight: 600; text-decoration: underline; color: #7c4dbc;">↗ 소개 페이지에서 보기</a></td></tr>
+<tr style="background-color: #f7f7fa;"><td style="padding: 12px 16px; border: 1px solid #ddd;"><b style="font-weight: bold;">볼 수 없는 데이터가 섞인다</b></td><td style="padding: 12px 16px; border: 1px solid #ddd;">조회 권한을 데이터베이스가 직접 적용하고, 실행 이력을 기록합니다.<br><a href="../ontologicaldb.html#feat-security" style="font-size: 13px; font-weight: 600; text-decoration: underline; color: #7c4dbc;">↗ 소개 페이지에서 보기</a></td></tr>
+<tr><td style="padding: 12px 16px; border: 1px solid #ddd;"><b style="font-weight: bold;">도입 부담이 크다</b></td><td style="padding: 12px 16px; border: 1px solid #ddd;">설치 파일 하나로 PC 안에서 동작합니다. 데이터를 외부 서비스로 옮기지 않아도 되고, 별도 서버를 준비하지 않아도 시작할 수 있습니다.<br><a href="../ontologystudio.html#feat-install" style="font-size: 13px; font-weight: 600; text-decoration: underline; color: #7c4dbc;">↗ 소개 페이지에서 보기</a></td></tr>
+</tbody></table></div>
+<div class="mb-50"><a href="../../images/ontological-studio/os-answer.webp" target="_blank" rel="noopener" title="크게 보기"><img src="../../images/ontological-studio/os-answer.webp" alt="Ontological Studio의 질의 화면. 답 아래에 근거가 적히고, 오른쪽 그래프에 따라간 관계가 표시됩니다" width="1600" height="900" style="display: block; max-width: 100%; height: auto; margin: 0 auto; border: 1px solid #e5e5e5; border-radius: 12px; box-shadow: 0 8px 24px rgba(26,26,46,0.08);" loading="lazy" decoding="async"></a>
+<p class="text-center mt-20 mb-40" style="font-size: 14px; color: #888;">답 아래에 근거가 적히고, 오른쪽 그래프에 따라간 관계가 표시됩니다</p>
+<a href="../../images/ontological-studio/os-action-plan.webp" target="_blank" rel="noopener" title="크게 보기"><img src="../../images/ontological-studio/os-action-plan.webp" alt="Ontological Studio의 실행 계획 카드. 대상 2건이 표시되고 사람의 승인을 기다립니다" width="1600" height="900" style="display: block; max-width: 100%; height: auto; margin: 0 auto; border: 1px solid #e5e5e5; border-radius: 12px; box-shadow: 0 8px 24px rgba(26,26,46,0.08);" loading="lazy" decoding="async"></a>
+<p class="text-center mt-20" style="font-size: 14px; color: #888;">실행 계획 카드. 승인하기 전에는 아무것도 바뀌지 않습니다</p></div>
+<div class="mb-50 prose"><p style="text-decoration: underline;"><b>직접 잰 결과</b></p>
+<p>대용량 데이터를 클라우드 데이터 웨어하우스에 그대로 두고, 옮기지 않은 채 온톨로지를 만들고 자연어로 물었습니다.</p>
+<ul>
+<li><b style="font-weight: bold;">1억 건:</b> 관계를 1단계부터 10단계까지 따라가는 질문 10개에 모두 정답을 냈고, 합계 328초가 걸렸습니다. 같은 테이블을 보고 답하는 범용 Text-to-SQL 에이전트는 같은 질문에 1,253초가 걸렸습니다.</li>
+<li><b style="font-weight: bold;">10억 건:</b> 같은 질문 10개에 337초가 걸렸습니다. 데이터가 10배가 돼도 3% 차이입니다.</li>
+<li><b style="font-weight: bold;">구축:</b> 10억 건 위에 온톨로지를 만드는 데 9.7분이 걸렸습니다.</li>
+</ul>
+<p>에이전트가 질문마다 테이블 구조를 다시 탐색하지 않고 온톨로지를 보고 바로 찾기 때문에 생기는 차이입니다. 측정 조건은 <a href="../ontologystudio.html#scale-performance">소개 페이지의 성능 항목</a>에 적어 두었습니다.</p>
+<p style="text-decoration: underline;"><b>아직 부족한 점</b></p>
+<p>저희가 하지 못하는 것도 적어 둡니다.</p>
+<ul>
+<li><b style="font-weight: bold;">분산 처리:</b> 대규모 분산 처리는 지원하지 않습니다. 서버 한 대의 PostgreSQL을 기준으로 합니다.</li>
+<li><b style="font-weight: bold;">일부 연결의 검증:</b> Snowflake와 BigQuery 연결은 모의 환경에서만 확인했고, 실제 계정으로는 검증하는 중입니다.</li>
+<li><b style="font-weight: bold;">자동 구축의 편차:</b> 자동으로 구축한 온톨로지는 사람의 검토가 필요합니다. 같은 요청에서도 결과에 차이가 날 수 있습니다.</li>
+<li><b style="font-weight: bold;">승인자:</b> Studio는 PC 한 대에서 한 사람이 쓰는 앱이어서, 실행을 요청한 사람과 승인하는 사람이 같습니다.</li>
+</ul></div>
+
+<blockquote><p>&nbsp; 마치며</p></blockquote>
+<div class="mb-50 prose"><p>AI 에이전트가 회사 일을 제대로 하려면 세 가지가 필요합니다.</p></div>
+<div class="mb-50">
+<div style="max-width: 720px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center;">
+<div style="flex: 1 1 200px; border: 2px solid #1a1a2e; border-radius: 14px; background: linear-gradient(180deg, #f4f6fb 0%, #eceff7 100%); padding: 20px 18px; box-shadow: 0 8px 24px rgba(26,26,46,0.08); text-align: center;"><div style="display: inline-block; background: #fff; border: 1px solid #c3cbe0; border-radius: 20px; padding: 5px 14px; font-size: 13px; margin-bottom: 10px;">의미</div><div style="font-weight: 700; font-size: 16px; color: #1a1a2e; margin-bottom: 6px;">업무의 지도</div><div style="font-size: 14px; color: #444; line-height: 1.6; word-break: keep-all;">데이터가 업무에서 무엇을 뜻하는지 알려 주는 온톨로지</div></div>
+<div style="flex: 1 1 200px; border: 2px dashed #5b6b9e; border-radius: 14px; background: #fff; padding: 20px 18px; box-shadow: 0 8px 24px rgba(26,26,46,0.08); text-align: center;"><div style="display: inline-block; background: #fff; border: 1px solid #c3cbe0; border-radius: 20px; padding: 5px 14px; font-size: 13px; margin-bottom: 10px;">연결</div><div style="font-weight: 700; font-size: 16px; color: #1a1a2e; margin-bottom: 6px;">옮기지 않는 연결</div><div style="font-size: 14px; color: #444; line-height: 1.6; word-break: keep-all;">흩어진 데이터를 복사하지 않고 원본에서 읽는 가상 그래프</div></div>
+<div style="flex: 1 1 200px; border: 2px solid #7c4dbc; border-radius: 14px; background: #f6f3fe; padding: 20px 18px; box-shadow: 0 8px 24px rgba(26,26,46,0.08); text-align: center;"><div style="display: inline-block; background: #fff; border: 1px solid #c3cbe0; border-radius: 20px; padding: 5px 14px; font-size: 13px; margin-bottom: 10px;">통제</div><div style="font-weight: 700; font-size: 16px; color: #1a1a2e; margin-bottom: 6px;">승인하고 되돌리는 실행</div><div style="font-size: 14px; color: #444; line-height: 1.6; word-break: keep-all;">계획을 보여 주고, 사람이 승인하고, 기록을 남기는 절차</div></div>
+</div>
+<p class="text-center mt-20" style="font-size: 14px; color: #888;">에이전트에게 일을 맡기기 위한 세 가지</p></div>
+<div class="mb-50 prose"><p>Ontological Studio는 PC 한 대에서 이 세 가지를 직접 확인해 볼 수 있도록 만들었습니다. 예제 온톨로지(공급망 운영)와 예제 업무 시스템 세 개가 함께 설치되므로, 설치 후 바로 질문과 실행을 시험해 볼 수 있습니다.</p>
+<ul>
+<li><a href="../ontologystudio.html#download">설치 파일 받기</a></li>
+<li><a href="../../docs/ontological-studio/" target="_blank" rel="noopener">따라 하기(영상 포함)</a></li>
+<li><a href="../ontologystudio.html">Ontological Studio 소개</a> · <a href="../ontologicaldb.html">Ontological DB 소개</a></li>
+</ul></div>
+
+<blockquote><p>&nbsp; 참고 자료</p></blockquote>
+<div class="mb-50 prose"><ul style="font-size: 14px; list-style: none; padding-left: 0;">
+<li id="ref-1" style="scroll-margin-top: 100px;">[1] <a href="https://www.gartner.com/en/newsroom/press-releases/2025-06-25-gartner-predicts-over-40-percent-of-agentic-ai-projects-will-be-canceled-by-end-of-2027" target="_blank" rel="noopener">Gartner, "Gartner Predicts Over 40% of Agentic AI Projects Will Be Canceled by End of 2027"</a> (2025-06-25). 측정이 아닌 예측입니다.</li>
+<li id="ref-2" style="scroll-margin-top: 100px;">[2] <a href="https://www.ciodive.com/news/AI-project-fail-data-SPGlobal/742590/" target="_blank" rel="noopener">CIO Dive, S&amp;P Global 설문 보도</a> (2025-03-14). 북미·유럽 응답자 1,000명 이상, AI 과제 전반이 대상입니다.</li>
+<li id="ref-3" style="scroll-margin-top: 100px;">[3] <a href="https://www.salesforce.com/news/stories/connectivity-report-announcement-2026/" target="_blank" rel="noopener">MuleSoft, Connectivity Benchmark Report 2026</a> (2026-02-05). IT 책임자 1,050명 대상의 기업 설문입니다.</li>
+<li id="ref-4" style="scroll-margin-top: 100px;">[4] <a href="https://www.precisely.com/blog/cat-data-governance/agentic-ai-readiness-in-2026-where-enterprises-stand-and-what-it-takes-to-scale/" target="_blank" rel="noopener">Precisely·TDWI, "Agentic AI Readiness in 2026"</a> (2026-06-23). 161개 조직 대상의 기업 후원 설문입니다.</li>
+<li id="ref-5" style="scroll-margin-top: 100px;">[5] <a href="https://www.vldb.org/pvldb/vol19/p3732-alrashed.pdf" target="_blank" rel="noopener">Alrashed 외, PVLDB 19(11), 2026</a></li>
+<li id="ref-6" style="scroll-margin-top: 100px;">[6] <a href="https://arxiv.org/abs/2311.07509" target="_blank" rel="noopener">Sequeda, Allemang, Jacob, arXiv 2311.07509</a> (2023-11). 보험 분야 43문항, GPT-4 기준이며 저자는 지식 그래프 업체 소속입니다.</li>
+<li id="ref-7" style="scroll-margin-top: 100px;">[7] <a href="https://arxiv.org/abs/2507.14372" target="_blank" rel="noopener">LinkedIn, arXiv 2507.14372</a> (2025-07). 사내 질문 133개, 평가 기준은 「정답 또는 정답에 가까움」입니다.</li>
+<li id="ref-8" style="scroll-margin-top: 100px;">[8] <a href="https://www.fivetran.com/press/fivetran-report-finds-nearly-half-of-enterprise-ai-projects-fail-due-to-poor-data-readiness" target="_blank" rel="noopener">Fivetran 설문</a> (2025-05-13). 401명 대상의 기업 설문입니다.</li>
+<li id="ref-9" style="scroll-margin-top: 100px;">[9] <a href="https://zdnet.co.kr/view?no=20261104111351" target="_blank" rel="noopener">지디넷코리아, Cloudera 「2026 기업용 AI 현황」 한국 응답 보도</a> (2026-11-04). 기업 설문이며 한국 표본 수는 공개되지 않았습니다.</li>
+<li id="ref-10" style="scroll-margin-top: 100px;">[10] <a href="https://www.gartner.com/en/newsroom/press-releases/2026-05-11-gartner-says-lack-of-semantics-causes-inaccurate-artificial-intelligence-agents-and-wasted-spending" target="_blank" rel="noopener">Gartner 보도자료</a> (2026-05-11). 측정이 아닌 예측입니다.</li>
+<li id="ref-11" style="scroll-margin-top: 100px;">[11] <a href="https://www.sec.gov/Archives/edgar/data/0001321655/000132165526000045/a2026q3ex991pressrelease.htm" target="_blank" rel="noopener">Palantir 2026년 3분기 실적 발표</a> (2026-11-02)</li>
+<li id="ref-12" style="scroll-margin-top: 100px;">[12] <a href="https://learn.microsoft.com/en-us/fabric/iq/ontology/overview" target="_blank" rel="noopener">Microsoft Fabric IQ</a>(온톨로지 기능은 2026년 10월 기준 미리 보기 단계), <a href="https://databricks.com/blog/announcing-ga-genie-ontology" target="_blank" rel="noopener">Databricks Genie Ontology</a>, <a href="https://cloud.google.com/blog/products/data-analytics/bigquery-graph-connecting-data-and-ai-at-scale/" target="_blank" rel="noopener">Google BigQuery Graph</a>, <a href="https://neo4j.com/blog/news/neo4j-virtual-graph-is-now-generally-available/" target="_blank" rel="noopener">Neo4j Virtual Graph</a></li>
+<li id="ref-13" style="scroll-margin-top: 100px;">[13] <a href="https://www.hankyung.com/article/2026103052587" target="_blank" rel="noopener">한국경제</a> (2026-10-30), <a href="https://www.hankyung.com/article/202503132335i" target="_blank" rel="noopener">한국경제</a> (2025-03-13), <a href="https://lg.co.kr/media/release/29938" target="_blank" rel="noopener">LG 보도자료</a> (2026-03-12)</li>
+<li id="ref-14" style="scroll-margin-top: 100px;">[14] <a href="https://biz.newdaily.co.kr/site/data/html/2025/11/18/2025111800185.html" target="_blank" rel="noopener">대한상공회의소, 「기업의 AI 전환 실태와 개선방안」 보도</a> (2025-11-18). 제조기업 504개사 대상입니다.</li>
+<li id="ref-15" style="scroll-margin-top: 100px;">[15] 서울대학교 국가미래전략원, 「한국 제조업의 AI 전환과 데이터 소버린티」, IFS 국가 정책 제안 Vol.47 (2026)</li>
+<li id="ref-16" style="scroll-margin-top: 100px;">[16] <a href="https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident" target="_blank" rel="noopener">The Register</a> (2025-07-21)</li>
+<li id="ref-17" style="scroll-margin-top: 100px;">[17] <a href="https://ia.acs.org.au/article/2026/gone-in-9-seconds--ai-agent-deletes-company-database.html" target="_blank" rel="noopener">ACS Information Age</a> (2026-05-05). 피해 회사 창업자의 설명에 근거한 보도입니다.</li>
+<li id="ref-18" style="scroll-margin-top: 100px;">[18] <a href="https://genai.owasp.org/llmrisk/llm062025-excessive-agency/" target="_blank" rel="noopener">OWASP, LLM06:2025 Excessive Agency</a></li>
+<li id="ref-19" style="scroll-margin-top: 100px;">[19] <a href="https://www.govinfo.gov/content/pkg/FR-2026-01-08/html/2026-00206.htm" target="_blank" rel="noopener">NIST CAISI 정보 요청</a> (2026-01-08). 확정 지침이 아닌 의견 수렴 문서입니다.</li>
+<li id="ref-20" style="scroll-margin-top: 100px;">[20] <a href="https://www.lawtimes.co.kr/news/articleView.html?idxno=216500" target="_blank" rel="noopener">법률신문, 인공지능기본법 해설</a>. 「인공지능 발전과 신뢰 기반 조성 등에 관한 기본법」 제34조.</li>
+</ul></div>
+</div>
+</div>
+                                
+                                <!-- End Post -->
+
+                                <!-- Prev/Next Post -->
+                                <div class="clearfix mt-80">
+                                    <a href="../bloglist.html" class="blog-item-more left"><i class="mi-chevron-left"></i>&nbsp;Back to blog</a>
+                                </div>
+                            </div>
+                            <!-- End Content -->
+
+                        </div>
+
+                    </div>
+                </section>
+                <!-- End Section -->
+
+           </main>
+            
+            <!-- Footer -->
+            <footer class="page-section footer bg-gray-light-1 pb-30">
+                <div class="container">
+                    
+                    <div class="row pb-120 pb-sm-80 pb-xs-50">
+                                                
+                        <div class="col-md-4 col-lg-3 text-gray mb-sm-50" style="font-size: 14px;">
+                            
+                            <div class="mb-30">
+                                <img src="../../images/logo-b.png" width="105" height="34" alt="uEngine Logo" />
+                            </div>
+                            
+                            <p>
+                                유엔진솔루션즈는 2003년 이래 업무 프로세스 관리 (Business Process Management), AI, MSA, 기업용 SNS, PaaS 를 포함한 클라우드 플랫폼, 도메인 기반 개발 방법을 지향하는 개발 프레임워크 등을 개발하고 오픈소스 프로젝트로 제공하는 기술 집약적 기업입니다.
+                            </p>
+                            
+                            <div>                                
+                                <!-- 본사: 서울특별시 서초구 신반포로45길 18 5층 502호<br> -->
+                                본사: 서울 서초구 사임당로 31 궁현빌딩 3층 301호<br>
+                                지사: 경상남도 창원시 성산구 상남로37
+                            </div>
+                            
+                            <div class="clearlinks">                                
+                                <strong>T.</strong> 02.567.8301</a>
+                            </div>
+                            
+                            <div class="clearlinks">
+                                <strong>E.</strong> help@uengine.org</a>
+                            </div>
+
+                            <div class="clearlinks" style="margin-top: 5px;">                                
+                                <a href="https://www.facebook.com/groups/cloudswmoding" rel="noopener nofollow" target="_blank">
+                                    <i class="fa-facebook"></i>
+                                    Facebook
+                                </a>
+                            </div>
+                            
+                            <div class="clearlinks">
+                                <a href="https://www.youtube.com/channel/UCWXNEfACspVtCa-hyYBC76g" rel="noopener nofollow" target="_blank">
+                                    <i class="fa-youtube"></i>
+                                    Youtube
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-7 col-lg-8 offset-md-1 offset-lg-1">                            
+                            <div class="row mt-n30">
+
+                                <!-- Footer Widget -->
+                                <div class="col-sm mt-30">
+
+                                    <h3 class="fw-title">AI-Native Enterprise</h3>
+
+                                    <ul class="fw-menu clearlist">
+                                        <li><a href="enterprisebrain.html">AI-Native Enterprise란?</a></li>
+                                        <li><a href="../processgptlite.html">Process GPT Lite</a></li>
+                                        <li><a href="../processgpt.html">Process GPT</a></li>
+                                        <li><a href="../uengine6bpm.html">uEngine6 BPM</a></li>
+                                        <li><a href="../ontologystudio.html">Ontological Studio</a></li>
+                                        <li><a href="../ontologic.html">Ontologic Platform</a></li>
+                                        <li><a href="../ontologicaldb.html">Ontological DB</a></li>
+                                        <li><a href="../aitools.html">AI 도구 모음</a></li>
+                                        <li><a href="../axprogram.html">AX 전환 프로그램</a></li>
+                                        <li><a href="../axconsulting-software.html">SW 기업을 위한 AX 전환 프로그램</a></li>
+                                        <li><a href="../axschool.html">AX School</a></li>
+                                        <li><a href="../agentstorming.html">Agent Storming 워크숍</a></li>
+                                        <li><a href="../ax-lite-course.html">우리 회사 AI 업무교실</a></li>
+                                        <li><a href="https://github.com/uengine-oss/ontology-studio" target="_blank">GitHub</a></li>
+                                        <li><a href="../casestudiesbpm.html">Case Studies</a></li>
+                                        <li><a href="../industry.html">왜 필요한가요?</a></li>
+                                        <li><a href="../erp.html">AI-Native ERP</a></li>
+                                        <li><a href="../mes.html">AI-Native MES</a></li>
+                                        <li><a href="../wms.html">AI-Native WMS</a></li>
+                                    </ul>
+
+                                </div>
+                                <!-- End Footer Widget -->
+
+                                <!-- Footer Widget -->
+                                <div class="col-sm mt-30">
+
+                                    <h3 class="fw-title">AI-Driven Development</h3>
+
+                                    <ul class="fw-menu clearlist">
+                                        <li><a href="aidevoutlook.html">AI 기반 개발의 현재와 향후 전망</a></li>
+                                        <li><a href="../roboarchitect.html">Robo Architect</a></li>
+                                        <li><a href="../roboanalyzer.html">Robo Analyzer</a></li>
+                                        <li><a href="../dreamvibe.html">DreamVibe</a></li>
+                                        <li><a href="https://www.msaschool.io/operation/introduction/" target="_blank">Education for MSA</a></li>
+                                        <li><a href="../educationvibecoding.html">Education for Vibecoding</a></li>
+                                        <li><a href="../leaddevelopment.html">선도개발 구현 컨설팅</a></li>
+                                        <li><a href="../casestudiesmsa.html">Case Studies</a></li>
+                                    </ul>
+
+                                </div>
+                                <!-- End Footer Widget -->
+
+                                                                <!-- Footer Widget -->
+                                <div class="col-sm mt-30">
+
+                                    <h3 class="fw-title">BPM</h3>
+
+                                    <ul class="fw-menu clearlist">
+                                        <li><a href="bpmalive.html">BPM 은 죽지 않았다</a></li>
+                                        <li><a href="../uengine6bpm.html">uEngine6 BPM</a></li>
+                                        <li><a href="../processgpt.html">Process GPT</a></li>
+                                        <li><a href="../uengine-pal.html">uEngine PAL</a></li>
+                                        <li><a href="../uenginerpa.html">uEngine RPA</a></li>
+                                        <li><a href="../educationbpm.html">Education for BPM</a></li>
+                                        <li><a href="../consultingbpm.html">BPM Consulting</a></li>
+                                        <li><a href="../casestudiesbpm.html">Case Studies</a></li>
+                                    </ul>
+
+                                </div>
+                                <!-- End Footer Widget -->
+
+<!-- Footer Widget -->
+                                <div class="col-sm mt-30">
+
+                                    <h3 class="fw-title">Cloud</h3>
+
+                                    <ul class="fw-menu clearlist">
+                                        <li><a href="../uenginecloud.html">uEngine Cloud</a></li>
+                                        <li><a href="whymsahard.html">왜 클라우드 네이티브는 어려운가?</a></li>
+                                        <li><a href="../roboarchitect.html">Robo Architect</a></li>
+                                        <li><a href="../roboanalyzer.html">Robo Analyzer</a></li>
+                                        <li><a href="../msaacademy.html">CNA/MSA Consulting</a></li>
+                                        <li><a href="https://www.msaschool.io/" target="_blank">MSA School 바로가기</a></li>
+                                    </ul>
+
+                                </div>
+                                <!-- End Footer Widget -->
+
+                                <!-- Footer Widget -->
+                                <div class="col-sm mt-30">
+
+                                    <h3 class="fw-title">Company</h3>
+
+                                    <ul class="fw-menu clearlist">
+                                        <li><a href="../showcase.html">Showcase</a></li><li><a href="../history.html">History</a></li>
+                                        <li><a href="../partners.html">Partners</a></li>
+                                    </ul>
+
+                                </div>
+                                <!-- End Footer Widget -->
+
+                                <!-- Footer Widget -->
+                                <div class="col-sm mt-30">
+
+                                    <h3 class="fw-title">Insight</h3>
+
+                                    <ul class="fw-menu clearlist">
+                                        <li><a href="../newsroom.html">Newsroom</a></li>
+                                        <li><a href="../newsletterlist.html">Newsletter</a></li>
+                                        <!-- 스티비 복구용: <li><a href="https://uengine.stibee.com/" target="_blank">Newsletter</a></li> -->
+                                        <li><a href="../interview.html">Interview</a></li>
+                                        <li><a href="../webinars.html">Webinars</a></li>
+                                        <li><a href="../bloglist.html">Blogs</a></li>
+                                    </ul>
+
+                                </div>
+                                <!-- End Footer Widget -->
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Footer Text -->
+                    <div class="row text-gray">
+                        
+                        <div style="width: 100%; text-align: center; margin: 0 auto;">
+                            <span style="font-size: 14px;">유엔진솔루션즈 | 사업자등록번호: 2118795355 | 대표: 장진영</span><br>
+                            <b>© uEngine 2026. All Rights Reserved.</b>
+                        </div>
+
+                        <div class="col-md-4 col-lg-3">
+                            <!-- <b>© uEngine 2026.</b> -->
+                        </div>
+                        
+                        <div class="col-md-7 offset-md-1 offset-lg-2 clearfix">
+                            
+                            <!-- Back to Top Link -->
+                            <div class="local-scroll float-end mt-n50 mt-sm-10">
+                                <a href="#top" class="link-to-top">                                
+                                    <i class="mi-arrow-up size-24"></i>
+                                    <span class="visually-hidden">Scroll to top</span>
+                                </a>
+                            </div>
+                            <!-- End Back to Top Link -->
+                            
+                        </div>
+                        
+                    </div>
+                    <!-- End Footer Text --> 
+                    
+                 </div>                 
+            </footer>
+            <!-- End Footer -->
+        
+        </div>
+        <!-- End Page Wrap -->      
+        
+        <!-- JS -->
+        <script src="../../js/jquery.min.js"></script>
+        <script src="../../js/bootstrap.bundle.min.js"></script>
+        <script src="../../js/plugins.js"></script>
+        <script src="../../js/jquery.ajaxchimp.min.js"></script>             
+        <script src="../../js/contact-form.js"></script>        
+        <script src="../../js/all.js"></script> 
+        <!-- End JS -->       
+        
+    </body>
+</html>
