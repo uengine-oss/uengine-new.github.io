@@ -1,6 +1,6 @@
 # Process mining — from ad hoc work to a formal process
 
-> Work that starts from an email and passes between people and agents leaves handover records. Once the same flow has piled up a few times, process mining finds the pattern and suggests it to an admin. When the admin registers it, the process starts on its own from the next similar email, and each step goes to the right person or agent.
+> Work that starts from an email and passes between people and agents leaves handover records. Once the same flow has piled up a few times, process mining finds the pattern and tells an admin. When the admin brings that flow into the company process map as a process and adopts it, the process starts on its own from the next similar email, and each step goes to the right person or agent.
 
 ## Drawing from the top vs. finding from the bottom
 
@@ -55,7 +55,7 @@ Receive request mail (Jinyoung Jang) → Draw floor plan (drawing agent) → Wri
 
 ## Try it 2 — The miner finds the pattern
 
-Every minute, the Lite server asks Process GPT's process miner (a calculation service that finds recurring flows), "Is there a recurring flow?" The miner finds flows with fixed calculations and no AI model, so the same records always give the same answer.
+Every minute, the Lite server asks Process GPT's process miner (a calculation service that finds recurring flows), "Is there a recurring flow?" (only on a server connected to the company process map — on a server without it, the search is off) The miner finds flows with fixed calculations and no AI model, so the same records always give the same answer.
 
 1. It builds the set of activities for each case and groups cases whose sets overlap by 60% or more (so that different kinds of work don't merge into one model).
 2. Within a group, it treats the activities that appear in at least half of the cases as **core activities**, and takes the most common order as the **main flow**.
@@ -75,56 +75,59 @@ In our run, this suggestion appeared within a minute of the reply that closed th
 | Clues for recognizing the next email | Formats dxf, docx, xlsx; words interior, design, proposal, quote, floor, plan |
 
 !!! tip "Watch the video"
-    The [process mining demo video](https://youtu.be/RFZOcq9Pj9E) shows the whole run in one go: email work records → suggestion → registration → the next email starting as a process (the demo accounts and customer names differ from this chapter).
+    The [process mining demo video](https://youtu.be/RFZOcq9Pj9E) shows the whole run in one go: email work records → suggestion → registration → the next email starting as a process (the video shows the screens from before the mining screen was merged into the company process map; the demo accounts and customer names differ from this chapter).
 
-## Try it 3 — The suggestion reaches the admin
+## Try it 3 — Open the admin's suggestion on the company process map
 
-Suggestion **notifications** go **only to admins**, because they decide whether to register a flow. The admin's Home shows the notification card "I found a recurring flow: Design proposal & quote." The card description says how many cases were handled and in what order.
+Suggestion **notifications** go **only to admins**, who decide whether to make it a process. The admin's Home shows the notification card "I found a recurring flow: Design proposal & quote." The card description says how many cases were handled and in what order, and asks the admin to decide on the company process map whether to make it a process.
 
-> The last 5 mail jobs were handled in the same order (Receive request mail → Draw floor plan → Write proposal → Prepare quote → Finance review → Reply to customer) …
+> The last 5 mail jobs were handled in the same order (Receive request mail → Draw floor plan → Write proposal → Prepare quote → Finance review → Reply to customer). Decide on the company process map whether to make it a process.
 
-![The admin's Home (Jinyoung Jang) — the "Suggestion" card. Click "Review" to open the suggestion screen](img/mining-notice.webp)
+![The admin's Home (Jinyoung Jang) — the "Suggestion" card (taken before its description changed). Clicking it opens the company process map](img/mining-notice.webp)
 
-Mining runs on its own, so **every member of the company** can see the mining screen. Click the **Process** tab at the top, then **Process mining ›** under the company process map title (same place on a phone). On a server without a company map, the **Process** tab shows the process list instead; click **Process mining →** at its head. The notification card's **Review** button, or an address ending in `/mining`, also opens the screen.
+There is no separate mining screen. The flows mining finds are shown on the **company process map in the Process tab** — the map already covers flows, evidence, adoption and BPMN, so in December 2026 the mining screen was merged into it. Click the notification card and the **＋ New process** panel opens on the left of the map, with the suggestion already chosen as material in its **Mining suggestions** tab. The panel opens even when the map is still empty or being counted. Old addresses (starting with `/mining`) open the map too.
 
-Above the list on the mining screen are two source filters, **Mail** and **Projects**. Suggestions found in email work are marked **Mail**, and flows repeated in projects (hand-offs, forks and merges) are marked **Projects**. Both are on at first. Turn **Projects** off and you see only the mail suggestions, as before the filter existed. Your choice is remembered on that device, the last filter that's on can't be turned off, and the counts include only the sources that are on. The suggestion screenshots in this chapter were taken before the filter existed.
+![The map opened from the notification card — in the ＋ New process panel on the left, the "Mining suggestions" tab has the suggestion chosen as material. Click "Draw on the map" to see its flow drawn on the map](img/map-mining-panel.webp)
 
-People who aren't admins see the same list, the flows found and their evidence. Only admins get the buttons that change things for the whole company: **Search again now**, **Needs confirmation**, **Register as a process**, **On hold** and fixing a flow by chat. Instead, members see the note "An admin decides whether to register this flow as a formal process." Another person's mail appears as **Another person's mail case** with only its date and step names; the customer, subject and files are shown only to that mailbox's owner and to admins (the same rule as the evidence on the **Process** tab map). In a project flow, everyone sees the same step cards, but the steps and people of each project case are shown only to that project's owner.
+Under the source line at the top of the map are two source filters, **Mail** and **Projects**. Each button shows how many flows and cases came from that source. Turn one off and the flows that came only from that source leave the chip row and **New**. Both are on at first, the choice is remembered per person on that device, and the last one that's on can't be turned off. A flow opened from a link stays on the map even when its source is off.
 
-Open the suggestion from the notification card or the mining screen, and you see the following. In this chapter the admin is team lead Jinyoung Jang.
+![The company process map — the source filters "Mail 2 flows · 9" and "Projects 1 flow · 3" under the source line, with two flows found in mail and one found in projects on the chip row](img/map-sources-filter.webp)
 
-![Suggestion screen — 5 cases repeated, 29 handover records, 52% handled by agents. For each step of the discovered flow: person or agent, the role, the tools and skills used, how many cases it appeared in (5/5, Finance review 4/5), and who has done it](img/mining-detail.webp)
+People who aren't admins see the same map, filters and evidence. Only admins change a process's stage (adoption) and **Recount**. In the evidence, another person's email subject and text are shown only to that mailbox's owner, and a project's steps and the people who did them only to that project's owner.
 
-![Real cases handled — one email is one case, and practice data is marked "Sample data". The two Moonlight Coffee cases are the live ones (48 min and 25 min); the second had no Finance review. Below are the evidence (4 cases in one order, 1 without Finance review) and the "On hold" and "Register as a process" buttons](img/mining-cases.webp)
+![The map for someone who isn't an admin — clicking the step "Merge" of a project flow shows "Only the project's owner can see this" in the evidence](img/map-member-evidence.webp)
 
-| Part | What it shows |
+| What you want | On the map |
 |---|---|
-| Discovered flows | The steps in order — people steps (role owners get a notification) and agent steps (run on their own) shown apart |
-| Steps | For each step, the role, the tools and skills used, and how many cases it appeared in |
-| Evidence | The real cases handled — customer, email subject, time taken, owner of each step. Cases loaded for practice are marked **Sample data** |
-| Decision | **Register as a process** · **On hold** |
+| See a flow found | Click its chip — the map draws its steps, owners and case counts; click a step to open its panel |
+| See the evidence | The step panel's **Evidence** — each email and handover read as that step |
+| Make it a process | **＋ New process** → choose material in **Mining suggestions** → **Draw on the map** |
+| Decide (formerly register · on hold) | **Manage ▾** › **This process's stage** — Watch · Proposal · Auto (admins) |
+| Search again now | **Manage ▾** › **Recount** (admins) |
 
-## Try it 4 — Register it as a process
+!!! note "A server without the company process map"
+    Lite uses the company process map (an Ontological DB) by default. On a server where it isn't connected, the recurring-work search and suggestion notifications are off, and the Process tab's process list shows one line: "Connect the company process map and recurring work will be found for you."
 
-When the admin clicks **Register as a process**, the miner derives the flow once more from all the cases so far and saves it through Process GPT's own process-definition save path.
+## Try it 4 — Bring it into the map and adopt it
 
-| What registering creates | Details |
+Click **Draw on the map** in the panel and the suggested flow is drawn on the map as a preview. Apply the preview and the flow goes onto the map as a new process. The admin then sets its stage under **Manage ▾** › **This process's stage**.
+
+| Stage | When the next similar email arrives |
 |---|---|
-| Process definition | BPMN, a form for each step, a start (request email arrives) and an end (reply sent) |
-| Agent steps | Drawing the floor plan and writing the proposal and quote run on their own, with the skills used so far (`cadcraft-floor-plan`, `docx-proposal`, `xlsx`) attached as they are |
-| Role owners | For people steps, the teammates who have been doing that work become the owners (Sales → Jinyoung Jang, Finance → Seoyeon Park) |
-| Link to the next email | When an email matches the clues in the table above (2 or more formats, or 2 or more words), it starts this process |
+| Auto (adopted) | The process starts on its own, and people watch |
+| Proposal | It asks before starting, and people decide at each step |
+| Watch (formerly "On hold") | It doesn't start; it only watches |
 
-Click **On hold** and the suggestion folds away, and the same pattern isn't suggested again. As more cases pile up, the decision stays the same and only the evidence grows. Even if newly grouped cases overlap more than half with an existing suggestion's cases, no new suggestion is made; they're added as evidence to that suggestion, so the same flow is never suggested twice.
+The owner role, agent steps, forms and skills of each step are set with the map's **Edit ▾** and the step panel. Before adopting, the simulation and the pre-adoption check show any warnings.
 
-![Registered — the label on the same screen changed from "Suggestion" to "Registered"](img/mining-registered.webp)
-
-!!! note "Check the case list before you register"
-    Registering derives the flow again from the cases so far, so a case that includes handovers unrelated to the flow can add unneeded branches to the definition. Shares after the customer reply are no longer added to cases, but skim the case list once before you register. If the derived flow has steps that run at the same time, the registered definition's BPMN draws them with a **parallel gateway** (a diamond with ＋), and branches where only one path is taken with an exclusive gateway (a diamond with ×). In our run, the one case without a Finance review gave the definition an exclusive **Split** before Finance review with two placeholder conditions (**Condition 1**, **Condition 2**) that nobody filled in; when the next email started the process, both Finance review and Reply to customer were handed out as to-dos at once.
+!!! note "Flows registered before"
+    Flows registered on the old mining screen before December 2026 still take their email (only the emails the map didn't take). To change or stop one, bring it into the map through **＋ New process** › **Mining suggestions** and decide there.
 
 ## Try it 5 — The next email becomes a process
 
-Once the process is registered, when a new design request email comes in, the assistant starts the registered process instead of making ad hoc drafts. The chat of the person who got the email shows this:
+The pictures in this section were taken before the mining screen was merged into the company process map, when flows were registered on the mining screen. Now a process adopted (Auto) on the map takes the next email the same way (the chat text and card may look different), and a flow registered before takes only the emails the map didn't take.
+
+Once the process is adopted (or was registered before), when a new design request email comes in, the assistant starts that process instead of making ad hoc drafts. The chat of the person who got the email shows this:
 
 > I'll handle the … mail with the registered 'Design proposal & quote' process. The step agents make the floor plan, proposal and quote, and the finance review goes to Finance.
 
