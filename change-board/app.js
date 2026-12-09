@@ -879,8 +879,9 @@
       put('유형', c.type ? [typePill(c), e && e.typeFrom ? el('span', { class: 'faint small', text: e.typeFrom + '에서' }) : null] : el('span', { class: 'faint', text: '없음' }))
       if (c.requester) put('요청자', c.requester + (e && e.via ? ' · ' + e.via : ''))
       const rs = roundsOf(c)
-      put('재작업', rs.length ? el('ul', { class: 'rw-rounds' }, rs.map((r) => el('li', { 'data-round': r.kind },
-        fmtFull(r.at) + ' · ' + r.kind + ' · ' + (r.by.join(' / ') || '기록 없음') + (r.ref ? ' · ' + r.ref : '')))) : el('span', { class: 'faint', text: c.rework > 0 ? c.rework + '번' : '없음' }))
+      put('재작업', rs.length ? el('ul', { class: 'rw-rounds' }, rs.map((r) => el('li', { 'data-round': r.kind, 'data-round-root': r.root || null,
+        title: r.root ? '사슬의 뿌리 ' + r.root + ' 에서 세요(여기서는 보이기만)' : null }, roundText(r)))) : el('span', { class: 'faint', text: c.rework > 0 ? c.rework + '번' : '없음' }))
+      if (issuesOn() && e && e.same) put(e.same.role === 'related' ? '관련 change' : '같은 이슈', issueDetail(e))
     }
     put('만든 때', c.createdDay ? fmtDay(c.createdAt) + ' · ' + relDay(c.createdAt) : fmtFull(c.createdAt) + ' · ' + rel(c.createdAt))
     put('바뀐 때', fmtFull(c.updatedAt) + ' · ' + rel(c.updatedAt))
@@ -3221,7 +3222,8 @@
   const NO_TYPE = '유형 없음'
   const UNKNOWN = '알 수 없음'
   const ROLE_ROWS = ['PO', '비즈니스', '아키텍트']
-  const STATS_COLS = ['key', '저장소', '제목', '단계', '유형', '유형 출처', '요청자', '받은 곳', '만든 때', '처음 결과', '끝난 때', '재작업', '사람', '영상', '고치는 change']
+  const STATS_COLS = ['key', '저장소', '제목', '단계', '유형', '유형 출처', '요청자', '받은 곳', '만든 때', '처음 결과', '끝난 때', '재작업', '사람', '영상', '고치는 change',
+    '같은 이슈'] // (v1.15 뒤에 덧붙임)
   const RVW_COLS = ['검수자', '역할', '승인', '놓침', '잡아냄', '지켜보는 중', '유지율', '잡아낸 비율', '점수(하한)', '마지막 검수']
   const RVW_HELP = [['검수자', ''], ['역할', 'PO = proposal 승인 · Accept, 비즈니스 = spec 승인, 아키텍트 = design 승인 — 한 사람이 여러 역할이면 줄을 나눔'],
     ['승인', '그 역할로 승인한 change 회차 수'], ['놓침', '승인한 뒤 14일 안에 같은 change 에 재작업이 생긴 수'],
@@ -3232,12 +3234,56 @@
   function normType(v) { v = str(v).replace(/\s*[·•‧・]\s*/g, ' · '); return TYPES.includes(v) ? v : '' }
   const lines = (v) => String(v == null ? '' : v).split(/\n+/).map((x) => x.trim()).filter(Boolean)
   // 「재작업」 칸: 회차마다 `<시각> · <검수 중|Accept 뒤|후속 change> · <누가(「 / 」로)|기록 없음>[ · <후속 key>]`
+  //   (v1.15) 후속 change 는 그 뒤 `[ · 같은 문제 다시|같은 요청 다시][ · 거쳐 <key>][ · → 뿌리 <key>][ · 까닭: <까닭>]` — 「→ 뿌리」 줄은 보이기만(세지 않음)
+  const SAME_KO = { 'same-problem': '같은 문제 다시', 'same-request': '같은 요청 다시', related: '관련' }
+  const SAME_ORDER = ['같은 문제 다시', '같은 요청 다시', '후속 change']
+  const KEY_LIKE = /^[A-Za-z0-9._-]+\/[a-z0-9][a-z0-9-]*$/
   function parseRounds(v) {
-    if (Array.isArray(v)) return v.map((r) => ({ at: parseTime(r.at), kind: str(r.kind), by: (r.by || []).map(str).filter(Boolean), ref: str(r.ref) }))
+    if (Array.isArray(v)) return v.map((r) => ({ at: parseTime(r.at), kind: str(r.kind), by: (r.by || []).map(str).filter(Boolean), ref: str(r.ref),
+      same: SAME_KO[r.same] || '', via: str(r.via), root: str(r.root), why: str(r.why) }))
     return lines(v).map((l) => {
       const p = l.split(' · ')
-      return { at: parseTime(p[0]), kind: str(p[1]), by: p[2] && str(p[2]) !== '기록 없음' ? p[2].split(' / ').map(str).filter(Boolean) : [], ref: str(p.slice(3).join(' · ')) }
+      const r = { at: parseTime(p[0]), kind: str(p[1]), by: p[2] && str(p[2]) !== '기록 없음' ? p[2].split(' / ').map(str).filter(Boolean) : [], ref: '', same: '', via: '', root: '', why: '' }
+      const rest = p.slice(3)
+      if (rest.length && KEY_LIKE.test(str(rest[0]))) r.ref = str(rest.shift())
+      for (let i = 0; i < rest.length; i++) {
+        const t = str(rest[i])
+        if (t.startsWith('까닭: ')) { r.why = str(rest.slice(i).join(' · ').slice(4)); break }
+        if (t === '같은 문제 다시' || t === '같은 요청 다시') r.same = t
+        else if (t.startsWith('거쳐 ')) r.via = str(t.slice(3))
+        else if (t.startsWith('→ 뿌리 ')) r.root = str(t.slice(5))
+        else r.ref = r.ref ? r.ref + ' · ' + t : t // (모르는 낱말은 예전처럼 ref 에 붙임)
+      }
+      return r
     })
+  }
+  // (v1.15) 「같은 이슈」 칸: 뒤에 온 change `<뿌리 key> · <같은 문제 다시|같은 요청 다시|후속 change>[ · 거쳐 <key>][ · 까닭: …]` ·
+  //   뿌리 `뿌리 · 뒤에 온 change N · 묶음 재작업 M[ · 난제: <까닭> / …]` · 관련 `관련 · <key>[ · 까닭: …]` · 그 밖 빈칸
+  function parseSame(v, o) {
+    if (o && typeof v !== 'string' && (o.root || o.issue || o.related)) { // 스냅숏(수집기 people 이 만든 그대로)
+      if (o.root && o.root !== o.key) return { role: 'member', root: str(o.root), kind: SAME_KO[o.followsKind] || '후속 change', via: (o.chain || []).length > 1 ? str(o.chain[0]) : '', why: str(o.followsWhy) }
+      if (o.issue) return { role: 'root', members: (o.issue.members || []).length, rework: +o.issue.rework || 0, hard: (o.issue.hard || []).map(str) }
+      return { role: 'related', key: str(o.related.key), why: str(o.related.why) }
+    }
+    const t = str(v)
+    if (!t) return null
+    const p = t.split(' · ')
+    const whyAt = p.findIndex((x) => str(x).startsWith('까닭: '))
+    const why = whyAt >= 0 ? str(p.slice(whyAt).join(' · ').slice(4)) : ''
+    const head = whyAt >= 0 ? p.slice(0, whyAt) : p
+    if (head[0] === '뿌리') {
+      const o2 = { role: 'root', members: 0, rework: 0, hard: [] }
+      head.slice(1).forEach((x) => {
+        let m
+        if ((m = /^뒤에 온 change (\d+)$/.exec(x))) o2.members = +m[1]
+        else if ((m = /^묶음 재작업 (\d+)$/.exec(x))) o2.rework = +m[1]
+        else if (x.startsWith('난제: ')) o2.hard = x.slice(4).split(' / ').map(str).filter(Boolean)
+      })
+      return o2
+    }
+    if (head[0] === '관련') return { role: 'related', key: str(head[1]), why }
+    if (KEY_LIKE.test(str(head[0]))) return { role: 'member', root: str(head[0]), kind: str(head[1]) || '후속 change', via: str((head.find((x) => x.startsWith('거쳐 ')) || '').slice(3)), why }
+    return null
   }
   // 「사람」 칸: 일마다 `<역할> · <이름> · <일> · <시각>` — 역할 = 등록 · PO · 비즈니스 · 아키텍트 · 피드백
   function parseActs(v) {
@@ -3261,15 +3307,17 @@
   function normStat(o) {
     const key = str(o && o.key)
     if (!key) return null
-    return { key, repo: str(o.repo), repoShort: str(o.repoShort) || key.split('/')[0], title: str(o.title) || key, stage: stageOf(o.stage).name,
+    return Object.assign({ key, repo: str(o.repo), repoShort: str(o.repoShort) || key.split('/')[0], title: str(o.title) || key, stage: stageOf(o.stage).name,
       type: normType(o.type), typeFrom: str(o.typeFrom), requester: str(o.requester) || UNKNOWN, via: str(o.via),
       createdAt: parseTime(o.createdAt), firstResultAt: parseTime(o.firstResultAt), endedAt: parseTime(o.endedAt),
-      rounds: parseRounds(o.rounds), acts: parseActs(o.acts), video: parseVideoStat(o.video), follows: str(o.follows) }
+      acts: parseActs(o.acts), video: parseVideoStat(o.video), follows: str(o.follows), same: parseSame(o.same, o) }, splitRounds(parseRounds(o.rounds)))
   }
+  // 세는 회차(rounds)와 사슬의 「→ 뿌리」 줄(echo — 보이기만)
+  function splitRounds(all) { return { rounds: all.filter((r) => !r.root), echo: all.filter((r) => r.root) } }
   function statsFromSheet(rows) {
     return tabRows(rows, STATS_COLS).map((g) => normStat({ key: g['key'], repo: g['저장소'], title: g['제목'], stage: g['단계'], type: g['유형'], typeFrom: g['유형 출처'],
       requester: g['요청자'], via: g['받은 곳'], createdAt: g['만든 때'], firstResultAt: g['처음 결과'], endedAt: g['끝난 때'], rounds: g['재작업'], acts: g['사람'],
-      video: g['영상'], follows: g['고치는 change'] })).filter(Boolean)
+      video: g['영상'], follows: g['고치는 change'], same: g['같은 이슈'] })).filter(Boolean)
   }
   function rvNum(v) {
     if (typeof v === 'number') return v
@@ -3301,7 +3349,28 @@
     return out
   }
   const statOf = (key) => (S.stats || []).find((e) => e.key === key) || null
-  const roundsOf = (c) => { const e = statOf(c.key); return e ? e.rounds : [] }
+  const roundsOf = (c) => { const e = statOf(c.key); return e ? e.rounds.concat(e.echo || []).sort((a, b) => (a.at || 0) - (b.at || 0)) : [] }
+  // (v1.15) 같은 이슈 묶음 — 「같은 이슈」 칸으로 뿌리 ↔ 뒤에 온 change 를 잇는다(같은 이슈인지는 수집기 · 모델이 정한 것 그대로).
+  //   뒤에 온 change(isMember)는 재작업률 분모에서 빼고 뿌리 하나로 센다. issueRes = 묶음 안에서 결과가 처음 나온 때.
+  const issuesOn = () => statsOn() && contractAtLeast('1.15')
+  function linkIssues(list) {
+    const by = {}, on = contractAtLeast('1.15') // (약속 1.15 미만 시트는 잇지 않음 — 재작업률은 예전대로 change 마다)
+    ;(list || []).forEach((e) => { by[e.key] = e; e.members = []; e.isMember = false })
+    ;(list || []).forEach((e) => {
+      const s = e.same
+      if (on && s && s.role === 'member' && s.root !== e.key && by[s.root]) { e.isMember = true; by[s.root].members.push(e) }
+    })
+    ;(list || []).forEach((e) => {
+      e.members.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+      const rs = [e.firstResultAt].concat(e.members.map((m) => m.firstResultAt)).filter((t) => isFinite(t))
+      e.issueRes = rs.length ? Math.min.apply(null, rs) : NaN
+    })
+  }
+  const issueRw = (e) => e.rounds.length + (e.members || []).reduce((a, m) => a + m.rounds.length, 0) // 묶음 재작업(뿌리에 모은 수)
+  function roundText(r) {
+    return fmtFull(r.at) + ' · ' + r.kind + (r.same ? ' · ' + r.same : '') + ' · ' + (r.by.join(' / ') || '기록 없음') + (r.ref ? ' · ' + r.ref : '') +
+      (r.via ? ' · 거쳐 ' + r.via : '') + (r.root ? ' · → 뿌리 ' + r.root : '') + (r.why ? ' — ' + r.why : '')
+  }
   function typePill(c) {
     if (!statsOn() || !c.type) return null
     return el('span', { class: 'pill type', 'data-type': c.type, title: '유형' + (statOf(c.key) && statOf(c.key).typeFrom ? ' — ' + statOf(c.key).typeFrom + '에서' : ''), text: c.type })
@@ -3387,7 +3456,7 @@
       const x = g[t] = g[t] || { name: t, n: 0, rw: 0, res: 0, rwres: 0 }
       const rw = e.rounds.length > 0
       x.n++; if (rw) x.rw++
-      if (isFinite(e.firstResultAt)) { x.res++; if (rw) x.rwres++ }
+      if (!e.isMember && isFinite(e.issueRes)) { x.res++; if (rw) x.rwres++ } // (v1.15) 같은 이슈는 뿌리 하나로
     })
     const order = TYPES.concat([NO_TYPE])
     return Object.values(g).sort((a, b) => b.n - a.n || order.indexOf(a.name) - order.indexOf(b.name))
@@ -3404,8 +3473,8 @@
     clear(box)
     const map = {}
     list.forEach((e) => {
-      if (!isFinite(e.firstResultAt)) return
-      const w = weekStart(e.firstResultAt)
+      if (e.isMember || !isFinite(e.issueRes)) return // (v1.15) 같은 이슈는 뿌리 하나로 · 묶음에서 결과가 처음 나온 주
+      const w = weekStart(e.issueRes)
       const g = map[w] = map[w] || { w, n: 0, k: 0 }
       g.n++; if (e.rounds.length) g.k++
     })
@@ -3438,14 +3507,20 @@
   }
   function renderStats() {
     const list = statsVisible()
-    const res = list.filter((e) => isFinite(e.firstResultAt)), rw = res.filter((e) => e.rounds.length)
+    // (v1.15) 재작업률은 이슈 단위 — 같은 이슈로 뒤에 온 change 는 분모에서 빼고 뿌리 하나로(묶음에서 결과가 처음 나온 때)
+    const res = list.filter((e) => !e.isMember && isFinite(e.issueRes)), rw = res.filter((e) => e.rounds.length)
     const nRounds = list.reduce((a, e) => a + e.rounds.length, 0)
+    const nSame = list.filter((e) => e.isMember).length, unit = issuesOn() ? '이슈' : '건'
     const sum = clear($('stSum'))
     add(sum, [el('span', null, ['change ', el('b', { class: 'num', text: String(list.length) }), '건(보드에서 빠진 것 포함)']),
-      el('span', null, ['결과가 나온 건 ', el('b', { class: 'num', text: String(res.length) })]),
-      el('span', { 'data-st': 'rate' }, ['재작업률 ', el('b', { class: 'num', text: res.length ? pct(rw.length, res.length) + '%' : '—' }), ' (' + res.length + '건 중 ' + rw.length + ')']),
+      el('span', null, ['결과가 나온 ' + unit + ' ', el('b', { class: 'num', text: String(res.length) })]),
+      el('span', { 'data-st': 'rate', title: issuesOn() ? '재작업 1번 이상인 이슈 ÷ 결과가 나온 이슈 — 같은 이슈로 뒤에 온 change 는 뿌리 하나로 셈' : null },
+        ['재작업률 ', el('b', { class: 'num', text: res.length ? pct(rw.length, res.length) + '%' : '—' }), ' (' + res.length + unit.replace('이슈', '개') + ' 중 ' + rw.length + ')']),
       el('span', null, ['재작업 ', el('b', { class: 'num', text: String(nRounds) }), '번']),
+      issuesOn() ? el('span', { 'data-st': 'same' }, ['같은 이슈 재요청 ', el('b', { class: 'num', text: String(nSame) }), '건']) : null,
       el('span', null, ['영상 있는 change ', el('b', { class: 'num', text: String(list.filter((e) => e.video.now > 0).length) })])])
+    $('typeRwNote').textContent = issuesOn() ? '재작업 1번 이상인 이슈 ÷ 결과가 나온 이슈(같은 이슈는 뿌리 하나로)' : '재작업 1번 이상 ÷ 결과가 나온 change'
+    $('weekNote').textContent = issuesOn() ? '결과가 처음 나온 주 기준 · 재작업 1번 이상인 이슈 ÷ 결과가 나온 이슈(같은 이슈는 뿌리 하나로)' : '결과가 처음 나온 주 기준 · 재작업 1번 이상 ÷ 결과가 나온 change'
     // 유형별
     const types = groupType(list)
     const anyType = (S.stats || []).some((e) => e.type)
@@ -3456,21 +3531,26 @@
     $('typeSub').textContent = 'change 유형마다 건수와 재작업률 — 막대를 누르면 그 유형만 봅니다' + (none ? ' · 유형이 없는 change ' + none + '건은 「유형 없음」' : '')
     // 재작업이 많은 건 · 주별 재작업률
     const box = clear($('reworkTop'))
-    const top = list.filter((e) => e.rounds.length).sort((a, b) => b.rounds.length - a.rounds.length || (b.rounds[b.rounds.length - 1].at || 0) - (a.rounds[a.rounds.length - 1].at || 0)).slice(0, 6)
+    // (v1.15) 같은 이슈로 뒤에 온 change 는 따로 줄을 세우지 않고 뿌리에 모은 수로(묶음 재작업)
+    const lastAt = (e) => Math.max.apply(null, [0].concat(e.rounds.map((r) => r.at || 0), (e.members || []).map((m) => Math.max.apply(null, [0].concat(m.rounds.map((r) => r.at || 0))))))
+    const top = list.filter((e) => !e.isMember && issueRw(e)).sort((a, b) => issueRw(b) - issueRw(a) || lastAt(b) - lastAt(a)).slice(0, 6)
     if (!top.length) box.appendChild(el('div', { class: 'empty', text: '재작업한 change 가 없습니다.' }))
     top.forEach((e) => {
       const kinds = {}
-      e.rounds.forEach((r) => { kinds[r.kind] = (kinds[r.kind] || 0) + 1 })
+      const all = (e.members || []).reduce((a, m) => a.concat(m.rounds), e.rounds.slice())
+      all.forEach((r) => { kinds[r.kind] = (kinds[r.kind] || 0) + 1 })
       const onBoard = !!findChange(e.key)
       box.appendChild(el(onBoard ? 'button' : 'div', { type: onBoard ? 'button' : null, class: 'rw-item', 'data-key': e.key,
-        onclick: onBoard ? (ev) => openDetail(e.key, ev.currentTarget) : null, title: e.rounds.map((r) => fmtFull(r.at) + ' · ' + r.kind + ' · ' + (r.by.join(' / ') || '기록 없음') + (r.ref ? ' · ' + r.ref : '')).join('\n') }, [
-        el('span', { class: 'rw-count num' }, [String(e.rounds.length), el('small', null, '회')]),
+        onclick: onBoard ? (ev) => openDetail(e.key, ev.currentTarget) : null, title: all.map(roundText).join('\n') }, [
+        el('span', { class: 'rw-count num' }, [String(all.length), el('small', null, '회')]),
         el('span', { style: 'min-width:0' }, [
           el('span', { class: 'rw-title', text: e.title, style: 'display:block' }),
-          el('span', { class: 'rw-meta', style: 'display:block', text: e.key + ' · ' + e.requester + ' · ' + Object.keys(kinds).map((k) => k + ' ' + kinds[k]).join(' · ') + ' · 지금 ' + e.stage }),
+          el('span', { class: 'rw-meta', style: 'display:block', text: e.key + ' · ' + e.requester + ' · ' + Object.keys(kinds).map((k) => k + ' ' + kinds[k]).join(' · ') +
+            ((e.members || []).length ? ' · 같은 이슈 ' + e.members.length : '') + ' · 지금 ' + e.stage }),
         ]),
       ]))
     })
+    renderSameIssues(list)
     drawWeekChart($('weekChart'), list)
     // 사람 — 요청자별(재작업 나눔) · 역할별 검수 · 피드백 · 이슈
     const rq = {}
@@ -3501,6 +3581,105 @@
     renderVideoStats(list)
     renderReviewerTable()
     renderStatsFoot()
+  }
+  // (v1.15) 같은 이슈 묶음 — 뿌리(처음 change)마다 뒤에 온 change 수 · 갈래 · 까닭 · 난제 · 조사, 누르면 펼침(뿌리 · 뒤에 온 change 줄)
+  function renderSameIssues(list) {
+    const wrap = $('sameIssueBlock')
+    wrap.hidden = !issuesOn()
+    if (wrap.hidden) return
+    const keys = {}
+    list.forEach((e) => { keys[e.key] = 1 })
+    const roots = (S.stats || []).filter((e) => e.members && e.members.length && (keys[e.key] || e.members.some((m) => keys[m.key])))
+    roots.sort((a, b) => b.members.length - a.members.length || issueRw(b) - issueRw(a) || (b.createdAt || 0) - (a.createdAt || 0))
+    $('siCount').textContent = '같은 이슈 재요청 ' + list.filter((e) => e.isMember).length + '건 · 묶음 ' + roots.length + '개'
+    const box = clear($('sameIssues'))
+    if (!roots.length) {
+      box.appendChild(el('div', { class: 'empty', 'data-si-empty': '1', text: '같은 이슈로 다시 온 change 가 없습니다 — 작업자가 요청을 받을 때 예전 change 와 같은 이슈인지 판정해 적으면 여기에 묶여요.' }))
+      return
+    }
+    roots.forEach((r) => box.appendChild(issueItem(r)))
+  }
+  function issueItem(r) {
+    const kinds = {}
+    r.members.forEach((m) => { const k = m.same.kind || '후속 change'; kinds[k] = (kinds[k] || 0) + 1 })
+    const hard = (r.same && r.same.role === 'root' && r.same.hard) || []
+    const sc = (S.scout || []).filter((x) => x.issue === r.key).sort((a, b) => (b.at || 0) - (a.at || 0))
+    const why = (r.members.find((m) => m.same.why) || { same: {} }).same.why
+    const d = el('details', { class: 'si-item' + (hard.length ? ' is-hard' : ''), 'data-root': r.key }, [
+      el('summary', null, [
+        el('span', { class: 'rw-count num' }, [String(r.members.length), el('small', null, '번 다시')]),
+        el('span', { class: 'si-main' }, [
+          el('span', { class: 'rw-title', text: r.title }),
+          el('span', { class: 'rw-meta', 'data-si-kinds': '1', text: r.key + ' · ' + Object.keys(kinds).sort((a, b) => SAME_ORDER.indexOf(a) - SAME_ORDER.indexOf(b)).map((k) => k + ' ' + kinds[k]).join(' · ') +
+            ' · 묶음 재작업 ' + issueRw(r) + '회' }),
+          why ? el('span', { class: 'si-why', text: '까닭: ' + why }) : null,
+          hard.length || sc.length ? el('span', { class: 'si-tags' }, [
+            hard.length ? el('span', { class: 'pill si-hard', 'data-si-hard': '1', title: '해결되지 않은 난제 — ' + hard.join(' / '), text: '난제' }) : null,
+            sc.length ? el('span', { class: 'pill si-scout', 'data-si-scout': String(sc.length), title: sc.map((x) => x.id + ' · ' + x.title).join('\n'),
+              text: '조사 ' + sc.length + '건(최근: ' + sc[0].id + ')' }) : null]) : null,
+        ]),
+      ]),
+      el('ul', { class: 'si-rows' }, [issueRow(r, null)].concat(r.members.map((m) => issueRow(m, m.same)))),
+      hard.length ? el('p', { class: 'si-note', 'data-si-hard-note': '1' }, [el('b', { text: '난제 ' }), hard.join(' · ') +
+        ' — 조사 에이전트가 새벽 5시에 Gemini Deep Research 로 다른 제품 · 오픈소스 · 연구의 해법을 먼저 찾아요(새 재작업이 오기 전에는 다시 하지 않아요).']) : null,
+      sc.length ? el('ul', { class: 'si-scouts' }, sc.map((x) => el('li', null, el('button', { type: 'button', class: 'si-link', 'data-si-scout-item': x.id,
+        onclick: () => showScout(x.id) }, '조사 ' + x.id + ' · ' + x.status + ' · ' + x.title)))) : null,
+    ])
+    if (S.openIssue === r.key) d.open = true
+    d.addEventListener('toggle', () => { if (d.open) S.openIssue = r.key; else if (S.openIssue === r.key) S.openIssue = '' })
+    return d
+  }
+  function keyPill(k, attr) {
+    const c = findChange(k)
+    return c ? el('button', { type: 'button', class: 'pill key on', [attr]: k, title: '눌러서 이 change 자세히 보기', onclick: (ev) => openDetail(k, ev.currentTarget) }, k)
+      : el('span', { class: 'pill key', [attr]: k, title: '지금 보드에 없는 change(통계에만 — 끝난 지 30일 지남)', text: k })
+  }
+  function issueRow(e, s) {
+    return el('li', { 'data-si-row': e.key }, [
+      el('span', { class: 'si-role' + (s ? '' : ' is-root'), text: s ? s.kind : '뿌리' }), keyPill(e.key, 'data-si-key'), el('span', { class: 'si-t', text: e.title }),
+      el('span', { class: 'faint small', text: e.stage + ' · ' + fmtDay(e.createdAt) + (s && s.via ? ' · 거쳐 ' + s.via : '') + ' · 재작업 ' + e.rounds.length }),
+      s && s.why ? el('span', { class: 'si-why', text: '까닭: ' + s.why }) : null,
+    ])
+  }
+  // 자세히 보기 「같은 이슈」 — 뒤에 온 change: 「이 change 는 <뿌리> 와 같은 이슈 — 같은 문제 다시: <까닭>」 · 뿌리: 「같은 이슈로 다시 온 요청 N」
+  function issueDetail(e) {
+    const s = e.same
+    const toBundle = (root) => el('button', { type: 'button', class: 'si-link', 'data-si-open': root, onclick: () => { closeDetail(); openIssue(root) } }, '묶음 보기')
+    if (s.role === 'member') {
+      return el('span', { class: 'si-detail', 'data-si-detail': 'member' }, ['이 change 는 ', keyPill(s.root, 'data-si-root'), ' 와 같은 이슈 — ' + s.kind + (s.why ? ': ' + s.why : '') +
+        (s.via ? ' (거쳐 ' + s.via + ')' : '') + ' ', toBundle(s.root)])
+    }
+    if (s.role === 'root') {
+      const ms = e.members || []
+      return el('span', { class: 'si-detail', 'data-si-detail': 'root' }, ['같은 이슈로 다시 온 요청 ' + (ms.length || s.members) + ' — 묶음 재작업 ' + (ms.length ? issueRw(e) : s.rework) + '회 ',
+        s.hard.length ? el('span', { class: 'pill si-hard', title: s.hard.join(' / '), text: '난제' }) : null, ' '].concat(ms.map((m) => [keyPill(m.key, 'data-si-member'), ' ']), [toBundle(e.key)]))
+    }
+    return el('span', { class: 'si-detail', 'data-si-detail': 'related' }, [keyPill(s.key, 'data-si-related'), ' 와 같은 영역의 새 요구(재작업 아님)' + (s.why ? ' — ' + s.why : '')])
+  }
+  function openIssue(root) {
+    S.openIssue = root
+    if (S.space !== 'changes') setSpace('changes')
+    setView('stats')
+    setTimeout(() => {
+      const d = document.querySelector('.si-item[data-root="' + CSS.escape(root) + '"]')
+      if (!d) return
+      d.open = true
+      try { d.scrollIntoView({ block: 'center' }) } catch (e) { /* 없음 */ }
+      d.classList.add('flash')
+    }, 30)
+  }
+  function showScout(id) {
+    const x = (S.scout || []).find((y) => y.id === id)
+    if (x && !(SCOUT_STATES.find((s) => s[0] === S.scoutState) || SCOUT_STATES[0])[2](x)) S.scoutState = 'all'
+    S.scoutKind = ''
+    setSpace('scout')
+    renderScout()
+    setTimeout(() => {
+      const n = document.querySelector('#scoutList .q-card.sc[data-scout="' + CSS.escape(id) + '"]')
+      if (!n) return
+      try { n.scrollIntoView({ block: 'center' }) } catch (e) { /* 없음 */ }
+      n.classList.add('flash')
+    }, 30)
   }
   // 영상 — 유형별: change 수 · 영상 있음 · 없음 · 이전 판(편) · 못 만듦 · 마케팅 함 · 제작 파일 지움 · 모름
   function renderVideoStats(list) {
@@ -3558,9 +3737,14 @@
   function renderStatsFoot() {
     const f = clear($('statsFoot'))
     add(f, [el('b', null, '읽는 법 '),
-      '재작업 = 결과가 나온 뒤 일이 다시 더해진 것입니다. 세 갈래로 나누어 셉니다. 「검수 중」은 검수 요청(검수 대기) 뒤에 피드백이 오고 그다음 change 폴더에 커밋이 더해졌거나, 검수 요청을 거두고 「구현 중」으로 돌아갔다가 다시 검수를 요청한 때입니다(피드백에 답만 하고 끝나면 세지 않습니다). 「Accept 뒤」는 Accept 로 끝난 change 에 다시 피드백이 온 때입니다. 「후속 change」는 새 change 가 「- 고치는 change: <key>」로 그 change 를 고칠 때입니다. ',
-      '재작업률 = 재작업 1번 이상 ÷ 결과가 나온 change 입니다. 결과가 나온 때 = 처음 검수를 요청하거나 병합 · Accept 된 때입니다. 주별 재작업률은 이때가 속한 주(월~일)로 셉니다. ',
+      '재작업 = 결과가 나온 뒤 일이 다시 더해진 것입니다. 세 갈래로 나누어 셉니다. 「검수 중」은 검수 요청(검수 대기) 뒤에 피드백이 오고 그다음 change 폴더에 커밋이 더해졌거나, 검수 요청을 거두고 「구현 중」으로 돌아갔다가 다시 검수를 요청한 때입니다(피드백에 답만 하고 끝나면 세지 않습니다). 「Accept 뒤」는 Accept 로 끝난 change 에 다시 피드백이 온 때입니다. 「후속 change」는 새 change 가 「- 고치는 change: <key>」로 그 change 를 고칠 때입니다' +
+        (issuesOn() ? '(같은 이슈로 판정된 change 도 — 아래 「같은 이슈」). ' : '. '),
+      issuesOn() ? '재작업률 = 재작업이 1번 이상인 이슈 ÷ 결과가 나온 이슈입니다. 같은 이슈로 뒤에 온 change 는 분모에서 빼고 뿌리(처음 change) 하나로 셉니다. 같은 이슈를 change 여럿으로 냈을 때 재작업률이 낮아 보이지 않게 하려는 것입니다. 결과가 나온 때 = 묶음에서 처음 검수를 요청하거나 병합 · Accept 된 때입니다. 주별 재작업률은 이때가 속한 주(월~일)로 셉니다. '
+        : '재작업률 = 재작업 1번 이상 ÷ 결과가 나온 change 입니다. 결과가 나온 때 = 처음 검수를 요청하거나 병합 · Accept 된 때입니다. 주별 재작업률은 이때가 속한 주(월~일)로 셉니다. ',
       '이슈 = 검수 중이거나 Accept 뒤에 낸 피드백입니다(그 전의 피드백은 방향을 잡는 말로 봅니다). 기간 거르기는 만든 때(요청을 받은 때)를 기준으로 합니다. 검수자 평가는 거르기와 상관없이 지금까지의 모든 기록을 봅니다.',
+      issuesOn() ? el('br') : null, issuesOn() ? el('b', null, '같은 이슈 ') : null,
+      issuesOn() ? '들어온 요청이 예전 change 와 같은 이슈인지는 작업자(모델)가 요청을 읽고 판단합니다. 「같은 문제 다시」는 같은 증상 · 결함이 다시 온 것(고친 것이 안 됐거나 되돌아감)이고, 「같은 요청 다시」는 같은 것을 다시 요청하거나 같은 요청을 고쳐 다시 낸 것입니다. 둘 다 처음 change(뿌리)의 재작업으로 셉니다. A ← B ← C 처럼 이어지면 뿌리 A 에 모으고, 가운데 B 의 재작업 줄에는 「→ 뿌리 A」로 보이기만 합니다. 같은 영역의 새 요구(관련)는 재작업으로 세지 않습니다. ' +
+        '난제 = 묶음에 끝나지 않은 change 가 있거나, 끝난 뒤 30일 안에 같은 이슈가 다시 왔거나, 묶음 재작업이 2회 이상인 것입니다. 조사 에이전트가 새벽 5시에 Gemini Deep Research 로 다른 제품 · 오픈소스 · 연구의 해법을 먼저 찾습니다(새 재작업이 오기 전에는 같은 묶음을 다시 조사하지 않습니다).' : null,
       el('br'), el('b', null, '유형 '), 'change 마다 하나(' + TYPES.map((t) => t === '문서 · 영상' ? '「문서 · 영상」' : t).join(' · ') + ')입니다. 시트 「변경」의 「유형」 칸에서 고른 값을 먼저 따릅니다. 그다음은 proposal 의 「- 유형:」 줄, 마지막은 이 맥의 types.json(작업자가 proposal 을 읽고 정한 것)을 따릅니다.',
       el('br'), el('b', null, '영상 '), '홍보하지 않는 change(결함 수정 같은 것)의 영상은 보고 확인만 한 뒤 제작 파일을 바로 지웁니다. 지웠다는 줄이 없으면 그 change 는 「모름」으로 셉니다.'])
   }
@@ -3616,7 +3800,7 @@
      시트 「조사」 탭(수집기만 씀)을 그대로 보인다 — 화면은 뜻을 읽지 않는다. 사람이 고르는 것은 받은 사건 셋:
      「추가 조사」 scout-deepen(역할 있는 누구나 — 블로그식 보고) · 「채택」 scout-adopt(PO — 새 요청 → change) · 「버림」 scout-drop(PO — 글 첫 줄 `reason=…`).
      약속 1.14 시트(또는 스냅숏의 scout)에서만 보인다 — 1.13 이하 시트는 칸 · 단추를 모두 숨긴다. */
-  const SCOUT_COLS = ['번호', '찾은 때', '갈래', '제목', '요약', '쓸모', '관련 기능', '출처', '상태', '보고', '보고한 때', 'change', '처리']
+  const SCOUT_COLS = ['번호', '찾은 때', '갈래', '제목', '요약', '쓸모', '관련 기능', '출처', '상태', '보고', '보고한 때', 'change', '처리', '같은 이슈'] // (v1.15 뒤에 덧붙임)
   const SCOUT_KINDS = ['재작업 해법', 'UI/UX', '신제품', '뉴스', '기술', '요청'] // 요청 = 사람이 직접 맡긴 조사(대시보드 「조사 요청」 · 채팅)
   const SCOUT_KIND_CLS = { '재작업 해법': 'k-rework', 'UI/UX': 'k-uiux', 신제품: 'k-product', 뉴스: 'k-news', 기술: 'k-tech', 요청: 'k-request' }
   const SCOUT_OPEN = ['새로', '추가 조사 중', '보고 있음']
@@ -3655,7 +3839,7 @@
     return { id, at: parseTime(g['찾은 때']), kind: str(g['갈래']), title: str(g['제목']) || id, summary: multi(g['요약']), value: str(g['쓸모']),
       caps: splitDot(g['관련 기능']), sources: scoutSources(g['출처']), status: str(g['상태']) || '새로', report: multi(g['보고']),
       reportedAt: parseTime(g['보고한 때']), reportedText: str(g['보고한 때']), changes: splitDot(g.change),
-      history: multi(g['처리']).split('\n').map(str).filter(Boolean) }
+      history: multi(g['처리']).split('\n').map(str).filter(Boolean), issue: KEY_LIKE.test(str(g['같은 이슈'])) ? str(g['같은 이슈']) : '' }
   }
   // 이 브라우저가 본 것(localStorage): i = 본 항목 번호, r = 본 보고(번호 → 보고한 때)
   function scoutSeenLoad() {
@@ -3761,6 +3945,9 @@
       x.summary ? el('p', { class: 'q-text sc-sum', text: x.summary }) : null,
       x.value ? el('p', { class: 'sc-line', 'data-sc-value': '1' }, [el('b', { text: '쓸모' }), ' ' + x.value]) : null,
       x.caps.length ? el('p', { class: 'sc-line sc-caps', 'data-sc-caps': '1' }, [el('b', { text: '관련 기능' })].concat(x.caps.map((c) => [' ', el('span', { class: 'pill', text: c })]))) : null,
+      x.issue && issuesOn() ? el('p', { class: 'sc-line', 'data-sc-issue': x.issue }, [el('b', { text: '같은 이슈' }), ' 난제 묶음 ',
+        el('button', { type: 'button', class: 'pill key on', 'data-sc-issue-btn': x.issue, title: '눌러서 통계 「같은 이슈 묶음」에서 보기', onclick: () => openIssue(x.issue) }, x.issue),
+        ' — 채택하면 그 change 도 이 묶음에 들어가요']) : null,
       x.sources.length ? el('div', { class: 'sc-src' }, [el('b', { text: '출처' }), el('ul', null, x.sources.map((s) => el('li', null,
         s.url && safeHref(s.url) ? el('a', { href: s.url, target: '_blank', rel: 'noopener', title: s.url, text: s.title }) : s.title)))]) : null,
       x.report ? scoutReport(x, freshRep) : x.status === '추가 조사 중' ? el('p', { class: 'sc-line faint', 'data-sc-wait': '1', text: '보고를 쓰는 중이에요 — 조사 에이전트가 매시 정각에 이어서 써요.' }) : null,
@@ -3939,6 +4126,7 @@
     S.changes = m.changes; S.info = m.info; S.title = m.title || S.title
     S.roles = m.roles || null
     S.stats = m.stats || null; S.reviewers = m.reviewers || null // (v1.13)
+    linkIssues(S.stats) // (v1.15) 같은 이슈 묶음
     S.lastRead = Date.now(); S.readOk = true
     // 받은 사건: 시트에 보이게 된 내 줄은 지역 사본에서 뺀다(같은 key · 종류 · 누가 · 시각). 3분이 지나도 안 보이면 버린다
     S.events = m.events || []
