@@ -103,6 +103,7 @@ These are the values you'll change most often.
 | `DEMO_LOGIN` | `0` | If `1`, the fixed code `000000` is also accepted (see the warning below) |
 | `PUBLIC_URL`, `LITE_BIND` | `http://localhost:18080`, `127.0.0.1` | Change these to connect from other PCs |
 | `FOLDERS_IMPORT_MAX_MB` | `2048` | How much one 「New folder」 import from a GitHub address takes (MB, 2GB by default) — separate from the upload limit (200MB). See "New folder from a GitHub address — import limits" below |
+| `BROWSER_STALL_MS` | `600000` (10 min) | When a browser task has not moved for this long (ms), its card shows "Waiting · … Try again · Stop". Waiting again for the same long generation counts from when the first wait began ([Chapter 6](browser.html)) |
 
 After editing `.env`, run `./install.sh` again and the containers restart with the new values. Your data stays as it is.
 
