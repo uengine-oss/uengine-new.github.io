@@ -138,6 +138,21 @@ When you paste a GitHub address in 「New folder」, the server takes only the n
 - Folders synced with GitHub use the same size and time limits.
 - On Kubernetes, set the same values as the server's environment variables (`PRO_FOLDERS_IMPORT_MAX_MB` and the other `PRO_` names).
 
+### Opening a ZIP as a folder — limits and the temporary cache
+
+Pressing a ZIP — a mail attachment, a file uploaded to a chat, a file in a shared folder — shows what is inside as a folder, and a file inside opens right there. The list is read from the archive's central directory only; a file inside is unpacked alone, when it is opened, into the server's temporary cache. The defaults are fine; to change them, put these keys in `.env` and run `./install.sh` again.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `ZIP_MAX_ARCHIVE_MB` | `200` | The largest archive opened as a folder (MB) |
+| `ZIP_MAX_ENTRIES`, `ZIP_MAX_TOTAL_MB` | `10000`, `500` | Entries in it, and all of them unpacked (MB). Over either, the archive is not opened |
+| `ZIP_MAX_ENTRY_MB`, `ZIP_MAX_RATIO` | `100`, `100` | One entry unpacked (MB), and how much it grows when unpacked (entries over 1 MB). An entry over either is listed with the reason and not opened |
+| `ZIP_CACHE_MINUTES`, `ZIP_CACHE_MAX_MB` | `60`, `1024` | How long the cache is kept after its last use (minutes) and its total size (MB). Checked every 10 minutes; the oldest go first |
+| `ZIP_CACHE_ENTRY_MB` | `20` | The largest entry kept unpacked in the cache (MB). Larger ones are unpacked as they are sent, never kept on disk |
+
+- Who may open it is whoever may open the original (that mail, that room, that folder). A password-protected ZIP says so; a damaged ZIP, a path pointing outside the archive and a link are never opened.
+- On Kubernetes, set the same values as the server's environment variables (`PRO_ZIP_MAX_ARCHIVE_MB` and so on, with `PRO_`). If the server's `/tmp` is a size-limited emptyDir, keep `ZIP_CACHE_MAX_MB` well under that limit.
+
 ## Ports and addresses
 
 | Port | What |
