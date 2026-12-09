@@ -1220,7 +1220,8 @@
     return new Promise((resolve) => {
       const prev = document.activeElement
       const ta = o.input ? el('textarea', { 'aria-label': o.input, maxlength: '2000', placeholder: o.input, 'aria-required': o.required ? 'true' : null }) : null
-      const finish = (v) => { document.removeEventListener('keydown', onKey, true); wrap.remove(); if (prev && prev.isConnected) prev.focus(); resolve(v) }
+      let viaBack = false // (뒤로 가기 = 취소 — 위 「뒤로 가기 = 열린 팝업 닫기」)
+      const finish = (v) => { if (!viaBack) popLayer('confirm'); document.removeEventListener('keydown', onKey, true); wrap.remove(); if (prev && prev.isConnected) prev.focus(); resolve(v) }
       // (v1.9) o.extra: 글 칸 위에 넣을 칸(고르기 등) · o.valid(): 참이어야 보냄(아니면 o.need 를 보인다)
       const okNow = () => (!o.required || !!ta.value.trim()) && (!o.valid || !!o.valid())
       const okB = el('button', { type: 'button', class: 'btn primary' + (o.danger ? ' danger' : ''), 'data-confirm': 'ok',
@@ -1246,6 +1247,7 @@
       }
       document.addEventListener('keydown', onKey, true)
       document.body.appendChild(wrap)
+      pushLayer('confirm', () => { viaBack = true; finish(null) })
       sync()
       setTimeout(() => (ta || okB).focus(), 20)
     })
@@ -2002,6 +2004,7 @@
     $('nrRsSub').textContent = c.key + ' — 우려 · 질문을 보내면 작업자가 조사해 research/ 에 「가능 · 조건부 가능 · 불가」 보고서를 남겨요'
     document.querySelector('.nr-drawer').classList.add('nr-research')
     NR.open = true
+    pushLayer('new', () => closeNew(true)) // (뒤로 가기 = 닫기)
     NR.opener = opener || null
     $('toast').hidden = true
     renderNrFiles()
@@ -2032,6 +2035,7 @@
   function openNew(opener) {
     if (newWhy() || NR.open) return
     NR.open = true
+    pushLayer('new', () => closeNew(true)) // (뒤로 가기 = 닫기)
     NR.opener = opener || null
     $('toast').hidden = true
     fillNewRepos()
@@ -2044,8 +2048,9 @@
     fillNewFoot()
     setTimeout(() => { $('nrText').focus() }, 30)
   }
-  function closeNew() {
+  function closeNew(fromBack) {
     if (!NR.open) return
+    if (fromBack !== true) popLayer('new')
     // 녹음 중이면 멈추고 그 녹음은 남긴다(다시 열면 그대로) · 마이크를 묻는 중이면 그만둔다
     if (VO.rec && VO.rec.recorder) stopVoice()
     else if (VO.rec) { VO.rec = null; renderVoice() }
@@ -3117,19 +3122,45 @@
       })
   }
 
+  /* ── 뒤로 가기 = 열린 팝업 닫기(2026-12-09 사용자 「팝업을 닫는 행위를 보통 모바일에서는 백 버튼을 누를 거기 때문에」) ──
+     팝업(자세히 보기 · 새 요청 서랍 · 확인 창)을 열 때 방문 기록에 같은 주소로 한 칸을 넣고, 뒤로 가기(popstate)면 가장 위의
+     팝업을 닫는다. 단추 · Esc · 바깥 누르기로 닫으면 넣어 둔 칸을 history.back() 으로 걷는다(그 popstate 는 건너뜀). */
+  const LAYERS = [] // [{ name, close(fromBack) }]
+  let backWalk = 0
+  function pushLayer(name, close) {
+    LAYERS.push({ name, close })
+    try { history.pushState({ cbLayer: LAYERS.length }, '', location.href) } catch (e) { /* (file: 주소 등) */ }
+  }
+  function popLayer(name) {
+    let i = LAYERS.length - 1
+    while (i >= 0 && LAYERS[i].name !== name) i--
+    if (i < 0) return
+    LAYERS.splice(i, 1)
+    backWalk++
+    try { history.back() } catch (e) { backWalk-- }
+  }
+  window.addEventListener('popstate', () => {
+    if (backWalk > 0) { backWalk--; setUrl(); return }
+    const top = LAYERS.pop()
+    if (top) top.close(true)
+  })
+
   /* ── 서랍 ── */
   function findChange(key) { return S.changes.find((c) => c.key === key) || null }
   function openDetail(key, opener) {
+    const was = S.open
     S.open = key
     S.opener = opener || null
     $('drawer').hidden = false
     document.body.style.overflow = 'hidden'
     renderDrawer(false)
+    if (!was) pushLayer('detail', () => closeDetail(true)) // (다른 change 로 건너가면 칸을 더 넣지 않는다)
     setUrl()
     setTimeout(() => { const x = document.querySelector('#drawer .close'); if (x) x.focus() }, 30)
   }
-  function closeDetail() {
+  function closeDetail(fromBack) {
     if (!S.open) return
+    if (fromBack !== true) popLayer('detail')
     const key = S.open
     S.open = null
     $('drawer').hidden = true
@@ -3850,6 +3881,7 @@
     $('nrText').placeholder = SCOUT_REQ_PH
     document.querySelector('.nr-drawer').classList.add('nr-research', 'nr-scout')
     NR.open = true
+    pushLayer('new', () => closeNew(true)) // (뒤로 가기 = 닫기)
     NR.opener = opener || null
     $('toast').hidden = true
     renderNrFiles()
