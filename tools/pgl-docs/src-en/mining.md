@@ -79,15 +79,17 @@ In our run, this suggestion appeared within a minute of the reply that closed th
 
 ## Try it 3 — The suggestion reaches the admin
 
-Suggestions go **only to admins**. The admin's Home shows the notification card "I found a recurring flow: Design proposal & quote." The card description says how many cases were handled and in what order.
+Suggestion **notifications** go **only to admins**, because they decide whether to register a flow. The admin's Home shows the notification card "I found a recurring flow: Design proposal & quote." The card description says how many cases were handled and in what order.
 
 > The last 5 mail jobs were handled in the same order (Receive request mail → Draw floor plan → Write proposal → Prepare quote → Finance review → Reply to customer) …
 
 ![The admin's Home (Jinyoung Jang) — the "Suggestion" card. Click "Review" to open the suggestion screen](img/mining-notice.webp)
 
-When someone who isn't an admin opens the mining screen (address ending in `/mining`), the server refuses the suggestion list and the suggestion details. In the current English version the screen then simply shows no suggestions (the Korean screen says "Only admins can see this.").
+Mining runs on its own, so **every member of the company** can see the mining screen. Click the **Process** tab at the top, then **Process mining ›** under the company process map title (same place on a phone). On a server without a company map, the **Process** tab shows the process list instead; click **Process mining →** at its head. The notification card's **Review** button, or an address ending in `/mining`, also opens the screen.
 
-![Minji Kim (not an admin) on the mining screen — no suggestions are listed for her. Only admins see suggestions, register them and put them on hold](img/mining-denied.webp)
+Above the list on the mining screen are two source filters, **Mail** and **Projects**. Suggestions found in email work are marked **Mail**, and flows repeated in projects (hand-offs, forks and merges) are marked **Projects**. Both are on at first. Turn **Projects** off and you see only the mail suggestions, as before the filter existed. Your choice is remembered on that device, the last filter that's on can't be turned off, and the counts include only the sources that are on. The suggestion screenshots in this chapter were taken before the filter existed.
+
+People who aren't admins see the same list, the flows found and their evidence. Only admins get the buttons that change things for the whole company: **Search again now**, **Needs confirmation**, **Register as a process**, **On hold** and fixing a flow by chat. Instead, members see the note "An admin decides whether to register this flow as a formal process." Another person's mail appears as **Another person's mail case** with only its date and step names; the customer, subject and files are shown only to that mailbox's owner and to admins (the same rule as the evidence on the **Process** tab map). In a project flow, everyone sees the same step cards, but the steps and people of each project case are shown only to that project's owner.
 
 Open the suggestion from the notification card or the mining screen, and you see the following. In this chapter the admin is team lead Jinyoung Jang.
 
