@@ -24,20 +24,49 @@
 | `mvn -o dependency:tree`가 `Cannot access central in offline mode … maven-dependency-plugin`으로 실패합니다 | 오프라인 상태라 플러그인을 다운로드하지 못했습니다 | 온라인에서 `mvn dependency:tree`를 한 번 실행합니다. Claude는 `~/.m2`의 POM을 읽어 대신 확인했습니다 | 확인 |
 | 「wrote 2 memories · 1 failed」 | 처음 실행할 때 `MEMORY.md`가 없어 읽기에 실패했습니다 | 무시해도 됩니다. 두 파일은 정상적으로 저장됐습니다 | 확인 |
 
-## 훅 (5~6장)
-
-5~6장 본문은 준비 중입니다. 아래 항목은 그 장의 실습을 녹화하면서 먼저 확인한 것입니다.
+## 훅: 끝내기 전에 시험 (5장)
 
 | 증상 | 원인 | 조치 | 확인 |
 |---|---|---|---|
-| `/hooks`에는 `[Project]` Stop 훅이 보이는데 작업을 마쳐도 훅이 실행되지 않습니다. `claude --debug hooks` 로그에 `Skipping SessionStart:startup hook execution - workspace trust not accepted`가 표시됩니다 | 해당 폴더를 신뢰하도록 설정하지 않았습니다. 대화형 세션에서는 신뢰하지 않은 폴더의 훅을 건너뜁니다 | 처음 실행할 때 나오는 신뢰 확인 창에서 「Yes, I trust this folder」를 고릅니다. 훅 실행 여부는 `claude --debug hooks`로 확인합니다 | 원인 확인 |
-| Stop 훅의 테스트가 통과하면 화면에 아무것도 표시되지 않아 실행 여부를 알 수 없습니다 | 종료 코드가 0이고 출력이 없으면 별도 표시 없이 통과합니다 | 통과할 때도 `{"systemMessage": "mvn test 통과 (테스트 N건)"}`을 출력하도록 요청합니다 | 확인 |
+| `/hooks`에는 `[Project]` Stop 훅이 보이는데 작업을 마쳐도 훅이 실행되지 않습니다. `claude --debug hooks` 로그에 `Skipping SessionStart:startup hook execution - workspace trust not accepted`가 표시됩니다 | 해당 폴더를 신뢰하도록 설정하지 않았습니다. 대화형 세션에서는 신뢰하지 않은 폴더의 훅을 건너뜁니다 | 처음 실행할 때 나오는 신뢰 확인 창에서 「Yes, I trust this folder」를 선택합니다. 창이 뜨지 않으면 아래 상자를 확인합니다 | 확인 |
+| Stop 훅의 테스트가 통과하면 화면에 아무것도 표시되지 않아 실행 여부를 알 수 없습니다 | 종료 코드가 0이고 출력이 없으면 별도 표시 없이 통과합니다 | 통과할 때도 `{"systemMessage": "mvn test 통과 (테스트 N건)"}`을 출력하도록 요청합니다. 화면에 `⎿ Stop says: …`로 표시됩니다 | 확인 |
+| `src/main/java`만 고쳤는데 훅이 「테스트부터」라는 안내 없이 통과시킵니다 | 훅은 HEAD와 비교해 시험의 변경 여부를 확인합니다. 앞 작업의 시험 파일이 커밋되지 않고 남아 있었습니다 | 작업 하나가 끝날 때마다 커밋합니다. `git status`로 남은 파일을 확인합니다 | 확인 |
 | 훅 스크립트가 `jq: command not found`로 실패합니다 | Claude가 만든 셸 훅이 입력 JSON을 `jq`로 읽습니다 | macOS에서는 `brew install jq`, Ubuntu에서는 `sudo apt install jq`를 실행합니다. Windows는 Git Bash에 jq를 설치하거나 훅을 Python으로 작성하도록 요청합니다 | 확인 못 함 |
 | 화면의 오류 메시지를 검사하는 시험에서 영어 메시지를 받습니다 | MockMvc 요청에 로케일이 없으면 기본 메시지(영어)를 사용합니다 | 시험 요청에 한국어 로케일을 지정합니다(Claude가 스스로 고쳤습니다) | 확인 |
-| 자동 모드에서 `classifier gave no verdict … a hook changed this call's input`으로 명령이 한 번 거절됩니다 | PreToolUse 훅이 명령을 수정해 자동 모드 분류기가 판정하지 않았습니다 | 같은 명령을 다시 시도하면 바뀐 입력으로 판정됩니다 | 확인 |
 
 !!! warning "신뢰 확인 창이 뜨지 않을 때"
-    이 교재 제작에 사용한 맥에서는 Claude Code 2.1.333이 처음 여는 폴더에서도 신뢰 확인 창을 띄우지 않았습니다(2.1.323 때는 떴습니다). 하지만 폴더를 신뢰하지 않았다는 이유로 훅 실행을 건너뛰었습니다. `claude -p`(대화 없는 실행)는 신뢰 확인을 거치지 않아 같은 훅이 실행됐습니다. 같은 증상이면 `claude --debug hooks`로 로그를 확인한 뒤, 공식 문서의 권한 · 워크스페이스 신뢰 안내를 따릅니다.
+    이 교재 제작에 사용한 맥에서는 Claude Code 2.1.333이 처음 여는 폴더에서도 신뢰 확인 창을 띄우지 않았습니다(2.1.323 때는 떴습니다). 그런데도 폴더를 신뢰하지 않았다는 이유로 훅 실행을 건너뛰었습니다. `claude -p`(대화 없는 실행)는 신뢰 확인을 거치지 않아 같은 훅이 실행됐습니다.
+
+    이때는 사용자 설정 파일 `~/.claude.json`을 백업한 뒤, `projects` 아래 **실습 폴더 한 곳**의 `hasTrustDialogAccepted`를 `true`로 바꿨습니다. 새 세션에서는 로그의 신뢰 경고가 사라지고, 작업을 마칠 때 `Stop says: mvn test 통과 (테스트 92건)`이 표시됐습니다. 사용자 전체 설정이므로 Claude에게 맡기지 말고 해당 폴더의 설정만 직접 변경합니다.
+
+## 훅: RTK (6장)
+
+| 증상 | 원인 | 조치 | 확인 |
+|---|---|---|---|
+| 프로젝트에서 `rtk init`을 실행했더니 훅은 생기지 않고 CLAUDE.md가 137줄 늘었습니다 | RTK 0.42.0의 `rtk init`(`-g` 없이)은 CLAUDE.md에 안내를 추가하고 `.rtk/filters.toml`의 기본 틀만 만듭니다. 훅은 `-g`(사용자 전체 설정)를 지정할 때만 설치합니다 | 프로젝트에만 적용하려면 `.claude/settings.json`에 PreToolUse(Bash) → `rtk hook claude`를 넣어 달라고 요청합니다(6장 프롬프트) | 확인 |
+| `.rtk/filters.toml`에 필터를 넣고 `rtk trust`까지 했는데 `mvn test`가 그대로 실행됩니다(`rtk hook check "mvn test"` → `No rewrite`) | RTK 훅은 인식하는 명령만 변환합니다. 프로젝트 필터는 `rtk mvn test`처럼 rtk를 거쳐 실행할 때만 적용됩니다 | `mvn … test`를 `rtk mvn … test`로 변환하는 PreToolUse 훅을 추가합니다(6장에서 Claude가 스스로 만들었습니다) | 확인 |
+| `mvn test`의 출력이 줄지 않고 원본 그대로 189KB가 표시됩니다 | 실제 명령이 `cd <폴더>; mvn test`였고, 훅은 `mvn`으로 시작하는 명령만 바꿨습니다 | 「추정하지 말고 확인해」라고 요청해 실제 명령을 확인합니다. `;`, `&&`, `\|\|` 뒤의 `mvn … test`도 변환하도록 수정합니다 | 확인 |
+| 자동 모드에서 `classifier gave no verdict … a hook changed this call's input`으로 명령이 거절됩니다 | PreToolUse 훅이 명령을 수정해서 자동 모드 분류기가 판정하지 않았습니다 | 작업은 계속됩니다. 이 실습에서 Claude는 같은 명령을 다시 시도하지 않고 Read 같은 다른 도구로 작업을 마쳤습니다. 해당 명령이 꼭 필요하면 다시 실행하도록 요청합니다. 이때는 변경된 입력으로 판정됩니다 | 확인 |
+| `rtk gain --history`에 이 프로젝트와 관계없는 명령이 섞여 보입니다 | RTK 기록은 사용자 단위로 통합됩니다 | 프로젝트 기록만 보려면 `rtk gain --project`를 실행합니다 | 확인 |
+| 팀원 PC에서 프로젝트 필터가 적용되지 않습니다 | `rtk trust`는 RTK 사용자 설정에 저장되어 커밋되지 않습니다 | README에 `rtk trust` 한 줄을 적어 두고 팀원이 각자 실행합니다 | 확인 |
+
+## 스킬 (7장)
+
+| 증상 | 원인 | 조치 | 확인 |
+|---|---|---|---|
+| 스킬로 만든 기능은 커밋됐는데 `.claude/skills`는 커밋되지 않았습니다 | Claude가 스킬 파일을 「이번 작업물이 아니라서」 커밋에서 뺐습니다 | 「스킬도 커밋해 줘」라고 요청합니다. `git status`로 `.claude/`의 미커밋 파일을 확인합니다 | 확인 |
+| `/egov-crud`로 만든 뒤 게시판 Controller가 공지사항 Controller를 주입받습니다 | 스킬에 Controller 사이 주입 금지가 없었습니다 | 규칙(`java-layers.md`)과 대조해 수정을 요청하고, 수정 사항을 스킬 단계에도 반영하도록 합니다 | 확인 |
+| 공지사항 시험을 추가한 뒤 SAMPLE 기본 키 중복으로 기존 시험 2건이 실패합니다 | 여러 스프링 컨텍스트가 같은 내장 DB(testdb)를 공유해 초기 데이터가 두 번 들어갔습니다 | 시험 DB의 `generateUniqueName`을 활성화합니다(Claude가 스스로 고쳤습니다) | 확인 |
+
+## graphify (8장)
+
+| 증상 | 원인 | 조치 | 확인 |
+|---|---|---|---|
+| `graphify: command not found` | 프로젝트의 `.venv-graphify`에 설치해 PATH에 등록되지 않았습니다 | `.venv-graphify/bin/graphify`처럼 경로를 지정해 실행합니다. 사용법은 `docs/graphify.md`에 두고 CLAUDE.md에는 한 줄만 남깁니다 | 확인 |
+| `graphify claude install` 뒤 CLAUDE.md가 11줄 늘었습니다 | 이 명령은 훅을 설치하면서 CLAUDE.md에 안내를 추가합니다 | 훅만 원하면 `.claude/settings.json`에 PreToolUse 훅 두 개(`hook-guard search` · `read`)를 넣어 달라고 요청합니다 | 확인 |
+| 그래프를 먼저 보라는 훅 안내가 표시됐는데 Claude가 grep으로 찾습니다 | graphify의 Claude 훅은 안내(`additionalContext`)만 하며 실행을 막지 않습니다 | 「그래프부터 봐」라고 말하거나 엄격 모드(`graphify install --project --strict`)를 검토합니다 | 안내형 동작은 확인, 엄격 모드는 확인 못 함 |
+| 그래프에서 SQL과 화면을 찾을 수 없습니다 | MyBatis 매퍼 XML, Thymeleaf 템플릿, 메서드 본문은 그래프에 들어가지 않습니다 | 호출 흐름은 그래프로 파악하고 SQL과 화면은 grep이나 파일 읽기로 확인합니다 | 확인 |
+| 새 세션의 Claude가 CLAUDE.md에 도구 안내 11줄을 덧붙였습니다 | 「CLAUDE.md를 늘리지 마」는 이전 세션의 대화에서만 전달한 요청입니다 | 긴 안내는 `docs/`로 옮기고 CLAUDE.md에는 한 줄만 남깁니다. 팀의 결정은 파일에 기록합니다 | 확인 |
 
 ## 예외 상황
 
@@ -55,13 +84,16 @@
 
 ## 알려진 제약
 
-- 모델이 작성하는 문장과 결과는 실행할 때마다 다릅니다. 같은 단계에서 같은 종류의 파일이 생성되는지 비교합니다.
+- 모델이 작성하는 문장과 작업 결과는 실행할 때마다 다릅니다. 같은 단계에서 같은 종류의 파일이 생성되는지 비교합니다.
 - 예제의 `main` 브랜치는 실행환경 5.1.0 Beta를 사용합니다. 실제 사업에서는 발주 기관이 정한 버전을 따릅니다.
-- `/context`의 Memory files 목록에는 경로 규칙이 나오지 않습니다(2.1.333).
-- 훅은 Claude가 아니라 Claude Code가 실행합니다. 프롬프트로 「끝나면 테스트해」라고 말하는 것과 달리 건너뛰지 않지만, 폴더를 신뢰하도록 설정해야 실행됩니다.
+- `/context`의 Memory files 목록에는 경로 규칙이 표시되지 않습니다(2.1.333).
+- 훅은 Claude가 아니라 Claude Code가 실행합니다. 훅은 프롬프트의 「끝나면 테스트해」라는 요청과 달리 실행을 건너뛰지 않습니다. 다만 폴더를 신뢰하도록 설정해야 실행됩니다.
+- graphify의 Claude 훅은 안내만 합니다. Claude가 따르지 않을 수 있습니다.
+- graphify 그래프에는 MyBatis XML과 화면 템플릿이 들어가지 않습니다.
 
 ## 이 교재를 찍은 환경
 
 - macOS, Claude Code 2.1.333(Sonnet 5.5), Zulu JDK 17.0.17, Maven 3.9.12 환경에서 2026년 12월 10일에 실습했습니다.
 - 실습 폴더는 `/Users/Shared/cc-egov/egov-board`에 두었습니다. 화면 녹화를 위해 tmux에서 Claude Code를 실행했습니다.
-- 녹화하는 동안 사용자 전체 설정(`~/.claude/`)은 바꾸지 않았습니다. RTK와 graphify는 실습 프로젝트에만 설정했습니다.
+- 녹화하는 동안 사용자 전체 설정(`~/.claude/`)은 바꾸지 않았습니다. RTK와 graphify는 실습 프로젝트에만 설정했습니다. 예외로 5장에서 실습 폴더 한 곳의 신뢰 설정(`~/.claude.json`)을 변경했습니다.
+- 실습 폴더의 `.claude/settings.local.json`에는 사용자 전체 설정을 변경할 수 있는 명령(`rtk init -g`, `graphify install`)과 `~/.claude/` 파일 편집을 막는 거부 규칙을 두었습니다. `graphify claude install`도 막아 두었지만, 8장의 Claude는 이 규칙에 걸리기 전에 「CLAUDE.md를 늘리지 마」라는 요청에 따라 해당 명령을 사용하지 않았습니다.

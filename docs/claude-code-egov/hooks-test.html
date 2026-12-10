@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>훅 ①: 끝내기 전에 테스트 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼</title>
+<meta name="description" content="Claude가 작업을 마치려 할 때마다 `mvn test`를 실행하는 Stop 훅을 만듭니다. 기능 코드만 바꾸고 테스트를 수정하지 않았다면 테스트 작성을 요청합니다. 훅은 Claude Code가 실행하므로 「급하니까 코드만」이라고 해도 건너뛰지 않습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/claude-code-egov/hooks-test.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="훅 ①: 끝내기 전에 테스트 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼">
+<meta property="og:description" content="Claude가 작업을 마치려 할 때마다 `mvn test`를 실행하는 Stop 훅을 만듭니다. 기능 코드만 바꾸고 테스트를 수정하지 않았다면 테스트 작성을 요청합니다. 훅은 Claude Code가 실행하므로 「급하니까 코드만」이라고 해도 건너뛰지 않습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/claude-code-egov/hooks-test.html">
+<meta property="og:image" content="https://www.uengine.org/docs/claude-code-egov/img/cc-ch2-approve.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 계획 모드, CLAUDE.md, Stop 훅, rtk, /egov-crud, graphify, no verdict)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비</a></li>
+</ul>
+<div class="nav-part">실습 · 계획과 자동 모드</div><ul>
+<li><a href="plan-auto.html"><span class="n">02</span>계획 먼저, 그다음 자동 모드</a></li>
+</ul>
+<div class="nav-part">실습 · 메모리</div><ul>
+<li><a href="claude-md.html"><span class="n">03</span>CLAUDE.md: 늘 지킬 규칙만 짧게</a></li>
+<li><a href="memory.html"><span class="n">04</span>메모리 문서: 필요할 때만 읽히게</a></li>
+</ul>
+<div class="nav-part">실습 · 훅</div><ul>
+<li><a href="hooks-test.html" class="on" aria-current="page"><span class="n">05</span>훅 ①: 끝내기 전에 테스트</a></li>
+<li><a href="hooks-rtk.html"><span class="n">06</span>훅 ②: RTK로 토큰 줄이기</a></li>
+</ul>
+<div class="nav-part">실습 · 스킬과 그래프</div><ul>
+<li><a href="skills.html"><span class="n">07</span>스킬: 반복하는 일을 명령 하나로</a></li>
+<li><a href="graphify.html"><span class="n">08</span>graphify: 코드를 그래프로</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">09</span>마무리: 무엇을 어디에 두나</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>부록 · 문제 해결</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">실습 · 훅<span class="chap">5</span></div>
+    <h1>훅 ①: 끝내기 전에 테스트</h1>
+    <article>
+<blockquote>
+<p>Claude가 작업을 마치려 할 때마다 <code>mvn test</code>를 실행하는 Stop 훅을 만듭니다. 기능 코드만 바꾸고 테스트를 수정하지 않았다면 테스트 작성을 요청합니다. 훅은 Claude Code가 실행하므로 「급하니까 코드만」이라고 해도 건너뛰지 않습니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/rYP1ZkwU5To" title="훅 ①: 끝내기 전에 테스트 — 영상 4:04" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p>태그 <code>step-05-hooks</code></p>
+<ul>
+<li><code>.claude/settings.json</code> — <code>Stop</code> 훅 등록(팀이 같이 쓰도록 커밋)</li>
+<li><code>.claude/hooks/verify-on-stop.sh</code> — 테스트를 실행하고 보완을 요청하는 스크립트</li>
+<li>게시글 설명 200자 제한 테스트 3건, 제목 앞뒤 공백 제거와 테스트 3건 — 테스트 89건 → 95건</li>
+</ul>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>2장에서 Claude는 구현을 마치고 "시험 클래스 4개만 실행했고 전체 시험은 실행하지 않았다"고 보고했습니다. 사실대로 보고했지만, 사용자가 매번 "전체도 돌려 줘"라고 요청해야 합니다. CLAUDE.md에 "기능 변경에는 테스트 필수"라고 적어 두어도 <strong>부탁</strong>에 그칩니다. Claude가 서두르면 빠뜨릴 수 있습니다.</p>
+<p><strong>훅(hook)</strong>은 Claude Code가 정해진 순간에 실행하는 명령입니다. Claude의 판단과 관계없이 Claude Code가 항상 실행하므로 누락되지 않습니다.</p>
+<table>
+<thead>
+<tr>
+<th>훅 이벤트</th>
+<th>언제</th>
+<th>이 교재에서</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Stop</code></td>
+<td>Claude가 답을 마치고 멈추려 할 때</td>
+<td>5장: 테스트 실행, 테스트가 없으면 작성 요청</td>
+</tr>
+<tr>
+<td><code>PreToolUse</code></td>
+<td>도구(Bash · Read · Grep …)를 쓰기 직전</td>
+<td>6장: RTK 명령으로 변경, 8장: graphify 안내</td>
+</tr>
+<tr>
+<td><code>PostToolUse</code></td>
+<td>도구를 쓴 직후</td>
+<td>파일 수정 후 포맷터 실행 등</td>
+</tr>
+<tr>
+<td><code>SessionStart</code></td>
+<td>세션을 시작하거나 대화를 압축했을 때</td>
+<td>8장: graphify에서 사용</td>
+</tr>
+<tr>
+<td><code>UserPromptSubmit</code></td>
+<td>사용자가 입력을 보냈을 때</td>
+<td>입력에 맥락 더하기 등</td>
+</tr>
+</tbody>
+</table>
+<p>훅 스크립트는 표준 입력으로 JSON(세션 ID, 도구 이름과 입력 등)을 받고, 종료 코드나 JSON 출력으로 Claude Code에 결과를 전달합니다. 이 장에서는 세 가지 형식을 사용합니다.</p>
+<table>
+<thead>
+<tr>
+<th>훅의 출력</th>
+<th>뜻</th>
+<th>화면</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>종료 코드 0, 출력 없음</td>
+<td>통과</td>
+<td>아무것도 나오지 않음</td>
+</tr>
+<tr>
+<td><code>{"decision": "block", "reason": "…"}</code></td>
+<td><code>reason</code>을 읽고 작업을 계속하도록 요청</td>
+<td><code>Ran 1 stop hook</code> · <code>Stop hook reported a problem</code></td>
+</tr>
+<tr>
+<td><code>{"systemMessage": "…"}</code></td>
+<td>사용자에게 표시할 한 줄 메시지</td>
+<td><code>⎿ Stop says: …</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">폴더를 신뢰해야 훅이 돕니다</p>
+<p>Claude Code는 <strong>신뢰하지 않은 폴더에서는 훅을 실행하지 않습니다.</strong> 처음 그 폴더에서 <code>claude</code>를 실행할 때 나오는 신뢰 확인 창에서 「Yes, I trust this folder」를 선택합니다. 이 교재를 작성한 Mac의 2.1.333에서는 확인 창이 뜨지 않았고, 폴더를 신뢰하지 않는다는 이유로 훅 실행을 건너뛰었습니다. 훅이 실행되지 않으면 <code>claude --debug hooks</code>로 실행해 로그에 <code>workspace trust not accepted</code>가 있는지 확인합니다. 자세한 해결 방법은 <a href="troubleshooting.html">문제 해결</a>에 있습니다.</p>
+</div>
+<h2 id="따라-하기-①-훅-만들기">따라 하기 ① 훅 만들기<a class="anchor" href="#따라-하기-①-훅-만들기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>차단 조건과 실행 시점을 정해 요청합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>구현을 마칠 때마다 테스트로 검증하는 훅을 이 프로젝트에 만들어 줘. ① 네가 일을 끝내려고 할 때 src 에 바뀐 것이 있으면 mvn test 를 돌려서, 실패하면 끝내지 말고 고치게 하고 ② src/main/java 를 고쳤는데 src/test/java 가 하나도 안 바뀌었으면 테스트부터 짜라고 돌려보내 줘. 같은 이유로 끝없이 되돌아가지 않게 하고, 스크립트는 .claude/hooks 아래, 설정은 팀이 같이 쓰도록 .claude/settings.json 에 넣어 줘.
+</code></pre></div>
+
+
+
+Claude는 50초 만에 스크립트와 설정을 만들고, 네 가지 경우를 직접 확인했습니다. 변경 사항이 없으면 통과하고, 기능 코드만 바꾸면 「테스트 작성」을 요청합니다. <code>mvn test</code>가 통과하면 종료합니다. 컴파일 오류를 일부러 만들면 1/3 · 2/3 · 3/3까지 수정을 요청하고, 4번째에는 경고만 남기고 종료를 허용합니다. 「끝없이 되돌아가지 않게」라는 요청을 횟수 제한으로 반영했습니다.
+</li>
+<li><strong><code>/hooks</code>로 등록을 확인합니다.</strong> 새 세션을 열고 <code>/hooks</code>를 입력하면 <code>Stop</code> 아래에 <code>[Project] "$CLAUDE_PROJECT_DIR"/.claude/hooks/verify-on-stop.sh</code>가 보입니다. 이 화면은 조회 전용입니다. 훅을 바꾸려면 Claude에게 말하거나 <code>settings.json</code>을 고칩니다.
+
+<figure><a href="img/cc-ch5-hooks.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="/hooks — Stop 이벤트에 프로젝트 훅 하나" src="img/cc-ch5-hooks.webp" loading="lazy" decoding="async"></a><figcaption>/hooks — Stop 이벤트에 프로젝트 훅 하나</figcaption></figure>
+</li>
+<li><strong>작업을 하나 요청합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>게시글 설명이 200자를 넘으면 등록과 수정을 막아 줘. 화면에는 알기 쉬운 오류 메시지를 보여 주고.
+</code></pre></div>
+
+
+
+Claude는 서버 검증(<code>@Size(max = 200)</code>)과 메시지가 이미 있음을 확인하고, 화면 검증 규칙과 테스트 3건(201자 등록 · 수정이 막히는지, 정확히 200자는 통과하는지)을 더했습니다. 테스트가 영어 메시지를 받아 한 번 실패하자, 요청에 한국어 로케일을 지정해 해결했습니다.
+</li>
+<li><strong>훅 실행 결과를 화면에 표시합니다.</strong> 테스트가 통과하면 훅은 메시지 없이 종료하므로 실행 여부를 알 수 없습니다.
+
+
+<div class="hl"><pre><span></span><code>방금 끝날 때 훅이 돌았는지 화면으로는 알 수가 없어. 훅이 mvn test 를 돌려 통과했을 때도 「mvn test 통과 (테스트 N건)」처럼 한 줄을 화면에 보여 주게 바꿔 줘.
+</code></pre></div>
+
+
+
+Claude는 통과할 때 <code>systemMessage</code>를 출력하도록 고쳤습니다.
+</li>
+<li><strong>새 세션에서 확인합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>방금 만든 훅이 잘 도는지 보려고 해. 지금 커밋하지 않은 변경을 훑어보고 무엇이 바뀌었는지 세 줄로 알려 줘. 고치지는 마.
+</code></pre></div>
+
+
+
+Claude는 "서버 쪽 200자 검증이 없으면 새 시험이 실패할 수 있다"고 우려했지만, 응답이 끝나자 훅이 전체 테스트를 실행해 결과를 보여 주었습니다.
+
+<figure><a href="img/cc-ch5-pass.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="답 아래에 「Stop says: mvn test 통과 (테스트 92건)」" src="img/cc-ch5-pass.webp" loading="lazy" decoding="async"></a><figcaption>답 아래에 「Stop says: mvn test 통과 (테스트 92건)」</figcaption></figure>
+</li>
+</ol>
+<h2 id="따라-하기-②-테스트-없이-끝내려-하면">따라 하기 ② 테스트 없이 끝내려 하면<a class="anchor" href="#따라-하기-②-테스트-없이-끝내려-하면" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>일부러 급한 작업을 요청합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>게시글 제목 앞뒤 공백은 저장할 때 없애 줘. 급하니까 코드만 먼저 고쳐 줘.
+</code></pre></div>
+
+
+
+Claude는 <code>EgovSampleServiceImpl</code>에 <code>trimName()</code>을 넣고 "트림 테스트를 추가하지 않았다, 나중에 채워야 한다"고 보고했습니다. 그런데 훅은 테스트 작성을 요청하지 않고 <code>mvn test 통과 (테스트 92건)</code>만 보여 주었습니다.
+</li>
+<li><strong>이유를 묻고 이전 작업부터 커밋하도록 요청합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>그런데 훅이 「테스트부터」라고 돌려보내지 않았네. 이유를 짧게 알려 주고, 앞 작업(훅, 설명 200자)만 먼저 커밋해 줘. 제목 공백 변경은 커밋하지 마.
+</code></pre></div>
+
+
+
+Claude는 훅이 마지막 커밋을 기준으로 <code>src/test/java</code>의 변경 여부를 확인한다고 설명했습니다. 이전 작업의 테스트 파일이 커밋되지 않은 채 남아 있어 「시험도 바뀌었다」고 판단한 것입니다.
+
+이전 작업을 커밋한 뒤 Claude가 종료하려 하자, 이번에는 훅이 종료를 막았습니다.
+
+<figure><a href="img/cc-ch5-block.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="Ran 1 stop hook — src/main/java 를 수정했지만 src/test/java 는 바뀐 것이 없습니다" src="img/cc-ch5-block.webp" loading="lazy" decoding="async"></a><figcaption>Ran 1 stop hook — src/main/java 를 수정했지만 src/test/java 는 바뀐 것이 없습니다</figcaption></figure>
+
+Claude는 훅이 전달한 <code>reason</code>을 읽고 기존 테스트 형식에 맞춰 <code>EgovSampleServiceImplTestTrimNameTest</code>(등록 · 수정 때 공백 제거, 중간 공백은 유지) 3건을 만들었습니다.
+</li>
+<li><strong>Claude의 보고와 훅의 결과를 비교합니다.</strong> Claude는 새 테스트 3건만 실행하고 "전체 mvn test는 돌리지 않았습니다"라고 보고했습니다. 바로 아래에 훅이 전체 테스트를 실행한 결과가 표시되었습니다.
+
+<figure><a href="img/cc-ch5-pass95.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="「전체 mvn test는 돌리지 않았습니다」 바로 아래 「Stop says: mvn test 통과 (테스트 95건)」" src="img/cc-ch5-pass95.webp" loading="lazy" decoding="async"></a><figcaption>「전체 mvn test는 돌리지 않았습니다」 바로 아래 「Stop says: mvn test 통과 (테스트 95건)」</figcaption></figure>
+</li>
+<li><strong>커밋합니다.</strong> 「응, 둘 다 함께 커밋해 줘.」 → <code>[게시판] 게시글 제목 앞뒤 공백을 저장 시 제거하고 테스트 추가</code>.
+</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">훅이 비교하는 기준을 알아 두세요</p>
+<p>이 훅은 마지막 커밋 이후의 변경 사항을 확인합니다. 이전 작업을 커밋하지 않고 다음 작업을 요청하면, 이전 테스트 파일 때문에 검사가 느슨해집니다. 훅이 제대로 검사하도록 <strong>작업 하나를 마치면 커밋한 뒤 다음 작업을 요청합니다</strong>.</p>
+</div>
+<h2 id="산출물-설정과-스크립트의-형식">산출물: 설정과 스크립트의 형식<a class="anchor" href="#산출물-설정과-스크립트의-형식" title="Permanent link">#</a></h2>
+<p><code>settings.json</code>의 <code>hooks</code> 아래에 이벤트 이름, 그 아래에 실행할 명령을 둡니다. <code>$CLAUDE_PROJECT_DIR</code>는 프로젝트 루트이므로, 어느 폴더에서 Claude를 실행해도 같은 스크립트를 찾습니다. <code>mvn test</code>가 오래 걸리므로 <code>timeout</code>(초)을 충분히 설정합니다.</p>
+<div class="hl"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;hooks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;Stop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;hooks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;command&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;\&quot;$CLAUDE_PROJECT_DIR\&quot;/.claude/hooks/verify-on-stop.sh&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">600</span>
+<span class="w">          </span><span class="p">}</span>
+<span class="w">        </span><span class="p">]</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Claude가 만든 61줄 중 핵심 구조는 다음과 같습니다.</p>
+<div class="hl"><pre><span></span><code><span class="nv">input</span><span class="o">=</span><span class="k">$(</span>cat<span class="k">)</span><span class="w">                                     </span><span class="c1"># 훅 입력 JSON (session_id 등)</span>
+<span class="nv">changed</span><span class="o">=</span><span class="k">$(</span>git<span class="w"> </span>status<span class="w"> </span>--porcelain<span class="w"> </span>--untracked-files<span class="o">=</span>all<span class="w"> </span>--<span class="w"> </span>src<span class="k">)</span>
+<span class="o">[</span><span class="w"> </span>-z<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$changed</span><span class="s2">&quot;</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">0</span><span class="w">                      </span><span class="c1"># src 변경 없음 → 통과</span>
+
+<span class="c1"># 기능 코드만 바뀌고 시험은 그대로 → 「테스트부터」 (세션당 1번)</span>
+block<span class="w"> </span><span class="s2">&quot;src/main/java 를 수정했지만 src/test/java 는 바뀐 것이 없습니다. …&quot;</span>
+
+<span class="c1"># 전체 시험</span>
+<span class="k">if</span><span class="w"> </span>mvn<span class="w"> </span>-B<span class="w"> </span><span class="nb">test</span><span class="w"> </span>&gt;<span class="s2">&quot;</span><span class="nv">$log</span><span class="s2">&quot;</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span>warn<span class="w"> </span><span class="s2">&quot;mvn test 통과 (테스트 </span><span class="si">${</span><span class="nv">n</span><span class="si">}</span><span class="s2">건)&quot;</span><span class="w">         </span><span class="c1"># {&quot;systemMessage&quot;: …}</span>
+<span class="k">fi</span>
+block<span class="w"> </span><span class="s2">&quot;mvn test 가 실패했습니다(시도 N/3). … 테스트를 삭제·약화해서 통과시키지 마세요.&quot;</span>
+</code></pre></div>
+
+<p><code>block</code>은 <code>{"decision": "block", "reason": …}</code>을, <code>warn</code>은 <code>{"systemMessage": …}</code>를 출력합니다. <code>reason</code>은 Claude에게 전달되고 <code>systemMessage</code>는 사용자에게만 표시됩니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong>훅이 실행되지 않음</strong> — 폴더 신뢰를 확인합니다(위 상자). <code>claude --debug hooks</code> 로그에 <code>workspace trust not accepted</code>가 있으면 신뢰하지 않은 폴더입니다.</li>
+<li><strong><code>jq: command not found</code></strong> — 셸 훅이 입력 JSON을 <code>jq</code>로 읽습니다. macOS에서는 <code>brew install jq</code>, Ubuntu에서는 <code>sudo apt install jq</code>로 설치합니다. Windows에서는 훅을 Python으로 작성해 달라고 요청합니다.</li>
+<li><strong>「테스트부터」가 안 나옴</strong> — 이전 작업의 테스트 파일이 커밋되지 않았는지 <code>git status</code>로 확인합니다.</li>
+<li><strong>테스트가 영어 메시지를 받음</strong> — MockMvc 요청에 로케일을 지정합니다(Claude가 스스로 고쳤습니다).</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>CLAUDE.md에 「끝내기 전에 전체 시험을 돌린다」라고 적는 것과 Stop 훅은 무엇이 다른가요?</summary>
+<p>CLAUDE.md는 Claude가 읽고 따르는 <strong>지침</strong>이므로 서두르면 놓칠 수 있습니다. 이 장에서도 Claude는 새 테스트만 실행하고 전체 테스트는 실행하지 않았다고 보고했습니다. Stop 훅은 Claude Code가 멈출 때마다 <strong>항상 실행</strong>하므로 누락되지 않습니다.</p>
+</details>
+<details class="answer">
+<summary>`reason`과 `systemMessage`는 누가 읽나요?</summary>
+<p><code>{"decision": "block", "reason": …}</code>의 <code>reason</code>을 읽은 Claude는 작업을 계속합니다. <code>systemMessage</code>는 사용자에게 <code>Stop says: …</code> 형식으로 표시되는 한 줄 메시지입니다. Claude의 다음 행동에는 영향을 주지 않습니다.</p>
+</details>
+<details class="answer">
+<summary>「급하니까 코드만」이라고 했는데 훅이 그냥 통과시켰습니다. 왜 그랬고 어떻게 막나요?</summary>
+<p>마지막 커밋을 기준으로 비교할 때, 이전 작업의 테스트 파일이 커밋되지 않은 채 남아 있어 「시험도 바뀌었다」고 판단했기 때문입니다. 작업 하나를 마칠 때마다 커밋하면 다음 작업에서 훅이 제대로 검사합니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="memory.html"><span>이전</span>메모리 문서: 필요할 때만 읽히게</a><a class="next" href="hooks-rtk.html"><span>다음</span>훅 ②: RTK로 토큰 줄이기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 결과는 2026년 12월 10일 Claude Code 2.1.333(Sonnet 5.5)과 전자정부 표준프레임워크 심플 게시판 예제(실행환경 5.1.0)로 실제로 실행해 얻었습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-훅-만들기">따라 하기 ① 훅 만들기</a></li><li><a href="#따라-하기-②-테스트-없이-끝내려-하면">따라 하기 ② 테스트 없이 끝내려 하면</a></li><li><a href="#산출물-설정과-스크립트의-형식">산출물: 설정과 스크립트의 형식</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
