@@ -152,7 +152,27 @@ def figures(body):
 
 def video(body, v, title):
     # 장 요약(첫 인용문) 바로 아래, 없으면 맨 위
-    frame = (f'<div class="video"><iframe src="https://www.youtube.com/embed/{v["id"]}" '
+    if v.get("file"):
+        def media_path(key, extension):
+            path = v[key]
+            if not re.fullmatch(r"media/[a-z0-9-]+\." + extension, path) or not (OUT / path).is_file():
+                raise ValueError(f"Missing or invalid tutorial media: {path}")
+            return html.escape(path, quote=True)
+
+        source = media_path("file", "mp4")
+        poster = media_path("poster", "jpg")
+        captions = media_path("captions", "vtt")
+        label = html.escape(f'{title} — 영상 {v.get("len", "")}')
+        frame = (
+            f'<div class="video"><video controls playsinline preload="metadata" '
+            f'width="1920" height="1080" style="display:block;width:100%;height:100%" '
+            f'aria-label="{label}" poster="{poster}">'
+            f'<source src="{source}" type="video/mp4">'
+            f'<track kind="captions" src="{captions}" srclang="ko" label="한국어">'
+            f'<a href="{source}">영상 파일 열기</a></video></div>'
+        )
+    else:
+        frame = (f'<div class="video"><iframe src="https://www.youtube.com/embed/{v["id"]}" '
              f'title="{html.escape(title)} — 영상 {v.get("len", "")}" loading="lazy" allow="accelerometer; clipboard-write; '
              f'encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" '
              f'allowfullscreen></iframe></div>')
@@ -185,7 +205,7 @@ def main():
         summary = m.group(1).strip() if m else ""
         body, toc = render(rest)
         body = figures(body)
-        if slug in videos and videos[slug].get("id"):
+        if slug in videos and (videos[slug].get("id") or videos[slug].get("file")):
             body = video(body, videos[slug], title)
         elif slug in videos:  # 아직 올리지 않은 영상: 자리만 표시(화면에는 안 보임) — 업로드 뒤 id 를 채우고 다시 빌드
             body = f"<!-- video:{slug} pending ({videos[slug].get('len', '')}) -->\n" + body
