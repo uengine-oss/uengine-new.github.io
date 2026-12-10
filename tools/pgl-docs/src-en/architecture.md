@@ -10,7 +10,7 @@ Most of the features you've used so far weren't newly built for Lite. Agent runs
 
 | Part of Lite | What it does |
 |---|---|
-| **Screen** (Vue 3) | Chat, Home, Projects, Folders, Settings, Workroom. The sky background and glass cards |
+| **Screen** (Vue 3) | Chat, Home, Projects, Knowledge (formerly Folders), Settings, Workroom. The sky background and glass cards |
 | **Relay server** (Express. A server that calls the backend on behalf of one particular screen, often called a BFF — Backend for Frontend) | Login, saving conversations and cards, backend calls, the MCP gateway (MCP is the standard protocol agents use to call outside tools) for connectors, documents and ArtCraft, Vault encryption, scheduled runs, the browser agent |
 
 So if you already run Process GPT, Lite simply adds one more screen on top of it, and when Process GPT gets better, Lite gets better with it.
@@ -30,7 +30,7 @@ Lite relay server (:8787)
   │                 ├─▶ office-mcp (:1192)  create documents
   │                 ├─▶ office-host (:5390) editor · live editing
   │                 ├─▶ mcp-hub (:8500)     connector registry
-  │                 └─▶ Lite /mcp/*         connectors, folders, panel apps
+  │                 └─▶ Lite /mcp/*         connectors, knowledge, panel apps
   │                                         ArtCraft CLI (per user)
   ├─ Process ───▶ completion (:8099) + polling-service
   ├─ Workroom ──▶ cli-agent (:8890)  Claude Code · Codex
@@ -56,14 +56,14 @@ Lite relay server (:8787)
 | **ArtCraft CLI** | storytold open source | MCP for the CAD, vector, photo, sound and video apps. Lite keeps one process running per user ([Chapter 8](craft.html)) |
 
 !!! note "Storage Lite adds on its own"
-    Lite's own data lives in tables starting with `pro_` in the same Postgres (conversations, cards, schedules, Vault, panel apps …). Shared folders are git repositories on the server (`PRO_FOLDERS_ROOT`, default `~/pgpt-folders/<tenant>/<folder>`), so an agent's sandbox can't see their history or other variations.
+    Lite's own data lives in tables starting with `pro_` in the same Postgres (conversations, cards, schedules, Vault, panel apps …). Knowledge items are git repositories on the server (`PRO_FOLDERS_ROOT`, default `~/pgpt-folders/<tenant>/<folder>`), so an agent's sandbox can't see their history or other variations.
 
 ## The path of one message
 
 When you send `Make the Moonlight Coffee Store #2 budget sheet in Excel` in chat:
 
 1. **Screen → relay server**: the message is saved, and the reply comes back as a stream (SSE — the server pushes the text out a little at a time).
-2. **Shortcut decision**: the relay server first uses rules to see where it should go. Requests to make a skill, a panel, a shared folder, an ArtCraft app or a document go straight to the agent. For everything else, a **small model** chooses: "Is it a browser task, a schedule, a handoff to a teammate, or work for the agent?"
+2. **Shortcut decision**: the relay server first uses rules to see where it should go. Requests to make a skill, a panel, a knowledge item, an ArtCraft app or a document go straight to the agent. For everything else, a **small model** chooses: "Is it a browser task, a schedule, a handoff to a teammate, or work for the agent?"
 3. **Pick the conversation**: in the main chat, it goes through context-router. The router narrows recent conversations down to 6 candidates or fewer and asks the routing model server, "Which conversation is this a follow-up to, or is it a new topic?" If confidence is low, it moves on to the next method (the language model's probabilities → a JSON answer).
 4. **Agent run**: deepagents does the work with skills and MCP tools. For Excel, it runs code in the sandbox to make the file.
 5. **Card**: the relay server finds the documents produced in this run, uploads them to file storage and attaches them to the conversation as **file cards**. Above the answer, a "↳ …" line shows which conversation it went to.
@@ -90,7 +90,7 @@ Calling a big model for everything is slow and expensive. Lite uses three tiers,
 | Tier | Setting | What it handles |
 |---|---|---|
 | **Routing model server** (a small open model that only computes the probabilities of options — it doesn't write text) | `PRO_JUDGE_URL`, the router's `DECIDE_JUDGE_URL` | Which conversation a message follows up on (router); whether a browser page is still loading or the goal has been reached (`/decide`); spotting work requests in team conversations and their type; which material to show when someone in a meeting says "let's look at that quote again"; the teammates related to the current work when you type "@"; the type of a meeting to-do |
-| **Fast model** | `PRO_LLM_FAST_MODEL` (default `gpt-4.1-mini`) | The first split of a message, titles for long answers, picking a process, summary and change cards for folder documents, test scenarios and scoring before a skill is merged, short questions in panels, explaining process improvement results (if there's no answer within 25 seconds, the same numbers are shown in a fixed template) |
+| **Fast model** | `PRO_LLM_FAST_MODEL` (default `gpt-4.1-mini`) | The first split of a message, titles for long answers, picking a process, summary and change cards for knowledge documents, test scenarios and scoring before a skill is merged, short questions in panels, explaining process improvement results (if there's no answer within 25 seconds, the same numbers are shown in a fixed template) |
 | **Big model** | `PRO_LLM_MODEL` (default `gpt-6-luna`) | Sorting emails and deciding on drafts, deciding floor plan layouts, designing panel apps, operating the browser agent, summarizing meeting minutes, naming mining results, comparing pictures in the review after editing |
 | **Agent model** | deepagents' and cli-agent's own settings | The real work of one conversation turn (making documents, drawings, skills and processes) |
 | Transcription | `PRO_TRANSCRIBE_MODEL` (default `gpt-4o-mini-transcribe`) | Transcribing online meetings (only for people who consented) |

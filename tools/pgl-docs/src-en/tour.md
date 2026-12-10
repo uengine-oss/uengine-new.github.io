@@ -1,17 +1,17 @@
 # A tour of the screen
 
-> Take one lap around Home cards, Chat, the top bar (Chat · Projects · Folders, Messages, Search, Settings), day and night, and the phone layout. This app has a single screen, and you ask for almost everything through one input box in the middle.
+> Take one lap around Home cards, Chat, the top bar (Chat · Projects · Knowledge (formerly Folders), Messages, Search, Settings), day and night, and the phone layout. This app has a single screen, and you ask for almost everything through one input box in the middle.
 
 ## One screen
 
 You finished your first login and mail connection in Chapter 1, so before the hands-on work, take a lap around the screen. Unlike business systems with many menus and pages, Process GPT Lite works on **a single screen**. On the left, the things to take care of now pile up as cards (Home). In the middle is your conversation with the assistant, and at the bottom is the input box. Whatever you do, you ask for it in words in the input box, and the result comes back as a card in the conversation.
 
-![The screen right after connecting the demo mailbox in Chapter 1 — four to-do cards and the weather on Home at the left, the Morning brief in Chat in the middle](img/tour-home.webp)
+![The screen right after connecting the demo mailbox in Chapter 1 — four to-do cards and the weather on Home at the left, the Morning brief in Chat in the middle (earlier screen — now “Knowledge”)](img/tour-home.webp)
 
 | Where | Name | What it does | More |
 |---|---|---|---|
 | Round house button, top left | Home | Opens and closes Home (the card collection) | Below |
-| Top center | **Chat · Projects · Folders** | Switches between three workspaces | Below |
+| Top center | **Chat · Projects · Knowledge** | Switches between three workspaces | Below |
 | Top right | **Messages** | The messenger and inbox you share with teammates | [Chapter 14](sharing.html)·[Chapter 15](messenger.html) |
 | Top right | **Search** | Find words in past conversations | Below |
 | Circle at the far right | Settings | A circle with the first letter of your name. Schedules, team, skills, accounts, security | Below |
@@ -58,15 +58,15 @@ Here are the small marks worth noticing in Chat.
 - **Status line** — While the assistant works, what it's doing now appears faintly just above the input box, like "Searching" or "Creating document."
 - **Divider** — Work the assistant started on its own, like a "Morning brief" or "Mail · (client) quote request," goes under a divider.
 
-## Projects and folders
+## Projects and Knowledge {#projects-and-folders}
 
-The three tabs **Chat · Projects · Folders** at the top are your workspaces.
+The three tabs **Chat · Projects · Knowledge** at the top are your workspaces.
 
 | Space | What it's for | Chapter |
 |---|---|---|
 | Chat | Everyday work. A long conversation with the assistant | [Chapter 3](first-chat.html)–[Chapter 6](browser.html) |
 | Projects | A place to keep long-running work separate. Write what you need to do in **New project** on the left and a titled project is created. Conversations inside it don't mix with Chat. Running processes also show up here | [Chapter 18](process-run.html) |
-| Folders | Shared folders the team uses together. Keep files here like a drive, and edit the same work in several variations to compare them | [Chapter 13](folders.html) |
+| Knowledge | Knowledge items the team uses together. Keep files here like a drive, and edit the same work in several variations to compare them | [Chapter 13](folders.html) |
 
 ![Projects — empty at first, with only New project](img/tour-projects.webp)
 
@@ -110,9 +110,9 @@ In **Settings › System**, you can choose the theme from **Auto, Day and Night*
 
 ## Phones and Android
 
-On a narrow screen (a phone), the layout changes. **Home · Chat · Projects · Folders** tabs appear at the top, Home becomes a full-screen tab, and the input box sits below it. Team messages go into a card at the top of Home.
+On a narrow screen (a phone), the layout changes. **Home · Chat · Projects · Knowledge** tabs appear at the top, Home becomes a full-screen tab, and the input box sits below it. Team messages go into a card at the top of Home.
 
-![Phone width — the Home tab with the input box below it](img/tour-mobile.webp)
+![Phone width — the Home tab with the input box below it (earlier screen — now “Knowledge”)](img/tour-mobile.webp)
 
 On Android, there's also an app you can use by just entering the server address ([demo video](https://youtu.be/TYg7S1WJ0YQ)). To make the install PC reachable from other devices, see "Ports and addresses" in [Chapter 1](install.html).
 

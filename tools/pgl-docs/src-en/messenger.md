@@ -74,7 +74,7 @@ Minji Kim clicks **Start** on the card. The room gets "Handed to the agent · Dr
 
 The work is done **with the account and agent of the person who clicked**. Minji Kim's agent gets the room's recent conversation too, makes the document, and posts the result in the room. In our run it took under 3 minutes.
 
-![The result — Minji Kim's agent posted a Word file to the room along with a summary of the notice. Other members open it as their own copies](img/messenger-result.webp)
+![The result — Minji Kim's agent posted a Word file to the room along with a summary of the notice. Other members open it as their own copies (earlier screen — now “Knowledge”)](img/messenger-result.webp)
 
 **Check**
 

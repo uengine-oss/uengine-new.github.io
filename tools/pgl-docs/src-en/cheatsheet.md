@@ -7,7 +7,7 @@
 | What you want | What to click |
 |---|---|
 | Open or fold Home (to-do cards) | The round house button at the top left |
-| Switch between Chat · Projects · Folders | The three tabs at the top center |
+| Switch between Chat · Projects · Knowledge (formerly Folders) | The three tabs at the top center |
 | Teammate messages, shares and mentions you received | **Messages** at the top right |
 | Find something in past conversations | **Search** at the top right |
 | Settings (schedules, team, skills, accounts, wallet, security) | The circle with your first initial at the far right |
@@ -68,7 +68,7 @@
 
 | What you want | Say this or click | Chapter |
 |---|---|---|
-| A folder to share | **Folders** at the top → New folder, members and permissions | [Chapter 13](folders.html) |
+| Knowledge to share | **Knowledge** at the top → New knowledge, members and permissions | [Chapter 13](folders.html) |
 | Send a file | The person-shaped share button on a file card, the output stack or the editor | [Chapter 14](sharing.html) |
 | Ask a teammate | `@Minji Kim Could you review the floor plan?` in the input box | [Chapter 14](sharing.html) |
 | Continue work you received | Messages › Inbox › **Continue working** | [Chapter 14](sharing.html) |
@@ -97,7 +97,7 @@
 
 | What you want | Command or location | Chapter |
 |---|---|---|
-| Agent Workroom | **View actions** › **Open Workroom** on a process step, **Workroom** on a shared folder or variation screen, **Open in Workroom** on a file card (**Click to open** for files outside the conversation folder) | [Chapter 23](workroom.html) |
+| Agent Workroom | **View actions** › **Open Workroom** on a process step, **Workroom** on a knowledge or variation screen, **Open in Workroom** on a file card (**Click to open** for files outside the conversation folder) | [Chapter 23](workroom.html) |
 | Install and start | `./install.sh` (`--profile full`, `--with-mining`, `--port 28080`) | [Chapter 1](install.html) |
 | Upgrade | `./install.sh --upgrade` | [Chapter 1](install.html) |
 | Stop · remove everything | `./install.sh --uninstall` · `--uninstall --purge` | [Chapter 1](install.html) |

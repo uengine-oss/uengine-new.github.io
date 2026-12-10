@@ -68,7 +68,7 @@ No. Passwords, card numbers and verification codes in the Vault **never go to th
 It uses two layers of keys. Items are locked with a **data key (DEK)** made separately for each user, and that data key is locked again with a **master key (KEK)** that exists only on the server, then stored. The master key is not in the database but in the installation's `.env` (`VAULT_KEK`), so taking only the database won't open anything. With **Check** in Settings › Security, you can confirm your Vault is properly locked without seeing the values. The details and key rotation are in [Chapter 6](browser.html) and [Chapter 25](admin.html).
 
 **Q. Can teammates see my conversations?**
-No. Only you see your chats and projects. Teammates see only the **files you shared** (with a permission so only the recipient can open them; the recipient edits their own copy), the **requests you sent with @mentions** (a conversation excerpt goes along), and the **rooms and shared folders** you're both in ([Chapter 14](sharing.html)).
+No. Only you see your chats and projects. Teammates see only the **files you shared** (with a permission so only the recipient can open them; the recipient edits their own copy), the **requests you sent with @mentions** (a conversation excerpt goes along), and the **rooms and knowledge items** (Knowledge, formerly Folders) you're both in ([Chapter 14](sharing.html)).
 
 **Q. Isn't demo login dangerous?**
 If it's left on, any email logs in with `000000`, so yes, it's dangerous. The install bundle has it off by default (`DEMO_LOGIN=0`). A development server run from source has it on by default, so put `PRO_DEMO_LOGIN=0` in `server/.env`.
@@ -82,7 +82,7 @@ All of it is on the PC where you installed it.
 |---|---|
 | Conversations, cards, team, processes, Vault (ciphertext) | Database volume |
 | Documents you made, attachments | Storage volume |
-| Shared folders, server data | Server data volume |
+| Knowledge, server data | Server data volume |
 | Agent workspaces and skills | `data/deepagents/` in the install folder |
 | Settings and secret values (including the master key) | `.env` in the install folder |
 
@@ -107,7 +107,7 @@ See [Chapter 25](admin.html) for the recommended steps for backing up and moving
 ## Phones
 
 **Q. Can I use it on my phone?**
-Yes. Open the same address in your phone's browser and it switches to the phone layout (Home · Chat · Projects · Folders tabs at the top, the input box below Home) ([Chapter 2](tour.html)). On Android, there's also an app you can use by just entering the server address ([video](https://youtu.be/TYg7S1WJ0YQ)). To connect from a phone, the install PC must be open at an address that phone can see (see "How do I let people connect from other PCs?" above).
+Yes. Open the same address in your phone's browser and it switches to the phone layout (Home · Chat · Projects · Knowledge tabs at the top, the input box below Home) ([Chapter 2](tour.html)). On Android, there's also an app you can use by just entering the server address ([video](https://youtu.be/TYg7S1WJ0YQ)). To connect from a phone, the install PC must be open at an address that phone can see (see "How do I let people connect from other PCs?" above).
 
 **Q. Do online meetings work on a phone too?**
 Yes, if the browser allows the camera and microphone. But browsers allow the camera and microphone only on HTTPS addresses (or `localhost`), so meeting from a phone needs an HTTPS reverse proxy.

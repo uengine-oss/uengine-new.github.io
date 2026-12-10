@@ -35,7 +35,7 @@ By the end, you'll be able to take one new customer request all the way from mai
 <a href="first-chat.html"><b>1 · You and your AI assistant</b><span>First conversation, conversation context, mail assistant, browser agent and the Vault</span></a>
 <a href="office.html"><b>2 · Documents and tools</b><span>IeumOffice, ArtCraft, from one email to a floor plan, proposal and quote</span></a>
 <a href="skills.html"><b>3 · Less repetition</b><span>Skills, external connections and scheduled missions, panel apps</span></a>
-<a href="folders.html"><b>4 · Working as a team</b><span>Shared folders, sharing outputs and @mentions, messenger and translation, online meetings with interpretation</span></a>
+<a href="folders.html"><b>4 · Working as a team</b><span>Knowledge (formerly Folders), sharing outputs and @mentions, messenger and translation, online meetings with interpretation</span></a>
 <a href="process-create.html"><b>5 · Working in processes</b><span>Create a process by chat, run it, process mining</span></a>
 <a href="bottleneck.html"><b>6 · Improving processes</b><span>Find bottlenecks, value streams and the theory of constraints, the critical path and running improvements</span></a>
 <a href="workroom.html"><b>7 · Extending and operating</b><span>Agent Workroom, architecture, operations and security</span></a>

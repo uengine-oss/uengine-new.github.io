@@ -6,14 +6,14 @@
 
 In [Chapter 15](messenger.html), you talked by text in a group room. This time, you meet face to face in the same room.
 
-When someone says "the quote from last time," "let's look at the floor plan again," or "how far along is the travel expense settlement?" in a meeting, someone shares their screen and goes hunting for the file. But those materials are already inside Lite: files shared in the room, each person's outputs, processes in progress, and documents in shared folders.
+When someone says "the quote from last time," "let's look at the floor plan again," or "how far along is the travel expense settlement?" in a meeting, someone shares their screen and goes hunting for the file. But those materials are already inside Lite: files shared in the room, each person's outputs, processes in progress, and documents in Knowledge (formerly Folders).
 
 And requests made in the meeting ("Please redo it with the amount 5% lower") get forgotten once the meeting ends, or someone has to write them down again. A Lite meeting opens inside a room, so what was said stays in that room as is, and requests lead to suggestion cards.
 
 | During the meeting | What the helper does |
 |---|---|
 | When you speak | Each person's browser sends **only its own microphone audio**, one utterance at a time, and the server transcribes it and shows it as captions for each speaker |
-| Words that point to materials | Finds materials you have permission to see and shows them in the **Materials** panel (files, progress, panel app data, folder documents) |
+| Words that point to materials | Finds materials you have permission to see and shows them in the **Materials** panel (files, progress, panel app data, knowledge documents) |
 | **Show to everyone** | The same material opens on every participant's stage, **each as their own copy** |
 | Words that ask for something | Shows a **Start / No** suggestion card. The agent of the person who clicks does the work and posts the result to the Materials panel and the room |
 | Someone speaks another language | Shows the translation with the original under it, and speaks it in each listener's language (**AI interpretation**) |

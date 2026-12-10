@@ -58,7 +58,7 @@
 <li><a href="panel-apps.html"><span class="n">12</span>Panel apps — work mini apps you make by asking</a></li>
 </ul>
 <div class="nav-part">Working as a team</div><ul>
-<li><a href="folders.html"><span class="n">13</span>Shared folders — a file space the team shares</a></li>
+<li><a href="folders.html"><span class="n">13</span>Knowledge — the material the team works from and refines</a></li>
 <li><a href="sharing.html"><span class="n">14</span>Sharing outputs and @mentions</a></li>
 <li><a href="messenger.html"><span class="n">15</span>Messenger and the room helper</a></li>
 <li><a href="meetings.html"><span class="n">16</span>Online meetings — the helper listens, shows materials and keeps minutes</a></li>
@@ -240,7 +240,7 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
 <tbody>
 <tr>
 <td><code>lite</code> (default)</td>
-<td>Chat, agents, document creation and editing, shared folders, panel apps, Vault, browser agent</td>
+<td>Chat, agents, document creation and editing, Knowledge (formerly Folders), panel apps, Vault, browser agent</td>
 <td>When you follow Parts 1–4 (on your own, documents, less repetition, team)</td>
 </tr>
 <tr>
@@ -324,7 +324,7 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
 <tr>
 <td><code>FOLDERS_IMPORT_MAX_MB</code></td>
 <td><code>2048</code></td>
-<td>How much one 「New folder」 import from a GitHub address takes (MB, 2GB by default) — separate from the upload limit (200MB). See "New folder from a GitHub address — import limits" below</td>
+<td>How much one 「New knowledge」 import from a GitHub address takes (MB, 2GB by default) — separate from the upload limit (200MB). See "New knowledge from a GitHub address — import limits" below</td>
 </tr>
 <tr>
 <td><code>BROWSER_STALL_MS</code></td>
@@ -353,12 +353,12 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
 <tr>
 <td><code>FILED_COPY_DAYS</code></td>
 <td><code>30</code></td>
-<td>30 days after a chat file card is put into a shared folder, the card's own copy in storage goes — only while the folder still holds the same content and the card was not edited since; the card then opens that content from the folder, read only</td>
+<td>30 days after a chat file card is put into a knowledge item, the card's own copy in storage goes — only while the knowledge item still holds the same content and the card was not edited since; the card then opens that content from the knowledge item, read only</td>
 </tr>
 <tr>
 <td><code>DOWNLOAD_COPY_DAYS</code></td>
 <td><code>0</code> (off)</td>
-<td>Set a number of days only to also remove a download's only copy (one never put into a folder)</td>
+<td>Set a number of days only to also remove a download's only copy (one never put into a knowledge item)</td>
 </tr>
 <tr>
 <td><code>TEMP_KEEP_MINUTES</code>, <code>TEMP_SWEEP_MINUTES</code></td>
@@ -373,7 +373,7 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
 <tr>
 <td><code>FOLDER_TRASH_DAYS</code>, <code>FOLDER_TRASH_SWEEP_HOURS</code></td>
 <td><code>30</code>, <code>24</code></td>
-<td>A shared folder put in the trash is deleted for good after 30 days, checked every 24 hours. Items deleted inside a folder only leave the trash list; the folder's history keeps them</td>
+<td>A knowledge item put in the trash is deleted for good after 30 days, checked every 24 hours. Items deleted inside a knowledge item only leave the trash list; its history keeps them</td>
 </tr>
 <tr>
 <td><code>RUN_JOURNAL_DAYS</code>, <code>RUN_JOURNAL</code></td>
@@ -383,8 +383,8 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
 </tbody>
 </table>
 <p>The full description is in <code>install/README.md</code> in the install folder, under 「운영 설정」 (operations settings).</p>
-<h3 id="new-folder-from-a-github-address-import-limits">New folder from a GitHub address — import limits<a class="anchor" href="#new-folder-from-a-github-address-import-limits" title="Permanent link">#</a></h3>
-<p>When you paste a GitHub address in 「New folder」, the server takes only the newest commit of that branch with git (no past history). Files over 50MB are not downloaded at all; the folder page lists them under "Not taken" as large files. The size GitHub reports includes the whole history, so it never refuses a repository on that number alone. What is actually taken is bounded by these values.</p>
+<h3 id="new-folder-from-a-github-address-import-limits">New knowledge from a GitHub address — import limits<a class="anchor" href="#new-folder-from-a-github-address-import-limits" title="Permanent link">#</a></h3>
+<p>When you paste a GitHub address in 「New knowledge」, the server takes only the newest commit of that branch with git (no past history). Files over 50MB are not downloaded at all; the knowledge page lists them under "Not taken" as large files. The size GitHub reports includes the whole history, so it never refuses a repository on that number alone. What is actually taken is bounded by these values.</p>
 <table>
 <thead>
 <tr>
@@ -412,17 +412,17 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
 <tr>
 <td><code>FOLDERS_IMPORT_KEEP_FREE_MB</code>, <code>FOLDERS_IMPORT_KEEP_FREE_PCT</code></td>
 <td><code>1024</code>, <code>0</code></td>
-<td>Space left free on the folders' disk after an import — the larger of the two (MB, or a percentage of the disk)</td>
+<td>Space left free on the knowledge storage disk after an import — the larger of the two (MB, or a percentage of the disk)</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li>While it runs, an import uses up to about three times the kept files' size on the folders' disk, about twice once it is done. Without room it says so before anything is taken, and it stops if the disk runs short while receiving.</li>
-<li>Folders synced with GitHub use the same size and time limits.</li>
+<li>While it runs, an import uses up to about three times the kept files' size on the knowledge storage disk, about twice once it is done. Without room it says so before anything is taken, and it stops if the disk runs short while receiving.</li>
+<li>Knowledge items synced with GitHub use the same size and time limits.</li>
 <li>On Kubernetes, set the same values as the server's environment variables (<code>PRO_FOLDERS_IMPORT_MAX_MB</code> and the other <code>PRO_</code> names).</li>
 </ul>
 <h3 id="opening-a-zip-as-a-folder-limits-and-the-temporary-cache">Opening a ZIP as a folder — limits and the temporary cache<a class="anchor" href="#opening-a-zip-as-a-folder-limits-and-the-temporary-cache" title="Permanent link">#</a></h3>
-<p>Pressing a ZIP — a mail attachment, a file uploaded to a chat, a file in a shared folder — shows what is inside as a folder, and a file inside opens right there. The list is read from the archive's central directory only; a file inside is unpacked alone, when it is opened, into the server's temporary cache. The defaults are fine; to change them, put these keys in <code>.env</code> and run <code>./install.sh</code> again.</p>
+<p>Pressing a ZIP — a mail attachment, a file uploaded to a chat, a file in a knowledge item — shows what is inside as a folder, and a file inside opens right there. The list is read from the archive's central directory only; a file inside is unpacked alone, when it is opened, into the server's temporary cache. The defaults are fine; to change them, put these keys in <code>.env</code> and run <code>./install.sh</code> again.</p>
 <table>
 <thead>
 <tr>
@@ -460,7 +460,7 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
 </tbody>
 </table>
 <ul>
-<li>Who may open it is whoever may open the original (that mail, that room, that folder). A password-protected ZIP says so; a damaged ZIP, a path pointing outside the archive and a link are never opened.</li>
+<li>Who may open it is whoever may open the original (that mail, that room, that knowledge item). A password-protected ZIP says so; a damaged ZIP, a path pointing outside the archive and a link are never opened.</li>
 <li>On Kubernetes, set the same values as the server's environment variables (<code>PRO_ZIP_MAX_ARCHIVE_MB</code> and so on, with <code>PRO_</code>). If the server's <code>/tmp</code> is a size-limited emptyDir, keep <code>ZIP_CACHE_MAX_MB</code> well under that limit.</li>
 </ul>
 <h2 id="ports-and-addresses">Ports and addresses<a class="anchor" href="#ports-and-addresses" title="Permanent link">#</a></h2>
@@ -601,7 +601,7 @@ LLM_API_KEY=… LLM_BASE_URL=… LLM_MODEL=… ADMIN_EMAIL=… ./install.sh --ye
     <nav class="pager"><a class="prev" href="index.html"><span>Previous</span>Process GPT Lite tutorial</a><a class="next" href="tour.html"><span>Next</span>A tour of the screen</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">Contact</a> · Every screen and result in this tutorial comes from actually running Process GPT Lite in English mode.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">In this chapter</div><ul><li><a href="#what-gets-installed">What gets installed</a></li><li><a href="#what-you-need">What you need</a></li><li><a href="#install">Install</a><ul><li><a href="#profiles-how-much-to-run">Profiles — how much to run</a></li></ul></li><li><a href="#the-settings-file-env">The settings file .env</a><ul><li><a href="#what-grows-by-itself-cleanup-values">What grows by itself — cleanup values</a></li><li><a href="#new-folder-from-a-github-address-import-limits">New folder from a GitHub address — import limits</a></li><li><a href="#opening-a-zip-as-a-folder-limits-and-the-temporary-cache">Opening a ZIP as a folder — limits and the temporary cache</a></li></ul></li><li><a href="#ports-and-addresses">Ports and addresses</a></li><li><a href="#first-login">First login</a></li><li><a href="#just-once-the-first-run-guide">Just once — the first-run guide</a></li><li><a href="#stop-upgrade-remove">Stop, upgrade, remove</a><ul><li><a href="#if-something-goes-wrong">If something goes wrong</a></li></ul></li><li><a href="#next">Next</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">In this chapter</div><ul><li><a href="#what-gets-installed">What gets installed</a></li><li><a href="#what-you-need">What you need</a></li><li><a href="#install">Install</a><ul><li><a href="#profiles-how-much-to-run">Profiles — how much to run</a></li></ul></li><li><a href="#the-settings-file-env">The settings file .env</a><ul><li><a href="#what-grows-by-itself-cleanup-values">What grows by itself — cleanup values</a></li><li><a href="#new-folder-from-a-github-address-import-limits">New knowledge from a GitHub address — import limits</a></li><li><a href="#opening-a-zip-as-a-folder-limits-and-the-temporary-cache">Opening a ZIP as a folder — limits and the temporary cache</a></li></ul></li><li><a href="#ports-and-addresses">Ports and addresses</a></li><li><a href="#first-login">First login</a></li><li><a href="#just-once-the-first-run-guide">Just once — the first-run guide</a></li><li><a href="#stop-upgrade-remove">Stop, upgrade, remove</a><ul><li><a href="#if-something-goes-wrong">If something goes wrong</a></li></ul></li><li><a href="#next">Next</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

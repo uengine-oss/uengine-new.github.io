@@ -4,7 +4,7 @@
 
 ## Why "share" instead of "send a file"
 
-In [Chapter 13](folders.html), you gathered one customer's materials in a shared folder. But you don't need to make a folder every time you want a teammate to take a quick look at one file. The quote you made in [Chapter 9](email-to-quote.html) is in team lead Jinyoung Jang's chat. Seoyeon Park in finance needs to look at the numbers, but if you download the file and email it, three things break.
+In [Chapter 13](folders.html), you gathered one customer's materials in a knowledge item — Knowledge (formerly Folders). But you don't need to make a knowledge item every time you want a teammate to take a quick look at one file. The quote you made in [Chapter 9](email-to-quote.html) is in team lead Jinyoung Jang's chat. Seoyeon Park in finance needs to look at the numbers, but if you download the file and email it, three things break.
 
 - You lose control over **who can see it**. Anyone who knows the file's address can open it.
 - It gets confusing **which version** Seoyeon Park's edits are in.
@@ -68,7 +68,7 @@ Seoyeon Park clicks **Continue working** in her inbox. The following appear in S
 
 ![Seoyeon Park's chat — "Continuing the work Jinyoung Jang sent: …" and the copy's file card. The assistant starts working from this note and the copy](img/sharing-continue.webp)
 
-![The review result — the assistant recomputed every line of the copy, confirmed the total (subtotal ₩136,400,000 + VAT ₩13,640,000 = ₩150,040,000), and flagged two per-㎡ unit prices (storage and restroom) and a possible double count of the bar counter as things to ask about](img/sharing-review.webp)
+![The review result — the assistant recomputed every line of the copy, confirmed the total (subtotal ₩136,400,000 + VAT ₩13,640,000 = ₩150,040,000), and flagged two per-㎡ unit prices (storage and restroom) and a possible double count of the bar counter as things to ask about (earlier screen — now “Knowledge”)](img/sharing-review.webp)
 
 **Check**
 
@@ -78,7 +78,7 @@ Seoyeon Park clicks **Continue working** in her inbox. The following appear in S
 The review wording differs from run to run. It's fine as long as you get comments on the total (subtotal + 10% VAT) and the assumed unit prices. In our run it took about 15 minutes on a busy server, and file cards appeared along with it: the copy with a new **Verification** sheet (`Moonlight Coffee Store 2 quote.xlsx`), plus a report and a summary deck the assistant decided to make on its own (`… quote verification report.docx` / `.pdf`, `… quote verification summary.pptx`).
 
 !!! note "Files the assistant refers to"
-    The assistant in **Continue working** is set to look for its sources in **your attachments, shares you received, this conversation's folder, and shared folders you're a member of**, and it puts new files in this conversation's folder. Files other people made don't get attached to your conversation as cards either. Keep materials that only teammates should see in a **shared folder** with set members ([Chapter 13](folders.html)), not as chat attachments. What operators should know is in [Chapter 25](admin.html).
+    The assistant in **Continue working** is set to look for its sources in **your attachments, shares you received, this conversation's folder, and knowledge items you're a member of**, and it puts new files in this conversation's folder. Files other people made don't get attached to your conversation as cards either. Keep materials that only teammates should see in a **knowledge item** with set members ([Chapter 13](folders.html)), not as chat attachments. What operators should know is in [Chapter 25](admin.html).
 
 !!! tip "You can hand off other work while it reviews"
     While the assistant reviews, you can send another **Continue working** or chat request without interrupting the review in progress. Requests to the same conversation show as **Waiting** and are handled after the earlier work finishes, and work in other conversations runs side by side ([Chapter 3](first-chat.html)).

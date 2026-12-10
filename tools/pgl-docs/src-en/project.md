@@ -60,7 +60,7 @@ With two people, one person plays both designer and finance.
 
 ### Stage 3 — team review (Chapters 13–16, about 30 min, all three)
 
-- Create a shared folder **Solgil Bakery Pangyo Store #3** and put the three files in it. Start with edit permission for Minji Kim and view permission for Seoyeon Park ([Chapter 13](folders.html)).
+- Create a knowledge item **Solgil Bakery Pangyo Store #3** in Knowledge (formerly Folders) and put the three files in it. Start with edit permission for Minji Kim and view permission for Seoyeon Park ([Chapter 13](folders.html)).
 - In Chat, Jinyoung Jang sends `@Minji Kim Could you review the open kitchen location on the floor plan?`, and sends the quote to Seoyeon Park with the share button on the quote card ([Chapter 14](sharing.html)).
 - Each recipient uses **Continue working** in their Inbox to hand it on to their own assistant, then shares the result back.
 - The three of you hold a 15-minute online meeting in a room. Say something like "Show the quote" to bring up materials, and decide how to fit the budget within ₩180 million. When the meeting ends, the meeting minutes stay in the room ([Chapter 16](meetings.html)).
@@ -115,12 +115,12 @@ If you get stuck during the project, look up the words and buttons used in each 
 
 !!! exercise "Check questions"
     1. In Stage 1, right after the Solgil Bakery email arrives, what should appear on Jinyoung Jang's Home and in Chat?
-    2. In Stage 3, Minji Kim gets edit permission and Seoyeon Park gets view permission. What happens if Seoyeon Park tries to edit the quote herself and upload it to the folder, and how should she add her input instead?
+    2. In Stage 3, Minji Kim gets edit permission and Seoyeon Park gets view permission. What happens if Seoyeon Park tries to edit the quote herself and upload it to the knowledge item, and how should she add her input instead?
     3. In Stage 6, the new version has only two runs, so **Small sample** appears on the screen. What should you base the effect on in your presentation?
 
 <details class="answer" markdown="1"><summary>Answer</summary>
 
 1. It's an email asking for documents, so the assistant starts making drafts of the floor plan, design proposal and quote, and a **Review** card appears on Home. On an install without CADCraft, only the proposal and quote come, with no floor plan.
-2. With view permission, she can't upload to the folder. When Jinyoung Jang sends the quote with the share button, Seoyeon Park uses **Continue working** in her Inbox to hand the review to her own assistant, then shares the result back.
+2. With view permission, she can't upload to the knowledge item. When Jinyoung Jang sends the quote with the share button, Seoyeon Park uses **Continue working** in her Inbox to hand the review to her own assistant, then shares the result back.
 3. With few runs, the lead time numbers get inflated, so explain mainly the fact that the path changed (for example, which run skipped which step), and say you'll compare the calculated expected effect with the actual one after more runs pile up.
 </details>
