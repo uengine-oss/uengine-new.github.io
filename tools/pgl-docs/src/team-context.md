@@ -69,7 +69,7 @@ node scripts/seed-team-context.mjs --reset
 
 ![보낸 메시지 아래 칩 — 내 맥락은 원문, 같은 팀 박하늘의 맥락은 요약 깊이로 붙었습니다](img/team-context-chips.webp)
 
-![답은 [1]·[2]로 근거를 인용하고, 아래에 「요청하면 볼 수 있는 맥락」이 제목만 보입니다](img/team-context-answer.webp)
+![답은 [1]·[2]로 근거를 인용하고, 아래에 「요청하면 볼 수 있는 맥락」이 제목만 보입니다 (예전 화면 — 지금은 「지식」)](img/team-context-answer.webp)
 
 ![최유나의 홈 — 참고 요청 카드에서 깊이·기간·뺄 턴을 정해 허락합니다](img/team-context-card.webp)
 

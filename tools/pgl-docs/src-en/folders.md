@@ -1,34 +1,34 @@
-# Shared folders — a file space the team shares
+# Knowledge — the material the team works from and refines
 
-> Gather Moonlight Coffee Store #2's floor plan, quote and requirements in a team folder, and bring in Minji Kim and Seoyeon Park as members. When the assistant edits a document in the folder, it leaves the original (main) alone and works in a **variation**, and team lead Jinyoung Jang merges only the variations she picks, all at once.
+> Gather Moonlight Coffee Store #2's floor plan, quote and requirements in a team knowledge item (the **Knowledge (formerly Folders)** tab) and bring in Minji Kim and Seoyeon Park as members. When the assistant edits a document in the knowledge item, it leaves the original (main) alone and works in a **variation**, and team lead Jinyoung Jang merges only the variations she picks, all at once. The video and some screenshots still show the earlier name, Folders.
 
-## Why shared folders
+## Why Knowledge {#why-shared-folders}
 
-So far, outputs have lived inside each person's chat. The floor plan and quote the assistant made in [Chapter 9](email-to-quote.html) are only in team lead Jinyoung Jang's chat. Just as the panel app data in [Chapter 12](panel-apps.html) was kept as a single copy in a shared folder, once you start working as a team, your files need three things too.
+So far, outputs have lived inside each person's chat. The floor plan and quote the assistant made in [Chapter 9](email-to-quote.html) are only in team lead Jinyoung Jang's chat. Just as the panel app data in [Chapter 12](panel-apps.html) was kept as a single copy in a knowledge item, once you start working as a team, your files need three things too.
 
-- **One place for everything** — Keep one customer's materials (floor plan, quote, requirements notes) in one folder, like a drive.
+- **One place for everything** — Keep one customer's materials (floor plan, quote, requirements notes) in one knowledge item, like a drive.
 - **Who can do what** — The designer can edit; Finance can only view.
 - **Combining edits safely** — Neither people nor the assistant overwrite the original directly. They make an edited version separately, and a person picks what to merge.
 
-Inside, a Lite shared folder is a git repository. That's why every edit stays in the history, and you can compare edited versions (variations) side by side and pick which to combine. You don't need to know git. On screen, you only need to look at "main" and "variations."
+Inside, a Lite knowledge item is a git repository. That's why every edit stays in the history, and you can compare edited versions (variations) side by side and pick which to combine. You don't need to know git. On screen, you only need to look at "main" and "variations."
 
 | Term | Meaning |
 |---|---|
 | main | The latest version the team currently trusts. What you see in the file list is main |
-| Variation | An edited version that branched off from main. When the assistant edits a folder document, it always works in a variation |
+| Variation | An edited version that branched off from main. When the assistant edits a knowledge document, it always works in a variation |
 | Merge all | Combines the selected variations one by one and changes main in one go. If even one clashes, it stops and main stays as it was |
-| Index | Makes a one- or two-sentence summary (document card) for each document in the folder, used when people and AI (the assistant and agents) search |
+| Index | Makes a one- or two-sentence summary (document card) for each document in the knowledge item, used when people and AI (the assistant and agents) search |
 
-## Try it 1 — make a folder and upload materials
+## Try it 1 — make a knowledge item and upload materials {#try-it-1-make-a-folder-and-upload-materials}
 
 Do this from team lead Jinyoung Jang's account.
 
-1. Click the **Folders** tab at the top, then click **New folder**.
+1. Click the **Knowledge** tab at the top, then click **New knowledge**.
 2. Enter the name `Moonlight Coffee Store 2` and the description `Proposal team · floor plan, proposal, quote and customer requirements`, then click **Create**.
 
-![New folder — just enter a name and a description](img/folders-new.webp)
+![New knowledge — just enter a name and a description (earlier screen — now “Knowledge”)](img/folders-new.webp)
 
-3. When the folder opens, upload files with **Upload**. You can also drag files onto the folder screen. Upload `Moonlight Coffee Store 2 floor plan.dxf` and `Moonlight Coffee Store 2 quote.xlsx` from Chapter 9, plus `customer_requirements.md`, which sums up the email (in the screenshots, the spaces in the file names were replaced with underscores when uploading).
+3. When the knowledge item opens, upload files with **Upload**. You can also drag files onto its screen. Upload `Moonlight Coffee Store 2 floor plan.dxf` and `Moonlight Coffee Store 2 quote.xlsx` from Chapter 9, plus `customer_requirements.md`, which sums up the email (in the screenshots, the spaces in the file names were replaced with underscores when uploading).
 
 Here's what's in `customer_requirements.md`. Make it in a text editor and upload it.
 
@@ -48,46 +48,46 @@ Here's what's in `customer_requirements.md`. Make it in a text editor and upload
 
 ## Try it 2 — members and access
 
-Click **Share** in the folder header, pick teammates and access levels under **Invite**, and click **Invite**.
+Click **Share** in the knowledge header, pick teammates and access levels under **Invite**, and click **Invite**.
 
 | Access | What they can do | In this exercise |
 |---|---|---|
-| Owner | Manage members and the folder, merge | Jinyoung Jang |
+| Owner | Manage members and knowledge, merge | Jinyoung Jang |
 | Edit | Upload to main, merge variations | Minji Kim |
 | Run | Create variations, run agents | — |
 | View | View and download | Seoyeon Park |
 
-![Share — Minji Kim has Edit and Seoyeon Park has View. If you're not a member, you won't see the folder in lists, search results or agent tools](img/folders-share.webp)
+![Share — Minji Kim has Edit and Seoyeon Park has View. If you're not a member, you won't see the knowledge item in lists, search results or agent tools (earlier screen — now “Knowledge”)](img/folders-share.webp)
 
 Access widens in the order View ⊂ Run ⊂ Edit ⊂ Owner. Seoyeon Park (View) can open and download files but can't upload or create variations.
 
-## Try it 3 — have the assistant edit a folder document
+## Try it 3 — have the assistant edit a knowledge document {#try-it-3-have-the-assistant-edit-a-folder-document}
 
-Minji Kim wants to add what she heard on a call with the owner of Moonlight Coffee to the requirements. In the chat on Minji Kim's account, she asks, including the folder name and file name.
+Minji Kim wants to add what she heard on a call with the owner of Moonlight Coffee to the requirements. In the chat on Minji Kim's account, she asks, including the knowledge name and file name.
 
 ```text
-Update customer_requirements.md in the Moonlight Coffee Store 2 folder with what the owner said on the phone: put 6 bar seats along the window, make it 34 seats or more in total, and the opening is confirmed for December 12.
+Update customer_requirements.md in the Moonlight Coffee Store 2 knowledge with what the owner said on the phone: put 6 bar seats along the window, make it 34 seats or more in total, and the opening is confirmed for December 12.
 ```
 
-The assistant finds the folder, makes a **variation**, and edits only inside it. In our run it took about a minute and a half. The chat gets a summary of the edits along with a **Moonlight Coffee Store 2 · New variation** card. Click the card, and a screen comparing it with main opens.
+The assistant finds the knowledge item, makes a **variation**, and edits only inside it. In our run it took about a minute and a half. The chat gets a summary of the edits along with a **Moonlight Coffee Store 2 · New variation** card. Click the card, and a screen comparing it with main opens.
 
-![The variation screen — the "Changes" summary, the list of changed files, and line-by-line differences. At the top right you choose Workroom, Hand over or Merge this variation](img/folders-variation.webp)
+![The variation screen — the "Changes" summary, the list of changed files, and line-by-line differences. At the top right you choose Workroom, Hand over or Merge this variation (earlier screen — now “Knowledge”)](img/folders-variation.webp)
 
 **Check**
 
-- In the **Variations** list on the right side of the folder, the new variation shows as **Waiting to merge**. The holder is Minji Kim, and the source is **Chat**.
+- In the **Variations** list on the right side of the knowledge screen, the new variation shows as **Waiting to merge**. The holder is Minji Kim, and the source is **Chat**.
 - `customer_requirements.md` in the file list (main) is still **exactly as it was**.
 
-Minji Kim asks for one more thing the same way (`Add a new file design_concept.md to the Moonlight Coffee Store 2 folder. Content: warm wood tones (natural oak with walnut accents), 2700K indirect lighting…`). Another variation appears.
+Minji Kim asks for one more thing the same way (`Add a new file design_concept.md to the Moonlight Coffee Store 2 knowledge. Content: warm wood tones (natural oak with walnut accents), 2700K indirect lighting…`). Another variation appears.
 
-![A folder with variations piling up — while the assistant works, it shows "Working", and when it's done, "Waiting to merge"](img/folders-files.webp)
+![A knowledge item with variations piling up — while the assistant works, it shows "Working", and when it's done, "Waiting to merge" (earlier screen — now “Knowledge”)](img/folders-files.webp)
 
-!!! note "When a chat request works in a folder"
-    A chat request works in a folder when it names a folder you're a member of and asks for a change: add, update, fix, edit, write and similar words. In the current version, "make a new file …" isn't recognized as a folder edit (in our run the assistant only answered as if it had made the file), so say "add a new file …". Variations made this way also don't change main until a person merges them.
+!!! note "When a chat request works in a knowledge item"
+    A chat request works in a knowledge item when it names a knowledge item you're a member of and asks for a change: add, update, fix, edit, write and similar words. In the current version, "make a new file …" isn't recognized as a knowledge edit (in our run the assistant only answered as if it had made the file), so say "add a new file …". Variations made this way also don't change main until a person merges them.
 
 ## Try it 4 — merge only the variations you pick
 
-Open the folder from team lead Jinyoung Jang's account.
+Open the knowledge item from team lead Jinyoung Jang's account.
 
 1. Click the checkbox to the left of each variation you want to merge. Pick Minji Kim's two variations.
 2. Click **Merge all** at the bottom. A window opens where you pick the merge order and what to do if there's a conflict.
@@ -106,23 +106,23 @@ Open the folder from team lead Jinyoung Jang's account.
 
 **Check**: `design_concept.md` appears in the file list, and **Last edited** for `customer_requirements.md` changes to Minji Kim. In the **History** tab, you can see who merged what and when. Merged variations fold into past variations.
 
-![The folder after merging — four files in main, and no variations left in progress. The two merged ones are counted under past variations](img/folders-after.webp)
+![The knowledge item after merging — four files in main, and no variations left in progress. The two merged ones are counted under past variations (earlier screen — now “Knowledge”)](img/folders-after.webp)
 
 ## Try it 5 — find things with the index
 
-Type `wood` in the search box at the top of the folder list screen.
+Type `wood` in the search box at the top of the knowledge list screen.
 
-![Search — it found the document from its document card (summary), not the file name. Agents also pick folders and files with the same index](img/folders-search.webp)
+![Search — it found the document from its document card (summary), not the file name. Agents also pick knowledge items and files with the same index (earlier screen — now “Knowledge”)](img/folders-search.webp)
 
-The index moves up a level as the folder grows.
+The index moves up a level as the knowledge item grows.
 
 | Level | When | What it searches |
 |---|---|---|
-| File list | Always | Folder names, file paths |
+| File list | Always | Knowledge names, file paths |
 | Document cards | For each document (when it's uploaded or merged) | One- or two-sentence summaries and keywords |
 | Full-text index | Automatically, when there are more than 200 documents or the card summaries and text get large (cards about 12k tokens, text 5MB) | Document text |
 
-In the folder's **Index** tab, you can see exactly the list the agent sees (files and card summaries).
+In the knowledge item's **Index** tab, you can see exactly the list the agent sees (files and card summaries).
 
 ![The Index tab — the agent reads this list first and opens only the files it needs](img/folders-index.webp)
 
@@ -133,14 +133,14 @@ In the folder's **Index** tab, you can see exactly the list the agent sees (file
 | Hand a variation over to a person or agent | **Hand over** on the variation screen — take it over as is, or start a new branch from this point |
 | Edit a variation yourself | **Workroom** on the variation screen — files and a terminal ([Chapter 23](workroom.html)) |
 | Discard a variation | The trash can at the top right of the variation screen — discarded variations are kept for the retention period |
-| Connect an existing git repository | **Connect repository** in the folder list — it shows the list without changing what's in the repository |
+| Connect an existing git repository | **Connect repository** in the knowledge list — it shows the list without changing what's in the repository |
 
-In the next chapter, you'll see the step before putting things in a folder: **sharing and @mentions**, which hand a chat output straight to one teammate ([Chapter 14](sharing.html)).
+In the next chapter, you'll see the step before putting things in a knowledge item: **sharing and @mentions**, which hand a chat output straight to one teammate ([Chapter 14](sharing.html)).
 
 !!! exercise "Check your understanding"
-    1. Open the folder from Seoyeon Park's account. Do you see **Upload** and **New variation**? Why or why not?
+    1. Open the knowledge item from Seoyeon Park's account. Do you see **Upload** and **New variation**? Why or why not?
     2. If team lead Jinyoung Jang edited the same line directly in main and uploaded it before one of Minji Kim's variations was merged, what happens when you merge with **Stop and tell me**?
-    3. If you type `VAT` in the folder search, which file comes up? Where in that file was it found?
+    3. If you type `VAT` in the knowledge search, which file comes up? Where in that file was it found?
 
 <details class="answer" markdown="1"><summary>Answer</summary>
 

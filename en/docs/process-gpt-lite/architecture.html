@@ -58,7 +58,7 @@
 <li><a href="panel-apps.html"><span class="n">12</span>Panel apps — work mini apps you make by asking</a></li>
 </ul>
 <div class="nav-part">Working as a team</div><ul>
-<li><a href="folders.html"><span class="n">13</span>Shared folders — a file space the team shares</a></li>
+<li><a href="folders.html"><span class="n">13</span>Knowledge — the material the team works from and refines</a></li>
 <li><a href="sharing.html"><span class="n">14</span>Sharing outputs and @mentions</a></li>
 <li><a href="messenger.html"><span class="n">15</span>Messenger and the room helper</a></li>
 <li><a href="meetings.html"><span class="n">16</span>Online meetings — the helper listens, shows materials and keeps minutes</a></li>
@@ -106,7 +106,7 @@
 <tbody>
 <tr>
 <td><strong>Screen</strong> (Vue 3)</td>
-<td>Chat, Home, Projects, Folders, Settings, Workroom. The sky background and glass cards</td>
+<td>Chat, Home, Projects, Knowledge (formerly Folders), Settings, Workroom. The sky background and glass cards</td>
 </tr>
 <tr>
 <td><strong>Relay server</strong> (Express. A server that calls the backend on behalf of one particular screen, often called a BFF — Backend for Frontend)</td>
@@ -128,7 +128,7 @@ Lite relay server (:8787)
   │                 ├─▶ office-mcp (:1192)  create documents
   │                 ├─▶ office-host (:5390) editor · live editing
   │                 ├─▶ mcp-hub (:8500)     connector registry
-  │                 └─▶ Lite /mcp/*         connectors, folders, panel apps
+  │                 └─▶ Lite /mcp/*         connectors, knowledge, panel apps
   │                                         ArtCraft CLI (per user)
   ├─ Process ───▶ completion (:8099) + polling-service
   ├─ Workroom ──▶ cli-agent (:8890)  Claude Code · Codex
@@ -211,13 +211,13 @@ Lite relay server (:8787)
 </table>
 <div class="admonition note">
 <p class="admonition-title">Storage Lite adds on its own</p>
-<p>Lite's own data lives in tables starting with <code>pro_</code> in the same Postgres (conversations, cards, schedules, Vault, panel apps …). Shared folders are git repositories on the server (<code>PRO_FOLDERS_ROOT</code>, default <code>~/pgpt-folders/&lt;tenant&gt;/&lt;folder&gt;</code>), so an agent's sandbox can't see their history or other variations.</p>
+<p>Lite's own data lives in tables starting with <code>pro_</code> in the same Postgres (conversations, cards, schedules, Vault, panel apps …). Knowledge items are git repositories on the server (<code>PRO_FOLDERS_ROOT</code>, default <code>~/pgpt-folders/&lt;tenant&gt;/&lt;folder&gt;</code>), so an agent's sandbox can't see their history or other variations.</p>
 </div>
 <h2 id="the-path-of-one-message">The path of one message<a class="anchor" href="#the-path-of-one-message" title="Permanent link">#</a></h2>
 <p>When you send <code>Make the Moonlight Coffee Store #2 budget sheet in Excel</code> in chat:</p>
 <ol>
 <li><strong>Screen → relay server</strong>: the message is saved, and the reply comes back as a stream (SSE — the server pushes the text out a little at a time).</li>
-<li><strong>Shortcut decision</strong>: the relay server first uses rules to see where it should go. Requests to make a skill, a panel, a shared folder, an ArtCraft app or a document go straight to the agent. For everything else, a <strong>small model</strong> chooses: "Is it a browser task, a schedule, a handoff to a teammate, or work for the agent?"</li>
+<li><strong>Shortcut decision</strong>: the relay server first uses rules to see where it should go. Requests to make a skill, a panel, a knowledge item, an ArtCraft app or a document go straight to the agent. For everything else, a <strong>small model</strong> chooses: "Is it a browser task, a schedule, a handoff to a teammate, or work for the agent?"</li>
 <li><strong>Pick the conversation</strong>: in the main chat, it goes through context-router. The router narrows recent conversations down to 6 candidates or fewer and asks the routing model server, "Which conversation is this a follow-up to, or is it a new topic?" If confidence is low, it moves on to the next method (the language model's probabilities → a JSON answer).</li>
 <li><strong>Agent run</strong>: deepagents does the work with skills and MCP tools. For Excel, it runs code in the sandbox to make the file.</li>
 <li><strong>Card</strong>: the relay server finds the documents produced in this run, uploads them to file storage and attaches them to the conversation as <strong>file cards</strong>. Above the answer, a "↳ …" line shows which conversation it went to.</li>
@@ -253,7 +253,7 @@ Lite relay server (:8787)
 <tr>
 <td><strong>Fast model</strong></td>
 <td><code>PRO_LLM_FAST_MODEL</code> (default <code>gpt-4.1-mini</code>)</td>
-<td>The first split of a message, titles for long answers, picking a process, summary and change cards for folder documents, test scenarios and scoring before a skill is merged, short questions in panels, explaining process improvement results (if there's no answer within 25 seconds, the same numbers are shown in a fixed template)</td>
+<td>The first split of a message, titles for long answers, picking a process, summary and change cards for knowledge documents, test scenarios and scoring before a skill is merged, short questions in panels, explaining process improvement results (if there's no answer within 25 seconds, the same numbers are shown in a fixed template)</td>
 </tr>
 <tr>
 <td><strong>Big model</strong></td>
