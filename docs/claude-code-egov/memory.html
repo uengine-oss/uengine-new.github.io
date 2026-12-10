@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메모리 문서: 필요할 때만 읽히게 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼</title>
+<meta name="description" content="전자정부 표준프레임워크 공식 가이드와 적용점검 기준을 Claude에게 찾아 읽히고, 그 결과를 세 곳에 나눠 둡니다. 설계 가이드 전문은 설계할 때만 읽는 문서로, 자바 · SQL 수정 규칙은 그 파일을 만질 때만 붙는 경로 규칙(`.claude/rules`)으로, 팀 습관은 자동 메모리로 둡니다. CLAUDE.md에는 「설계할 때 이 문서를 읽어라」 한 줄만 늘립니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/claude-code-egov/memory.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="메모리 문서: 필요할 때만 읽히게 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼">
+<meta property="og:description" content="전자정부 표준프레임워크 공식 가이드와 적용점검 기준을 Claude에게 찾아 읽히고, 그 결과를 세 곳에 나눠 둡니다. 설계 가이드 전문은 설계할 때만 읽는 문서로, 자바 · SQL 수정 규칙은 그 파일을 만질 때만 붙는 경로 규칙(`.claude/rules`)으로, 팀 습관은 자동 메모리로 둡니다. CLAUDE.md에는 「설계할 때 이 문서를 읽어라」 한 줄만 늘립니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/claude-code-egov/memory.html">
+<meta property="og:image" content="https://www.uengine.org/docs/claude-code-egov/img/cc-ch2-approve.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 계획 모드, 자동 모드, CLAUDE.md, /context, paths, 자동 메모리)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비</a></li>
+</ul>
+<div class="nav-part">실습 · 계획과 자동 모드</div><ul>
+<li><a href="plan-auto.html"><span class="n">02</span>계획 먼저, 그다음 자동 모드</a></li>
+</ul>
+<div class="nav-part">실습 · 메모리</div><ul>
+<li><a href="claude-md.html"><span class="n">03</span>CLAUDE.md: 늘 지킬 규칙만 짧게</a></li>
+<li><a href="memory.html" class="on" aria-current="page"><span class="n">04</span>메모리 문서: 필요할 때만 읽히게</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>부록 · 문제 해결</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">실습 · 메모리<span class="chap">4</span></div>
+    <h1>메모리 문서: 필요할 때만 읽히게</h1>
+    <article>
+<blockquote>
+<p>전자정부 표준프레임워크 공식 가이드와 적용점검 기준을 Claude에게 찾아 읽히고, 그 결과를 세 곳에 나눠 둡니다. 설계 가이드 전문은 설계할 때만 읽는 문서로, 자바 · SQL 수정 규칙은 그 파일을 만질 때만 붙는 경로 규칙(<code>.claude/rules</code>)으로, 팀 습관은 자동 메모리로 둡니다. CLAUDE.md에는 「설계할 때 이 문서를 읽어라」 한 줄만 늘립니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/6E672euSQNw" title="메모리 문서: 필요할 때만 읽히게 — 영상 4:26" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p>태그 <code>step-04-memory</code></p>
+<ul>
+<li><code>docs/architecture/egov-design-guide.md</code> — 설계 · 아키텍처 가이드(127줄)</li>
+<li><code>.claude/rules/java-layers.md</code> — 자바 소스를 고칠 때만 붙는 규칙(20줄)</li>
+<li><code>.claude/rules/sql-mapper.md</code> — SQL 매퍼 · DDL을 고칠 때만 붙는 규칙(21줄)</li>
+<li><code>CLAUDE.md</code> — 「설계」 · 「커밋」 절 추가(55줄 → 63줄)</li>
+<li>자동 메모리 <code>~/.claude/projects/&lt;프로젝트&gt;/memory/</code> — 커밋 메시지 습관(저장소 밖, 커밋하지 않음)</li>
+</ul>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>3장에서 CLAUDE.md를 60줄 안으로 줄였습니다. 하지만 표준프레임워크에는 적어 둘 것이 훨씬 많습니다. 실행환경 계층 구조, 적용점검 항목, SQL 작성 규칙, 설계 판단 원칙까지 모두 CLAUDE.md에 넣으면 수백 줄이 되고, 버튼 문구 하나를 고칠 때도 그 전부를 읽게 됩니다.</p>
+<p>Claude Code에는 <strong>필요할 때만 읽히는</strong> 자리가 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>자리</th>
+<th>언제 읽히나</th>
+<th>무엇을 두나</th>
+<th>팀 공유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CLAUDE.md</code></td>
+<td>세션 시작 때마다 전부</td>
+<td>늘 지킬 규칙, 명령, 다른 문서로 가는 길 안내 한 줄</td>
+<td>커밋</td>
+</tr>
+<tr>
+<td><code>.claude/rules/*.md</code> + <code>paths:</code></td>
+<td>경로가 맞는 파일을 읽거나 고칠 때</td>
+<td>특정 파일 종류에만 필요한 세부 규칙</td>
+<td>커밋</td>
+</tr>
+<tr>
+<td><code>docs/architecture/*.md</code> 같은 일반 문서</td>
+<td>Claude가 필요하다고 판단해 읽을 때(CLAUDE.md의 안내를 따라)</td>
+<td>설계 가이드 전문, 배경과 근거</td>
+<td>커밋</td>
+</tr>
+<tr>
+<td>자동 메모리 <code>~/.claude/projects/&lt;프로젝트&gt;/memory/</code></td>
+<td>시작 때 색인(<code>MEMORY.md</code>), 주제 파일은 필요할 때</td>
+<td>Claude가 대화에서 배운 나의 습관</td>
+<td>하지 않음(내 PC에만)</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title"><code>@경로</code> 가져오기는 줄여 주지 않습니다</p>
+<p>CLAUDE.md 안에 <code>@docs/architecture/egov-design-guide.md</code>라고 쓰면 그 문서가 <strong>시작할 때 함께</strong> 읽힙니다. 파일이 나뉠 뿐 토큰은 그대로 듭니다. 필요할 때만 읽히게 하려면 위 표의 경로 규칙이나 일반 문서를 씁니다.</p>
+</div>
+<h2 id="따라-하기-①-공식-가이드로-설계-문서와-규칙-만들기">따라 하기 ① 공식 가이드로 설계 문서와 규칙 만들기<a class="anchor" href="#따라-하기-①-공식-가이드로-설계-문서와-규칙-만들기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>어디에 무엇을 둘지까지 말해서 맡깁니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>전자정부 표준프레임워크 공식 개발 가이드와 적용점검 기준을 찾아 읽고, 설계와 아키텍처를 잡을 때 참고할 가이드를 만들어 줘. CLAUDE.md 는 키우지 말고, 자바 소스나 SQL 매퍼를 고칠 때만 필요한 규칙은 .claude/rules 에 paths 로 걸어 두고, 설계 가이드 전문은 docs/architecture 아래에 둔 뒤 CLAUDE.md 에는 「설계할 때 이 문서를 읽어라」는 한 줄만 넣어 줘.
+</code></pre></div>
+
+
+
+Claude는 웹을 검색한 뒤 공식 가이드 저장소 <a href="https://github.com/eGovFramework/egovframe-docs">egovframe-docs</a>를 받아 원문을 읽었습니다. 이 저장소에는 AI 에이전트용 색인 <code>llms.txt</code>가 있어, 실행환경 소개 · 예외 처리 · AOP · MyBatis · SQL 작성 규칙 문서를 바로 찾아 읽을 수 있었습니다. 포털이 명령줄 접근을 막아 PDF는 하위 에이전트로 받아 <code>pdftotext</code>로 읽었습니다. 약 2분 40초 뒤 파일 세 개가 생기고 CLAUDE.md는 55줄에서 59줄이 되었습니다.
+</li>
+<li><strong>만든 결과를 검토합니다. AI가 쓴 가이드도 근거를 확인해야 합니다.</strong> Claude는 「한계와 확인할 점」에서 이렇게 밝혔습니다.
+
+&gt; 행정안전부 공식 "적용점검" 항목표는 찾지 못했습니다. 가이드 §5의 규칙 7종은 <strong>호환성 확인 가이드</strong> 기준입니다. … 호환성 규칙 6은 rte 클래스를 상속한 클래스의 이름이 <code>Egov</code>로 시작하면 안 된다고 합니다. 이 프로젝트의 <code>EgovSampleServiceImpl</code>은 … 점검에서 지적받을 수 있습니다.
+
+<strong>호환성 확인</strong>은 민간 상용 솔루션을 위한 유료 제도이고, 공공 사업이 받는 것은 <strong>적용점검</strong>입니다. 기준 문서가 다르니 그대로 두면 틀린 규칙이 경로 규칙으로 매번 적용됩니다.
+</li>
+<li><strong>공식 문서를 짚어 주며 고치게 합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>적용점검 기준 문서는 따로 있어: https://maven.egovframe.go.kr/publist/HDD1/public/documents/표준프레임워크_적용점검_가이드.pdf 이 문서를 읽고 §5 근거를 바꿔 줘. 호환성 확인(민간 솔루션 대상)과 적용점검(공공 사업 대상)은 구분해서 쓰고, pom.xml 에 필수 4종이 다 있는지도 확인해 줘.
+</code></pre></div>
+
+
+
+Claude는 18쪽짜리 적용점검 가이드를 읽고 1분 30초 만에 고쳤습니다.
+
+- §0에 두 제도의 비교표를 넣었습니다(적용점검: 공공정보화사업 · 무료 · 표준프레임워크센터 / 호환성 확인: 민간 솔루션 · 유료 · 오픈플랫폼).
+- §5를 적용점검 가이드의 점검 사항(라이브러리 · Controller · Service · DAO)으로 다시 쓰고, 이 프로젝트의 현황을 항목마다 적었습니다.
+- 「<code>Egov</code> 접두사 충돌」은 <strong>틀린 지적이었다고 스스로 정정</strong>했습니다. 적용점검 가이드는 오히려 <code>EgovTestServiceImpl extends EgovAbstractServiceImpl</code>을 바른 예로 듭니다.
+- 필수 라이브러리 4종(<code>ptl-mvc</code>, <code>fdl-cmmn</code>, <code>fdl-logging</code>, <code>psl-dataaccess</code>)이 모두 있고, 그중 둘은 다른 라이브러리를 통해 들어온다는 것을 의존 관계로 확인했습니다.
+- 가이드 문구와 다른 곳 하나(Mapper를 <code>MapperConfigurer</code> 빈이 아니라 <code>@MapperScan</code>으로 등록)는 판정하지 않고 「확인 필요」로 남겼고, 설정은 임의로 바꾸지 않았습니다.
+
+<figure><a href="img/cc-ch4-fix.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="적용점검 가이드로 고친 뒤 Claude의 요약" src="img/cc-ch4-fix.webp" loading="lazy" decoding="async"></a><figcaption>적용점검 가이드로 고친 뒤 Claude의 요약</figcaption></figure>
+</li>
+</ol>
+<h2 id="따라-하기-②-경로-규칙이-붙는-순간-보기">따라 하기 ② 경로 규칙이 붙는 순간 보기<a class="anchor" href="#따라-하기-②-경로-규칙이-붙는-순간-보기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>새 세션을 열고 <code>/context</code>를 봅니다.</strong> Memory files에는 <code>CLAUDE.md</code> 1.9k 하나뿐이고 전체는 34.6k입니다. 경로 규칙은 아직 읽히지 않았습니다.
+</li>
+<li><strong>자바 파일 하나를 읽게 합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>EgovSampleServiceImpl.java 를 읽고, 이 클래스가 어떤 규칙을 지키고 있는지 세 줄로 요약해 줘. 지금 적용된 규칙 파일이 있으면 그 이름도 알려 줘.
+</code></pre></div>
+
+
+
+파일을 읽는 순간 화면에 <code>⎿ Loaded java-layers.md</code>가 나타납니다. Claude도 "현재 적용된 규칙 파일은 CLAUDE.md와 <code>.claude/rules/java-layers.md</code>(paths가 <code>src/main/java/**/*.java</code>라서 해당)이고, <code>sql-mapper.md</code>는 대상 경로가 달라 적용되지 않는다"고 답했습니다.
+
+<figure><a href="img/cc-ch4-rule-loaded.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="자바 파일을 읽자 java-layers.md가 불려 온 화면" src="img/cc-ch4-rule-loaded.webp" loading="lazy" decoding="async"></a><figcaption>자바 파일을 읽자 java-layers.md가 불려 온 화면</figcaption></figure>
+</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">/context에는 어떻게 보이나</p>
+<p>경로 규칙은 대화 중에 붙기 때문에 <code>/context</code>의 <strong>Memory files 목록에는 여전히 CLAUDE.md만</strong> 나옵니다(2.1.333 실측). 규칙이 붙었는지는 대화의 <code>Loaded …</code> 표시로 확인합니다. 자바 파일과 규칙을 읽은 뒤 전체 토큰은 34.6k에서 41.8k로 늘었습니다.</p>
+</div>
+<h2 id="따라-하기-③-자동-메모리">따라 하기 ③ 자동 메모리<a class="anchor" href="#따라-하기-③-자동-메모리" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>습관을 기억하게 합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>기억해 둬: 이 팀은 커밋 메시지를 「[게시판] 무엇을 바꿨는지」처럼 한국어로 쓴다.
+</code></pre></div>
+
+
+
+Claude는 <code>~/.claude/projects/&lt;프로젝트&gt;/memory/</code>에 주제 파일 <code>commit-message-style.md</code>를 만들고 색인 <code>MEMORY.md</code>에 한 줄을 달았습니다. 그리고 "이 메모리는 사용자 홈의 프로젝트별 폴더에 있어서 저장소에는 커밋되지 않습니다. 팀원 모두에게 적용하려면 CLAUDE.md에 규칙으로 넣는 쪽이 맞습니다"라고 덧붙였습니다.
+</li>
+<li><strong><code>/memory</code>로 메모리 자리를 확인합니다.</strong>
+
+<figure><a href="img/cc-ch4-memory.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="/memory 화면 — 자동 메모리 켜짐, 프로젝트 · 사용자 지침, 자동 메모리 폴더 열기" src="img/cc-ch4-memory.webp" loading="lazy" decoding="async"></a><figcaption>/memory 화면 — 자동 메모리 켜짐, 프로젝트 · 사용자 지침, 자동 메모리 폴더 열기</figcaption></figure>
+</li>
+<li><strong>팀 규칙으로 올리고 커밋합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>좋아. 이건 팀 규칙이니 CLAUDE.md 에도 한 줄로 넣고, 지금까지 바뀐 것(규칙 파일, 설계 가이드, CLAUDE.md)을 커밋해 줘.
+</code></pre></div>
+
+
+
+커밋 메시지가 <code>[게시판] 규칙 파일·설계 가이드 추가 및 CLAUDE.md에 커밋 규칙 반영</code>으로 바로 그 형식을 따랐습니다. 개인 설정 파일 <code>.claude/settings.local.json</code>은 커밋하지 않았습니다.
+</li>
+</ol>
+<h2 id="산출물-경로-규칙과-설계-가이드의-형식">산출물: 경로 규칙과 설계 가이드의 형식<a class="anchor" href="#산출물-경로-규칙과-설계-가이드의-형식" title="Permanent link">#</a></h2>
+<p>경로 규칙은 맨 위에 YAML 머리말을 둡니다. <code>paths:</code>에 glob 패턴을 적으면 그 패턴에 맞는 파일을 읽거나 고칠 때만 붙습니다. <code>paths:</code>가 없으면 시작할 때 늘 읽힙니다.</p>
+<div class="hl"><pre><span></span><code>---
+description: 자바 소스 수정 시 적용할 표준프레임워크 적용점검(공공사업) 규칙
+paths:
+<span class="gu">  - &quot;src/main/java/**/*.java&quot;</span>
+<span class="gu">---</span>
+
+<span class="gh"># 자바 소스 규칙 (표준프레임워크 적용점검 기준)</span>
+
+<span class="k">-</span><span class="w"> </span><span class="gs">**Controller**</span>: 파일명 <span class="sb">`*Controller.java`</span> + <span class="sb">`@Controller`</span> … <span class="sb">`@Controller`</span>에서 <span class="sb">`*Mapper`</span>·DAO를 호출하지 않는다.
+<span class="k">-</span><span class="w"> </span><span class="gs">**Service 구현체**</span>: <span class="sb">`@Service`</span>, <span class="sb">`EgovAbstractServiceImpl`</span>(직접/간접) 확장 + 개별 Service 인터페이스 구현.
+<span class="k">-</span><span class="w"> </span><span class="gs">**Mapper**</span>: <span class="sb">`@EgovMapper`</span> + 표준 <span class="sb">`MapperConfigurer`</span> 빈, 또는 <span class="sb">`EgovAbstractMapper`</span> 상속. JPA/iBatis 혼용 금지.
+<span class="k">-</span><span class="w"> </span>컴파일 오류가 남은 상태로 두지 않는다(적용점검은 소스 오류가 있으면 점검 불가).
+<span class="k">-</span><span class="w"> </span>업무 오류는 <span class="sb">`processException(&quot;메시지키&quot;)`</span>. 예외 삼키기·`printStackTrace`·`System.out` 금지.
+</code></pre></div>
+
+<p><code>sql-mapper.md</code>는 <code>paths:</code>에 <code>src/main/resources/egovframework/sqlmap/**/*.xml</code>과 <code>DATABASE/**/*.sql</code> 두 개를 걸고, 공식 SQL 작성 규칙(<code>SELECT *</code> 금지, <code>UPDATE</code>/<code>DELETE</code>의 <code>WHERE</code> 필수, 주석은 <code>/* */</code>만, FROM 테이블 4개 이하 등)을 담았습니다.</p>
+<p>설계 가이드는 형식 제약이 없는 일반 문서입니다. 이 실습의 목차는 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>절</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>출처, 적용점검과 호환성 확인의 차이</td>
+</tr>
+<tr>
+<td>1~2</td>
+<td>실행환경 계층(화면 · 업무 · 데이터 · 공통기반)과 계층별 책임</td>
+</tr>
+<tr>
+<td>3~4</td>
+<td>예외 · 트랜잭션 · ID 채번, MyBatis · SQL</td>
+</tr>
+<tr>
+<td>5</td>
+<td>적용점검 기준 체크리스트와 이 프로젝트 현황, 점검 전 자체 확인 순서</td>
+</tr>
+<tr>
+<td>6</td>
+<td>설계 판단 원칙(표준 기능이 있으면 만들지 않는다, 실행환경은 고치지 않고 확장한다 …)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>큰 변경 때 설계 문서에 남길 것</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong>규칙 파일을 만들었는데 붙지 않음</strong> — <code>paths:</code>의 패턴이 실제 경로와 맞는지 확인합니다. 패턴은 프로젝트 루트 기준이고, 규칙은 Claude가 그 경로의 파일을 <strong>읽거나 고칠 때</strong> 붙습니다.</li>
+<li><strong>공식 포털 PDF를 못 읽음</strong> — 포털이 명령줄 내려받기를 막는 경우가 있습니다. 이 실습에서는 Claude가 하위 에이전트로 받아 <code>pdftotext</code>로 읽었습니다. 안 되면 브라우저로 받은 PDF 경로를 알려 주세요.</li>
+<li><strong>AI가 엉뚱한 기준 문서를 썼음</strong> — 이 장의 사례처럼 정확한 문서 주소를 주고 다시 쓰게 합니다. 가이드는 경로 규칙으로 매번 적용되므로, 커밋하기 전에 근거를 꼭 확인합니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>버튼 문구 하나만 고치는 작업에서 java-layers.md는 읽히나요?</summary>
+<p>템플릿(<code>.html</code>)과 메시지 파일(<code>.properties</code>)만 고친다면 읽히지 않습니다. <code>paths:</code>가 <code>src/main/java/**/*.java</code>이기 때문입니다. 자바 파일을 하나라도 읽거나 고치면 그때 붙습니다.</p>
+</details>
+<details class="answer">
+<summary>자동 메모리에 저장한 커밋 습관을 팀원도 쓰게 하려면?</summary>
+<p>자동 메모리는 내 PC의 <code>~/.claude/projects/</code> 아래에 있어 공유되지 않습니다. 팀 규칙은 CLAUDE.md에 넣고 커밋합니다. 이 실습에서도 Claude의 안내에 따라 CLAUDE.md의 「커밋」 절로 옮겼습니다.</p>
+</details>
+<details class="answer">
+<summary>적용점검과 호환성 확인은 무엇이 다른가요?</summary>
+<p>적용점검은 공공정보화사업에 표준프레임워크가 제대로 적용되었는지 표준프레임워크센터가 무료로 확인하는 제도입니다. 호환성 확인은 민간 상용 솔루션이 표준프레임워크와 연동되는지 오픈플랫폼(OPDC)이 유료로 확인하는 제도입니다. 기준 문서도 다릅니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="claude-md.html"><span>이전</span>CLAUDE.md: 늘 지킬 규칙만 짧게</a><a class="next" href="troubleshooting.html"><span>다음</span>부록 · 문제 해결</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 결과는 2026년 12월 10일 Claude Code 2.1.333(Sonnet 5.5)과 전자정부 표준프레임워크 심플 게시판 예제(실행환경 5.1.0)로 실제로 실행해 얻었습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-공식-가이드로-설계-문서와-규칙-만들기">따라 하기 ① 공식 가이드로 설계 문서와 규칙 만들기</a></li><li><a href="#따라-하기-②-경로-규칙이-붙는-순간-보기">따라 하기 ② 경로 규칙이 붙는 순간 보기</a></li><li><a href="#따라-하기-③-자동-메모리">따라 하기 ③ 자동 메모리</a></li><li><a href="#산출물-경로-규칙과-설계-가이드의-형식">산출물: 경로 규칙과 설계 가이드의 형식</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
