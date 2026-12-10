@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문제 해결: 실제로 막힌 곳 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="실습 중 확인한 환경·모델 문제를 기록합니다. 원인을 확인하지 못한 항목은 추측과 사실을 구별합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/troubleshooting.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="문제 해결: 실제로 막힌 곳 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="실습 중 확인한 환경·모델 문제를 기록합니다. 원인을 확인하지 못한 항목은 추측과 사실을 구별합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/troubleshooting.html">
+<meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>PHP → Java 전환 · OpenSpec BDD 검증 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 배송비, 원본 검증, PCOV, 보안, 성능)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
+</ul>
+<div class="nav-part">첫 전환</div><ul>
+<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+</ul>
+<div class="nav-part">명세와 원본 검증</div><ul>
+<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
+<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
+<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+</ul>
+<div class="nav-part">전환 비교</div><ul>
+<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
+<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+</ul>
+<div class="nav-part">측정</div><ul>
+<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html" class="on" aria-current="page"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">부록<span class="chap"></span></div>
+    <h1>문제 해결: 실제로 막힌 곳</h1>
+    <article>
+<blockquote>
+<p>실습 중 확인한 환경·모델 문제를 기록합니다. 원인을 확인하지 못한 항목은 추측과 사실을 구별합니다.</p>
+</blockquote>
+<h2 id="녹화용-셸에서-다른-모델이-선택된다">녹화용 셸에서 다른 모델이 선택된다<a class="anchor" href="#녹화용-셸에서-다른-모델이-선택된다" title="Permanent link">#</a></h2>
+<p>기존 녹화 도구의 <code>claude</code> 별칭은 <code>--model sonnet --setting-sources project,local</code>을 사용했습니다. 따라서 전역 Claude 설정을 Frentis로 바꾸어도 녹화 셸에는 적용되지 않았습니다. 실습 전용 설정 파일을 <code>--settings</code>로 지정하고 별칭에서 Sonnet 고정을 제거했습니다. 환경을 다시 확인할 때에는 셸의 별칭과 명령행 모델, 프로젝트·로컬·사용자 설정의 우선순위를 함께 확인합니다.</p>
+<h2 id="추론을-껐는데-파일-생성-전에-오래-기다린다">추론을 껐는데 파일 생성 전에 오래 기다린다<a class="anchor" href="#추론을-껐는데-파일-생성-전에-오래-기다린다" title="Permanent link">#</a></h2>
+<p>초기 작성 세션은 긴 추론 출력을 계속해 중단했습니다. <code>MAX_THINKING_TOKENS=0</code>만으로는 해당 Frentis 서버에서 충분하지 않았습니다. 직접 확인한 결과, Anthropic 요청에 <code>thinking: {"type": "disabled"}</code>를 명시하면 text 응답만 반환했습니다.</p>
+<p>실습 전용 로컬 어댑터가 이 옵션을 명시하도록 했습니다. 주소는 <code>http://127.0.0.1:18789</code>이고, 승인된 사내 Frentis 서버 한 곳으로만 전달합니다. 이 어댑터는 실습 재현 환경의 일부이며 공식 Claude나 OpenSpec의 필수 구성은 아닙니다. 인증 값을 로그에 넣지 않고, 응답 스트림과 HTTP 오류는 그대로 전달합니다.</p>
+<h2 id="도구-호출에서-inputvalidationerror가-나온다">도구 호출에서 InputValidationError가 나온다<a class="anchor" href="#도구-호출에서-inputvalidationerror가-나온다" title="Permanent link">#</a></h2>
+<p>일부 Read와 Bash 호출에서 도구 인자 JSON이 닫히지 않아 실행되지 않았습니다. 모델은 오류를 받은 뒤 유효한 호출로 재시도했습니다. 이 오류는 파일이 성공적으로 만들어졌다는 뜻이 아닙니다. 디스크의 실제 내용과 구문·실행 검사를 확인합니다.</p>
+<p>어느 처리 단계에서 닫는 문자가 빠졌는지는 아직 단정할 수 없습니다. 실행 증거에는 오류를 남기고, 교재의 화면에서는 성공한 결과만으로 전체 세션을 요약하지 않습니다.</p>
+<h2 id="기록의-위치">기록의 위치<a class="anchor" href="#기록의-위치" title="Permanent link">#</a></h2>
+<p><code>issues.json</code>에 항목별 상태와 증거 경로를 남깁니다. 실습 결과를 추가할 때에는 증상 → 원인 → 조치 → 재확인 순서로 보완합니다. 검증하지 않은 해결책은 해결 완료로 표시하지 않습니다.</p>
+<h2 id="첫-녹화가-중간에-끊겼다">첫 녹화가 중간에 끊겼다<a class="anchor" href="#첫-녹화가-중간에-끊겼다" title="Permanent link">#</a></h2>
+<p>처음에는 녹화기를 <code>nohup</code> 백그라운드로 띄웠습니다. 그러나 실행 도구의 세션 수명 밖에서 프로세스가 유지되지 않아, 첫 전환의 영상은 일부만 남았습니다. 전체 원시 JSONL 로그는 보존되어 있습니다.</p>
+<p>이후에는 녹화 프로세스를 직접 <code>exec</code>하고 실행 세션 ID로 종료까지 추적하도록 바꿨습니다. OpenSpec 명세 추출 녹화는 종료 확인과 최종 WebM 파일 생성까지 확인했습니다. 첫 전환은 원시 로그 재생 장면과 실제 PHP·Java 응답 화면을 사용하며, 재생본임을 화면과 나레이션에서 명시합니다.</p>
+<h2 id="openspec이-변경을-찾지-못하거나-shall-오류를-낸다">OpenSpec이 변경을 찾지 못하거나 SHALL 오류를 낸다<a class="anchor" href="#openspec이-변경을-찾지-못하거나-shall-오류를-낸다" title="Permanent link">#</a></h2>
+<p>변경 폴더에 명세만 만들고 <code>proposal.md</code>가 없을 때 검증 명령이 변경을 인식하지 못했습니다. 제안 문서를 추가한 뒤에는 요구사항의 SHALL/MUST 규범 문장이 빠졌다는 오류가 나왔습니다. 실제 CLI의 JSON 검증 결과를 보고 메타데이터와 형식을 보완했습니다. 최종 strict 검증은 통과했지만, 이것이 명세 내용이 원본과 일치한다는 판정은 아닙니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="wrap-up.html"><span>이전</span>마무리: 다음 전환에도 남길 것</a><span></span></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#녹화용-셸에서-다른-모델이-선택된다">녹화용 셸에서 다른 모델이 선택된다</a></li><li><a href="#추론을-껐는데-파일-생성-전에-오래-기다린다">추론을 껐는데 파일 생성 전에 오래 기다린다</a></li><li><a href="#도구-호출에서-inputvalidationerror가-나온다">도구 호출에서 InputValidationError가 나온다</a></li><li><a href="#기록의-위치">기록의 위치</a></li><li><a href="#첫-녹화가-중간에-끊겼다">첫 녹화가 중간에 끊겼다</a></li><li><a href="#openspec이-변경을-찾지-못하거나-shall-오류를-낸다">OpenSpec이 변경을 찾지 못하거나 SHALL 오류를 낸다</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

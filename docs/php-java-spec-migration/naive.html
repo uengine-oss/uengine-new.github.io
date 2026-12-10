@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원본만 보고 Java로 옮기기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="명세나 정답표를 주지 않은 새 Claude 세션에서 첫 전환을 실행합니다. 결과를 동결한 뒤, 나중에 만든 공통 테스트로 평가합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/naive.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="원본만 보고 Java로 옮기기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="명세나 정답표를 주지 않은 새 Claude 세션에서 첫 전환을 실행합니다. 결과를 동결한 뒤, 나중에 만든 공통 테스트로 평가합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/naive.html">
+<meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>PHP → Java 전환 · OpenSpec BDD 검증 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 배송비, 원본 검증, PCOV, 보안, 성능)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
+</ul>
+<div class="nav-part">첫 전환</div><ul>
+<li><a href="naive.html" class="on" aria-current="page"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+</ul>
+<div class="nav-part">명세와 원본 검증</div><ul>
+<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
+<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
+<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+</ul>
+<div class="nav-part">전환 비교</div><ul>
+<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
+<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+</ul>
+<div class="nav-part">측정</div><ul>
+<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">첫 전환<span class="chap">2</span></div>
+    <h1>원본만 보고 Java로 옮기기</h1>
+    <article>
+<blockquote>
+<p>명세나 정답표를 주지 않은 새 Claude 세션에서 첫 전환을 실행합니다. 결과를 동결한 뒤, 나중에 만든 공통 테스트로 평가합니다.</p>
+</blockquote>
+<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>이 PHP 쇼핑몰을 Spring Boot 3 + MyBatis로 전환해 줘.
+DB 스키마와 사용자 URL, 화면, 업무 동작을 유지해 줘.
+결과는 java-naive/에 만들고 원본 PHP는 수정하지 마.
+실행 방법을 적고 빌드해서 주요 흐름을 확인해 줘.
+</code></pre></div>
+
+<p>이 단계에는 이후 작성할 OpenSpec 명세, 공통 테스트, 교사용 정답표를 주지 않습니다. 원본 코드 자체를 충분히 읽는 것은 허용합니다. 명세를 안 줬으니 실패해야 한다는 조건도 두지 않습니다. 결과에 누락이 없을 수도 있습니다.</p>
+<h2 id="결과-확인과-동결">결과 확인과 동결<a class="anchor" href="#결과-확인과-동결" title="Permanent link">#</a></h2>
+<p>빌드 성공 여부와 실행한 주요 화면을 기록합니다. 빌드 오류를 수정했다면 수정 요청과 변경 파일도 세션 기록에 남깁니다. 업무 규칙을 나중에 알고 보충한 결과를 「첫 전환」이라고 부르지 않습니다.</p>
+<p><code>java-naive/</code>의 커밋과 입력 원본 태그, 모델 ID, 실제 프롬프트를 기록합니다. 이후 평가에서 실패가 발견되어도 이 디렉터리는 고치지 않습니다. 보완 구현은 별도 <code>java-spec/</code>에서 진행합니다.</p>
+<h2 id="산출물에서-확인">산출물에서 확인<a class="anchor" href="#산출물에서-확인" title="Permanent link">#</a></h2>
+<ul>
+<li>Spring Boot 3와 Java 17을 사용하는 <code>pom.xml</code></li>
+<li>MyBatis 매퍼와 SQL, 컨트롤러·서비스·화면</li>
+<li>DB 접속과 포트, 실행 방법</li>
+<li>원본·전환본 커밋 및 세션 로그</li>
+</ul>
+<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
+<p>화면 두세 개가 열린 것을 보고 「전환 완료」라고 썼다고 가정해 보세요. 주문의 어떤 경계값과 부수 효과를 아직 관측하지 않았는지 목록을 만듭니다. 이 목록으로 첫 전환본을 수정하지 말고 3장의 명세 검토 자료로 사용합니다.</p>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<ol>
+<li>같은 모델로 다시 실행했는데 다른 코드가 나오면 어떤 증거를 남겨야 할까요?</li>
+<li>명세를 만든 뒤 첫 전환본을 고치면 비교 실험의 어떤 조건이 바뀌나요?</li>
+<li>최초 전환이 모든 시험을 통과했을 때에도 그 결과를 그대로 기록해야 하는 이유는 무엇일까요?</li>
+</ol>
+<h2 id="이번-첫-전환의-실제-결과">이번 첫 전환의 실제 결과<a class="anchor" href="#이번-첫-전환의-실제-결과" title="Permanent link">#</a></h2>
+<p>Frentis의 새 세션에서 한 번의 사용자 전환 요청으로 <code>java-naive/</code>를 만들었습니다. 모델은 내부적으로 여러 차례 빌드와 HTTP 요청을 수행하고 오류를 수정했습니다. 따라서 「한 번 요청」을 「검증·수정 없이 코드 한 덩어리를 한 번 출력」한 것으로 해석하지 않습니다.</p>
+<p>결과는 Spring Boot 3.3.4 + MyBatis 3.0.4 + Java 17이며, 코드 동결 태그는 <code>step-02-naive</code>(커밋 <code>01c122f</code>)입니다. 76개 파일에 5,441줄이 추가되었습니다. PHP 원본은 변경되지 않았습니다.</p>
+<p>첫 진단에서 원본 <code>/product/list.php</code>와 <code>/api/shipping_fee.php</code>는 PHP에서 200, Java에서 404를 반환했습니다. Java는 <code>.php</code>를 뺀 경로에서 200을 반환했습니다. URL 유지 요청과 다른 결과이며, 이후 같은 공통 테스트에서 이를 그대로 평가합니다. 이 진단만으로 업무 누락 수를 집계하지 않습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">세션 기록과 영상</p>
+<p>전체 원시 세션 로그는 보존했습니다. 첫 실시간 녹화는 백그라운드 녹화기 조기 종료로 일부만 남았습니다. 이를 완전한 live 영상으로 표시하지 않습니다. 로그 재생을 영상에 활용하는 경우 원시 로그의 재생본임을 표시합니다.</p>
+</div>
+    </article>
+    <nav class="pager"><a class="prev" href="setup.html"><span>이전</span>준비: 원본부터 다시 실행할 수 있게</a><a class="next" href="capture-spec.html"><span>다음</span>기존 동작을 OpenSpec BDD 시나리오로</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#결과-확인과-동결">결과 확인과 동결</a></li><li><a href="#산출물에서-확인">산출물에서 확인</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li><li><a href="#이번-첫-전환의-실제-결과">이번 첫 전환의 실제 결과</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
