@@ -13,6 +13,7 @@
     python3 tools/industry-docs/build.py nvidia-auto-ontology
     python3 tools/industry-docs/build.py speckit-handson
     python3 tools/industry-docs/build.py ai-dev-pipeline
+    python3 tools/industry-docs/build.py claude-code-egov
 
 <제품>/src/*.md (장마다 하나) → docs/<제품>/*.html. 목차·순서는 아래 PRODUCTS 가 정한다.
 이미지는 docs/<제품>/img/ 에 두고 본문에서 img/<이름>.webp 로 부른다.
@@ -78,6 +79,10 @@ PRODUCTS = {
                           ("decisions", "3부 남기고 알리기"), ("polish", "3부 남기고 알리기"), ("videos", "3부 남기고 알리기"),
                           ("change-board", "4부 change 보드로 묶기"), ("plan-review", "4부 change 보드로 묶기"), ("accept", "4부 change 보드로 묶기"), ("recording-loop", "4부 change 보드로 묶기"), ("feature-bundle", "4부 change 보드로 묶기"),
                           ("prompts", "부록"), ("work-board", "부록")]),
+    "claude-code-egov": dict(name="Claude Code 실무 핸즈온 · 전자정부 표준프레임워크", page="axschool.html", pagelabel="AX School", og="cc-ch2-approve.webp", search="검색 (예: 계획 모드, 자동 모드, CLAUDE.md, /context, paths, 자동 메모리)",
+                foot="이 교재의 화면과 결과는 2026년 12월 10일 Claude Code 2.1.333(Sonnet 5.5)과 전자정부 표준프레임워크 심플 게시판 예제(실행환경 5.1.0)로 실제로 실행해 얻었습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.",
+                chapters=[("index", "시작하기"), ("setup", "시작하기"), ("plan-auto", "실습 · 계획과 자동 모드"), ("claude-md", "실습 · 메모리"), ("memory", "실습 · 메모리"),
+                          ("troubleshooting", "부록", "번호 없음")]),  # 5~9장(훅 · RTK · 스킬 · graphify · 마무리)은 준비 중 — 차례(index.md)에만 「준비 중」으로
 }
 KEY = sys.argv[1] if sys.argv[1:] and sys.argv[1] in PRODUCTS else sys.exit(__doc__)
 P = PRODUCTS[KEY]

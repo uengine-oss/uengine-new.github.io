@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부록 · 문제 해결 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼</title>
+<meta name="description" content="이 교재를 만들며 실제로 겪은 문제와 해결 방법을 단계별로 정리합니다. 오류 문구는 검색할 수 있도록 화면에 나온 그대로 표기합니다. 각 장의 「막히면」 상자에 있는 내용을 한곳에서 확인할 수 있습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/claude-code-egov/troubleshooting.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="부록 · 문제 해결 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼">
+<meta property="og:description" content="이 교재를 만들며 실제로 겪은 문제와 해결 방법을 단계별로 정리합니다. 오류 문구는 검색할 수 있도록 화면에 나온 그대로 표기합니다. 각 장의 「막히면」 상자에 있는 내용을 한곳에서 확인할 수 있습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/claude-code-egov/troubleshooting.html">
+<meta property="og:image" content="https://www.uengine.org/docs/claude-code-egov/img/cc-ch2-approve.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 계획 모드, 자동 모드, CLAUDE.md, /context, paths, 자동 메모리)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비</a></li>
+</ul>
+<div class="nav-part">실습 · 계획과 자동 모드</div><ul>
+<li><a href="plan-auto.html"><span class="n">02</span>계획 먼저, 그다음 자동 모드</a></li>
+</ul>
+<div class="nav-part">실습 · 메모리</div><ul>
+<li><a href="claude-md.html"><span class="n">03</span>CLAUDE.md: 늘 지킬 규칙만 짧게</a></li>
+<li><a href="memory.html"><span class="n">04</span>메모리 문서: 필요할 때만 읽히게</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html" class="on" aria-current="page"><span class="n">·</span>부록 · 문제 해결</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">부록<span class="chap"></span></div>
+    <h1>부록 · 문제 해결</h1>
+    <article>
+<blockquote>
+<p>이 교재를 만들며 실제로 겪은 문제와 해결 방법을 단계별로 정리합니다. 오류 문구는 검색할 수 있도록 화면에 나온 그대로 표기합니다. 각 장의 「막히면」 상자에 있는 내용을 한곳에서 확인할 수 있습니다.</p>
+</blockquote>
+<h2 id="쓰는-법">쓰는 법<a class="anchor" href="#쓰는-법" title="Permanent link">#</a></h2>
+<p>오류 문구로 이 페이지를 검색합니다(Ctrl+F 또는 ⌘+F). 각 항목은 <strong>증상 → 원인 → 조치</strong> 순서로 정리합니다. 조치의 효과를 검증했는지는 「확인」 열에 표시합니다.</p>
+<h2 id="계획-자동-모드-2장">계획 · 자동 모드 (2장)<a class="anchor" href="#계획-자동-모드-2장" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+<th>확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude가 「관련 시험 클래스 4개만 돌렸고 전체 시험(<code>mvn test</code>)은 돌리지 않았습니다」라고 보고합니다</td>
+<td>시간을 아끼려고 관련 시험만 실행했습니다</td>
+<td>「전체 시험도 돌려 줘」라고 다시 요청하거나, 5장의 Stop 훅으로 작업을 마치기 전에 전체 시험을 실행하게 합니다</td>
+<td>확인</td>
+</tr>
+<tr>
+<td>Shift+Tab을 눌러도 계획 모드가 나오지 않습니다</td>
+<td>모드는 auto → manual → accept edits → plan 순서로 전환됩니다</td>
+<td>화면 아래 표시가 <code>plan mode on</code>이 될 때까지 누릅니다</td>
+<td>확인</td>
+</tr>
+</tbody>
+</table>
+<h2 id="claudemd-메모리-34장">CLAUDE.md · 메모리 (3~4장)<a class="anchor" href="#claudemd-메모리-34장" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+<th>확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/init</code> 직후 <code>/context</code>의 Memory files에 CLAUDE.md가 없습니다</td>
+<td>CLAUDE.md는 세션을 시작할 때 읽습니다</td>
+<td><code>/exit</code> 후 다시 <code>claude</code>를 실행합니다. 새 세션에서는 1.8k 토큰으로 표시됐습니다</td>
+<td>확인</td>
+</tr>
+<tr>
+<td>자바 파일을 읽어 <code>java-layers.md</code>가 로드됐지만 <code>/context</code>의 Memory files에는 CLAUDE.md만 있습니다</td>
+<td>경로 규칙은 대화 중에 로드되므로 이 목록에 표시되지 않습니다(2.1.333 실측)</td>
+<td>대화에 나타나는 <code>⎿ Loaded java-layers.md</code> 표시로 확인합니다</td>
+<td>확인</td>
+</tr>
+<tr>
+<td>적용점검 기준을 찾아 달라고 했더니 민간 솔루션용 「호환성 확인 가이드」 규칙으로 작성했습니다</td>
+<td>검색으로 공식 적용점검 항목표를 찾지 못했습니다(Claude가 「한계」로 명시했습니다)</td>
+<td>적용점검 가이드 PDF 주소를 알려 주고 다시 작성하도록 요청합니다. Claude가 근거를 바꾸고 잘못 지적한 내용을 스스로 수정했습니다</td>
+<td>확인</td>
+</tr>
+<tr>
+<td>명령줄에서 포털 PDF를 다운로드하지 못합니다</td>
+<td>포털이 자동 다운로드를 차단합니다</td>
+<td>Claude가 하위 에이전트로 다운로드해 <code>pdftotext</code>로 읽었습니다. 실패하면 브라우저로 다운로드한 PDF의 경로를 알려 줍니다</td>
+<td>확인</td>
+</tr>
+<tr>
+<td><code>mvn -o dependency:tree</code>가 <code>Cannot access central in offline mode … maven-dependency-plugin</code>으로 실패합니다</td>
+<td>오프라인 상태라 플러그인을 다운로드하지 못했습니다</td>
+<td>온라인에서 <code>mvn dependency:tree</code>를 한 번 실행합니다. Claude는 <code>~/.m2</code>의 POM을 읽어 대신 확인했습니다</td>
+<td>확인</td>
+</tr>
+<tr>
+<td>「wrote 2 memories · 1 failed」</td>
+<td>처음 실행할 때 <code>MEMORY.md</code>가 없어 읽기에 실패했습니다</td>
+<td>무시해도 됩니다. 두 파일은 정상적으로 저장됐습니다</td>
+<td>확인</td>
+</tr>
+</tbody>
+</table>
+<h2 id="훅-56장">훅 (5~6장)<a class="anchor" href="#훅-56장" title="Permanent link">#</a></h2>
+<p>5~6장 본문은 준비 중입니다. 아래 항목은 그 장의 실습을 녹화하면서 먼저 확인한 것입니다.</p>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+<th>확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/hooks</code>에는 <code>[Project]</code> Stop 훅이 보이는데 작업을 마쳐도 훅이 실행되지 않습니다. <code>claude --debug hooks</code> 로그에 <code>Skipping SessionStart:startup hook execution - workspace trust not accepted</code>가 표시됩니다</td>
+<td>해당 폴더를 신뢰하도록 설정하지 않았습니다. 대화형 세션에서는 신뢰하지 않은 폴더의 훅을 건너뜁니다</td>
+<td>처음 실행할 때 나오는 신뢰 확인 창에서 「Yes, I trust this folder」를 고릅니다. 훅 실행 여부는 <code>claude --debug hooks</code>로 확인합니다</td>
+<td>원인 확인</td>
+</tr>
+<tr>
+<td>Stop 훅의 테스트가 통과하면 화면에 아무것도 표시되지 않아 실행 여부를 알 수 없습니다</td>
+<td>종료 코드가 0이고 출력이 없으면 별도 표시 없이 통과합니다</td>
+<td>통과할 때도 <code>{"systemMessage": "mvn test 통과 (테스트 N건)"}</code>을 출력하도록 요청합니다</td>
+<td>확인</td>
+</tr>
+<tr>
+<td>훅 스크립트가 <code>jq: command not found</code>로 실패합니다</td>
+<td>Claude가 만든 셸 훅이 입력 JSON을 <code>jq</code>로 읽습니다</td>
+<td>macOS에서는 <code>brew install jq</code>, Ubuntu에서는 <code>sudo apt install jq</code>를 실행합니다. Windows는 Git Bash에 jq를 설치하거나 훅을 Python으로 작성하도록 요청합니다</td>
+<td>확인 못 함</td>
+</tr>
+<tr>
+<td>화면의 오류 메시지를 검사하는 시험에서 영어 메시지를 받습니다</td>
+<td>MockMvc 요청에 로케일이 없으면 기본 메시지(영어)를 사용합니다</td>
+<td>시험 요청에 한국어 로케일을 지정합니다(Claude가 스스로 고쳤습니다)</td>
+<td>확인</td>
+</tr>
+<tr>
+<td>자동 모드에서 <code>classifier gave no verdict … a hook changed this call's input</code>으로 명령이 한 번 거절됩니다</td>
+<td>PreToolUse 훅이 명령을 수정해 자동 모드 분류기가 판정하지 않았습니다</td>
+<td>같은 명령을 다시 시도하면 바뀐 입력으로 판정됩니다</td>
+<td>확인</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">신뢰 확인 창이 뜨지 않을 때</p>
+<p>이 교재 제작에 사용한 맥에서는 Claude Code 2.1.333이 처음 여는 폴더에서도 신뢰 확인 창을 띄우지 않았습니다(2.1.323 때는 떴습니다). 하지만 폴더를 신뢰하지 않았다는 이유로 훅 실행을 건너뛰었습니다. <code>claude -p</code>(대화 없는 실행)는 신뢰 확인을 거치지 않아 같은 훅이 실행됐습니다. 같은 증상이면 <code>claude --debug hooks</code>로 로그를 확인한 뒤, 공식 문서의 권한 · 워크스페이스 신뢰 안내를 따릅니다.</p>
+</div>
+<h2 id="예외-상황">예외 상황<a class="anchor" href="#예외-상황" title="Permanent link">#</a></h2>
+<p>이 실습에서 직접 겪지는 않았지만, 환경에 따라 발생할 수 있는 문제를 정리합니다.</p>
+<table>
+<thead>
+<tr>
+<th>상황</th>
+<th>증상</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JDK 버전</td>
+<td><code>mvn test</code>가 <code>release version 17 not supported</code>로 실패합니다</td>
+<td><code>java -version</code>으로 확인하고 <code>JAVA_HOME</code>을 JDK 17로 지정합니다</td>
+</tr>
+<tr>
+<td>첫 빌드</td>
+<td>첫 <code>mvn test</code> 실행이 오래 걸립니다</td>
+<td>의존 라이브러리를 처음 다운로드하는 중입니다. 사내망이면 Maven 미러 설정(<code>~/.m2/settings.xml</code>)을 먼저 확인합니다</td>
+</tr>
+<tr>
+<td>사내망 · 프록시</td>
+<td>Claude Code 로그인, <code>mvn</code>, 웹 검색에서 시간 초과가 발생합니다</td>
+<td><code>HTTPS_PROXY</code> 환경 변수와 Maven 미러를 설정합니다. Claude의 웹 검색이 막히면 공식 문서 PDF를 다운로드해 경로를 알려 줍니다</td>
+</tr>
+<tr>
+<td>사용량 한도</td>
+<td>사용량 한도에 도달했다는 안내가 나오고 멈춥니다</td>
+<td>안내된 시각까지 기다리거나 <code>/model</code>로 더 작은 모델을 선택합니다. 긴 시험 출력은 6장 RTK로 줄입니다</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>셸 훅에서 경로 · 줄 끝 문제가 발생합니다</td>
+<td>WSL 또는 Git Bash에서 실습하거나, 훅을 Python으로 작성하도록 요청합니다. 훅 명령은 <code>"$CLAUDE_PROJECT_DIR"</code>로 시작하게 합니다</td>
+</tr>
+<tr>
+<td>한글 입력</td>
+<td>터미널에 따라 한글의 마지막 글자가 누락됩니다</td>
+<td>입력을 마친 뒤 한 번 더 확정(스페이스 등)하고 Enter를 누릅니다. 긴 프롬프트는 붙여 넣습니다</td>
+</tr>
+<tr>
+<td>오래 걸리는 시험</td>
+<td>Stop 훅이 끝나지 않습니다</td>
+<td>훅의 <code>timeout</code>(초)을 시험 시간보다 넉넉하게 설정합니다. 이 실습에서는 600초로 설정했습니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="알려진-제약">알려진 제약<a class="anchor" href="#알려진-제약" title="Permanent link">#</a></h2>
+<ul>
+<li>모델이 작성하는 문장과 결과는 실행할 때마다 다릅니다. 같은 단계에서 같은 종류의 파일이 생성되는지 비교합니다.</li>
+<li>예제의 <code>main</code> 브랜치는 실행환경 5.1.0 Beta를 사용합니다. 실제 사업에서는 발주 기관이 정한 버전을 따릅니다.</li>
+<li><code>/context</code>의 Memory files 목록에는 경로 규칙이 나오지 않습니다(2.1.333).</li>
+<li>훅은 Claude가 아니라 Claude Code가 실행합니다. 프롬프트로 「끝나면 테스트해」라고 말하는 것과 달리 건너뛰지 않지만, 폴더를 신뢰하도록 설정해야 실행됩니다.</li>
+</ul>
+<h2 id="이-교재를-찍은-환경">이 교재를 찍은 환경<a class="anchor" href="#이-교재를-찍은-환경" title="Permanent link">#</a></h2>
+<ul>
+<li>macOS, Claude Code 2.1.333(Sonnet 5.5), Zulu JDK 17.0.17, Maven 3.9.12 환경에서 2026년 12월 10일에 실습했습니다.</li>
+<li>실습 폴더는 <code>/Users/Shared/cc-egov/egov-board</code>에 두었습니다. 화면 녹화를 위해 tmux에서 Claude Code를 실행했습니다.</li>
+<li>녹화하는 동안 사용자 전체 설정(<code>~/.claude/</code>)은 바꾸지 않았습니다. RTK와 graphify는 실습 프로젝트에만 설정했습니다.</li>
+</ul>
+    </article>
+    <nav class="pager"><a class="prev" href="memory.html"><span>이전</span>메모리 문서: 필요할 때만 읽히게</a><span></span></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 결과는 2026년 12월 10일 Claude Code 2.1.333(Sonnet 5.5)과 전자정부 표준프레임워크 심플 게시판 예제(실행환경 5.1.0)로 실제로 실행해 얻었습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#쓰는-법">쓰는 법</a></li><li><a href="#계획-자동-모드-2장">계획 · 자동 모드 (2장)</a></li><li><a href="#claudemd-메모리-34장">CLAUDE.md · 메모리 (3~4장)</a></li><li><a href="#훅-56장">훅 (5~6장)</a></li><li><a href="#예외-상황">예외 상황</a></li><li><a href="#알려진-제약">알려진 제약</a></li><li><a href="#이-교재를-찍은-환경">이 교재를 찍은 환경</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
