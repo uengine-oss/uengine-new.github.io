@@ -2,6 +2,25 @@
 
 > 전환 전에 원본의 실행 방법과 데이터를 고정합니다. PHP 앱만이 아니라 DB, 파일, 세션, 배치, 메일 로그까지 원본의 관측 범위에 넣습니다.
 
+## GitHub에서 PHP 샘플 받아 실행하기
+
+[GitHub의 공개 실습 코드](https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/starter)에서 상품 목록·상세·배송비 계산을 실행할 수 있습니다. Git과 Docker Compose를 준비하세요.
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/uengine-oss/uengine-new.github.io.git ax-school-php
+cd ax-school-php
+git sparse-checkout set tools/industry-docs/php-java-spec-migration/starter
+cd tools/industry-docs/php-java-spec-migration/starter
+docker compose up -d
+```
+
+1. [상품 목록](http://127.0.0.1:18082/product/list.php)에서 상품 36개를 확인합니다.
+2. 상품을 하나 눌러 상세 화면의 가격과 재고를 확인합니다.
+3. [제주 배송비 요청](http://127.0.0.1:18082/api/shipping_fee.php?amount=50000&zip=63000)에서 기본 배송비 `dlv_fee`는 0원, 추가 배송비 `add_dlv_fee`는 3,000원인 것을 확인합니다.
+4. 실습이 끝나면 `docker compose down`을 실행합니다.
+
+공개 샘플은 PHP 8.4와 JSON 상품 데이터를 사용합니다. 아래 영상과 실행 기록은 PHP 7.4·MariaDB로 구성된 **전체 실습 원본** 기준입니다. 공개 샘플의 실행 범위는 상품과 배송비 조회이며 회원·주문·관리자·정산은 전체 실습 원본에서 다룹니다.
+
 ## Claude에 요청
 
 ```text
