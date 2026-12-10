@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>준비: 원본부터 다시 실행할 수 있게 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="전환 전에 원본의 실행 방법과 데이터를 고정합니다. PHP 앱만이 아니라 DB, 파일, 세션, 배치, 메일 로그까지 원본의 관측 범위에 넣습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/setup.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="준비: 원본부터 다시 실행할 수 있게 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="전환 전에 원본의 실행 방법과 데이터를 고정합니다. PHP 앱만이 아니라 DB, 파일, 세션, 배치, 메일 로그까지 원본의 관측 범위에 넣습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/setup.html">
+<meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>PHP → Java 전환 · OpenSpec BDD 검증 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 배송비, 원본 검증, PCOV, 보안, 성능)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
+<li><a href="setup.html" class="on" aria-current="page"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
+</ul>
+<div class="nav-part">첫 전환</div><ul>
+<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+</ul>
+<div class="nav-part">명세와 원본 검증</div><ul>
+<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
+<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
+<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+</ul>
+<div class="nav-part">전환 비교</div><ul>
+<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
+<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+</ul>
+<div class="nav-part">측정</div><ul>
+<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">시작하기<span class="chap">1</span></div>
+    <h1>준비: 원본부터 다시 실행할 수 있게</h1>
+    <article>
+<blockquote>
+<p>전환 전에 원본의 실행 방법과 데이터를 고정합니다. PHP 앱만이 아니라 DB, 파일, 세션, 배치, 메일 로그까지 원본의 관측 범위에 넣습니다.</p>
+</blockquote>
+<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>이 프로젝트를 로컬에서 실행해 줘. PHP·MariaDB 버전과 필요한 명령을 기록하고,
+일반 회원·관리자로 로그인해서 상품 조회, 장바구니, 주문까지 확인해 줘.
+데이터를 같은 상태로 되돌리는 방법도 확인해 줘.
+다른 프로젝트의 컨테이너나 DB는 건드리지 마.
+</code></pre></div>
+
+<h2 id="이번-실행에서-확인한-결과">이번 실행에서 확인한 결과<a class="anchor" href="#이번-실행에서-확인한-결과" title="Permanent link">#</a></h2>
+<p>2026년 12월 11일 macOS에서 PHP 7.4-FPM + MariaDB 10.6 + nginx를 로컬로 실행했습니다. 원본은 <code>legacy-v1</code> 태그(커밋 <code>3ac5b32</code>)로 고정했습니다. 초기 DB는 상품 36개·회원 4명·주문 6건·공지 4건이며, 매번 초기화 시점 기준으로 배송완료 8일 전·6일 전 주문을 넣습니다.</p>
+<p>일반 회원·관리자·주문·CSV를 포함한 <strong>29개 HTTP 요청</strong>에서 PHP 경고·치명 오류 없이 응답을 확인했습니다. 전체 PHP 구문 검사도 통과했고, 정산 cron을 실제 실행해 오래된 배송완료 주문 <strong>1건</strong>이 구매확정되는 것을 확인했습니다. 이는 기본 실행 검증이며 이후 장의 전체 BDD 시험 결과와는 구분합니다.</p>
+<figure><a href="img/shop.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="실제로 실행한 가나상사 쇼핑몰 상품 목록" src="img/shop.webp" loading="lazy" decoding="async"></a><figcaption>실제로 실행한 가나상사 쇼핑몰 상품 목록</figcaption></figure>
+<div class="admonition note">
+<p class="admonition-title">원본 분량</p>
+<p>이번 작성본의 앱 소스는 약 4천 줄입니다. 당초 계획한 5천~1만 줄에는 미달합니다. 교재의 비교 결과를 더 큰 시스템에 그대로 일반화하지 않으며, 분량을 맞추기 위한 중복 코드는 넣지 않았습니다.</p>
+</div>
+<h2 id="화면에서-확인">화면에서 확인<a class="anchor" href="#화면에서-확인" title="Permanent link">#</a></h2>
+<p>상품 목록의 상품명·가격·재고 표시, 로그인 뒤 회원 등급과 장바구니, 주문 완료 뒤 주문번호를 확인합니다. 관리자 로그인으로 들어가 주문을 조회하고, 웹 화면 밖의 정산 배치 위치도 찾습니다.</p>
+<p>컨테이너가 올라왔다는 메시지는 앱 확인을 대신하지 않습니다. DB 초기화 뒤 같은 계정과 상품으로 다시 주문할 수 있어야 합니다. 테스트와 부하 측정은 별도의 실습 DB만 사용합니다.</p>
+<h2 id="산출물에서-확인">산출물에서 확인<a class="anchor" href="#산출물에서-확인" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>파일·기록</th>
+<th>검토 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>compose.yaml</code></td>
+<td>PHP·웹 서버·MariaDB 구성, localhost 바인딩, 전용 데이터 볼륨</td>
+</tr>
+<tr>
+<td><code>docker/</code></td>
+<td>PHP 확장과 서버 설정, 계측 활성화 조건</td>
+</tr>
+<tr>
+<td><code>db/schema.sql</code>·시드</td>
+<td>키·인덱스·초기 계정·재고·배송완료 날짜</td>
+</tr>
+<tr>
+<td><code>scripts/</code></td>
+<td>DB 초기화·구문 검사·배치 실행</td>
+</tr>
+<tr>
+<td>원본 태그</td>
+<td>단순 전환과 명세 추출이 같은 원본을 사용하는가</td>
+</tr>
+</tbody>
+</table>
+<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
+<p>다른 회원으로 로그인해 같은 상품의 결제 예정 금액을 비교해 보세요. 차이가 난다면 이유를 추측만 하지 말고 계산 함수와 DB 필드를 찾아 기록합니다. 이 관측은 3장의 시나리오 후보가 됩니다.</p>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<ol>
+<li>DB를 초기화해도 파일 로그와 세션은 이전 실행의 상태를 가질 수 있습니다. 무엇을 함께 초기화해야 할까요?</li>
+<li>웹 화면만 읽으면 배치가 하는 일을 어떤 방식으로 놓칠 수 있을까요?</li>
+<li>개발 서버의 기본 설정과 성능 비교용 PHP-FPM·OPcache 설정을 왜 구분해야 할까요?</li>
+</ol>
+    </article>
+    <nav class="pager"><a class="prev" href="index.html"><span>이전</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a><a class="next" href="naive.html"><span>다음</span>원본만 보고 Java로 옮기기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#이번-실행에서-확인한-결과">이번 실행에서 확인한 결과</a></li><li><a href="#화면에서-확인">화면에서 확인</a></li><li><a href="#산출물에서-확인">산출물에서 확인</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

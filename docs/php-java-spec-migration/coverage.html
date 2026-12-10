@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>커버리지 100%: 먼저 분모를 검토하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="PCOV로 HTTP 요청과 cron 실행의 PHP 줄 실행 정보를 모읍니다. 미실행 파일까지 포함한 분모와 제외 목록을 검토한 뒤 비율을 해석합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/coverage.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="커버리지 100%: 먼저 분모를 검토하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="PCOV로 HTTP 요청과 cron 실행의 PHP 줄 실행 정보를 모읍니다. 미실행 파일까지 포함한 분모와 제외 목록을 검토한 뒤 비율을 해석합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/coverage.html">
+<meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>PHP → Java 전환 · OpenSpec BDD 검증 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 배송비, 원본 검증, PCOV, 보안, 성능)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
+</ul>
+<div class="nav-part">첫 전환</div><ul>
+<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+</ul>
+<div class="nav-part">명세와 원본 검증</div><ul>
+<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
+<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
+<li><a href="coverage.html" class="on" aria-current="page"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+</ul>
+<div class="nav-part">전환 비교</div><ul>
+<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
+<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+</ul>
+<div class="nav-part">측정</div><ul>
+<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">명세와 원본 검증<span class="chap">5</span></div>
+    <h1>커버리지 100%: 먼저 분모를 검토하기</h1>
+    <article>
+<blockquote>
+<p>PCOV로 HTTP 요청과 cron 실행의 PHP 줄 실행 정보를 모읍니다. 미실행 파일까지 포함한 분모와 제외 목록을 검토한 뒤 비율을 해석합니다.</p>
+</blockquote>
+<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>이 기능 테스트를 실행하는 동안 PHP-FPM 서버의 PCOV 커버리지를 수집해 줘.
+브라우저 안의 JavaScript 커버리지가 아니라 PHP 서버 코드가 대상이야.
+요청별 결과와 CLI cron 결과를 합치고 전체 PHP 파일 목록과 대조해 줘.
+한 번도 요청하지 않은 파일도 분모에서 빠지면 안 돼.
+미실행 줄은 경로·줄 번호·이유를 보여 주고 시나리오를 보강해 줘.
+진짜 도달 불가한 줄만 근거와 함께 제외 후보로 남겨 줘. 임의로 제외하지 마.
+</code></pre></div>
+
+<h2 id="화면에서-확인">화면에서 확인<a class="anchor" href="#화면에서-확인" title="Permanent link">#</a></h2>
+<p>보고서의 비율을 보기 전에 세 가지를 확인합니다. 첫째, 초기화 전에 만든 오래된 원시 결과가 섞이지 않았는가. 둘째, PHP 파일 목록에 있는데 보고서에 없는 파일이 있는가. 셋째, cron과 관리자 일괄 처리 같은 경로를 어느 실행이 방문했는가.</p>
+<p>요청이 끝날 때 계측 결과를 저장하고, 같은 소스의 파일·줄 정보를 합칩니다. 소스가 바뀐 뒤 이전 줄 번호를 합치면 잘못된 보고서가 됩니다. 원시 결과에는 대상 커밋이나 소스 해시를 함께 남깁니다.</p>
+<h2 id="판정-식과-제외-목록">판정 식과 제외 목록<a class="anchor" href="#판정-식과-제외-목록" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>줄 커버리지 = 실행한 실행 가능 줄 / 전체 실행 가능 줄
+</code></pre></div>
+
+<p>주석·공백과 실행 불가능한 구문을 분모에 넣지 않습니다. 반대로 테스트가 실패할 수 있는 오류 처리 줄이라는 이유로 분모에서 빼지 않습니다. DB 연결 실패·잘못된 입력·인증 실패는 도달 가능한 경로입니다.</p>
+<table>
+<thead>
+<tr>
+<th>제외 목록에 필요한 것</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>파일·줄·소스 버전</td>
+<td>변경 뒤에도 같은 줄인지 확인할 정보</td>
+</tr>
+<tr>
+<td>도달 불가 근거</td>
+<td>모든 호출 경로와 조건 분석, 폐기 결정</td>
+</tr>
+<tr>
+<td>검토·이관 결정</td>
+<td>누가 검토했고 Java에서 왜 옮기지 않는가</td>
+</tr>
+</tbody>
+</table>
+<p>미실행 코드는 죽은 코드와 같지 않습니다. 100%에 못 미쳤으면 실제 비율과 남은 줄을 보고합니다. 목표 숫자를 맞추기 위해 테스트가 임의로 모든 PHP 파일을 실행하거나 업무 assertion 없이 경로만 방문하는 일을 완료로 보지 않습니다.</p>
+<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
+<p>cron 시나리오를 제외한 보고서와 포함한 보고서를 비교해 보세요. 비율 변화뿐 아니라 어느 명세의 관측이 추가되었는지도 설명합니다.</p>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<ol>
+<li>방문한 파일만 분모로 계산한 100%는 왜 오해를 부르나요?</li>
+<li>한 줄의 조건문이 실행되었다는 정보로 참·거짓 양쪽을 검증했음을 알 수 있나요?</li>
+<li>모든 줄을 방문했는데 할인 계산의 단언이 없으면 어떤 버그를 놓칠 수 있나요?</li>
+</ol>
+    </article>
+    <nav class="pager"><a class="prev" href="php-tests.html"><span>이전</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a><a class="next" href="grade-naive.html"><span>다음</span>첫 전환본 채점: 실제 차이를 기록하기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#화면에서-확인">화면에서 확인</a></li><li><a href="#판정-식과-제외-목록">판정 식과 제외 목록</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

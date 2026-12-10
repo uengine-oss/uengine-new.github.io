@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스펙으로 Java 전환: 기능 보존과 보안 개선 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="검증한 기능 계약과 별도의 보안 계약을 기준으로 java-spec을 만듭니다. 공통 테스트와 부수 효과를 확인하며 차이를 줄입니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/java-spec.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="스펙으로 Java 전환: 기능 보존과 보안 개선 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="검증한 기능 계약과 별도의 보안 계약을 기준으로 java-spec을 만듭니다. 공통 테스트와 부수 효과를 확인하며 차이를 줄입니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/java-spec.html">
+<meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>PHP → Java 전환 · OpenSpec BDD 검증 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 배송비, 원본 검증, PCOV, 보안, 성능)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
+</ul>
+<div class="nav-part">첫 전환</div><ul>
+<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+</ul>
+<div class="nav-part">명세와 원본 검증</div><ul>
+<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
+<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
+<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+</ul>
+<div class="nav-part">전환 비교</div><ul>
+<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
+<li><a href="java-spec.html" class="on" aria-current="page"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+</ul>
+<div class="nav-part">측정</div><ul>
+<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">전환 비교<span class="chap">7</span></div>
+    <h1>스펙으로 Java 전환: 기능 보존과 보안 개선</h1>
+    <article>
+<blockquote>
+<p>검증한 기능 계약과 별도의 보안 계약을 기준으로 java-spec을 만듭니다. 공통 테스트와 부수 효과를 확인하며 차이를 줄입니다.</p>
+</blockquote>
+<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>검증한 OpenSpec과 공통 테스트를 기준으로 java-spec/을 만들어 줘.
+Spring Boot 3 + MyBatis, 같은 MariaDB 스키마와 URL을 사용해 줘.
+java-naive와 원본 PHP는 동결 상태로 유지해 줘.
+기능 테스트를 모두 통과시키고 보안 시나리오도 통과시켜 줘.
+기대값 완화, 테스트 삭제, PHP/Java별 기능 기대값 분기는 하지 마.
+입력 검증·트랜잭션·소유자 확인과 부수 효과의 중복 방지를 확인해 줘.
+</code></pre></div>
+
+<h2 id="화면에서-확인">화면에서 확인<a class="anchor" href="#화면에서-확인" title="Permanent link">#</a></h2>
+<p>기능 테스트의 녹색 결과와 보안 테스트의 녹색 결과를 따로 확인합니다. 기능은 유지하면서 SQL은 바인딩하고, HTML은 맥락에 맞게 이스케이프하고, 상태 변경은 CSRF와 권한을 검사하도록 구현합니다. 비밀번호 저장 방식을 바꿀 때에는 기존 데이터의 로그인 이행 정책도 필요합니다.</p>
+<p>보안 결과를 PHP에서 실패하도록만 만들어 놓고 Java에서는 실행하지 않는 실수를 피합니다. Java의 예상 밖 실패뿐 아니라 예상 밖 통과(PHP 보안 시험의 XPASS)도 원인을 확인합니다.</p>
+<h2 id="산출물에서-확인">산출물에서 확인<a class="anchor" href="#산출물에서-확인" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>대상</th>
+<th>확인할 점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>서비스·트랜잭션</td>
+<td>주문·재고·포인트가 하나의 원자적 작업인가</td>
+</tr>
+<tr>
+<td>MyBatis SQL</td>
+<td>문자열 치환 대신 파라미터 바인딩을 사용하는가</td>
+</tr>
+<tr>
+<td>화면·다운로드·업로드</td>
+<td>출력 맥락·경로·파일 형식과 권한을 검증하는가</td>
+</tr>
+<tr>
+<td>인증·세션</td>
+<td>잠금 동작을 보존하고 세션을 갱신하는가</td>
+</tr>
+<tr>
+<td>감사·메일·정산</td>
+<td>성공·실패·재시도 때 부수 효과가 계약과 일치하는가</td>
+</tr>
+<tr>
+<td>추적표</td>
+<td>명세 ID에서 실제 테스트와 구현으로 연결되는가</td>
+</tr>
+</tbody>
+</table>
+<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
+<p>동시에 두 요청이 마지막 재고를 주문하는 사례를 생각해 보세요. 한 요청만 성공하고 나머지는 실패해야 합니다. 줄 커버리지 보고서만으로 이 동시성 보장을 판단할 수 있는지 토론합니다.</p>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<ol>
+<li>매퍼 SQL을 그대로 옮겨도 트랜잭션 경계가 바뀌면 어떤 차이가 생기나요?</li>
+<li>비밀번호 해시가 더 길어졌을 때 DB 스키마와 로그인 이행 정책을 어디서 검토하나요?</li>
+<li>기능과 보안 시험을 모두 통과한 뒤에도 전환 결과에 명시할 한계는 무엇일까요?</li>
+</ol>
+    </article>
+    <nav class="pager"><a class="prev" href="grade-naive.html"><span>이전</span>첫 전환본 채점: 실제 차이를 기록하기</a><a class="next" href="performance.html"><span>다음</span>성능: 같은 조건에서 측정하기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#화면에서-확인">화면에서 확인</a></li><li><a href="#산출물에서-확인">산출물에서 확인</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

@@ -84,6 +84,9 @@ PRODUCTS = {
                 chapters=[("index", "시작하기"), ("setup", "시작하기"), ("plan-auto", "실습 · 계획과 자동 모드"), ("claude-md", "실습 · 메모리"), ("memory", "실습 · 메모리"),
                           ("hooks-test", "실습 · 훅"), ("hooks-rtk", "실습 · 훅"), ("skills", "실습 · 스킬과 그래프"), ("graphify", "실습 · 스킬과 그래프"), ("wrap-up", "마무리"),
                           ("troubleshooting", "부록", "번호 없음")]),
+    "php-java-spec-migration": dict(name="PHP → Java 전환 · OpenSpec BDD 검증", page="axschool.html", pagelabel="AX School", og="shop.webp", search="검색 (예: 배송비, 원본 검증, PCOV, 보안, 성능)",
+                foot="가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.",
+                chapters=[("index", "시작하기"), ("setup", "시작하기"), ("naive", "첫 전환"), ("capture-spec", "명세와 원본 검증"), ("php-tests", "명세와 원본 검증"), ("coverage", "명세와 원본 검증"), ("grade-naive", "전환 비교"), ("java-spec", "전환 비교"), ("performance", "측정"), ("wrap-up", "마무리"), ("troubleshooting", "부록", "번호 없음")]),
 }
 KEY = sys.argv[1] if sys.argv[1:] and sys.argv[1] in PRODUCTS else sys.exit(__doc__)
 P = PRODUCTS[KEY]

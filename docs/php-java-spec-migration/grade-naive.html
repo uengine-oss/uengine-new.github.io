@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>첫 전환본 채점: 실제 차이를 기록하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="동결한 java-naive에 PHP에서 검증한 기능 테스트를 실행합니다. 실패를 재현하고 원본·명세·전환본을 연결해 원인을 분류합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/grade-naive.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="첫 전환본 채점: 실제 차이를 기록하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="동결한 java-naive에 PHP에서 검증한 기능 테스트를 실행합니다. 실패를 재현하고 원본·명세·전환본을 연결해 원인을 분류합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/grade-naive.html">
+<meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>PHP → Java 전환 · OpenSpec BDD 검증 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 배송비, 원본 검증, PCOV, 보안, 성능)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
+</ul>
+<div class="nav-part">첫 전환</div><ul>
+<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+</ul>
+<div class="nav-part">명세와 원본 검증</div><ul>
+<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
+<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
+<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+</ul>
+<div class="nav-part">전환 비교</div><ul>
+<li><a href="grade-naive.html" class="on" aria-current="page"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
+<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+</ul>
+<div class="nav-part">측정</div><ul>
+<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">전환 비교<span class="chap">6</span></div>
+    <h1>첫 전환본 채점: 실제 차이를 기록하기</h1>
+    <article>
+<blockquote>
+<p>동결한 java-naive에 PHP에서 검증한 기능 테스트를 실행합니다. 실패를 재현하고 원본·명세·전환본을 연결해 원인을 분류합니다.</p>
+</blockquote>
+<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>java-naive는 수정하지 말고 같은 초기 데이터로 공통 기능 테스트를 실행해 줘.
+PHP 결과와 Java 결과를 시나리오 ID로 비교해 줘.
+실패마다 요청, 기대값, 실제값, 관련 PHP·Java 코드 위치를 남겨 줘.
+업무 누락과 테스트·환경 오류를 구분해 줘.
+재현되지 않은 차이나 추측한 누락을 결과 표에 넣지 마.
+</code></pre></div>
+
+<h2 id="화면에서-확인">화면에서 확인<a class="anchor" href="#화면에서-확인" title="Permanent link">#</a></h2>
+<p>Java 서버 기동이나 DB 접속 실패로 모든 시험이 실패했으면 먼저 환경 실패로 분류합니다. 이를 업무 규칙 수십 개가 빠졌다는 결과로 세지 않습니다. 첫 화면은 정상인데 특정 배송 지역에서만 금액이 달라진다면 입력과 초기 DB를 고정해 최소 사례로 재현합니다.</p>
+<h2 id="비교표의-형식">비교표의 형식<a class="anchor" href="#비교표의-형식" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>시나리오 ID</th>
+<th>PHP</th>
+<th>첫 Java</th>
+<th>차이·근거</th>
+<th>분류</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>실행 결과에서 채움</td>
+<td>통과/실패</td>
+<td>통과/실패</td>
+<td>요청·응답·DB·출처 위치</td>
+<td>업무 누락/의도한 보안 변경/환경/테스트 오류</td>
+</tr>
+</tbody>
+</table>
+<p>이 표는 실제 채점 결과로만 채웁니다. 「AI는 큰 코드를 옮길 때 틀린다」는 줄거리에 맞춰 실패를 만들어서는 안 됩니다. 모두 통과했다면 그 결과와 검증 범위를 기록합니다.</p>
+<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
+<p>실패한 시나리오 하나를 골라 화면 단언과 DB 단언을 따로 읽어 보세요. 어떤 관측이 있어야 누락이라고 판정할 수 있는지 설명합니다. 실패를 고치는 작업은 다음 장의 별도 구현에서 합니다.</p>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<ol>
+<li>PHP와 Java가 서로 다른 날짜에 DB를 초기화했다면 정산 결과 차이를 바로 누락으로 볼 수 있나요?</li>
+<li>보안이 강화되어 다른 회원의 주문 조회가 거절된 차이는 어떤 계약으로 평가하나요?</li>
+<li>추적표가 있으면 「상품 검색이 다르다」는 문제를 어떻게 더 작게 재현할 수 있나요?</li>
+</ol>
+    </article>
+    <nav class="pager"><a class="prev" href="coverage.html"><span>이전</span>커버리지 100%: 먼저 분모를 검토하기</a><a class="next" href="java-spec.html"><span>다음</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#화면에서-확인">화면에서 확인</a></li><li><a href="#비교표의-형식">비교표의 형식</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
