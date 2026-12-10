@@ -3520,7 +3520,8 @@
         ['재작업률 ', el('b', { class: 'num', text: res.length ? pct(rw.length, res.length) + '%' : '—' }), ' (' + res.length + unit.replace('이슈', '개') + ' 중 ' + rw.length + ')']),
       el('span', null, ['재작업 ', el('b', { class: 'num', text: String(nRounds) }), '번']),
       issuesOn() ? el('span', { 'data-st': 'same' }, ['같은 이슈 재요청 ', el('b', { class: 'num', text: String(nSame) }), '건']) : null,
-      el('span', null, ['영상 있는 change ', el('b', { class: 'num', text: String(list.filter((e) => e.video.now > 0).length) })])])
+      el('span', null, ['영상 있는 change ', el('b', { class: 'num', text: String(list.filter((e) => e.video.now > 0).length) })]),
+      archTile()]) // (v1.16) 아키텍처 경고 — 거르기와 상관없이 「조사」 칸의 열린 위반
     $('typeRwNote').textContent = issuesOn() ? '재작업 1번 이상인 이슈 ÷ 결과가 나온 이슈(같은 이슈는 뿌리 하나로)' : '재작업 1번 이상 ÷ 결과가 나온 change'
     $('weekNote').textContent = issuesOn() ? '결과가 처음 나온 주 기준 · 재작업 1번 이상인 이슈 ÷ 결과가 나온 이슈(같은 이슈는 뿌리 하나로)' : '결과가 처음 나온 주 기준 · 재작업 1번 이상 ÷ 결과가 나온 change'
     // 유형별
@@ -3802,9 +3803,16 @@
      시트 「조사」 탭(수집기만 씀)을 그대로 보인다 — 화면은 뜻을 읽지 않는다. 사람이 고르는 것은 받은 사건 셋:
      「추가 조사」 scout-deepen(역할 있는 누구나 — 블로그식 보고) · 「채택」 scout-adopt(PO — 새 요청 → change) · 「버림」 scout-drop(PO — 글 첫 줄 `reason=…`).
      약속 1.14 시트(또는 스냅숏의 scout)에서만 보인다 — 1.13 이하 시트는 칸 · 단추를 모두 숨긴다. */
-  const SCOUT_COLS = ['번호', '찾은 때', '갈래', '제목', '요약', '쓸모', '관련 기능', '출처', '상태', '보고', '보고한 때', 'change', '처리', '같은 이슈'] // (v1.15 뒤에 덧붙임)
+  const SCOUT_COLS = ['번호', '찾은 때', '갈래', '제목', '요약', '쓸모', '관련 기능', '출처', '상태', '보고', '보고한 때', 'change', '처리', '같은 이슈', // (v1.15 뒤에 덧붙임)
+    '심각도', '위반'] // (v1.16 뒤에 덧붙임) 아키텍처 점검 — 높음 · 중간 · 낮음 / 규칙 · 파일:줄 · 커밋 · PR
   const SCOUT_KINDS = ['재작업 해법', 'UI/UX', '신제품', '뉴스', '기술', '요청'] // 요청 = 사람이 직접 맡긴 조사(대시보드 「조사 요청」 · 채팅)
-  const SCOUT_KIND_CLS = { '재작업 해법': 'k-rework', 'UI/UX': 'k-uiux', 신제품: 'k-product', 뉴스: 'k-news', 기술: 'k-tech', 요청: 'k-request' }
+  const SCOUT_KIND_CLS = { '재작업 해법': 'k-rework', 'UI/UX': 'k-uiux', 신제품: 'k-product', 뉴스: 'k-news', 기술: 'k-tech', 요청: 'k-request', 아키텍처: 'k-arch' }
+  // (v1.16) 아키텍처 점검 — 조사 에이전트가 새벽 5시에 규칙 파일(change 보드 저장소 scout/arch-rules/<약칭>.md) 대비로 찾은 위반. 약속 1.16 시트에서만
+  // 거르기 칩 · 통계 「아키텍처 경고」 칸을 보인다. 심각도 · 위반 칸은 수집기가 쓴 글 그대로(화면은 뜻을 읽지 않음).
+  const ARCH_KIND = '아키텍처'
+  const SCOUT_SEVS = ['높음', '중간', '낮음']
+  const SEV_CLS = { 높음: 'sev-high', 중간: 'sev-med', 낮음: 'sev-low' }
+  const ARCH_ADOPT = ['scout-adopt-change', 'as=change', '채택 · 개선', '개선']
   const SCOUT_OPEN = ['새로', '추가 조사 중', '보고 있음']
   const SCOUT_ADOPTED = ['채택', 'change 만듦']
   const SCOUT_ST_CLS = { 새로: 'wait', '추가 조사 중': 'wait', '보고 있음': 'dirty', 채택: 'plan', 'change 만듦': 'good', 버림: '' }
@@ -3841,7 +3849,31 @@
     return { id, at: parseTime(g['찾은 때']), kind: str(g['갈래']), title: str(g['제목']) || id, summary: multi(g['요약']), value: str(g['쓸모']),
       caps: splitDot(g['관련 기능']), sources: scoutSources(g['출처']), status: str(g['상태']) || '새로', report: multi(g['보고']),
       reportedAt: parseTime(g['보고한 때']), reportedText: str(g['보고한 때']), changes: splitDot(g.change),
-      history: multi(g['처리']).split('\n').map(str).filter(Boolean), issue: KEY_LIKE.test(str(g['같은 이슈'])) ? str(g['같은 이슈']) : '' }
+      history: multi(g['처리']).split('\n').map(str).filter(Boolean), issue: KEY_LIKE.test(str(g['같은 이슈'])) ? str(g['같은 이슈']) : '',
+      sev: SCOUT_SEVS.includes(str(g['심각도'])) ? str(g['심각도']) : '', viol: str(g['위반']) } // (v1.16)
+  }
+  const archOn = () => scoutOn() && contractAtLeast('1.16')
+  const isArch = (x) => x.kind === ARCH_KIND
+  const archOpen = () => (S.scout || []).filter((x) => isArch(x) && x.sev && SCOUT_OPEN.includes(x.status)) // (주간 요약은 심각도가 없어 세지 않음)
+  // 통계 첫 화면의 한 칸 — 「아키텍처 경고 N(높음 n)」, 누르면 「조사」 칸을 아키텍처로 걸러 연다
+  function archTile() {
+    if (!archOn()) return null
+    const open = archOpen(), hi = open.filter((x) => x.sev === '높음').length
+    return el('button', { type: 'button', class: 'st-arch' + (hi ? ' hot' : ''), 'data-st': 'arch', title: '「조사」 칸의 열린 아키텍처 위반(새로 · 보고 있음) — 눌러서 보기',
+      onclick: () => showScoutKind(ARCH_KIND) }, ['아키텍처 경고 ', el('b', { class: 'num', 'data-st-n': '1', text: String(open.length) }),
+      '(높음 ', el('b', { class: 'num', 'data-st-hi': '1', text: String(hi) }), ')'])
+  }
+  function refreshArchTile() {
+    const sum = $('stSum')
+    if (!sum || S.view !== 'stats') return
+    const old = sum.querySelector('[data-st="arch"]'), t = archTile()
+    if (old && t) old.replaceWith(t); else if (old) old.remove(); else if (t) sum.appendChild(t)
+  }
+  function showScoutKind(k) {
+    S.scoutKind = k
+    S.scoutState = 'open'
+    setSpace('scout')
+    renderScout()
   }
   // 이 브라우저가 본 것(localStorage): i = 본 항목 번호, r = 본 보고(번호 → 보고한 때)
   function scoutSeenLoad() {
@@ -3880,6 +3912,7 @@
     $('spaces').hidden = !(S.queuesOn || on)
     if (!on && S.space === 'scout') setSpace('changes')
     renderScout()
+    refreshArchTile() // (v1.16) 통계 「아키텍처 경고」 — 조사 줄만 바뀌어도
   }
   function renderScout() {
     if (!$('scoutView')) return
@@ -3910,7 +3943,7 @@
     const stF = (SCOUT_STATES.find((s) => s[0] === S.scoutState) || SCOUT_STATES[0])[2]
     const byState = all.filter(stF)
     const kinds = clear($('scoutKinds')), keepK = kinds.scrollLeft
-    const kOpts = [['', '전체', byState.length]].concat(SCOUT_KINDS.map((k) => [k, k, byState.filter((x) => x.kind === k).length]))
+    const kOpts = [['', '전체', byState.length]].concat(SCOUT_KINDS.concat(archOn() ? [ARCH_KIND] : []).map((k) => [k, k, byState.filter((x) => x.kind === k).length])) // (v1.16 아키텍처)
     all.forEach((x) => { if (x.kind && !SCOUT_KINDS.includes(x.kind) && !kOpts.some((o) => o[0] === x.kind)) kOpts.push([x.kind, x.kind, byState.filter((y) => y.kind === x.kind).length]) })
     kOpts.forEach((o) => kinds.appendChild(el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String(S.scoutKind === o[0]), 'data-sc-kind': o[0] },
       [o[0] ? el('i', { class: 'dot sc-dot ' + (SCOUT_KIND_CLS[o[0]] || '') }) : null, o[1] + ' ', el('b', { class: 'num', text: String(o[2]) })])))
@@ -3923,7 +3956,8 @@
     if (!shown.length) {
       ul.appendChild(el('li', { class: 'q-empty', 'data-sc-empty': '1', text: !all.length
         ? '아직 조사한 것이 없어요 — 조사 에이전트가 매일 새벽 5시에 웹 · SNS · 딥 리서치로 찾아 새로 본 것만 여기에 올려요(하루 5개까지).'
-        : '이 거르기에 맞는 항목이 없어요.' }))
+        : S.scoutKind === ARCH_KIND && !all.some(isArch) ? '아직 아키텍처 위반이 없어요 — 조사 에이전트가 매일 새벽 5시에 새로 들어온 커밋을, 월요일에는 저장소 전체를 규칙 파일 대비로 점검해 여기에 올려요.'
+          : '이 거르기에 맞는 항목이 없어요.' }))
     }
     shown.forEach((x) => ul.appendChild(scoutCard(x)))
   }
@@ -3934,17 +3968,19 @@
     const isNew = scoutNewItem(x) || !!just.i
     const freshRep = scoutNewReport(x) || (!!just.r && just.r === x.reportedText)
     const kindCls = SCOUT_KIND_CLS[x.kind] || ''
-    return el('li', { class: 'q-card sc', 'data-scout': x.id, 'data-status': x.status, 'data-state': pend ? 'busy' : SCOUT_OPEN.includes(x.status) ? (x.status === '보고 있음' ? 'answered' : 'open') : 'done' }, [
+    return el('li', { class: 'q-card sc', 'data-scout': x.id, 'data-status': x.status, 'data-sev': x.sev ? SEV_CLS[x.sev] : null, 'data-state': pend ? 'busy' : SCOUT_OPEN.includes(x.status) ? (x.status === '보고 있음' ? 'answered' : 'open') : 'done' }, [
       el('div', { class: 'q-top' }, [
         el('span', { class: 'q-id mono', text: x.id }),
         x.kind ? el('span', { class: 'pill sc-kind ' + kindCls, 'data-sc-kind-pill': x.kind, title: '갈래', text: x.kind }) : null,
+        x.sev ? el('span', { class: 'pill sc-sev ' + SEV_CLS[x.sev], 'data-sc-sev': x.sev, title: '심각도(아키텍처 규칙 위반)', text: x.sev }) : null, // (v1.16)
         el('span', { class: 'pill ' + (pend ? 'wait' : SCOUT_ST_CLS[x.status] || ''), 'data-sc-status': pend ? 'busy' : x.status, text: pend ? '처리 중' : x.status }),
-        SCOUT_ADOPTED.includes(x.status) && adoptAs(x) ? el('span', { class: 'pill sc-as', 'data-sc-adopt': adoptAs(x), title: '채택한 갈래', text: adoptAs(x) === 'demo' ? '데모 · 예제' : '새 기능' }) : null,
+        SCOUT_ADOPTED.includes(x.status) && adoptAs(x) ? el('span', { class: 'pill sc-as', 'data-sc-adopt': adoptAs(x), title: '채택한 갈래', text: adoptAs(x) === 'demo' ? '데모 · 예제' : adoptAs(x) === 'improve' ? '개선' : '새 기능' }) : null,
         isNew ? el('span', { class: 'pill new', 'data-sc-new': '1', text: '새로 옴' }) : freshRep ? el('span', { class: 'pill new', 'data-sc-new': 'report', text: '새 보고' }) : null,
         el('span', { class: 'q-when', title: '찾은 때 ' + fmtFull(x.at), 'data-t': isFinite(x.at) ? x.at : null }, rel(x.at)),
       ]),
       el('h3', { class: 'q-title', text: x.title }),
       x.summary ? el('p', { class: 'q-text sc-sum', text: x.summary }) : null,
+      x.viol ? el('p', { class: 'sc-line sc-viol', 'data-sc-viol': '1' }, [el('b', { text: isArch(x) && !x.sev ? '점검' : '위반' }), ' ', el('span', { class: 'mono', text: x.viol })]) : null, // (v1.16)
       x.value ? el('p', { class: 'sc-line', 'data-sc-value': '1' }, [el('b', { text: '쓸모' }), ' ' + x.value]) : null,
       x.caps.length ? el('p', { class: 'sc-line sc-caps', 'data-sc-caps': '1' }, [el('b', { text: '관련 기능' })].concat(x.caps.map((c) => [' ', el('span', { class: 'pill', text: c })]))) : null,
       x.issue && issuesOn() ? el('p', { class: 'sc-line', 'data-sc-issue': x.issue }, [el('b', { text: '같은 이슈' }), ' 난제 묶음 ',
@@ -3985,8 +4021,10 @@
       const busy = S.sending[x.id]
       const b = (act, cls, label) => el('button', { type: 'button', class: 'btn ' + cls, 'data-sc-act': act, disabled: !!busy, onclick: () => scoutAct(x, act) }, busy === act ? '보내는 중…' : label)
       const po = !sendWhy(['po'])
-      const acts = [SCOUT_DEEPEN_ON.includes(x.status) ? b('scout-deepen', x.status === '새로' ? 'primary' : '', '추가 조사') : null]
-        .concat(po ? SCOUT_ADOPT.map((a, i) => b(a[0], x.status !== '새로' && !i ? 'primary' : '', a[2])) : [], [po ? b('scout-drop', 'danger-line', '버림') : null]).filter(Boolean)
+      // (v1.16) 아키텍처 항목: 추가 조사 없이 「채택 · 개선」(리팩토링 change) · 「버림」만
+      const acts = isArch(x) ? [po ? b(ARCH_ADOPT[0], 'primary', ARCH_ADOPT[2]) : null, po ? b('scout-drop', 'danger-line', '버림') : null].filter(Boolean)
+        : [SCOUT_DEEPEN_ON.includes(x.status) ? b('scout-deepen', x.status === '새로' ? 'primary' : '', '추가 조사') : null]
+          .concat(po ? SCOUT_ADOPT.map((a, i) => b(a[0], x.status !== '새로' && !i ? 'primary' : '', a[2])) : [], [po ? b('scout-drop', 'danger-line', '버림') : null]).filter(Boolean)
       if (acts.length) box.appendChild(el('div', { class: 'q-acts' }, acts))
       if (!po) box.appendChild(el('p', { class: 'act-note', 'data-sc-why': 'po', text: '채택 · 버림은 ' + sendWhy(['po']) }))
     }
@@ -4004,6 +4042,12 @@
         .then((r) => { if (r) sendScout(x.id, kind, r.text, '추가 조사') })
       return
     }
+    if (isArch(x) && act === ARCH_ADOPT[0]) { // (v1.16) 아키텍처 — 개선(리팩토링) change 요청
+      confirmBox({ title: ARCH_ADOPT[2] + ' — ' + x.title, ok: ARCH_ADOPT[2] + ' 보내기', input: '덧붙일 말(선택)',
+        body: [el('b', { text: x.id }), ' — 이 위반을 고치는 개선(리팩토링) change 요청으로 넘겨요. 저장소는 위반이 있는 곳, 유형은 「개선」이에요. 같은 위반을 앞서 고친 change 가 있으면 그 change 에 이어져요(같은 이슈 — 재작업으로 셈). 만들면 「change 만듦」이 돼요.'] })
+        .then((r) => { if (r) sendScout(x.id, 'scout-adopt', ARCH_ADOPT[1] + (r.text ? '\n' + r.text : ''), ARCH_ADOPT[2], act) })
+      return
+    }
     const ad = SCOUT_ADOPT.find((a) => a[0] === act)
     if (ad) {
       confirmBox({ title: ad[2] + ' — ' + x.title, ok: ad[2] + ' 보내기', input: '덧붙일 말(선택)',
@@ -4017,7 +4061,8 @@
       el('label', { class: 'sc-reason' }, [el('input', { type: 'radio', name: 'scReason', value: o[0], 'data-sc-reason': o[0] }), o[1]]))))
     const picked = () => { const n = box.querySelector('input[name="scReason"]:checked'); return n ? n.value : '' }
     confirmBox({ title: '버림 — ' + x.title, ok: '버리기', danger: true, input: '메모(선택)', extra: box, valid: () => !!picked(), need: '까닭을 골라야 보낼 수 있어요.',
-      body: [el('b', { text: x.id }), ' — 조사 에이전트가 이 항목을 다시 제안하지 않아요(본 것 장부에 까닭과 함께 남아요).'] })
+      body: [el('b', { text: x.id }), isArch(x) ? ' — 조사 에이전트가 이 위반을 다시 올리지 않아요(지문 장부에 까닭과 함께 남고, 주간 보고에는 「버림」으로 보여요).'
+        : ' — 조사 에이전트가 이 항목을 다시 제안하지 않아요(본 것 장부에 까닭과 함께 남아요).'] })
       .then((r) => { if (r && picked()) sendScout(x.id, kind, 'reason=' + picked() + (r.text ? '\n' + r.text : ''), '버림') })
   }
   // (조사 요청) 칸 머리의 단추 · 마지막 조사 요청의 처리 줄(처리 중 · 받음 · 실패 — 하루 안의 것만)
@@ -4088,7 +4133,7 @@
   // 채택 갈래 — 처리 칸의 마지막 「채택 · <시각> · <이름> · <새 기능|데모 · 예제>[ · <메모>]」 줄에서
   function adoptAs(x) {
     const ln = x.history.filter((h) => /^채택 · /.test(h)).pop() || ''
-    return / · 데모 · 예제( · |$)/.test(ln) ? 'demo' : / · 새 기능( · |$)/.test(ln) ? 'change' : ''
+    return / · 데모 · 예제( · |$)/.test(ln) ? 'demo' : / · 새 기능( · |$)/.test(ln) ? 'change' : / · 개선( · |$)/.test(ln) ? 'improve' : '' // (v1.16 아키텍처 — 개선)
   }
   // 받은 사건 한 줄(승인 요청 · 질문의 sendQ 와 같은 길 — 처리 중은 받은 사건으로 정한다)
   function sendScout(key, kind, text, label, act) {
