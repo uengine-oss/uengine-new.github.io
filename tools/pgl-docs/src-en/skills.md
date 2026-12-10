@@ -59,7 +59,7 @@ Click the card's expand button or **View full SKILL.md** to see the whole skill 
 
 With **Save only** selected, click **Save as skill**. The card changes.
 
-![The saved skill card — "Saved as your skill. In chat, you can use /quote-check right away." with "Share this skill company-wide?" below (Share company-wide · Only me · Open skills folder)](img/skills-saved.webp)
+![The saved skill card — "Saved as your skill. In chat, you can use /quote-check right away." with "Share this skill company-wide?" below (Share company-wide · Only me · Open skill) (earlier screen — the last button read “Open skills folder”; it is now “Open skill”)](img/skills-saved.webp)
 
 A new skill starts as **your skill**. Only its author and the author's assistant use it, and it doesn't appear in anyone else's list. You can also see the same skill and set a schedule for it in **Settings › Skills** ([Chapter 11](missions.html)).
 
@@ -75,7 +75,7 @@ There are two ways to call a saved skill.
 | Slash | `/quote-check Can I send this quote?` | When you want to make sure this skill is used |
 | Just say it | `Check this quote` (with the file attached) | When the description matches the request, the assistant picks the skill |
 
-Even your own skill that you haven't shared yet can be used with an attached file when you call it with a slash. The assistant finds SKILL.md in your skill folder and checks the attached file by its procedure.
+Even your own skill that you haven't shared yet can be used with an attached file when you call it with a slash. The assistant finds SKILL.md in your skill and checks the attached file by its procedure.
 
 After the skill has done its job well, "'quote-check' worked well. Share this skill company-wide?" appears below the card once more.
 
@@ -89,11 +89,11 @@ Click **Share company-wide** on the skill card, and it changes to "Shared compan
 |---|---|---|
 | Who uses it | You and your assistant | The whole team, and agent steps in processes |
 | Who changes it | You | Anyone can propose a change as a **variation**; the author and the agent owner merge |
-| Where it lives | The skill folder (a kind of shared folder, [Chapter 13](folders.html)) | The same folder + installed as a team skill |
+| Where it lives | The skill itself (a kind of knowledge item; formerly a “skill folder” — [Chapter 13](folders.html)) | The same skill + installed as a team skill |
 
 ### Seoyeon Park's improvement proposal
 
-While writing a quote, Seoyeon Park nearly sent one that had expired without noticing. She opened the shared skill folder (`quote-check`), made a **variation**, and edited SKILL.md in the Workroom ([Chapter 23](workroom.html)).
+While writing a quote, Seoyeon Park nearly sent one that had expired without noticing. She opened the shared skill (`quote-check`), made a **variation**, and edited SKILL.md in the Workroom ([Chapter 23](workroom.html)).
 
 - Added one line to the rules for the table: "Before the table: check whether the validity date (item 7) is earlier than today. If it has passed, write a '⚠ Validity period expired' warning line first, at the top of the checklist."
 - Wrapped the broken description line in double quotes
@@ -120,7 +120,7 @@ Click **Merge this variation**, and the **Merge all** sheet opens. Choose what t
 
 ![The Merge all result — Merged, Merged into main. Behind it, the pre-merge check that timed out](img/skills-merged.webp)
 
-**Check**: The skill folder's **Contributions** shows Seoyeon Park's **Proposal merged**, and the description line in the installed SKILL.md is wrapped in double quotes.
+**Check**: The skill's **Contributions** shows Seoyeon Park's **Proposal merged**, and the description line in the installed SKILL.md is wrapped in double quotes.
 
 ### After the merge — Minji Kim uses it
 

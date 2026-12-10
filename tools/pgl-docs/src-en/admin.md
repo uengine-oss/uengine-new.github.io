@@ -92,7 +92,7 @@ Lite has no backup feature of its own. Below is the **recommended procedure**. A
 |---|---|
 | Database (conversations, cards, processes, team, Vault ciphertext) | The `db` service. For example: `docker compose exec -T db pg_dump -U postgres postgres > lite.sql` |
 | File storage (the originals behind document and picture cards) | The `storage-data` volume |
-| Shared folders (git) and ArtCraft web builds | The `server-data` volume (`/data/folders`, `/data/craft`) |
+| Knowledge (formerly Folders; git) and ArtCraft web builds | The `server-data` volume (`/data/folders`, `/data/craft`) |
 | Agent working folders and skills | `LITE_DATA_DIR/deepagents/` (`workspace`, `skills`) |
 | Secrets | `install/.env` (for a development install, `server/.vault-keyring.json` and the two `.env` files) |
 
@@ -105,7 +105,7 @@ The repository's `e2e/` has Playwright tests that re-check the features so far, 
 | Tier | What it checks | Model calls | Time | Command |
 |---|---|---|---|---|
 | **smoke** | Startup and login, every screen loads without errors, the security fences (403 for someone else's Workroom, terminal tickets, no Vault secrets, panel row security) | None | About 1 min | `npm run test:smoke` |
-| **feature** | Features checked with fixed data (shared folders, skill sharing, panel apps, schedules, team, processes, editor, live editing) | None | A few min | `npm run test:feature` |
+| **feature** | Features checked with fixed data (Knowledge, skill sharing, panel apps, schedules, team, processes, editor, live editing) | None | A few min | `npm run test:feature` |
 | **agent** | The user journeys from the demo videos, end to end with real models | Yes | 30–90 min | `npm run test:agent` |
 
 ```bash
@@ -124,7 +124,7 @@ We recommend running smoke and feature on every upgrade, and agent too before a 
 | Area | Default behavior |
 |---|---|
 | Vault and browser | Secret values don't go to the model. Secret field values are removed from the page summary the browser agent sees, and those fields are blurred in the screenshots sent to the model |
-| Panel apps | Each field has a sensitivity (public, internal, personal, sensitive). Personal fields are visible only to the person, the author and the folder owner; sensitive fields only to the person and the folder owner. Team totals of sensitive numbers appear only once three or more people are included. When the maker lowers a level, a confirmation and a record are kept ([Chapter 12](panel-apps.html)) |
+| Panel apps | Each field has a sensitivity (public, internal, personal, sensitive). Personal fields are visible only to the person, the author and the knowledge owner; sensitive fields only to the person and the knowledge owner. Team totals of sensitive numbers appear only once three or more people are included. When the maker lowers a level, a confirmation and a record are kept ([Chapter 12](panel-apps.html)) |
 | Team sharing | The server checks that only the recipient can open it, and the recipient edits their own copy ([Chapter 14](sharing.html)) |
 | Meetings | Only the words of people who consented to transcription and recording are transcribed. The meeting minutes list the people "who didn't consent." The helper can be turned off per room. To turn off the helper for the whole server, use `MEETING_AGENT=0` in the install bundle or `PRO_MEETING_AGENT=0` in a development install. To turn off meetings entirely, use `PRO_MEETINGS=0` in a development install ([Chapter 16](meetings.html)) |
 | Workroom | Only owners, participants, the conversation owner and admins. The terminal opens with a one-time ticket and doesn't pass on the server's secret environment variables |
@@ -133,7 +133,7 @@ We recommend running smoke and feature on every upgrade, and agent too before a 
 !!! note "Known limitations"
     - In the current version, the files behind document and picture cards are uploaded to **public storage** at hard-to-guess addresses, so anyone who knows an address can open it without signing in. Keep this in mind if you run it open to the outside.
     - Browser agent sessions live in server memory, so restarting the server marks the tasks in progress as "Stopped." Restart the server when no browser tasks are running.
-    - The agent's sandbox shell is shared **per company (tenant)**, not per user. The assistant is instructed to use only my attachments, shares I received, this conversation's folder and shared folders, and other people's conversation folders are blocked, but files someone left at the top of the workspace (`/workspace`) can be read through the shell. Tell people to keep material meant only for certain teammates in a shared folder with set members ([Chapter 13](folders.html)).
+    - The agent's sandbox shell is shared **per company (tenant)**, not per user. The assistant is instructed to use only my attachments, shares I received, this conversation's folder and knowledge items, and other people's conversation folders are blocked, but files someone left at the top of the workspace (`/workspace`) can be read through the shell. Tell people to keep material meant only for certain teammates in a knowledge item with set members ([Chapter 13](folders.html)).
     - To check what goes to the model, start the server with `PRO_LLM_TRACE=<file>` (off by default). The text of the model requests the relay server makes itself (not images) piles up in that file; requests deepagents makes aren't included.
 
 That wraps up Part 7. In the next chapter, you'll do a final project that uses everything you've learned so far on one new customer request, from start to finish ([Chapter 26](project.html)).
@@ -146,6 +146,6 @@ That wraps up Part 7. In the next chapter, you'll do a final project that uses e
 <details class="answer" markdown="1"><summary>Answer</summary>
 
 1. When an admin removes her from the team, she's also removed from her roles, so set new owners for the roles she held (if left empty, whoever started the work takes it). Someone removed doesn't rejoin the team automatically even if they sign in again. To block the login itself, make sure demo login is off, and block the account in the login server (Supabase Auth).
-2. Without the KEK, Vault items (logins, cards, connector tokens) can't be opened. Without file storage, the documents and pictures on cards won't open, and without the shared folder volume, the folders' history and variations are gone.
+2. Without the KEK, Vault items (logins, cards, connector tokens) can't be opened. Without file storage, the documents and pictures on cards won't open, and without the knowledge volume, the knowledge items' history and variations are gone.
 3. No. If you installed without `--with-craft`, there are no ArtCraft apps, so those tests end as skipped, with the reason. If `craft` in `/api/config` says the apps are there and they're still skipped, that's when you look for the cause.
 </details>
