@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>graphify: 코드를 그래프로 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼</title>
+<meta name="description" content="graphify로 소스 코드를 지식 그래프(노드 873개 · 엣지 2,453개)로 만들고, 코드 검색 전에 그래프를 확인하도록 안내하는 Claude 훅과 커밋할 때마다 그래프를 다시 만드는 git 훅을 연결합니다. 같은 질문에 grep과 그래프로 각각 답하며 그래프로 확인할 수 있는 범위를 비교합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/claude-code-egov/graphify.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="graphify: 코드를 그래프로 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼">
+<meta property="og:description" content="graphify로 소스 코드를 지식 그래프(노드 873개 · 엣지 2,453개)로 만들고, 코드 검색 전에 그래프를 확인하도록 안내하는 Claude 훅과 커밋할 때마다 그래프를 다시 만드는 git 훅을 연결합니다. 같은 질문에 grep과 그래프로 각각 답하며 그래프로 확인할 수 있는 범위를 비교합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/claude-code-egov/graphify.html">
+<meta property="og:image" content="https://www.uengine.org/docs/claude-code-egov/img/cc-ch2-approve.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 계획 모드, CLAUDE.md, Stop 훅, rtk, /egov-crud, graphify, no verdict)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비</a></li>
+</ul>
+<div class="nav-part">실습 · 계획과 자동 모드</div><ul>
+<li><a href="plan-auto.html"><span class="n">02</span>계획 먼저, 그다음 자동 모드</a></li>
+</ul>
+<div class="nav-part">실습 · 메모리</div><ul>
+<li><a href="claude-md.html"><span class="n">03</span>CLAUDE.md: 늘 지킬 규칙만 짧게</a></li>
+<li><a href="memory.html"><span class="n">04</span>메모리 문서: 필요할 때만 읽히게</a></li>
+</ul>
+<div class="nav-part">실습 · 훅</div><ul>
+<li><a href="hooks-test.html"><span class="n">05</span>훅 ①: 끝내기 전에 테스트</a></li>
+<li><a href="hooks-rtk.html"><span class="n">06</span>훅 ②: RTK로 토큰 줄이기</a></li>
+</ul>
+<div class="nav-part">실습 · 스킬과 그래프</div><ul>
+<li><a href="skills.html"><span class="n">07</span>스킬: 반복하는 일을 명령 하나로</a></li>
+<li><a href="graphify.html" class="on" aria-current="page"><span class="n">08</span>graphify: 코드를 그래프로</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">09</span>마무리: 무엇을 어디에 두나</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>부록 · 문제 해결</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">실습 · 스킬과 그래프<span class="chap">8</span></div>
+    <h1>graphify: 코드를 그래프로</h1>
+    <article>
+<blockquote>
+<p>graphify로 소스 코드를 지식 그래프(노드 873개 · 엣지 2,453개)로 만들고, 코드 검색 전에 그래프를 확인하도록 안내하는 Claude 훅과 커밋할 때마다 그래프를 다시 만드는 git 훅을 연결합니다. 같은 질문에 grep과 그래프로 각각 답하며 그래프로 확인할 수 있는 범위를 비교합니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/PrBiwSo4EV4" title="graphify: 코드를 그래프로 — 영상 3:44" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p>태그 <code>step-08-graphify</code></p>
+<ul>
+<li><code>.claude/settings.json</code> — <code>PreToolUse</code> 훅 두 개 추가(<code>Bash|Grep</code> 검색 전, <code>Read|Glob</code> 읽기 전)</li>
+<li><code>.git/hooks/post-commit</code> 등 4개 — 커밋 · 체크아웃 · 병합 뒤 그래프 다시 만들기(저장소마다 설치, 커밋되지 않음)</li>
+<li><code>docs/graphify.md</code> — graphify 쓰는 법(필요할 때 읽는 문서), <code>CLAUDE.md</code>에는 한 줄</li>
+<li><code>.gitignore</code> — <code>.venv-graphify/</code>, <code>graphify-out/</code></li>
+</ul>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>코드가 많아질수록 Claude는 기능의 위치를 찾느라 <code>grep</code>과 파일 읽기를 반복합니다. 이때 읽은 출력은 모두 토큰을 사용합니다.</p>
+<p><strong>graphify</strong>는 소스를 tree-sitter로 분석해 클래스 · 메서드 · 호출 · 상속 · 시험 관계를 <strong>지식 그래프</strong>(<code>graphify-out/graph.json</code>)로 만듭니다. 코드만 분석할 때는 LLM이나 API 키가 필요 없습니다. 생성되는 파일은 세 가지입니다.</p>
+<table>
+<thead>
+<tr>
+<th>파일</th>
+<th>무엇</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>graph.json</code></td>
+<td>노드(클래스 · 메서드 · 파일)와 엣지(호출 · 참조 · 시험)</td>
+</tr>
+<tr>
+<td><code>GRAPH_REPORT.md</code></td>
+<td>중심 노드, 묶음(커뮤니티) 요약</td>
+</tr>
+<tr>
+<td><code>graph.html</code></td>
+<td>브라우저에서 보는 그래프</td>
+</tr>
+</tbody>
+</table>
+<p><code>graphify query</code>(질문으로 관련 노드 찾기), <code>graphify path A B</code>(두 노드 사이 경로), <code>graphify callers 이름</code>(호출하는 곳) 같은 명령으로 그래프를 조회합니다. 훅은 두 가지를 사용합니다. <strong>Claude 훅</strong>은 Claude가 <code>grep</code>이나 파일 읽기를 실행하기 전에 그래프를 먼저 확인하도록 안내합니다. <strong>git 훅</strong>은 커밋할 때마다 그래프를 다시 만듭니다.</p>
+<h2 id="따라-하기-①-설치와-그래프-만들기">따라 하기 ① 설치와 그래프 만들기<a class="anchor" href="#따라-하기-①-설치와-그래프-만들기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>범위를 정해서 맡깁니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>graphify 를 이 프로젝트에만 설치해서 소스 코드를 지식 그래프로 만들어 줘. 코드를 찾기 전에 그래프를 먼저 보게 하는 Claude 훅과, 커밋할 때마다 그래프를 다시 만드는 git 훅도 연결해 줘. 전역 설정은 건드리지 말고, CLAUDE.md 도 늘리지 마.
+</code></pre></div>
+
+
+
+Claude는 1분 29초 동안 다음 작업을 수행했습니다.
+
+- 프로젝트의 <code>.venv-graphify/</code>에 <code>graphifyy</code>(PyPI 이름은 y가 두 개)를 설치했습니다.
+- 코드 파일 105개로 노드 873개, 엣지 2,453개, 커뮤니티 45개의 그래프를 만들었습니다.
+- <code>graphify claude install</code>은 CLAUDE.md에 안내를 추가하므로 사용하지 않고, 해당 명령으로 설치되는 훅만 <code>settings.json</code>에 직접 넣었습니다.
+- <code>graphify hook install</code>로 git 훅 4개를 설치했습니다.
+- <code>.venv-graphify/</code>와 <code>graphify-out/</code>은 <code>.gitignore</code>에 넣었습니다.
+
+한계도 설명했습니다. graphify는 MyBatis 매퍼 XML을 읽지 못하므로 그래프에 포함하지 않습니다.
+
+<figure><a href="img/cc-ch8-install.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="설치 · 그래프 · Claude 훅 · git 훅 — 그리고 「알아 둘 점」" src="img/cc-ch8-install.webp" loading="lazy" decoding="async"></a><figcaption>설치 · 그래프 · Claude 훅 · git 훅 — 그리고 「알아 둘 점」</figcaption></figure>
+</li>
+<li><strong>그래프를 화면에서 확인합니다.</strong> <code>graphify-out/graph.html</code>을 브라우저로 열면 노드와 묶음이 보입니다. 오른쪽 검색창에 <code>deleteSample</code>을 입력하면 Controller · Service · ServiceImpl · Mapper의 <code>deleteSample()</code>과 관련 시험이 함께 표시됩니다.
+
+<figure><a href="img/cc-ch8-graph.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="graph.html — 921 nodes · 2482 edges · 61 communities(커밋 뒤 git 훅이 다시 만든 그래프)" src="img/cc-ch8-graph.webp" loading="lazy" decoding="async"></a><figcaption>graph.html — 921 nodes · 2482 edges · 61 communities(커밋 뒤 git 훅이 다시 만든 그래프)</figcaption></figure>
+
+<figure><a href="img/cc-ch8-graph-search.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="deleteSample 검색 — 계층별 메서드와 시험" src="img/cc-ch8-graph-search.webp" loading="lazy" decoding="async"></a><figcaption>deleteSample 검색 — 계층별 메서드와 시험</figcaption></figure>
+</li>
+</ol>
+<h2 id="따라-하기-②-같은-질문-grep과-그래프">따라 하기 ② 같은 질문, grep과 그래프<a class="anchor" href="#따라-하기-②-같은-질문-grep과-그래프" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>새 세션에서 코드를 찾는 질문을 합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>게시글을 삭제하면 화면에서 DB 까지 어떤 클래스와 SQL 을 거쳐? 공지사항 삭제도 같은 흐름인지 비교해 줘.
+</code></pre></div>
+
+
+
+25초 만에 정확한 답을 얻었습니다. 게시글 삭제 흐름은 화면의 <code>sampleDelete()</code> → <code>POST /deleteSample.do</code> → Controller → Service → ServiceImpl(0건이면 예외) → Mapper → <code>DELETE FROM SAMPLE WHERE ID=#{id}</code> 순서로 설명했습니다. 공지사항도 같은 흐름이라는 비교표를 제시했습니다. 다만 Claude는 <strong>grep으로</strong> 검색했습니다. 세션 기록을 보면 graphify 훅은 Bash를 실행할 때마다 「graph.json이 있으니 <code>graphify query</code>를 먼저 쓰라」는 안내를 붙였지만, Claude는 따르지 않았습니다.
+</li>
+<li><strong>그래프로 다시 풀어 보게 합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>그래프를 먼저 보라는 훅 안내가 나왔는데 grep 을 썼네. 이번엔 graphify 로 같은 질문에 답해 보고, grep 으로 찾을 때와 무엇이 다른지 비교해 줘.
+</code></pre></div>
+
+
+
+<code>graphify</code> 명령을 실행하자 <code>command not found</code> 오류가 발생했습니다. 프로젝트 안에 설치해 PATH에 등록되지 않았기 때문입니다. Claude는 <code>graph.json</code>을 직접 읽어 같은 질문에 답하고 이렇게 비교했습니다.
+
+| | grep | 그래프 |
+|---|---|---|
+| 호출 체인 | 같은 이름의 줄을 모아 사람이 순서를 추론 | 엣지로 순서가 바로 나옴 |
+| 시험 위치 | 따로 검색 | 호출하는 쪽으로 함께 나옴 |
+| SQL과 화면 | 찾을 수 있음 | 없음(MyBatis XML · Thymeleaf는 그래프에 없음) |
+| 동작 내용(예외 · 리다이렉트) | 앞뒤 줄을 보면 확인 | 없음 |
+| 신뢰도 | 글자 일치라 정확 | 호출 엣지 다수가 추정(INFERRED) |
+
+그래프로 호출 흐름을 먼저 파악하고, SQL · 화면 · 동작 내용은 grep이나 파일 읽기로 확인하는 것이 적절하다고 정리했습니다.
+
+<figure><a href="img/cc-ch8-compare.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="grep과 graph.json 비교표" src="img/cc-ch8-compare.webp" loading="lazy" decoding="async"></a><figcaption>grep과 graph.json 비교표</figcaption></figure>
+</li>
+</ol>
+<h2 id="따라-하기-③-팀원도-쓰게-하기">따라 하기 ③ 팀원도 쓰게 하기<a class="anchor" href="#따라-하기-③-팀원도-쓰게-하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>같은 문제가 반복되지 않도록 수정합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>graphify 는 프로젝트의 .venv-graphify/bin 에 설치돼 있어. 다음 세션이나 팀원이 같은 일을 겪지 않게 고치고, 고친 방법으로 graphify query 를 한 번 실제로 써 본 뒤 커밋해 줘.
+</code></pre></div>
+
+
+
+Claude는 <code>.venv-graphify/bin/graphify query "게시글 삭제 deleteSample 화면에서 DB까지 호출 흐름"</code>을 실행해 노드 158개를 찾았고, 사용법을 <strong>CLAUDE.md에 11줄</strong> 추가해 커밋했습니다. 커밋하자 git 훅이 그래프를 백그라운드에서 다시 만들었습니다(노드 921개).
+</li>
+<li><strong>CLAUDE.md가 다시 늘었습니다.</strong> 「CLAUDE.md도 늘리지 마」라는 첫 요청은 이전 세션에서만 전달해 새 세션의 Claude는 알지 못했습니다.
+
+
+<div class="hl"><pre><span></span><code>CLAUDE.md 는 매번 읽히니 늘리지 않기로 했어. graphify 안내는 필요할 때만 읽히는 곳으로 옮기고 CLAUDE.md 에는 한 줄만 남긴 뒤 커밋해 줘.
+</code></pre></div>
+
+
+
+Claude는 안내를 <code>docs/graphify.md</code>로 옮기고, CLAUDE.md에는 "코드 위치 · 호출 흐름을 찾을 때 <code>graphify</code>는 PATH에 없으니 <code>docs/graphify.md</code>를 먼저 읽는다" 한 줄만 남겼습니다. 절 제목까지 11줄이던 안내가 3줄이 되어 CLAUDE.md는 74줄에서 67줄로 줄었습니다. <code>.claude/rules/</code>에 두지 않은 이유도 설명했습니다. 이 폴더는 특정 경로의 파일을 다룰 때 적용할 규칙을 두는 곳입니다. graphify 안내는 필요할 때 찾아 읽는 문서로 구분했습니다.
+
+<figure><a href="img/cc-ch8-move.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="docs/graphify.md로 옮기고 CLAUDE.md는 한 줄" src="img/cc-ch8-move.webp" loading="lazy" decoding="async"></a><figcaption>docs/graphify.md로 옮기고 CLAUDE.md는 한 줄</figcaption></figure>
+</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">대화에서 한 말은 다음 세션에 남지 않습니다</p>
+<p>「CLAUDE.md는 늘리지 마」 같은 팀의 결정은 <strong>파일</strong>에 남겨야 다음 세션에서도 적용됩니다. 이 결정도 CLAUDE.md에 한 줄로 적어 둘 수 있습니다(3장).</p>
+</div>
+<h2 id="산출물-훅과-문서의-형식">산출물: 훅과 문서의 형식<a class="anchor" href="#산출물-훅과-문서의-형식" title="Permanent link">#</a></h2>
+<p>Claude 훅은 <code>PreToolUse</code>에 matcher 두 개로 등록됩니다. graphify가 그래프에서 찾은 위치나 「그래프를 먼저 보라」는 안내를 <code>additionalContext</code>로 Claude에 전달합니다. 명령을 막거나 바꾸지는 않는 <strong>안내형</strong> 훅입니다.</p>
+<div class="hl"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;matcher&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Bash|Grep&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;hooks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;command&quot;</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;\&quot;$CLAUDE_PROJECT_DIR\&quot;/.venv-graphify/bin/graphify hook-guard search&quot;</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="p">}]</span>
+<span class="p">},</span>
+<span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;matcher&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Read|Glob&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;hooks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;command&quot;</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;\&quot;$CLAUDE_PROJECT_DIR\&quot;/.venv-graphify/bin/graphify hook-guard read&quot;</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="p">}]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><code>docs/graphify.md</code>는 짧은 사용 안내입니다.</p>
+<div class="hl"><pre><span></span><code><span class="gh"># graphify 사용 안내</span>
+
+<span class="sb">`graphify`</span> 는 PATH 에 없다. 프로젝트 로컬 설치 <span class="sb">`.venv-graphify/bin/graphify`</span> 를 경로로 호출한다 (…각자 로컬에 둔다).
+
+<span class="sb">```bash</span>
+.venv-graphify/bin/graphify<span class="w"> </span>query<span class="w"> </span><span class="s2">&quot;게시글 삭제 호출 흐름&quot;</span><span class="w">   </span><span class="c1"># 호출 체인·테스트 위치 (결과가 잘리면 --budget N)</span>
+.venv-graphify/bin/graphify<span class="w"> </span>path<span class="w"> </span><span class="s2">&quot;A&quot;</span><span class="w"> </span><span class="s2">&quot;B&quot;</span><span class="w">                    </span><span class="c1"># 두 노드 사이 최단 경로</span>
+.venv-graphify/bin/graphify<span class="w"> </span>explain<span class="w"> </span><span class="s2">&quot;X&quot;</span><span class="w">                     </span><span class="c1"># 노드와 이웃 설명</span>
+<span class="sb">```</span>
+
+<span class="k">-</span><span class="w"> </span>훅이 <span class="sb">`graphify query`</span> 를 안내하면 위 경로로 실행한다.
+<span class="k">-</span><span class="w"> </span>그래프에는 SQL XML·템플릿·메서드 본문이 없으므로 이 부분은 grep/Read 로 채운다.
+</code></pre></div>
+
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>graphify: command not found</code></strong> — 프로젝트 안에 설치했다면 <code>.venv-graphify/bin/graphify</code>처럼 경로를 지정해 실행합니다. <code>uv tool install graphifyy</code>로 설치하면 PATH에서 바로 실행할 수 있지만 사용자 전체 환경에 설치됩니다.</li>
+<li><strong>훅 안내가 있는데 Claude가 grep을 씀</strong> — 안내형 훅이라 강제하지 않습니다. 「그래프부터 봐」라고 말하거나, <code>graphify install --project --strict</code>의 엄격 모드(세션의 첫 Read · Grep을 그래프를 보기 전까지 막음)를 검토합니다.</li>
+<li><strong>SQL을 그래프에서 못 찾음</strong> — MyBatis 매퍼 XML은 그래프에 들어가지 않습니다. SQL은 grep으로 찾습니다.</li>
+<li><strong>팀원 PC에서 훅 오류</strong> — <code>.venv-graphify/</code>는 커밋되지 않으므로 각자 설치하고 <code>graphify hook install</code>을 실행해야 합니다.</li>
+<li><strong>그래프가 오래됨</strong> — 커밋 후 그래프를 다시 만드는 작업은 백그라운드에서 실행됩니다. 로그는 <code>~/.cache/graphify-rebuild.log</code>에 있습니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>graphify의 Claude 훅은 5장의 Stop 훅, 6장의 RTK 훅과 무엇이 다릅니까?</summary>
+<p>5장의 Stop 훅은 <code>block</code>으로 작업 종료를 막고, 6장의 RTK 훅은 <code>updatedInput</code>으로 명령을 바꿉니다. graphify 훅은 <code>additionalContext</code>로 <strong>안내만</strong> 추가하므로 Claude가 따르지 않을 수 있습니다. 이 장에서도 처음에는 grep을 썼습니다.</p>
+</details>
+<details class="answer">
+<summary>그래프만으로 「게시글 삭제가 DB까지 어떻게 가나」에 답할 수 있었습니까?</summary>
+<p>절반만 답할 수 있었습니다. Controller → Service → ServiceImpl → Mapper 호출 체인과 관련 시험은 그래프에서 바로 나왔지만, SQL(MyBatis XML)과 화면(Thymeleaf), 메서드 내부 동작은 그래프에 없어 grep이나 파일 읽기로 확인했습니다.</p>
+</details>
+<details class="answer">
+<summary>새 세션의 Claude가 CLAUDE.md를 11줄 늘렸습니다. 이유는 무엇이며, 어떻게 재발을 막을 수 있습니까?</summary>
+<p>「CLAUDE.md를 늘리지 마」라는 요청은 이전 세션의 대화에만 남아 새 세션에서는 알지 못했습니다. 팀의 결정은 파일(CLAUDE.md 한 줄 등)에 남겨야 다음 세션에서도 적용됩니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="skills.html"><span>이전</span>스킬: 반복하는 일을 명령 하나로</a><a class="next" href="wrap-up.html"><span>다음</span>마무리: 무엇을 어디에 두나</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 결과는 2026년 12월 10일 Claude Code 2.1.333(Sonnet 5.5)과 전자정부 표준프레임워크 심플 게시판 예제(실행환경 5.1.0)로 실제로 실행해 얻었습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-설치와-그래프-만들기">따라 하기 ① 설치와 그래프 만들기</a></li><li><a href="#따라-하기-②-같은-질문-grep과-그래프">따라 하기 ② 같은 질문, grep과 그래프</a></li><li><a href="#따라-하기-③-팀원도-쓰게-하기">따라 하기 ③ 팀원도 쓰게 하기</a></li><li><a href="#산출물-훅과-문서의-형식">산출물: 훅과 문서의 형식</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

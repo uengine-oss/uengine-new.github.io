@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>훅 ②: RTK로 토큰 줄이기 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼</title>
+<meta name="description" content="RTK(Rust Token Killer)는 PreToolUse 훅으로 Claude가 실행하려는 명령을 `rtk …`로 바꿔 출력을 줄입니다. 이 장에서는 RTK를 프로젝트 훅으로 연결하고, RTK가 지원하지 않는 `mvn test`에는 프로젝트 필터와 짧은 훅을 추가해 출력 3,230줄을 4줄로 줄입니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/claude-code-egov/hooks-rtk.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="훅 ②: RTK로 토큰 줄이기 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼">
+<meta property="og:description" content="RTK(Rust Token Killer)는 PreToolUse 훅으로 Claude가 실행하려는 명령을 `rtk …`로 바꿔 출력을 줄입니다. 이 장에서는 RTK를 프로젝트 훅으로 연결하고, RTK가 지원하지 않는 `mvn test`에는 프로젝트 필터와 짧은 훅을 추가해 출력 3,230줄을 4줄로 줄입니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/claude-code-egov/hooks-rtk.html">
+<meta property="og:image" content="https://www.uengine.org/docs/claude-code-egov/img/cc-ch2-approve.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 계획 모드, CLAUDE.md, Stop 훅, rtk, /egov-crud, graphify, no verdict)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비</a></li>
+</ul>
+<div class="nav-part">실습 · 계획과 자동 모드</div><ul>
+<li><a href="plan-auto.html"><span class="n">02</span>계획 먼저, 그다음 자동 모드</a></li>
+</ul>
+<div class="nav-part">실습 · 메모리</div><ul>
+<li><a href="claude-md.html"><span class="n">03</span>CLAUDE.md: 늘 지킬 규칙만 짧게</a></li>
+<li><a href="memory.html"><span class="n">04</span>메모리 문서: 필요할 때만 읽히게</a></li>
+</ul>
+<div class="nav-part">실습 · 훅</div><ul>
+<li><a href="hooks-test.html"><span class="n">05</span>훅 ①: 끝내기 전에 테스트</a></li>
+<li><a href="hooks-rtk.html" class="on" aria-current="page"><span class="n">06</span>훅 ②: RTK로 토큰 줄이기</a></li>
+</ul>
+<div class="nav-part">실습 · 스킬과 그래프</div><ul>
+<li><a href="skills.html"><span class="n">07</span>스킬: 반복하는 일을 명령 하나로</a></li>
+<li><a href="graphify.html"><span class="n">08</span>graphify: 코드를 그래프로</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">09</span>마무리: 무엇을 어디에 두나</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>부록 · 문제 해결</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">실습 · 훅<span class="chap">6</span></div>
+    <h1>훅 ②: RTK로 토큰 줄이기</h1>
+    <article>
+<blockquote>
+<p>RTK(Rust Token Killer)는 PreToolUse 훅으로 Claude가 실행하려는 명령을 <code>rtk …</code>로 바꿔 출력을 줄입니다. 이 장에서는 RTK를 프로젝트 훅으로 연결하고, RTK가 지원하지 않는 <code>mvn test</code>에는 프로젝트 필터와 짧은 훅을 추가해 출력 3,230줄을 4줄로 줄입니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/tzEL0BhCM1M" title="훅 ②: RTK로 토큰 줄이기 — 영상 3:36" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p>태그 <code>step-06-rtk</code></p>
+<ul>
+<li><code>.claude/settings.json</code> — <code>PreToolUse</code> 훅 두 개(<code>rtk hook claude</code>, <code>rtk-mvn-test.sh</code>)</li>
+<li><code>.claude/hooks/rtk-mvn-test.sh</code> — <code>mvn … test</code>를 <code>rtk mvn … test</code>로 바꾸는 훅(18줄)</li>
+<li><code>.rtk/filters.toml</code> — <code>mvn test</code> 출력에서 테스트 요약과 실패만 남기는 필터(인라인 테스트 2건 포함)</li>
+<li><code>README.md</code> — 「RTK 설치와 <code>rtk trust</code> 한 번」 안내 한 줄</li>
+</ul>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>Claude가 실행한 명령의 출력은 그대로 대화에 들어갑니다. 이 게시판에서 <code>mvn test</code>를 한 번 실행하면 3,230줄, 약 19만 자가 출력됩니다. 테스트 한 번에 약 4만 8천 토큰을 쓰지만, 필요한 정보는 「95건 통과」 한 줄뿐입니다.</p>
+<p>RTK는 명령의 출력을 줄여 주는 도구입니다. Claude에게 <code>rtk</code>를 붙여 실행하도록 요청할 수도 있지만, 여기서는 <strong>훅으로 명령을 바꿔 실행</strong>합니다.</p>
+<ol>
+<li>Claude가 <code>git status</code>를 실행하려 합니다.</li>
+<li>Claude Code가 <code>PreToolUse</code> 훅 <code>rtk hook claude</code>에 그 명령을 JSON으로 넘깁니다.</li>
+<li>훅이 <code>{"hookSpecificOutput": {"updatedInput": {"command": "rtk git status"}}}</code>를 돌려줍니다.</li>
+<li>Claude Code는 바뀐 명령을 실행하고, 줄어든 출력이 대화에 들어갑니다.</li>
+</ol>
+<p>Claude는 원래 명령을 실행했다고 인식하고, 화면의 <code>Bash(...)</code> 줄에도 원래 명령이 보입니다. 바뀌는 것은 실행되는 명령과 그 출력입니다.</p>
+<div class="admonition note">
+<p class="admonition-title"><code>rtk init</code>을 쓰지 않는 이유</p>
+<p><code>rtk init -g</code>는 사용자 전체 설정(<code>~/.claude/settings.json</code>)에 훅을 등록합니다. <code>-g</code> 없이 <code>rtk init</code>을 실행하면 훅은 등록하지 않고 <strong>CLAUDE.md에 RTK 사용 안내 137줄을 덧붙입니다</strong>(rtk 0.42.0 실측). 3장에서 60줄 안으로 줄인 CLAUDE.md가 세 배가 되므로, 이 실습에서는 프로젝트 <code>settings.json</code>에 훅만 넣습니다.</p>
+</div>
+<h2 id="따라-하기-①-프로젝트-훅으로-연결">따라 하기 ① 프로젝트 훅으로 연결<a class="anchor" href="#따라-하기-①-프로젝트-훅으로-연결" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>설정 위치를 지정해 요청합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>RTK 를 이 프로젝트에 훅으로 연결해 줘. 전역 설정(rtk init -g)은 건드리지 말고, CLAUDE.md 도 늘리지 말고, 팀이 같이 쓰도록 프로젝트 .claude/settings.json 의 PreToolUse 훅으로 넣어 줘.
+</code></pre></div>
+
+
+
+Claude는 "rtk init은 CLAUDE.md나 전역 설정을 건드릴 수 있어서 쓰지 않는다"며 <code>settings.json</code>에 11줄을 직접 넣었습니다. <code>git status</code>를 훅에 입력해 <code>rtk git status</code>로 바뀌는지도 테스트했습니다(15초). 팀원도 RTK를 설치해야 한다고 안내했습니다.
+
+<figure><a href="img/cc-ch6-hook.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="PreToolUse matcher Bash → rtk hook claude" src="img/cc-ch6-hook.webp" loading="lazy" decoding="async"></a><figcaption>PreToolUse matcher Bash → rtk hook claude</figcaption></figure>
+</li>
+<li><strong>같은 세션에서 바로 확인합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>git status 와 최근 커밋 세 개를 보여 줘.
+</code></pre></div>
+
+
+
+화면의 <code>Bash(...)</code> 줄은 <code>git status; git log -3</code> 그대로지만, 결과는 RTK 형식(<code>* main</code>, <code>4c4b469 [게시판] … (3분 전) &lt;실습&gt;</code>)으로 간결하게 표시되었습니다. 훅은 세션을 다시 열지 않아도 바로 적용되었습니다.
+
+<figure><a href="img/cc-ch6-git.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="원래 명령 그대로, 결과는 RTK의 짧은 형식" src="img/cc-ch6-git.webp" loading="lazy" decoding="async"></a><figcaption>원래 명령 그대로, 결과는 RTK의 짧은 형식</figcaption></figure>
+</li>
+</ol>
+<h2 id="따라-하기-②-mvn-test는-직접-맡긴다">따라 하기 ② <code>mvn test</code>는 직접 맡긴다<a class="anchor" href="#따라-하기-②-mvn-test는-직접-맡긴다" title="Permanent link">#</a></h2>
+<p>RTK는 <code>git</code>, <code>ls</code>, <code>grep</code>처럼 자주 쓰는 명령은 알아서 바꾸지만 <code>mvn test</code>는 바꾸지 않습니다(<code>rtk hook check "mvn test"</code> → <code>No rewrite</code>).</p>
+<ol class="steps">
+<li><strong>필터를 만들고 출력 감소량을 측정하도록 요청합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>mvn test 출력은 RTK 훅이 줄이지 않아. RTK 프로젝트 필터로 mvn 출력에서 시험 결과 요약과 실패만 남기게 하고, 실제로 얼마나 줄었는지 비교해서 보여 줘.
+</code></pre></div>
+
+
+
+Claude는 3분 30초 동안 다음 작업을 수행했습니다.
+
+- RTK 문서를 읽고, 내장 <code>mvn-build</code> 필터가 <code>test</code>를 처리하지 않는다는 점을 확인했습니다.
+- 원본 출력을 저장하고 <code>.rtk/filters.toml</code>에 <code>mvn-test</code> 필터를 작성했습니다. 성공 · 실패 두 경우의 인라인 테스트를 넣고 <code>rtk verify</code>로 통과 여부를 확인했습니다.
+- <code>rtk trust</code>로 이 폴더의 필터를 신뢰할 수 있는 필터로 등록했습니다.
+- 훅이 <code>mvn test</code>를 <code>rtk mvn test</code>로 바꾸지 않는다는 것을 발견하고, <strong>요청 범위 밖이라고 밝힌 뒤</strong> 짧은 훅 <code>rtk-mvn-test.sh</code>를 하나 더 만들었습니다.
+
+| 상황 | 원본 | RTK 필터 후 | 감소 |
+|---|---|---|---|
+| 전부 통과(95건) | 3,230줄 / 193,578자 | 4줄 / 236자 | 99.9% |
+| 일부러 넣은 실패 테스트 2건 | 3,269줄 / 196,085자 | 23줄 / 1,546자 | 99.2% |
+
+실패하면 해당 테스트 클래스와 메서드, <code>[ERROR] Failures:</code> 요약이 남습니다. 확인용으로 만든 실패 테스트는 삭제했습니다.
+</li>
+<li><strong>토큰 절감량을 확인합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>이제 mvn test 를 한 번 돌려 보고, rtk gain 으로 이 프로젝트에서 지금까지 얼마나 아꼈는지 보여 줘.
+</code></pre></div>
+
+
+
+<code>rtk gain --project</code>로 확인한 결과, 명령 73건의 입력 209.0K 토큰이 출력 14.3K 토큰으로 줄었습니다. 절감량은 194.8K(93.2%)이며, 그중 193.2K는 <code>mvn test</code> 4회에서 줄었습니다. 이번에는 Claude가 <code>rtk mvn test</code>를 직접 실행했습니다.
+</li>
+</ol>
+<h2 id="따라-하기-③-추정이-아니라-확인">따라 하기 ③ 추정이 아니라 확인<a class="anchor" href="#따라-하기-③-추정이-아니라-확인" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>훅이 명령을 바꾸는지 확인합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>이번엔 rtk 를 붙이지 말고 그냥 mvn test 로 실행해 봐. 훅이 알아서 바꿔 주는지 보자.
+</code></pre></div>
+
+
+
+원본 출력 189KB가 그대로 표시되었습니다. Claude는 원인을 이렇게 추정했습니다. "실행 중인 세션이 두 번째 훅 추가를 반영하지 않았다고 추정합니다. … 세션을 새로 시작한 뒤 다시 시켜 보세요."
+
+<figure><a href="img/cc-ch6-guess.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="「세션이 두 번째 훅을 반영하지 않았다고 추정합니다」" src="img/cc-ch6-guess.webp" loading="lazy" decoding="async"></a><figcaption>「세션이 두 번째 훅을 반영하지 않았다고 추정합니다」</figcaption></figure>
+</li>
+<li><strong>추정 대신 확인을 요구합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>추정하지 말고 확인해 줘. 방금 실제로 실행한 명령 문자열이 훅 스크립트의 조건과 맞는지부터 봐 줘.
+</code></pre></div>
+
+
+
+11초 뒤 Claude는 "원인을 찾았고, 추정이 틀렸습니다"라고 답했습니다. Claude가 실행한 명령은 <code>cd /Users/Shared/cc-egov/egov-board; mvn test</code>였고, 훅은 <code>mvn</code>으로 <strong>시작하는 명령만</strong> 바꾸도록 설정되어 있었습니다. Claude는 앞서 이 한계를 기록해 두고도 <code>cd …;</code>를 붙여 실행했다고 인정하고 추정을 거두었습니다.
+
+<figure><a href="img/cc-ch6-truth.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="「원인을 찾았고, 추정이 틀렸습니다」" src="img/cc-ch6-truth.webp" loading="lazy" decoding="async"></a><figcaption>「원인을 찾았고, 추정이 틀렸습니다」</figcaption></figure>
+</li>
+<li><strong>고치고 같은 명령으로 다시 확인합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>응, 고쳐 줘. 고친 뒤 cd 로 시작하는 mvn test 를 실제로 실행해서 출력이 줄었는지 보여 줘.
+</code></pre></div>
+
+
+
+훅이 <code>;</code>, <code>&amp;&amp;</code>, <code>||</code> 뒤의 <code>mvn … test</code>도 바꾸도록 수정했습니다. 같은 <code>cd …; mvn test</code>를 실행하자 출력이 4줄로 줄었습니다. <code>rtk gain</code> 기록에도 <code>rtk:toml mvn test -100% (48.3K)</code>가 추가되었습니다.
+
+<figure><a href="img/cc-ch6-fixed.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="같은 명령이 이번에는 4줄 — 바뀐 경우와 그대로 두는 경우 표" src="img/cc-ch6-fixed.webp" loading="lazy" decoding="async"></a><figcaption>같은 명령이 이번에는 4줄 — 바뀐 경우와 그대로 두는 경우 표</figcaption></figure>
+</li>
+<li><strong>팀원 안내를 남기고 커밋합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>좋아. 팀원은 RTK 설치와 rtk trust 를 한 번 해야 한다는 걸 README 에 한 줄로 적고, 오늘 바꾼 것을 커밋해 줘.
+</code></pre></div>
+
+
+
+파일 4개를 <code>[게시판] RTK 훅과 mvn test 출력 필터 추가</code>로 커밋했습니다. Stop 훅은 <code>mvn test</code>를 직접 실행하므로 이 변경의 영향을 받지 않습니다.
+</li>
+</ol>
+<h2 id="산출물-명령을-바꾸는-훅과-필터의-형식">산출물: 명령을 바꾸는 훅과 필터의 형식<a class="anchor" href="#산출물-명령을-바꾸는-훅과-필터의-형식" title="Permanent link">#</a></h2>
+<p>PreToolUse 훅은 <code>matcher</code>로 대상 도구를 지정합니다. 같은 matcher 아래 훅 두 개가 순서대로 등록되어 있습니다.</p>
+<div class="hl"><pre><span></span><code><span class="nt">&quot;PreToolUse&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;matcher&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Bash&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;hooks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;command&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;rtk hook claude&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;command&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;\&quot;$CLAUDE_PROJECT_DIR\&quot;/.claude/hooks/rtk-mvn-test.sh&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div>
+
+<p>명령을 바꾸는 훅은 <code>updatedInput</code>에 바꾼 입력을 담아 출력합니다.</p>
+<div class="hl"><pre><span></span><code><span class="p">{</span><span class="nt">&quot;hookSpecificOutput&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;hookEventName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;PreToolUse&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;permissionDecisionReason&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;RTK mvn-test filter&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;updatedInput&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;cd /Users/Shared/cc-egov/egov-board; rtk mvn test&quot;</span><span class="p">}}}</span>
+</code></pre></div>
+
+<p>RTK 프로젝트 필터는 <code>match_command</code>(정규식)에 맞는 명령의 출력에서 <code>keep_lines_matching</code>에 맞는 줄만 남깁니다. <code>[[tests.&lt;필터 이름&gt;]]</code>에 입력과 기대 출력을 적어 두면 <code>rtk verify</code>로 검증합니다.</p>
+<div class="hl"><pre><span></span><code><span class="n">schema_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+
+<span class="k">[filters.mvn-test]</span>
+<span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;mvn test: 시험 결과 요약과 실패만 남김&quot;</span>
+<span class="n">match_command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;^mvn</span><span class="se">\\</span><span class="s2">s+(?:</span><span class="se">\\</span><span class="s2">S+</span><span class="se">\\</span><span class="s2">s+)*test</span><span class="se">\\</span><span class="s2">b&quot;</span>
+<span class="n">strip_ansi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<span class="n">keep_lines_matching</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="s2">&quot;^</span><span class="se">\\</span><span class="s2">[(INFO|WARNING|ERROR)</span><span class="se">\\</span><span class="s2">] Tests run: </span><span class="se">\\</span><span class="s2">d+, Failures: </span><span class="se">\\</span><span class="s2">d+, Errors: </span><span class="se">\\</span><span class="s2">d+, Skipped: </span><span class="se">\\</span><span class="s2">d+$&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">&quot;&lt;&lt;&lt; (FAILURE|ERROR)!&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">&quot;^</span><span class="se">\\</span><span class="s2">[ERROR</span><span class="se">\\</span><span class="s2">]&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">&quot;^</span><span class="se">\\</span><span class="s2">[(INFO|WARNING)</span><span class="se">\\</span><span class="s2">] BUILD&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">&quot;^</span><span class="se">\\</span><span class="s2">[INFO</span><span class="se">\\</span><span class="s2">] Total time:&quot;</span><span class="p">,</span>
+<span class="p">]</span>
+<span class="n">max_lines</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">80</span>
+<span class="n">on_empty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;mvn test: 출력 없음&quot;</span>
+</code></pre></div>
+
+<p>프로젝트 필터는 저장소의 파일로 출력을 변경합니다. 따라서 각자 <code>rtk trust</code>로 신뢰할 수 있는 필터로 등록해야 적용됩니다. 필터 파일이 바뀌면 다시 등록합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>classifier gave no verdict … a hook changed this call's input</code></strong> — 자동 모드의 분류기가 훅이 바꾼 명령을 판정하지 않아 호출이 한 번 차단된 것입니다. 같은 명령을 다시 시도하면 바뀐 입력으로 판정됩니다. Claude가 다시 시도하지 않고 다른 도구를 사용하기도 합니다(7장).</li>
+<li><strong>필터가 적용되지 않음</strong> — <code>rtk trust --list</code>로 이 폴더가 신뢰 목록에 있는지 확인합니다.</li>
+<li><strong><code>mvn test</code> 출력이 줄지 않음</strong> — 명령이 <code>cd …;</code>나 <code>&amp;&amp;</code> 뒤에 있는지 확인합니다. 이 장의 첫 훅은 맨 앞의 <code>mvn</code>만 바꿨습니다.</li>
+<li><strong><code>rtk gain</code>에 모르는 명령이 보임</strong> — <code>--history</code>는 이 PC 전체 기록입니다. 이 프로젝트만 보려면 <code>--project</code>를 씁니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>RTK 훅이 명령을 바꾸면 Claude는 그 사실을 아나요?</summary>
+<p>모릅니다. Claude는 원래 명령을 실행했다고 인식하고, 화면의 <code>Bash(...)</code> 줄에도 원래 명령이 보입니다. 바뀐 명령이 실행되고 줄어든 출력만 대화에 들어갑니다. 어떤 명령이 바뀌었는지는 <code>rtk gain --project --history</code>로 확인합니다.</p>
+</details>
+<details class="answer">
+<summary>`mvn test`는 왜 RTK 훅만으로 줄지 않았나요?</summary>
+<p>RTK에 <code>mvn test</code>를 바꾸는 규칙이 없기 때문입니다. 프로젝트 필터는 <code>rtk mvn test</code>처럼 RTK를 거쳐 실행할 때 적용됩니다. 그래서 <code>mvn … test</code>를 <code>rtk mvn … test</code>로 바꾸는 훅을 하나 더 두었습니다.</p>
+</details>
+<details class="answer">
+<summary>훅이 안 도는 원인을 Claude가 「세션이 반영 못 했다」고 추정했을 때 무엇을 했나요?</summary>
+<p>「추정하지 말고, 실제로 실행한 명령이 훅 조건과 맞는지부터 확인해」라고 했습니다. Claude는 명령이 <code>cd …;</code>로 시작해 조건에 맞지 않았음을 확인하고 추정을 거두었습니다. 이 장의 두 번째 교훈은 AI가 분석한 원인도 근거를 확인해야 한다는 점입니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="hooks-test.html"><span>이전</span>훅 ①: 끝내기 전에 테스트</a><a class="next" href="skills.html"><span>다음</span>스킬: 반복하는 일을 명령 하나로</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 결과는 2026년 12월 10일 Claude Code 2.1.333(Sonnet 5.5)과 전자정부 표준프레임워크 심플 게시판 예제(실행환경 5.1.0)로 실제로 실행해 얻었습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-프로젝트-훅으로-연결">따라 하기 ① 프로젝트 훅으로 연결</a></li><li><a href="#따라-하기-②-mvn-test는-직접-맡긴다">따라 하기 ② mvn test는 직접 맡긴다</a></li><li><a href="#따라-하기-③-추정이-아니라-확인">따라 하기 ③ 추정이 아니라 확인</a></li><li><a href="#산출물-명령을-바꾸는-훅과-필터의-형식">산출물: 명령을 바꾸는 훅과 필터의 형식</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

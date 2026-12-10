@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마무리: 무엇을 어디에 두나 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼</title>
+<meta name="description" content="1~8장의 산출물을 정리합니다. 규칙 · 문서 · 훅 · 스킬 · 필터 · 그래프의 저장 위치와 사용 시점을 살펴봅니다. 실습 중 Claude의 실수를 바로잡으며 얻은 검토 습관 여섯 가지도 정리합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/claude-code-egov/wrap-up.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="마무리: 무엇을 어디에 두나 — Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 튜토리얼">
+<meta property="og:description" content="1~8장의 산출물을 정리합니다. 규칙 · 문서 · 훅 · 스킬 · 필터 · 그래프의 저장 위치와 사용 시점을 살펴봅니다. 실습 중 Claude의 실수를 바로잡으며 얻은 검토 습관 여섯 가지도 정리합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/claude-code-egov/wrap-up.html">
+<meta property="og:image" content="https://www.uengine.org/docs/claude-code-egov/img/cc-ch2-approve.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>Claude Code 실무 핸즈온 · 전자정부 표준프레임워크 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 계획 모드, CLAUDE.md, Stop 훅, rtk, /egov-crud, graphify, no verdict)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비</a></li>
+</ul>
+<div class="nav-part">실습 · 계획과 자동 모드</div><ul>
+<li><a href="plan-auto.html"><span class="n">02</span>계획 먼저, 그다음 자동 모드</a></li>
+</ul>
+<div class="nav-part">실습 · 메모리</div><ul>
+<li><a href="claude-md.html"><span class="n">03</span>CLAUDE.md: 늘 지킬 규칙만 짧게</a></li>
+<li><a href="memory.html"><span class="n">04</span>메모리 문서: 필요할 때만 읽히게</a></li>
+</ul>
+<div class="nav-part">실습 · 훅</div><ul>
+<li><a href="hooks-test.html"><span class="n">05</span>훅 ①: 끝내기 전에 테스트</a></li>
+<li><a href="hooks-rtk.html"><span class="n">06</span>훅 ②: RTK로 토큰 줄이기</a></li>
+</ul>
+<div class="nav-part">실습 · 스킬과 그래프</div><ul>
+<li><a href="skills.html"><span class="n">07</span>스킬: 반복하는 일을 명령 하나로</a></li>
+<li><a href="graphify.html"><span class="n">08</span>graphify: 코드를 그래프로</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html" class="on" aria-current="page"><span class="n">09</span>마무리: 무엇을 어디에 두나</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>부록 · 문제 해결</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">마무리<span class="chap">9</span></div>
+    <h1>마무리: 무엇을 어디에 두나</h1>
+    <article>
+<blockquote>
+<p>1~8장의 산출물을 정리합니다. 규칙 · 문서 · 훅 · 스킬 · 필터 · 그래프의 저장 위치와 사용 시점을 살펴봅니다. 실습 중 Claude의 실수를 바로잡으며 얻은 검토 습관 여섯 가지도 정리합니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/F3Z-SKZ4g1Q" title="마무리: 무엇을 어디에 두나 — 영상 1:49" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p>새로 만드는 파일은 없습니다. 태그 <code>step-08-graphify</code>가 실습의 최종 상태입니다.</p>
+<ul>
+<li>시험 86건 → <strong>132건</strong>, CLAUDE.md <strong>67줄</strong></li>
+<li>장마다 태그 <code>step-01-setup</code> … <code>step-08-graphify</code></li>
+</ul>
+</div>
+<h2 id="무엇을-어디에-두나">무엇을 어디에 두나<a class="anchor" href="#무엇을-어디에-두나" title="Permanent link">#</a></h2>
+<p>Claude에 전달할 내용은 읽는 시점과 규칙 위반을 막는 방식에 따라 저장 위치가 다릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>둘 곳</th>
+<th>읽는 시점 · 실행 시점</th>
+<th>넣을 것</th>
+<th>이 실습에서</th>
+<th>장</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CLAUDE.md</code></td>
+<td>세션을 시작할 때마다 전부</td>
+<td>늘 지킬 규칙, 빌드 · 시험 명령, 다른 문서의 위치 안내 한 줄</td>
+<td>67줄</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>docs/…</code></td>
+<td>Claude가 필요하다고 판단할 때</td>
+<td>설계 가이드, 도구 사용법처럼 긴 설명</td>
+<td><code>docs/architecture/egov-design-guide.md</code>, <code>docs/graphify.md</code></td>
+<td>4 · 8</td>
+</tr>
+<tr>
+<td><code>.claude/rules/*.md</code></td>
+<td>그 경로의 파일을 다룰 때</td>
+<td>계층 규칙, SQL 매퍼 규칙</td>
+<td><code>java-layers.md</code>, <code>sql-mapper.md</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td>자동 메모리</td>
+<td>세션을 시작할 때(내 PC에만)</td>
+<td>나만의 작업 습관</td>
+<td>커밋하지 않음</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>.claude/settings.json</code>의 훅</td>
+<td>정해진 순간마다 <strong>반드시</strong></td>
+<td>필수 확인(시험), 명령 변환, 안내</td>
+<td>Stop 훅, RTK 훅 두 개, graphify 훅 두 개</td>
+<td>5 · 6 · 8</td>
+</tr>
+<tr>
+<td><code>.claude/skills/&lt;이름&gt;/SKILL.md</code></td>
+<td>설명(약 60토큰)은 항상, 본문은 호출할 때</td>
+<td>반복하는 절차</td>
+<td><code>egov-crud</code>(143줄)</td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>.rtk/filters.toml</code></td>
+<td>RTK가 명령을 실행할 때</td>
+<td>명령 출력에서 남길 줄</td>
+<td><code>mvn-test</code> 필터</td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>.git/hooks/</code></td>
+<td>커밋 · 체크아웃 · 병합 뒤</td>
+<td>그래프 다시 만들기</td>
+<td>graphify git 훅 4개(저장소마다 설치)</td>
+<td>8</td>
+</tr>
+</tbody>
+</table>
+<p>판단 기준은 세 가지입니다.</p>
+<ol>
+<li><strong>매번 필요합니까?</strong> 매번 필요하면 CLAUDE.md에 한 줄로 적습니다. 그렇지 않으면 문서나 규칙 파일에 적고 CLAUDE.md에는 위치만 안내합니다.</li>
+<li><strong>Claude가 잊으면 안 됩니까?</strong> 반드시 실행해야 하는 작업은 훅으로 만듭니다. 문서의 지시는 Claude가 따르지 않을 수 있지만 훅은 항상 실행됩니다.</li>
+<li><strong>같은 설명을 두 번 했습니까?</strong> 그렇다면 스킬로 만듭니다.</li>
+</ol>
+<h2 id="최종-상태">최종 상태<a class="anchor" href="#최종-상태" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>egov-board/
+├── CLAUDE.md                         # 67줄: 늘 지킬 규칙 + 길 안내
+├── docs/
+│   ├── architecture/egov-design-guide.md   # 설계 가이드(4장)
+│   └── graphify.md                         # graphify 쓰는 법(8장)
+├── .claude/
+│   ├── settings.json                 # 훅: Stop · RTK · graphify
+│   ├── settings.local.json           # 내 PC 권한(커밋 안 함)
+│   ├── hooks/
+│   │   ├── verify-on-stop.sh         # 끝내기 전 시험(5장)
+│   │   └── rtk-mvn-test.sh           # mvn test → rtk mvn test(6장)
+│   ├── rules/
+│   │   ├── java-layers.md            # 자바 계층 규칙(4장)
+│   │   └── sql-mapper.md             # SQL 매퍼 규칙(4장)
+│   └── skills/egov-crud/SKILL.md     # CRUD 절차(7장)
+└── .rtk/filters.toml                 # mvn test 출력 필터(6장)
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>장</th>
+<th>태그</th>
+<th>시험</th>
+<th>한 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>step-01-setup</code></td>
+<td>86건</td>
+<td>예제 그대로</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>step-02-plan</code></td>
+<td>89건</td>
+<td>검색 조건 「등록자」(계획 → 자동 모드)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>step-03-claude-md</code></td>
+<td>89건</td>
+<td>CLAUDE.md 55줄</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>step-04-memory</code></td>
+<td>89건</td>
+<td>설계 가이드 · 경로별 규칙, CLAUDE.md 63줄</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>step-05-hooks</code></td>
+<td>95건</td>
+<td>Stop 훅, 설명 200자 제한, 제목 앞뒤 공백 제거</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>step-06-rtk</code></td>
+<td>95건</td>
+<td>RTK 훅, mvn test 필터(193,578자 → 236자)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>step-07-skills</code></td>
+<td>132건</td>
+<td>egov-crud 스킬, 공지사항 업무</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>step-08-graphify</code></td>
+<td>132건</td>
+<td>코드 그래프, graphify 훅, CLAUDE.md 67줄</td>
+</tr>
+</tbody>
+</table>
+<p><code>git checkout step-05-hooks</code>처럼 태그로 돌아가면 해당 장을 마친 상태에서 실습을 다시 진행할 수 있습니다.</p>
+<h2 id="claude가-틀렸던-곳에서-얻은-검토-습관">Claude가 틀렸던 곳에서 얻은 검토 습관<a class="anchor" href="#claude가-틀렸던-곳에서-얻은-검토-습관" title="Permanent link">#</a></h2>
+<p>교재의 실습 결과는 모두 직접 실행해 확인했습니다. Claude가 실수했을 때는 사람이 <strong>수정을 요청</strong>했습니다.</p>
+<table>
+<thead>
+<tr>
+<th>장</th>
+<th>Claude가 한 일</th>
+<th>사람이 한 말</th>
+<th>습관</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>계획에 「기존 Name · ID 라벨은 범위 밖이라 그대로 둔다」(하드코딩 문자열을 남김)</td>
+<td>「기존 라벨도 메시지 키로 같이 바꿔 줘」</td>
+<td><strong>계획을 읽고 승인합니다</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td>앞 작업의 시험 파일이 커밋되지 않아 훅이 「시험부터」를 말하지 못함</td>
+<td>「앞 작업만 먼저 커밋해 줘」</td>
+<td><strong>작업마다 커밋합니다</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td>시험 하나만 실행하고 「전체는 안 돌렸다」</td>
+<td>(훅이 전체 시험 실행)</td>
+<td><strong>필수 작업은 훅에 맡깁니다</strong></td>
+</tr>
+<tr>
+<td>6</td>
+<td>훅이 실행되지 않은 이유를 「세션이 훅을 늦게 읽어서」라고 추정</td>
+<td>「추정하지 말고 확인해」</td>
+<td><strong>원인을 확인하도록 요청합니다</strong></td>
+</tr>
+<tr>
+<td>7</td>
+<td>스킬대로 만들었지만 Controller가 Controller를 주입받음</td>
+<td>「계층 규칙에 어긋나 보여」</td>
+<td><strong>규칙과 대조해 검토하고 수정 사항을 스킬에도 반영합니다</strong></td>
+</tr>
+<tr>
+<td>8</td>
+<td>앞 세션의 「CLAUDE.md를 늘리지 마」를 모르고 11줄 추가</td>
+<td>「늘리지 않기로 했어」</td>
+<td><strong>결정 사항을 파일에 남깁니다</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">자동 모드와 훅이 서로 만날 때</p>
+<p>자동 모드에서 훅이 명령을 바꾸면(6장 RTK) 분류기가 「훅이 입력을 바꿨다(no verdict)」며 실행을 멈출 때가 있습니다. 이 실습의 Claude는 같은 명령을 다시 시도하지 않고 다른 도구(Read)를 사용했습니다. 작업은 정상적으로 마쳤습니다. 자세한 내용은 <a href="troubleshooting.html">문제 해결</a>에 있습니다.</p>
+</div>
+<h2 id="다음에-해-볼-것">다음에 해 볼 것<a class="anchor" href="#다음에-해-볼-것" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>팀에 나눠 주기</strong> — <code>.claude/</code>, <code>.rtk/</code>, <code>docs/</code>, <code>CLAUDE.md</code>는 커밋되어 있으니 팀원은 clone으로 받을 수 있습니다. 각자 할 일은 RTK 설치와 <code>rtk trust</code>, graphify 설치와 <code>graphify hook install</code>, 그리고 처음 열 때의 폴더 신뢰입니다. README에 이 세 줄을 적어 둡니다.</li>
+<li><strong>기능 하나를 명세부터</strong> — 이 교재는 한 장에 작은 변경 하나씩을 다뤘습니다. 기능 단위로 명세 → 계획 → 작업 → 구현을 진행하는 방법은 <a href="../speckit-handson/">Spec Kit 핸즈온</a>에서 다룹니다.</li>
+<li><strong>우리 프로젝트에 옮기기</strong> — 이 교재의 프롬프트에서 「전자정부 표준프레임워크」를 우리 프레임워크 이름으로 바꿔서 그대로 써 봅니다. 3장(CLAUDE.md) → 4장(문서 · 규칙) → 5장(훅) 순서로 적용하면 효과적입니다.</li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>「SQL을 고칠 때는 `#{}`만 쓰고 `${}`는 쓰지 않는다」는 규칙은 어디에 두어야 합니까?</summary>
+<p><code>.claude/rules/sql-mapper.md</code>입니다. SQL 매퍼 파일을 다룰 때만 필요하니 매번 읽히는 CLAUDE.md에 둘 필요가 없습니다. 반드시 지켜야 한다면 <code>${}</code>를 찾아 막는 훅을 추가할 수도 있습니다.</p>
+</details>
+<details class="answer">
+<summary>「끝내기 전에 시험을 돌려라」를 CLAUDE.md에 적는 것과 Stop 훅으로 만드는 것은 무엇이 다릅니까?</summary>
+<p>Claude는 CLAUDE.md의 지시를 따르지 않을 수 있습니다. 5장에서도 Claude는 시험 하나만 실행하고 끝내려 했습니다. Stop 훅은 작업을 마치려 할 때마다 전체 시험을 실행하고, 실패하면 작업 종료를 막습니다.</p>
+</details>
+<details class="answer">
+<summary>같은 CRUD 요청을 세 번째 하게 됐습니다. 무엇을 하면 좋겠습니까?</summary>
+<p>절차를 스킬(<code>.claude/skills/&lt;이름&gt;/SKILL.md</code>)로 만듭니다. 업무 이름과 컬럼은 인자로 받도록 합니다. 결과를 규칙과 대조해 검토하고 수정 사항을 스킬에도 반영합니다(7장).</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="graphify.html"><span>이전</span>graphify: 코드를 그래프로</a><a class="next" href="troubleshooting.html"><span>다음</span>부록 · 문제 해결</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 결과는 2026년 12월 10일 Claude Code 2.1.333(Sonnet 5.5)과 전자정부 표준프레임워크 심플 게시판 예제(실행환경 5.1.0)로 실제로 실행해 얻었습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-어디에-두나">무엇을 어디에 두나</a></li><li><a href="#최종-상태">최종 상태</a></li><li><a href="#claude가-틀렸던-곳에서-얻은-검토-습관">Claude가 틀렸던 곳에서 얻은 검토 습관</a></li><li><a href="#다음에-해-볼-것">다음에 해 볼 것</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
