@@ -2,6 +2,10 @@
 
 > 실습 중 확인한 환경·모델 문제를 기록합니다. 원인을 확인하지 못한 항목은 추측과 사실을 구별합니다.
 
+## 영상에서 따라 하기
+
+실습 저장소에서 `openspec --version`으로 CLI를 확인한 뒤 `openspec validate --all --strict --json`을 실행합니다. JSON 결과에서 해당 변경의 `valid`가 `true`이고 `issues`가 빈 배열인지 확인합니다.
+
 ## 녹화용 셸에서 다른 모델이 선택된다
 
 기존 녹화 도구의 `claude` 별칭은 `--model sonnet --setting-sources project,local`을 사용했습니다. 따라서 전역 Claude 설정을 Frentis로 바꾸어도 녹화 셸에는 적용되지 않았습니다. 실습 전용 설정 파일을 `--settings`로 지정하고 별칭에서 Sonnet 고정을 제거했습니다. 환경을 다시 확인할 때에는 셸의 별칭과 명령행 모델, 프로젝트·로컬·사용자 설정의 우선순위를 함께 확인합니다.
