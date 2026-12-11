@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>성능: 같은 조건에서 측정하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
-<meta name="description" content="동일한 시나리오·데이터·자원·부하와 예열 조건으로 PHP와 Java를 측정합니다. 평균 한 값보다 지연 분포와 실패율을 함께 읽습니다.">
+<meta name="description" content="PHP 원본과 스펙을 바탕으로 전환한 Java를 동일한 데이터 · 자원 · 부하 조건에서 k6로 측정하고, 지연 시간 분포 · 성공 처리량 · 실패율을 함께 해석합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/performance.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="성능: 같은 조건에서 측정하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
-<meta property="og:description" content="동일한 시나리오·데이터·자원·부하와 예열 조건으로 PHP와 Java를 측정합니다. 평균 한 값보다 지연 분포와 실패율을 함께 읽습니다.">
+<meta property="og:description" content="PHP 원본과 스펙을 바탕으로 전환한 Java를 동일한 데이터 · 자원 · 부하 조건에서 k6로 측정하고, 지연 시간 분포 · 성공 처리량 · 실패율을 함께 해석합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/performance.html">
 <meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -37,101 +37,48 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
-<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
 </ul>
-<div class="nav-part">첫 전환</div><ul>
-<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+<div class="nav-part">원본 실행과 이해</div><ul>
+<li><a href="setup.html"><span class="n">01</span>준비: 말 한마디로 원본을 받아 실행하기</a></li>
+<li><a href="explore.html"><span class="n">02</span>원본 이해: 고치기 전에 묻는다</a></li>
 </ul>
-<div class="nav-part">명세와 원본 검증</div><ul>
-<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
-<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
-<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+<div class="nav-part">그냥 전환</div><ul>
+<li><a href="naive.html"><span class="n">03</span>그냥 전환: 원본만 보고 Java로</a></li>
 </ul>
-<div class="nav-part">전환 비교</div><ul>
-<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
-<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+<div class="nav-part">명세와 테스트</div><ul>
+<li><a href="capture-spec.html"><span class="n">04</span>기존 동작을 OpenSpec 명세로</a></li>
+<li><a href="php-tests.html"><span class="n">05</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a></li>
+<li><a href="coverage.html"><span class="n">06</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></li>
+</ul>
+<div class="nav-part">전환과 채점</div><ul>
+<li><a href="grade-naive.html"><span class="n">07</span>첫 전환본 채점: 같은 기준으로 잰다</a></li>
+<li><a href="java-spec.html"><span class="n">08</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a></li>
 </ul>
 <div class="nav-part">측정</div><ul>
-<li><a href="performance.html" class="on" aria-current="page"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+<li><a href="performance.html" class="on" aria-current="page"><span class="n">09</span>성능: 같은 조건에서 측정하기</a></li>
 </ul>
 <div class="nav-part">마무리</div><ul>
-<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+<li><a href="wrap-up.html"><span class="n">10</span>마무리: 다음 전환에도 남길 것</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실습에서 실제로 막힌 곳</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">측정<span class="chap">8</span></div>
+    <div class="crumb">측정<span class="chap">9</span></div>
     <h1>성능: 같은 조건에서 측정하기</h1>
     <article>
 <blockquote>
-<p>동일한 시나리오·데이터·자원·부하와 예열 조건으로 PHP와 Java를 측정합니다. 평균 한 값보다 지연 분포와 실패율을 함께 읽습니다.</p>
+<p>PHP 원본과 스펙을 바탕으로 전환한 Java를 동일한 데이터 · 자원 · 부하 조건에서 k6로 측정하고, 지연 시간 분포 · 성공 처리량 · 실패율을 함께 해석합니다.</p>
 </blockquote>
-<div class="video"><video controls playsinline preload="metadata" width="1920" height="1080" style="display:block;width:100%;height:100%" aria-label="성능: 같은 조건에서 측정하기 — 영상 0:27" poster="media/performance-hands-on.jpg"><source src="media/performance-hands-on.mp4" type="video/mp4"><track kind="captions" src="media/performance-hands-on.vtt" srclang="ko" label="한국어"><a href="media/performance-hands-on.mp4">영상 파일 열기</a></video></div>
-<h2 id="영상에서-따라-하기">영상에서 따라 하기<a class="anchor" href="#영상에서-따라-하기" title="Permanent link">#</a></h2>
-<p>영상에서는 로컬 PHP 서버에 k6로 상품 목록·상세·배송비 요청을 보냅니다. 짧게 예열한 뒤 동시 사용자 2명으로 10초 동안 실행하며 지연 시간과 실패율이 표시되는 위치를 확인합니다. PHP 단독 예비 실행이며, Java와의 성능 비교는 아직 검증 중입니다.</p>
-<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
-<div class="hl"><pre><span></span><code>공통 기능 시나리오에서 대표적인 읽기·로그인·주문 부하를 k6로 만들어 줘.
-같은 초기 데이터, 요청 비율, 자원 한도와 실행 시간을 사용해 줘.
-PHP-FPM/OPcache와 JVM을 각각 예열하고 예열은 측정에서 제외해 줘.
-계측은 끄고 p50/p95, 성공 처리량, 실패율, 메모리를 기록해 줘.
-각 대상을 번갈아 3회 이상 측정하고 환경·원시 JSON·실행 명령을 남겨 줘.
-실제로 측정하지 않은 값이나 일반적인 Java 우위 주장은 쓰지 마.
-</code></pre></div>
-
-<h2 id="화면에서-확인">화면에서 확인<a class="anchor" href="#화면에서-확인" title="Permanent link">#</a></h2>
-<p>응답이 빨라도 주문이 계속 실패한다면 성공 처리량은 낮습니다. 부하 스크립트는 상태 코드만이 아니라 필요한 응답 필드도 검증해야 합니다. 주문 부하는 재고·쿠폰·포인트를 바꾸므로 반복 전 초기 상태와 측정 중 충돌 정책을 정합니다.</p>
-<h2 id="비교-조건">비교 조건<a class="anchor" href="#비교-조건" title="Permanent link">#</a></h2>
-<table>
-<thead>
-<tr>
-<th>조건</th>
-<th>기록</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>환경</td>
-<td>CPU·메모리·OS·Docker 자원·이미지·JDK·PHP 버전</td>
-</tr>
-<tr>
-<td>앱</td>
-<td>원본·전환본 커밋·FPM 워커·OPcache·JVM 옵션</td>
-</tr>
-<tr>
-<td>데이터</td>
-<td>데이터셋 해시·상품 수·회원 수·초기 재고</td>
-</tr>
-<tr>
-<td>부하</td>
-<td>요청 종류·비율·동시 사용자 또는 도착률·기간</td>
-</tr>
-<tr>
-<td>예열</td>
-<td>예열 시간·요청 수, 포함하지 않은 구간</td>
-</tr>
-<tr>
-<td>반복</td>
-<td>순서·실행별 원시 결과·분산</td>
-</tr>
-</tbody>
-</table>
-<p>PHP의 줄 커버리지 계측과 Java의 디버그 도구를 끄고 측정합니다. 메모리는 호스트 전체 사용량과 앱 컨테이너의 사용량을 혼용하지 않습니다. DB를 포함했는지, RSS인지 컨테이너 working set인지, 표본 간격이 얼마인지도 적습니다.</p>
-<h2 id="결과를-읽기">결과를 읽기<a class="anchor" href="#결과를-읽기" title="Permanent link">#</a></h2>
-<p>결과 표에는 p50·p95·성공 요청/초·실패율·최대/중앙 메모리와 반복별 값을 넣습니다. 짧은 로컬 측정은 해당 조건의 관측입니다. 장시간 안정성, 운영 장비의 성능, 전체 시스템 용량으로 일반화하지 않습니다.</p>
-<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
-<p>부하를 올려 p95가 커지는 지점을 찾아 보세요. 앱 CPU, DB 대기, FPM/JVM 동시 처리 한도 중 무엇을 더 관측해야 원인을 설명할 수 있을까요?</p>
-<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
-<ol>
-<li>PHP는 콜드 스타트, Java는 예열 뒤 값으로 비교하면 어떤 편향이 생기나요?</li>
-<li>전체 요청/초가 증가했지만 실패율도 늘었다면 어떤 수치를 함께 봐야 하나요?</li>
-<li>여러 번 측정했을 때 순서를 번갈아 실행하는 이유는 무엇일까요?</li>
-</ol>
+<div class="admonition note">
+<p class="admonition-title">촬영 중입니다</p>
+<p>이 장의 측정은 완료했으며, 현재 결과를 해석하는 장면을 촬영하고 있습니다. 측정 결과와 영상은 정리되는 대로 이 페이지에 게시합니다.</p>
+</div>
     </article>
-    <nav class="pager"><a class="prev" href="java-spec.html"><span>이전</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a><a class="next" href="wrap-up.html"><span>다음</span>마무리: 다음 전환에도 남길 것</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+    <nav class="pager"><a class="prev" href="java-spec.html"><span>이전</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a><a class="next" href="wrap-up.html"><span>다음</span>마무리: 다음 전환에도 남길 것</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 모든 단계는 Claude Code에 말로 시켰고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#영상에서-따라-하기">영상에서 따라 하기</a></li><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#화면에서-확인">화면에서 확인</a></li><li><a href="#비교-조건">비교 조건</a></li><li><a href="#결과를-읽기">결과를 읽기</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

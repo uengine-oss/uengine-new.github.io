@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>스펙에서 공통 테스트로: 먼저 PHP에 실행하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
-<meta name="description" content="Gherkin 시나리오를 Playwright 테스트로 연결합니다. 기준은 테스트가 성공하는 것만이 아니라, 원본의 관측과 기대값이 일치하는지입니다.">
+<title>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="명세의 시나리오를 실행할 수 있는 공통 테스트로 만듭니다. 주소(`BASE_URL`)만 바꾸면 PHP와 Java에서 같은 테스트를 실행할 수 있고, 화면 · HTTP 응답 · DB · 메일 로그까지 확인합니다. 먼저 PHP에서 전부 통과시켜, **명세가 원본의 동작을 정확히 담았다**는 첫 번째 증거를 얻습니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/php-tests.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="스펙에서 공통 테스트로: 먼저 PHP에 실행하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
-<meta property="og:description" content="Gherkin 시나리오를 Playwright 테스트로 연결합니다. 기준은 테스트가 성공하는 것만이 아니라, 원본의 관측과 기대값이 일치하는지입니다.">
+<meta property="og:title" content="스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="명세의 시나리오를 실행할 수 있는 공통 테스트로 만듭니다. 주소(`BASE_URL`)만 바꾸면 PHP와 Java에서 같은 테스트를 실행할 수 있고, 화면 · HTTP 응답 · DB · 메일 로그까지 확인합니다. 먼저 PHP에서 전부 통과시켜, **명세가 원본의 동작을 정확히 담았다**는 첫 번째 증거를 얻습니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/php-tests.html">
 <meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -37,50 +37,105 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
-<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
 </ul>
-<div class="nav-part">첫 전환</div><ul>
-<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+<div class="nav-part">원본 실행과 이해</div><ul>
+<li><a href="setup.html"><span class="n">01</span>준비: 말 한마디로 원본을 받아 실행하기</a></li>
+<li><a href="explore.html"><span class="n">02</span>원본 이해: 고치기 전에 묻는다</a></li>
 </ul>
-<div class="nav-part">명세와 원본 검증</div><ul>
-<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
-<li><a href="php-tests.html" class="on" aria-current="page"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
-<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+<div class="nav-part">그냥 전환</div><ul>
+<li><a href="naive.html"><span class="n">03</span>그냥 전환: 원본만 보고 Java로</a></li>
 </ul>
-<div class="nav-part">전환 비교</div><ul>
-<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
-<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+<div class="nav-part">명세와 테스트</div><ul>
+<li><a href="capture-spec.html"><span class="n">04</span>기존 동작을 OpenSpec 명세로</a></li>
+<li><a href="php-tests.html" class="on" aria-current="page"><span class="n">05</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a></li>
+<li><a href="coverage.html"><span class="n">06</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></li>
+</ul>
+<div class="nav-part">전환과 채점</div><ul>
+<li><a href="grade-naive.html"><span class="n">07</span>첫 전환본 채점: 같은 기준으로 잰다</a></li>
+<li><a href="java-spec.html"><span class="n">08</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a></li>
 </ul>
 <div class="nav-part">측정</div><ul>
-<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+<li><a href="performance.html"><span class="n">09</span>성능: 같은 조건에서 측정하기</a></li>
 </ul>
 <div class="nav-part">마무리</div><ul>
-<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+<li><a href="wrap-up.html"><span class="n">10</span>마무리: 다음 전환에도 남길 것</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실습에서 실제로 막힌 곳</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">명세와 원본 검증<span class="chap">4</span></div>
-    <h1>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</h1>
+    <div class="crumb">명세와 테스트<span class="chap">5</span></div>
+    <h1>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</h1>
     <article>
 <blockquote>
-<p>Gherkin 시나리오를 Playwright 테스트로 연결합니다. 기준은 테스트가 성공하는 것만이 아니라, 원본의 관측과 기대값이 일치하는지입니다.</p>
+<p>명세의 시나리오를 실행할 수 있는 공통 테스트로 만듭니다. 주소(<code>BASE_URL</code>)만 바꾸면 PHP와 Java에서 같은 테스트를 실행할 수 있고, 화면 · HTTP 응답 · DB · 메일 로그까지 확인합니다. 먼저 PHP에서 전부 통과시켜, <strong>명세가 원본의 동작을 정확히 담았다</strong>는 첫 번째 증거를 얻습니다.</p>
 </blockquote>
-<div class="video"><video controls playsinline preload="metadata" width="1920" height="1080" style="display:block;width:100%;height:100%" aria-label="스펙에서 공통 테스트로: 먼저 PHP에 실행하기 — 영상 0:24" poster="media/php-tests-hands-on.jpg"><source src="media/php-tests-hands-on.mp4" type="video/mp4"><track kind="captions" src="media/php-tests-hands-on.vtt" srclang="ko" label="한국어"><a href="media/php-tests-hands-on.mp4">영상 파일 열기</a></video></div>
-<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
-<div class="hl"><pre><span></span><code>OpenSpec 시나리오를 Gherkin + playwright-bdd 테스트로 만들어 줘.
-PHP와 Java는 BASE_URL만 바꿔 같은 기능 테스트를 실행하게 해 줘.
-화면·HTTP 응답뿐 아니라 재고, 포인트, 상태, 감사 로그와 메일도 단언해 줘.
-시나리오마다 DB·파일·세션을 독립적으로 초기화해 줘.
-우선 PHP에 실행하고 실패하면 원본 동작, 명세, 테스트 중 원인을 구별해 줘.
-보안 시나리오는 별도 태그로 실행하고 PHP의 기대 실패를 개별 기록해 줘.
+<div class="video"><iframe src="https://www.youtube.com/embed/ZkcuiXubwyA" title="스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과 — 영상 4:52" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="요청">요청<a class="anchor" href="#요청" title="Permanent link">#</a></h2>
+<p>새 세션에서 요청합니다.</p>
+<div class="hl"><pre><span></span><code>openspec/specs의 지킬 동작 시나리오를 실행할 수 있는 공통 테스트로 만들어 줘.
+Gherkin(.feature)과 Playwright(playwright-bdd)를 써서 tests/ 폴더에 두고, BASE_URL만 바꾸면
+PHP와 Java에 같은 테스트를 돌릴 수 있게 해 줘. 화면과 HTTP 응답뿐 아니라 DB 상태와 메일 로그
+같은 부수 효과도 확인하고, 시나리오마다 데이터를 시드 상태로 되돌려서 서로 영향을 주지 않게 해 줘.
+테스트 이름에는 명세의 시나리오 ID를 붙여 줘. 고칠 것 목록(FIX-LIST)은 이번 테스트에 넣지 마.
+먼저 PHP에 돌려서 전부 통과시켜 줘. 실패하면 테스트를 원본에 억지로 맞추지 말고, 명세가 틀렸는지
+테스트가 틀렸는지 원본이 실제로 그렇게 동작하는지 가려서 알려 줘. 끝나면 결과를 표로 알려 주고 커밋해 줘.
 </code></pre></div>
 
-<h2 id="왜-php부터-실행하나">왜 PHP부터 실행하나<a class="anchor" href="#왜-php부터-실행하나" title="Permanent link">#</a></h2>
-<p>Java만 통과하는 테스트는 원본을 제대로 포착했다는 증거가 되지 못합니다. 원본에서 배송비가 할인 뒤 금액을 기준으로 계산되는데 테스트가 할인 전 금액을 기대한다면, Java가 테스트에 맞춰져도 동작이 달라집니다.</p>
-<p>실패할 때는 관측을 보존합니다. 요청·응답·DB 초기 상태를 저장하고 출처 함수를 찾아 명세의 표현을 확인합니다. 원본의 버그를 보존할지 고칠지는 계약 변경으로 따로 결정합니다.</p>
-<h2 id="산출물에서-확인">산출물에서 확인<a class="anchor" href="#산출물에서-확인" title="Permanent link">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">고칠 것을 빼는 이유</p>
+<p>고칠 것(FIX-LIST)은 「지금 동작을 지킨다」는 테스트의 대상이 아닙니다. 또 4장에서 보았듯 보안 결함 확인을 공격처럼 요청하면 안전 장치에 걸릴 수 있습니다. 보안 시험은 8장에서 「막혀야 할 요청이 막히는지」 방식으로 따로 만듭니다.</p>
+</div>
+<h2 id="claude가-한-일-16분-51초">Claude가 한 일 (16분 51초)<a class="anchor" href="#claude가-한-일-16분-51초" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>시간</th>
+<th>한 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00 ~ 1:40</td>
+<td>명세 19개 · 고칠 것 · 질문 · 실행 설정 · 원본 코드 · 스키마 · 시드를 모두 읽음. Java 실행 환경 확인. <strong>DB와 메일 로그를 먼저 백업</strong></td>
+</tr>
+<tr>
+<td>1:40 ~ 10:20</td>
+<td><code>tests/</code> 작성 — 패키지 · Playwright 설정 · 시드 복원 지원 코드 · 단계 정의 · 명세 19개와 1:1인 기능 파일</td>
+</tr>
+<tr>
+<td>10:20 ~ 13:30</td>
+<td>PHP에서 실행 → 실패 원인을 하나씩 구분해 테스트의 오류는 고치고, 명세와 원본이 다른 것은 표시</td>
+</tr>
+<tr>
+<td>13:30</td>
+<td><strong>242개 모두 기대대로</strong>(전체 실행 21초)</td>
+</tr>
+<tr>
+<td>14:00 ~ 15:30</td>
+<td>(시키지 않았지만) 같은 테스트를 Java에서 실행해 봄 — Java는 고치지 않음</td>
+</tr>
+<tr>
+<td>16:00</td>
+<td>README 작성, <code>test/spec-scenarios</code> 가지에 커밋, 결과 정리</td>
+</tr>
+</tbody>
+</table>
+<h2 id="만들어진-것-읽기">만들어진 것 읽기<a class="anchor" href="#만들어진-것-읽기" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code><span class="k">Scenario:</span><span class="nf"> PRC-001-S1 골드 3%</span>
+<span class="k">  Given </span><span class="nf">&quot;</span><span class="s">골드</span><span class="nf">&quot; 회원으로 로그인했다</span>
+<span class="nf">  </span><span class="k">And </span><span class="nf">회원 </span><span class="s">2</span><span class="nf"> 의 장바구니에 &quot;</span><span class="s">1x1</span><span class="nf">&quot; 가 담겨 있다</span>
+<span class="nf">  </span><span class="k">When </span><span class="nf">주문을 접수한다</span>
+<span class="nf">  </span><span class="k">Then </span><span class="nf">DB의 &quot;</span><span class="s">orders WHERE ord_id = 7</span><span class="nf">&quot; 행은 다음과 같다:</span>
+<span class="k">    |</span><span class="s"> tot_prd_amt</span><span class="k">  |</span><span class="s"> 129000</span><span class="k"> |</span>
+<span class="k">    |</span><span class="s"> grade_dc_amt</span><span class="k"> |</span><span class="s"> 3870</span><span class="k">   |</span>
+</code></pre></div>
+
+<ul>
+<li>시나리오 이름 = 명세의 시나리오 ID(<code>PRC-001-S1</code>). 실패하면 해당하는 명세 문장을 바로 찾을 수 있습니다.</li>
+<li>화면이 아니라 <strong>DB 행</strong>에서 할인액을 확인합니다.</li>
+<li>화면에서는 주문이 안 되므로(FIX-BUG-01) 「주문을 접수한다」 단계에서는 <code>/checkout/place.php</code>에 직접 요청합니다.</li>
+</ul>
 <table>
 <thead>
 <tr>
@@ -90,63 +145,113 @@ PHP와 Java는 BASE_URL만 바꿔 같은 기능 테스트를 실행하게 해 �
 </thead>
 <tbody>
 <tr>
-<td><code>.feature</code></td>
-<td>업무 언어로 적은 입력·행위·기대 결과</td>
+<td><code>features/</code></td>
+<td>명세 19개와 1:1, 시나리오 240개</td>
 </tr>
 <tr>
-<td>step definitions</td>
-<td>브라우저·HTTP 호출과 명시적 단언</td>
+<td><code>steps/</code></td>
+<td>로그인 · 장바구니 · 주문 접수 · DB 행 · 메일 로그 확인 단계</td>
 </tr>
 <tr>
-<td>fixture·DB helper</td>
-<td>테스트 전용 초기화와 관측</td>
+<td><code>support/db.js</code></td>
+<td>시나리오마다 스키마와 시드를 다시 적용합니다. <strong>원격 DB면 거부</strong></td>
 </tr>
 <tr>
-<td>Playwright 설정</td>
-<td>BASE_URL, 단일 실습 DB에 대한 순차 실행, 증거 보존</td>
+<td><code>support/target.js</code></td>
+<td>대상 서버와 메일 로그가 실제로 쌓이는 곳을 요청으로 알아냄(추측하지 않음)</td>
 </tr>
 <tr>
-<td>결과 보고서</td>
-<td>실행 대상·코드 버전·통과·실패·예상 실패·건너뜀</td>
+<td><code>support/fcgi.php</code></td>
+<td>정산 배치를 웹 SAPI로 실행</td>
+</tr>
+<tr>
+<td><code>support/coverage.js</code></td>
+<td>명세의 시나리오 ID가 테스트에 하나씩 있는지 확인 — <strong>명세 커버리지</strong>(<code>npm run coverage</code>)</td>
 </tr>
 </tbody>
 </table>
-<p>초기화는 테스트 도구에서 수행합니다. 앱에 개발자용 「모든 DB를 초기화」 공개 경로를 추가하지 않습니다. PHP·Java 분기문으로 기대값을 바꾸면 같은 기능 테스트라는 전제가 약해집니다. 보안의 기대 실패는 언어별 기능 기대값 변경과 구별합니다.</p>
-<h2 id="영상에서-따라-하기">영상에서 따라 하기<a class="anchor" href="#영상에서-따라-하기" title="Permanent link">#</a></h2>
-<p>영상은 전체 실습 원본에서 배송비 시나리오 <code>SC-API-001</code>의 Gherkin을 읽고, <code>bddgen</code>으로 테스트를 생성한 뒤 Playwright로 해당 시나리오를 실행합니다. 이 시연에서는 <strong>1개가 통과</strong>했습니다. 공개 PHP 샘플에서는 1장의 배송비 API 요청을 직접 실행해 같은 종류의 응답을 확인할 수 있습니다.</p>
-<h2 id="첫-실행-결과">첫 실행 결과<a class="anchor" href="#첫-실행-결과" title="Permanent link">#</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">테스트는 DB를 지웁니다</p>
+<p>시나리오마다 스키마와 시드를 다시 적용합니다. 개발용 로컬 DB에서만 돌리세요.</p>
+</div>
+<h2 id="실패-원인을-어떻게-구분했나">실패 원인을 어떻게 구분했나<a class="anchor" href="#실패-원인을-어떻게-구분했나" title="Permanent link">#</a></h2>
 <table>
 <thead>
 <tr>
-<th>대상</th>
-<th style="text-align: right;">통과</th>
-<th style="text-align: right;">실패</th>
-<th style="text-align: right;">미실행</th>
+<th>원인</th>
+<th style="text-align: right;">건수</th>
+<th>예</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>PHP 기능 시험 80개</td>
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">54</td>
+<td>명세가 틀림</td>
+<td style="text-align: right;">2</td>
+<td><code>NTC-002</code> 공지를 처음 열면 <strong>증가 전</strong> 조회수가 보임 · <code>RVW-001</code> 리뷰가 없을 때 평점은 <code>0</code>이 아니라 <code>0.0</code></td>
+</tr>
+<tr>
+<td>테스트가 틀림</td>
+<td style="text-align: right;">9</td>
+<td>CSS 없이 읽어 항목명과 금액이 붙음 · 변수 치환 누락 · 행 잠금 순서로 교착 · Content-Type의 <code>;</code> 뒤 공백 비교</td>
 </tr>
 </tbody>
 </table>
-<p>실패 한도 8건에서 실행을 중단했습니다. 초기 실패에는 테스트 데이터에 필요한 주문 상태가 없었던 경우와 로그인 이후 세션 상태가 기대와 달랐던 경우가 포함됐습니다. 실패 원인을 확인하고 다시 실행한 뒤 PHP 기능 시험의 최종 결과를 확정합니다.</p>
-<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
-<p>재고가 모자라는 상품을 주문 항목의 마지막에 넣어 보세요. 응답의 오류 문구만 확인하지 말고 앞 상품의 재고, 주문·상세 행, 회원 포인트가 바뀌지 않았는지 함께 확인합니다.</p>
+<p>명세가 틀린 2건은 기대값을 원본에 맞추지 않고 <code>@spec-mismatch</code>(실패해야 정상)로 남긴 뒤 처리 방향을 물었습니다.</p>
+<h2 id="java에서-먼저-실행한-결과참고">Java에서 먼저 실행한 결과(참고)<a class="anchor" href="#java에서-먼저-실행한-결과참고" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>결과</th>
+<th>통과 235 · 명세 불일치 2 · 실패 2 · 건너뜀 3(PHP 배치 전용)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PLT-006-S1</code> DB 접속 실패</td>
+<td>PHP는 「DB 접속 오류」 문단, Java는 500과 예외 메시지 노출</td>
+</tr>
+<tr>
+<td><code>APR-005-S2</code> 이미지 저장 실패</td>
+<td>PHP는 이미지 없이 등록, Java는 등록 안 됨</td>
+</tr>
+</tbody>
+</table>
+<p>자세한 채점은 7장에서 합니다.</p>
+<h2 id="이어서-결정을-알려-주기">이어서 결정을 알려 주기<a class="anchor" href="#이어서-결정을-알려-주기" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>두 문장 모두 명세를 PHP 실제 동작에 맞게 고치고 @spec-mismatch 표시를 없애 줘.
+NTC-002가 의도한 동작인지는 판단하지 말고 질문 목록에 올려 줘. 다시 PHP에 전부 돌려서
+통과를 확인한 뒤, 테스트 브랜치를 main에 합쳐 줘.
+</code></pre></div>
+
+<p>명세는 원본이 <strong>지금 하는 일</strong>을 기록하는 문서이므로 명세를 수정했습니다. 해당 동작이 의도된 것인지는 사람이 답할 질문(Q-23)으로 남겼습니다. Claude는 고친 문장 때문에 요구사항이 500자를 넘어 엄격 검증에 걸리자 문장을 줄여 다시 통과시키고 <code>main</code>에 합쳤습니다(<code>502ad29</code>).</p>
+<h2 id="결과">결과<a class="anchor" href="#결과" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>대상</th>
+<th style="text-align: right;">시나리오</th>
+<th style="text-align: right;">통과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PHP</td>
+<td style="text-align: right;">240</td>
+<td style="text-align: right;"><strong>240</strong></td>
+</tr>
+</tbody>
+</table>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <ol>
-<li>테스트 A 다음 B는 통과하지만 B만 실행하면 실패한다면 무엇을 의심하나요?</li>
-<li>실패를 <code>skip</code>으로 바꾸는 것과 명시적 기대 실패를 선언하는 것은 어떤 차이가 있나요?</li>
-<li>반환값은 맞지만 메일 로그가 두 번 남았다면 기능 동등성을 통과시켜도 될까요?</li>
+<li>테스트가 PHP에서 실패했을 때 기대값을 바로 원본에 맞추면 무엇을 잃나요?</li>
+<li>명세 커버리지(시나리오 ID가 모두 테스트에 있음)와 6장의 코드 줄 커버리지는 무엇이 다른가요?</li>
+<li>「주문을 접수한다」 단계가 화면이 아니라 <code>place.php</code>에 직접 요청하는 이유는 무엇인가요?</li>
 </ol>
     </article>
-    <nav class="pager"><a class="prev" href="capture-spec.html"><span>이전</span>기존 동작을 OpenSpec BDD 시나리오로</a><a class="next" href="coverage.html"><span>다음</span>커버리지 100%: 먼저 분모를 검토하기</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+    <nav class="pager"><a class="prev" href="capture-spec.html"><span>이전</span>기존 동작을 OpenSpec 명세로</a><a class="next" href="coverage.html"><span>다음</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 모든 단계는 Claude Code에 말로 시켰고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#왜-php부터-실행하나">왜 PHP부터 실행하나</a></li><li><a href="#산출물에서-확인">산출물에서 확인</a></li><li><a href="#영상에서-따라-하기">영상에서 따라 하기</a></li><li><a href="#첫-실행-결과">첫 실행 결과</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#요청">요청</a></li><li><a href="#claude가-한-일-16분-51초">Claude가 한 일 (16분 51초)</a></li><li><a href="#만들어진-것-읽기">만들어진 것 읽기</a></li><li><a href="#실패-원인을-어떻게-구분했나">실패 원인을 어떻게 구분했나</a></li><li><a href="#java에서-먼저-실행한-결과참고">Java에서 먼저 실행한 결과(참고)</a></li><li><a href="#이어서-결정을-알려-주기">이어서 결정을 알려 주기</a></li><li><a href="#결과">결과</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

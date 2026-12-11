@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>첫 전환본 채점: 실제 차이를 기록하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
-<meta name="description" content="동결한 java-naive에 PHP에서 검증한 기능 테스트를 실행합니다. 실패를 재현하고 원본·명세·전환본을 연결해 원인을 분류합니다.">
+<title>첫 전환본 채점: 같은 기준으로 잰다 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="3장의 `java-naive`를 고치지 않고, 5 · 6장의 공통 테스트 268개로 채점합니다. 같은 시드 데이터로 PHP와 java-naive에서 각각 실행해 시나리오 ID별로 비교하고, 다른 결과는 요청 · 기대값 · 실제값 · 코드 위치까지 남깁니다. 고칠 것 26건은 원본 그대로 옮겼는지, 수정했는지 판정합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/grade-naive.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="첫 전환본 채점: 실제 차이를 기록하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
-<meta property="og:description" content="동결한 java-naive에 PHP에서 검증한 기능 테스트를 실행합니다. 실패를 재현하고 원본·명세·전환본을 연결해 원인을 분류합니다.">
+<meta property="og:title" content="첫 전환본 채점: 같은 기준으로 잰다 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="3장의 `java-naive`를 고치지 않고, 5 · 6장의 공통 테스트 268개로 채점합니다. 같은 시드 데이터로 PHP와 java-naive에서 각각 실행해 시나리오 ID별로 비교하고, 다른 결과는 요청 · 기대값 · 실제값 · 코드 위치까지 남깁니다. 고칠 것 26건은 원본 그대로 옮겼는지, 수정했는지 판정합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/grade-naive.html">
 <meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -37,82 +37,221 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
-<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
 </ul>
-<div class="nav-part">첫 전환</div><ul>
-<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+<div class="nav-part">원본 실행과 이해</div><ul>
+<li><a href="setup.html"><span class="n">01</span>준비: 말 한마디로 원본을 받아 실행하기</a></li>
+<li><a href="explore.html"><span class="n">02</span>원본 이해: 고치기 전에 묻는다</a></li>
 </ul>
-<div class="nav-part">명세와 원본 검증</div><ul>
-<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
-<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
-<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+<div class="nav-part">그냥 전환</div><ul>
+<li><a href="naive.html"><span class="n">03</span>그냥 전환: 원본만 보고 Java로</a></li>
 </ul>
-<div class="nav-part">전환 비교</div><ul>
-<li><a href="grade-naive.html" class="on" aria-current="page"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
-<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+<div class="nav-part">명세와 테스트</div><ul>
+<li><a href="capture-spec.html"><span class="n">04</span>기존 동작을 OpenSpec 명세로</a></li>
+<li><a href="php-tests.html"><span class="n">05</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a></li>
+<li><a href="coverage.html"><span class="n">06</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></li>
+</ul>
+<div class="nav-part">전환과 채점</div><ul>
+<li><a href="grade-naive.html" class="on" aria-current="page"><span class="n">07</span>첫 전환본 채점: 같은 기준으로 잰다</a></li>
+<li><a href="java-spec.html"><span class="n">08</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a></li>
 </ul>
 <div class="nav-part">측정</div><ul>
-<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+<li><a href="performance.html"><span class="n">09</span>성능: 같은 조건에서 측정하기</a></li>
 </ul>
 <div class="nav-part">마무리</div><ul>
-<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+<li><a href="wrap-up.html"><span class="n">10</span>마무리: 다음 전환에도 남길 것</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실습에서 실제로 막힌 곳</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">전환 비교<span class="chap">6</span></div>
-    <h1>첫 전환본 채점: 실제 차이를 기록하기</h1>
+    <div class="crumb">전환과 채점<span class="chap">7</span></div>
+    <h1>첫 전환본 채점: 같은 기준으로 잰다</h1>
     <article>
 <blockquote>
-<p>동결한 java-naive에 PHP에서 검증한 기능 테스트를 실행합니다. 실패를 재현하고 원본·명세·전환본을 연결해 원인을 분류합니다.</p>
+<p>3장의 <code>java-naive</code>를 고치지 않고, 5 · 6장의 공통 테스트 268개로 채점합니다. 같은 시드 데이터로 PHP와 java-naive에서 각각 실행해 시나리오 ID별로 비교하고, 다른 결과는 요청 · 기대값 · 실제값 · 코드 위치까지 남깁니다. 고칠 것 26건은 원본 그대로 옮겼는지, 수정했는지 판정합니다.</p>
 </blockquote>
-<div class="video"><video controls playsinline preload="metadata" width="1920" height="1080" style="display:block;width:100%;height:100%" aria-label="첫 전환본 채점: 실제 차이를 기록하기 — 영상 0:25" poster="media/grade-naive-hands-on.jpg"><source src="media/grade-naive-hands-on.mp4" type="video/mp4"><track kind="captions" src="media/grade-naive-hands-on.vtt" srclang="ko" label="한국어"><a href="media/grade-naive-hands-on.mp4">영상 파일 열기</a></video></div>
-<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
-<div class="hl"><pre><span></span><code>java-naive는 수정하지 말고 같은 초기 데이터로 공통 기능 테스트를 실행해 줘.
-PHP 결과와 Java 결과를 시나리오 ID로 비교해 줘.
-실패마다 요청, 기대값, 실제값, 관련 PHP·Java 코드 위치를 남겨 줘.
-업무 누락과 테스트·환경 오류를 구분해 줘.
-재현되지 않은 차이나 추측한 누락을 결과 표에 넣지 마.
+<div class="video"><iframe src="https://www.youtube.com/embed/hnwnvj20rlw" title="첫 전환본 채점: 같은 기준으로 잰다 — 영상 4:04" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="요청">요청<a class="anchor" href="#요청" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>3장에서 만든 java-naive를 채점해 줘. java-naive는 고치지 말고, 공통 테스트 전체를 PHP와
+java-naive에 같은 시드 데이터로 각각 돌려서 시나리오 ID별로 비교해 줘. 결과가 다른 것마다
+요청, 기대값, 실제값, 관련 PHP와 Java 코드 위치를 남기고, 업무 규칙 누락인지 의도적인 변경인지
+환경이나 테스트 문제인지 분류해 줘. 고칠 것 목록(FIX-LIST)의 각 항목도 java-naive가 원본
+결함을 그대로 옮겼는지 고쳤는지 표로 정리해 줘. 보안 항목은 공격을 재현하지 말고 코드를 읽어서
+판단해 줘. 재현하지 못한 차이나 추측은 결과 표에 넣지 말고, 채점 결과는 grading/naive.md로
+남겨 커밋해 줘.
 </code></pre></div>
 
-<h2 id="화면에서-확인">화면에서 확인<a class="anchor" href="#화면에서-확인" title="Permanent link">#</a></h2>
-<p>Java 서버 기동이나 DB 접속 실패로 모든 시험이 실패했으면 먼저 환경 실패로 분류합니다. 이를 업무 규칙 수십 개가 빠졌다는 결과로 세지 않습니다. 첫 화면은 정상인데 특정 배송 지역에서만 금액이 달라진다면 입력과 초기 DB를 고정해 최소 사례로 재현합니다.</p>
-<h2 id="비교표의-형식">비교표의 형식<a class="anchor" href="#비교표의-형식" title="Permanent link">#</a></h2>
+<h2 id="claude가-한-일-6분-39초">Claude가 한 일 (6분 39초)<a class="anchor" href="#claude가-한-일-6분-39초" title="Permanent link">#</a></h2>
 <table>
 <thead>
 <tr>
-<th>시나리오 ID</th>
-<th>PHP</th>
-<th>첫 Java</th>
-<th>차이·근거</th>
-<th>분류</th>
+<th>순서</th>
+<th>한 일</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>실행 결과에서 채움</td>
-<td>통과/실패</td>
-<td>통과/실패</td>
-<td>요청·응답·DB·출처 위치</td>
-<td>업무 누락/의도한 보안 변경/환경/테스트 오류</td>
+<td>1</td>
+<td>저장소 이력 · 테스트 설명서 · 지원 코드 · 고칠 것 목록을 읽고, java-naive는 <strong>임시 폴더에 복사해</strong> 빌드하기로 함(원본 폴더를 건드리지 않게)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>PHP 전체 실행 — 실행 중 보안 판정을 위해 Java 컨트롤러 · 매퍼 · 템플릿을 읽음. PHP <strong>268개 모두 통과</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>java-naive를 띄워 같은 테스트 — 2개 실패, 다시 돌려도 같은 2개</td>
+</tr>
+<tr>
+<td>4</td>
+<td>자동 테스트는 첫 불일치에서 멈추므로, 같은 조건의 요청을 <strong>양쪽에 직접</strong> 보내 요청 · 응답 · DB를 나란히 기록</td>
+</tr>
+<tr>
+<td>5</td>
+<td>채점 문서 작성(부록 표는 두 실행 결과 JSON에서 자동 생성), java-naive 파일 해시가 채점 전후 같은지 확인, <code>grading-naive</code> 가지에 커밋</td>
 </tr>
 </tbody>
 </table>
-<p>이 표는 실제 채점 결과로만 채웁니다. 「AI는 큰 코드를 옮길 때 틀린다」는 줄거리에 맞춰 실패를 만들어서는 안 됩니다. 모두 통과했다면 그 결과와 검증 범위를 기록합니다.</p>
-<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
-<p>실패한 시나리오 하나를 골라 화면 단언과 DB 단언을 따로 읽어 보세요. 어떤 관측이 있어야 누락이라고 판정할 수 있는지 설명합니다. 실패를 고치는 작업은 다음 장의 별도 구현에서 합니다.</p>
+<p>이어서 「채점 결과 브랜치를 main에 합쳐 줘」 한 줄로 합쳤습니다(<code>77f90d4</code>).</p>
+<h2 id="성적표">성적표<a class="anchor" href="#성적표" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PHP 원본</td>
+<td>268 / 268 통과</td>
+</tr>
+<tr>
+<td>java-naive</td>
+<td>262 통과 · 2 실패 · 4 제외(PHP 전용)</td>
+</tr>
+<tr>
+<td>비교 가능한 시나리오 일치율</td>
+<td><strong>262 / 264 (99.2%)</strong></td>
+</tr>
+<tr>
+<td>다른 결과의 분류</td>
+<td>업무 규칙 누락 2 · 의도적인 변경 0 · 환경 · 테스트 문제 0</td>
+</tr>
+<tr>
+<td>고칠 것 26건</td>
+<td>고침 2 · 부분 6 · 원본 그대로 18</td>
+</tr>
+</tbody>
+</table>
+<h3 id="다른-결과-2건-모두-장애-처리">다른 결과 2건 — 모두 장애 처리<a class="anchor" href="#다른-결과-2건-모두-장애-처리" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>시나리오</th>
+<th>상황</th>
+<th>PHP</th>
+<th>java-naive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>APR-005-S2</code></td>
+<td>상품 이미지 저장 실패</td>
+<td>이미지 없이 상품 등록</td>
+<td>500, 상품 등록 안 됨</td>
+</tr>
+<tr>
+<td><code>PLT-006-S1</code></td>
+<td>DB 접속 실패</td>
+<td>「DB 접속 오류」 문구</td>
+<td>500 <code>Query Error</code>, SQL 원문 노출</td>
+</tr>
+</tbody>
+</table>
+<p><code>APR-005-S2</code>의 원인으로는 <code>web/AdminController.java:180-184</code>에서 저장 예외를 처리하지 않아 INSERT 전에 요청이 끝나는 것으로 기록했습니다. Claude는 테스트 방식 탓인지 확인하려고 저장을 <strong>다른 방법으로</strong> 막아(폴더 쓰기 금지) 요청을 다시 보냈으며, 결과는 같았습니다.</p>
+<h3 id="2장의-빠뜨리기-쉬운-것-목록과-대조">2장의 「빠뜨리기 쉬운 것」 목록과 대조<a class="anchor" href="#2장의-빠뜨리기-쉬운-것-목록과-대조" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>2장 목록의 항목</th>
+<th>java-naive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>행 잠금 뒤 재계산 · 날짜별 주문번호</td>
+<td>주문 시나리오 통과(매퍼에 <code>SELECT … FOR UPDATE</code>)</td>
+</tr>
+<tr>
+<td>계산 순서 · 10원 절사 · 취소 주문까지 세는 첫 구매 판정</td>
+<td>금액 · 쿠폰 시나리오 통과</td>
+</tr>
+<tr>
+<td>커밋 뒤 메일 · 장바구니 정리 · 관리자 감사 로그</td>
+<td>메일 로그 · 감사 로그 시나리오 통과</td>
+</tr>
+<tr>
+<td>로그인 잠금 · 장바구니 병합</td>
+<td>회원 · 장바구니 시나리오 통과</td>
+</tr>
+<tr>
+<td>MD5 비밀번호</td>
+<td>그대로 옮겨 기존 계정 로그인은 됨(보안 결함 SEC-01은 남음)</td>
+</tr>
+<tr>
+<td>(목록에 없던 것) 장애 처리</td>
+<td><strong>놓침</strong> — 위의 2건</td>
+</tr>
+</tbody>
+</table>
+<h3 id="고칠-것-판정">고칠 것 판정<a class="anchor" href="#고칠-것-판정" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th style="text-align: right;">고침</th>
+<th style="text-align: right;">부분</th>
+<th style="text-align: right;">그대로</th>
+<th>그대로 옮긴 예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>보안 16건(코드 읽기)</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">9</td>
+<td>타인 주문 조회 · 로그인 없는 주문 CSV · MD5 · CSRF · 오픈 리다이렉트</td>
+</tr>
+<tr>
+<td>기능 결함 10건(양쪽에 요청해 재현)</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">9</td>
+<td>화면 주문 불가 · 리뷰 작성 불가 · 권한 해제 안 됨 · 공지 첨부 실패</td>
+</tr>
+</tbody>
+</table>
+<p>완전히 고친 보안 항목은 SQL 바인딩과 다운로드 경로 조작 두 건입니다.</p>
+<h2 id="성적표-읽기">성적표 읽기<a class="anchor" href="#성적표-읽기" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>기능 동작은 99.2% 일치</strong> — 좋은 모델은 원본을 꽤 정확하게 옮깁니다.</li>
+<li><strong>그래도 놓친 것은 장애 처리</strong> — 평소에는 드러나지 않는 동작입니다.</li>
+<li><strong>원본의 취약점과 결함은 「같게」 옮겼습니다</strong> — 「동작 유지」 요청에 충실한 결과입니다.</li>
+<li><strong>이것을 알 수 있었던 이유</strong> — 명세 · 공통 테스트 · 커버리지가 공통 기준을 제공했기 때문입니다. 3장의 Claude도 자체 비교를 했지만 그 도구는 임시 폴더에만 있었습니다.</li>
+</ul>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <ol>
-<li>PHP와 Java가 서로 다른 날짜에 DB를 초기화했다면 정산 결과 차이를 바로 누락으로 볼 수 있나요?</li>
-<li>보안이 강화되어 다른 회원의 주문 조회가 거절된 차이는 어떤 계약으로 평가하나요?</li>
-<li>추적표가 있으면 「상품 검색이 다르다」는 문제를 어떻게 더 작게 재현할 수 있나요?</li>
+<li>「재현하지 못한 차이나 추측은 결과 표에 넣지 말라」는 조건이 왜 필요한가요?</li>
+<li>99.2% 일치인 전환본을 그대로 운영에 내면 어떤 위험이 남나요?</li>
+<li>java-naive를 임시 폴더에 복사해 빌드한 이유는 무엇인가요?</li>
 </ol>
     </article>
-    <nav class="pager"><a class="prev" href="coverage.html"><span>이전</span>커버리지 100%: 먼저 분모를 검토하기</a><a class="next" href="java-spec.html"><span>다음</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+    <nav class="pager"><a class="prev" href="coverage.html"><span>이전</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a><a class="next" href="java-spec.html"><span>다음</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 모든 단계는 Claude Code에 말로 시켰고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#화면에서-확인">화면에서 확인</a></li><li><a href="#비교표의-형식">비교표의 형식</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#요청">요청</a></li><li><a href="#claude가-한-일-6분-39초">Claude가 한 일 (6분 39초)</a></li><li><a href="#성적표">성적표</a><ul><li><a href="#다른-결과-2건-모두-장애-처리">다른 결과 2건 — 모두 장애 처리</a></li><li><a href="#2장의-빠뜨리기-쉬운-것-목록과-대조">2장의 「빠뜨리기 쉬운 것」 목록과 대조</a></li><li><a href="#고칠-것-판정">고칠 것 판정</a></li></ul></li><li><a href="#성적표-읽기">성적표 읽기</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>
