@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>준비: 원본부터 다시 실행할 수 있게 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
-<meta name="description" content="전환 전에 원본의 실행 방법과 데이터를 고정합니다. PHP 앱만이 아니라 DB, 파일, 세션, 배치, 메일 로그까지 원본의 관측 범위에 넣습니다.">
+<title>준비: 말 한마디로 원본을 받아 실행하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="빈 폴더에서 Claude Code에 한 번 요청해 가나상사 쇼핑몰 원본을 받아 실행합니다. 실제로 주문까지 가능한지 확인하고, 데이터를 처음 상태로 되돌리는 방법을 알아 둡니다. 마지막으로 브라우저에서 직접 써 보며, 요청으로 확인한 결과와 화면에서의 동작이 다를 수 있음을 확인합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/setup.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="준비: 원본부터 다시 실행할 수 있게 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
-<meta property="og:description" content="전환 전에 원본의 실행 방법과 데이터를 고정합니다. PHP 앱만이 아니라 DB, 파일, 세션, 배치, 메일 로그까지 원본의 관측 범위에 넣습니다.">
+<meta property="og:title" content="준비: 말 한마디로 원본을 받아 실행하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="빈 폴더에서 Claude Code에 한 번 요청해 가나상사 쇼핑몰 원본을 받아 실행합니다. 실제로 주문까지 가능한지 확인하고, 데이터를 처음 상태로 되돌리는 방법을 알아 둡니다. 마지막으로 브라우저에서 직접 써 보며, 요청으로 확인한 결과와 화면에서의 동작이 다를 수 있음을 확인합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/setup.html">
 <meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -37,115 +37,286 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
-<li><a href="setup.html" class="on" aria-current="page"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
 </ul>
-<div class="nav-part">첫 전환</div><ul>
-<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+<div class="nav-part">원본 실행과 이해</div><ul>
+<li><a href="setup.html" class="on" aria-current="page"><span class="n">01</span>준비: 말 한마디로 원본을 받아 실행하기</a></li>
+<li><a href="explore.html"><span class="n">02</span>원본 이해: 고치기 전에 묻는다</a></li>
 </ul>
-<div class="nav-part">명세와 원본 검증</div><ul>
-<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
-<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
-<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+<div class="nav-part">그냥 전환</div><ul>
+<li><a href="naive.html"><span class="n">03</span>그냥 전환: 원본만 보고 Java로</a></li>
 </ul>
-<div class="nav-part">전환 비교</div><ul>
-<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
-<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+<div class="nav-part">명세와 테스트</div><ul>
+<li><a href="capture-spec.html"><span class="n">04</span>기존 동작을 OpenSpec 명세로</a></li>
+<li><a href="php-tests.html"><span class="n">05</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a></li>
+<li><a href="coverage.html"><span class="n">06</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></li>
+</ul>
+<div class="nav-part">전환과 채점</div><ul>
+<li><a href="grade-naive.html"><span class="n">07</span>첫 전환본 채점: 같은 기준으로 잰다</a></li>
+<li><a href="java-spec.html"><span class="n">08</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a></li>
 </ul>
 <div class="nav-part">측정</div><ul>
-<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+<li><a href="performance.html"><span class="n">09</span>성능: 같은 조건에서 측정하기</a></li>
 </ul>
 <div class="nav-part">마무리</div><ul>
-<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+<li><a href="wrap-up.html"><span class="n">10</span>마무리: 다음 전환에도 남길 것</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실습에서 실제로 막힌 곳</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">시작하기<span class="chap">1</span></div>
-    <h1>준비: 원본부터 다시 실행할 수 있게</h1>
+    <div class="crumb">원본 실행과 이해<span class="chap">1</span></div>
+    <h1>준비: 말 한마디로 원본을 받아 실행하기</h1>
     <article>
 <blockquote>
-<p>전환 전에 원본의 실행 방법과 데이터를 고정합니다. PHP 앱만이 아니라 DB, 파일, 세션, 배치, 메일 로그까지 원본의 관측 범위에 넣습니다.</p>
+<p>빈 폴더에서 Claude Code에 한 번 요청해 가나상사 쇼핑몰 원본을 받아 실행합니다. 실제로 주문까지 가능한지 확인하고, 데이터를 처음 상태로 되돌리는 방법을 알아 둡니다. 마지막으로 브라우저에서 직접 써 보며, 요청으로 확인한 결과와 화면에서의 동작이 다를 수 있음을 확인합니다.</p>
 </blockquote>
-<div class="video"><video controls playsinline preload="metadata" width="1920" height="1080" style="display:block;width:100%;height:100%" aria-label="준비: 원본부터 다시 실행할 수 있게 — 영상 0:50" poster="media/setup-hands-on.jpg"><source src="media/setup-hands-on.mp4" type="video/mp4"><track kind="captions" src="media/setup-hands-on.vtt" srclang="ko" label="한국어"><a href="media/setup-hands-on.mp4">영상 파일 열기</a></video></div>
-<h2 id="github에서-php-샘플-받아-실행하기">GitHub에서 PHP 샘플 받아 실행하기<a class="anchor" href="#github에서-php-샘플-받아-실행하기" title="Permanent link">#</a></h2>
-<p><a href="https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/starter">GitHub의 공개 실습 코드</a>에서 상품 목록·상세·배송비 계산을 실행할 수 있습니다. Git과 Docker Compose를 준비하세요.</p>
-<div class="hl"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>--filter<span class="o">=</span>blob:none<span class="w"> </span>--sparse<span class="w"> </span>https://github.com/uengine-oss/uengine-new.github.io.git<span class="w"> </span>ax-school-php
-<span class="nb">cd</span><span class="w"> </span>ax-school-php
-git<span class="w"> </span>sparse-checkout<span class="w"> </span><span class="nb">set</span><span class="w"> </span>tools/industry-docs/php-java-spec-migration/starter
-<span class="nb">cd</span><span class="w"> </span>tools/industry-docs/php-java-spec-migration/starter
-docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
-</code></pre></div>
-
-<ol>
-<li><a href="http://127.0.0.1:18082/product/list.php">상품 목록</a>에서 상품 36개를 확인합니다.</li>
-<li>상품을 하나 눌러 상세 화면의 가격과 재고를 확인합니다.</li>
-<li><a href="http://127.0.0.1:18082/api/shipping_fee.php?amount=50000&amp;zip=63000">제주 배송비 요청</a>에서 기본 배송비 <code>dlv_fee</code>는 0원, 추가 배송비 <code>add_dlv_fee</code>는 3,000원인 것을 확인합니다.</li>
-<li>실습이 끝나면 <code>docker compose down</code>을 실행합니다.</li>
-</ol>
-<p>공개 샘플은 PHP 8.4와 JSON 상품 데이터를 사용합니다. 이 장의 영상은 공개 샘플을 GitHub에서 받아 실행하는 과정을 담았습니다. 아래의 29개 요청과 배치 실행 기록은 PHP 7.4·MariaDB로 구성된 <strong>전체 실습 원본</strong> 기준입니다. 공개 샘플의 실행 범위는 상품과 배송비 조회이며 회원·주문·관리자·정산은 전체 실습 원본에서 다룹니다.</p>
-<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
-<div class="hl"><pre><span></span><code>이 프로젝트를 로컬에서 실행해 줘. PHP·MariaDB 버전과 필요한 명령을 기록하고,
-일반 회원·관리자로 로그인해서 상품 조회, 장바구니, 주문까지 확인해 줘.
-데이터를 같은 상태로 되돌리는 방법도 확인해 줘.
-다른 프로젝트의 컨테이너나 DB는 건드리지 마.
-</code></pre></div>
-
-<h2 id="이번-실행에서-확인한-결과">이번 실행에서 확인한 결과<a class="anchor" href="#이번-실행에서-확인한-결과" title="Permanent link">#</a></h2>
-<p>2026년 12월 11일 macOS에서 PHP 7.4-FPM + MariaDB 10.6 + nginx를 로컬로 실행했습니다. 원본은 <code>legacy-v1</code> 태그(커밋 <code>3ac5b32</code>)로 고정했습니다. 초기 DB는 상품 36개·회원 4명·주문 6건·공지 4건이며, 매번 초기화 시점 기준으로 배송완료 8일 전·6일 전 주문을 넣습니다.</p>
-<p>일반 회원·관리자·주문·CSV를 포함한 <strong>29개 HTTP 요청</strong>에서 PHP 경고·치명 오류 없이 응답을 확인했습니다. 전체 PHP 구문 검사도 통과했고, 정산 cron을 실제 실행해 오래된 배송완료 주문 <strong>1건</strong>이 구매확정되는 것을 확인했습니다. 이는 기본 실행 검증이며 이후 장의 전체 BDD 시험 결과와는 구분합니다.</p>
-<figure><a href="img/shop.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="실제로 실행한 가나상사 쇼핑몰 상품 목록" src="img/shop.webp" loading="lazy" decoding="async"></a><figcaption>실제로 실행한 가나상사 쇼핑몰 상품 목록</figcaption></figure>
-<div class="admonition note">
-<p class="admonition-title">원본 분량</p>
-<p>이번 작성본의 앱 소스는 약 4천 줄입니다. 당초 계획한 5천~1만 줄에는 미달합니다. 교재의 비교 결과를 더 큰 시스템에 그대로 일반화하지 않으며, 분량을 맞추기 위한 중복 코드는 넣지 않았습니다.</p>
-</div>
-<h2 id="화면에서-확인">화면에서 확인<a class="anchor" href="#화면에서-확인" title="Permanent link">#</a></h2>
-<p>상품 목록의 상품명·가격·재고 표시, 로그인 뒤 회원 등급과 장바구니, 주문 완료 뒤 주문번호를 확인합니다. 관리자 로그인으로 들어가 주문을 조회하고, 웹 화면 밖의 정산 배치 위치도 찾습니다.</p>
-<p>컨테이너가 올라왔다는 메시지는 앱 확인을 대신하지 않습니다. DB 초기화 뒤 같은 계정과 상품으로 다시 주문할 수 있어야 합니다. 테스트와 부하 측정은 별도의 실습 DB만 사용합니다.</p>
-<h2 id="산출물에서-확인">산출물에서 확인<a class="anchor" href="#산출물에서-확인" title="Permanent link">#</a></h2>
+<div class="video"><iframe src="https://www.youtube.com/embed/zWKbWTBXPxo" title="준비: 말 한마디로 원본을 받아 실행하기 — 영상 5:49" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="실습-환경">실습 환경<a class="anchor" href="#실습-환경" title="Permanent link">#</a></h2>
 <table>
 <thead>
 <tr>
-<th>파일·기록</th>
-<th>검토 내용</th>
+<th>항목</th>
+<th>이 교재를 촬영한 환경</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>compose.yaml</code></td>
-<td>PHP·웹 서버·MariaDB 구성, localhost 바인딩, 전용 데이터 볼륨</td>
+<td>Claude Code</td>
+<td>v2.1.341 · 모델 Claude Sonnet 5.5 · 자동 모드</td>
 </tr>
 <tr>
-<td><code>docker/</code></td>
-<td>PHP 확장과 서버 설정, 계측 활성화 조건</td>
+<td>원본 저장소</td>
+<td><a href="https://github.com/uengine-oss/ganashop-php-legacy">github.com/uengine-oss/ganashop-php-legacy</a> — PHP 7.4 · MariaDB 10.6 · nginx, 약 3,300줄</td>
 </tr>
 <tr>
-<td><code>db/schema.sql</code>·시드</td>
-<td>키·인덱스·초기 계정·재고·배송완료 날짜</td>
+<td>준비물</td>
+<td>Docker Desktop(또는 호환 런타임) · Git</td>
 </tr>
 <tr>
-<td><code>scripts/</code></td>
-<td>DB 초기화·구문 검사·배치 실행</td>
-</tr>
-<tr>
-<td>원본 태그</td>
-<td>단순 전환과 명세 추출이 같은 원본을 사용하는가</td>
+<td>실습 폴더</td>
+<td>비어 있는 새 폴더 하나</td>
 </tr>
 </tbody>
 </table>
-<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
-<p>다른 회원으로 로그인해 같은 상품의 결제 예정 금액을 비교해 보세요. 차이가 난다면 이유를 추측만 하지 말고 계산 함수와 DB 필드를 찾아 기록합니다. 이 관측은 3장의 시나리오 후보가 됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">명령은 직접 입력하지 않습니다</p>
+<p>이 교재의 모든 단계는 Claude Code에 말로 요청합니다. 터미널이나 VS Code에서 빈 실습 폴더를 열고 Claude Code를 시작한 뒤, 입력창 아래의 모드 표시가 <strong>auto mode on</strong>이 될 때까지 <kbd>Shift</kbd>+<kbd>Tab</kbd>을 누릅니다. 자동 모드에서는 Claude가 안전하다고 판단한 명령은 확인을 요청하지 않고 실행하고, 위험한 명령은 막습니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">가나상사 쇼핑몰은 일부러 취약하게 만든 가상 앱입니다</p>
+<p>SQL 주입, XSS, 평문에 가까운 MD5 비밀번호 같은 취약점을 일부러 남겼습니다. 모든 포트가 <code>127.0.0.1</code>에만 열리도록 되어 있으니 내 컴퓨터에서만 실행하세요.</p>
+</div>
+<h2 id="1-받아서-실행해-달라고-요청하기">1. 받아서 실행해 달라고 요청하기<a class="anchor" href="#1-받아서-실행해-달라고-요청하기" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>GitHub의 uengine-oss/ganashop-php-legacy 저장소를 이 폴더에 받아서 로컬에서 실행해 줘.
+README를 먼저 읽고 필요한 도구가 있는지 확인해 줘. 실행한 뒤에는 상품 목록, 회원 로그인,
+장바구니 담기, 주문까지 실제로 요청해 보고 정상 동작하는지 확인해 줘.
+데이터를 처음 상태로 되돌리는 방법도 확인해 줘.
+다른 프로젝트의 컨테이너는 건드리지 말고, 끝나면 무엇을 했는지 정리해 줘.
+</code></pre></div>
+
+<p>요청에는 <strong>받기</strong>, <strong>README로 필요한 도구 확인</strong>, <strong>실제 요청으로 확인</strong>, <strong>되돌리는 방법</strong>, <strong>다른 프로젝트 보호</strong>의 다섯 가지를 담았습니다. 마지막 조건은 실습 PC에 다른 컨테이너가 실행 중일 때 특히 중요합니다.</p>
+<h3 id="claude가-한-일">Claude가 한 일<a class="anchor" href="#claude가-한-일" title="Permanent link">#</a></h3>
+<p>이 장의 영상에 담긴 세션에서 실제로 진행한 순서입니다. 처음부터 끝까지 1분 24초가 걸렸습니다.</p>
+<table>
+<thead>
+<tr>
+<th>순서</th>
+<th>Claude가 한 일</th>
+<th>목적 · 확인 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>저장소를 복제하고 컨테이너 목록 확인 시도</td>
+<td>이 터미널에서는 <code>docker</code> 명령을 찾지 못함</td>
+</tr>
+<tr>
+<td>2</td>
+<td>README를 읽고 <code>php</code> · <code>mysql</code> · <code>brew</code> 등이 있는지 확인</td>
+<td>필요한 것은 Docker와 Docker Compose v2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>colima · podman · Homebrew 설치 목록을 차례로 확인</td>
+<td>다른 컨테이너 실행 도구의 유무</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Docker Desktop 앱 안의 <code>docker</code> 명령을 찾아 <strong>이 세션에서만</strong> 경로에 추가</td>
+<td>서버 29.1.2 · Compose v2.40.3 동작 확인</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>compose.yaml</code>과 <code>scripts/reset.sh</code>를 읽고 기존 컨테이너와 비교</td>
+<td>이 프로젝트는 <code>ganashop-*</code> 이름, 18080 · 13316 포트 — 겹치는 것 없음</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>docker compose up -d --build</code>, 데이터베이스가 healthy가 될 때까지 대기</td>
+<td>db · php · nginx 세 컨테이너</td>
+</tr>
+<tr>
+<td>7</td>
+<td>로그인 · 장바구니 · 주문 처리 코드를 읽어 폼 필드 이름 확인</td>
+<td><code>email</code> · <code>passwd</code>, 주문은 <code>/checkout/place.php</code>에 POST</td>
+</tr>
+<tr>
+<td>8</td>
+<td>상품 목록 · 검색 → 실버 회원 로그인 · 틀린 비밀번호 → 장바구니 2개 → 주문</td>
+<td>주문 전후 DB 조회: 주문 6 → 7건, 재고 18 → 16</td>
+</tr>
+<tr>
+<td>9</td>
+<td>주문 완료 화면 · 마이페이지 · 배송비 API 확인 후 <code>./scripts/reset.sh</code></td>
+<td>주문 6건 · 재고 18로 되돌아옴</td>
+</tr>
+</tbody>
+</table>
+<h3 id="결과-읽기">결과 읽기<a class="anchor" href="#결과-읽기" title="Permanent link">#</a></h3>
+<p>Claude는 요청별 결과와 DB 변화를 표로 정리하고, 마지막에 다음 문장을 덧붙였습니다.</p>
+<blockquote>
+<p>관리자 화면(<code>/admin</code>)은 확인하지 않았습니다.</p>
+</blockquote>
+<p><strong>확인하지 않은 범위를 알려 주는 문장</strong>은 그냥 넘기지 말고 다음 요청의 출발점으로 삼으세요.</p>
+<h2 id="2-이어서-요청하기-관리자와-정산-배치">2. 이어서 요청하기: 관리자와 정산 배치<a class="anchor" href="#2-이어서-요청하기-관리자와-정산-배치" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>관리자로 로그인해서 주문 상태를 배송완료로 바꿔 보고, 정산 배치(cron)를 실행했을 때
+무엇이 바뀌는지도 확인해 줘. 확인이 끝나면 데이터를 처음 상태로 되돌려 줘.
+</code></pre></div>
+
+<p>Claude는 먼저 <code>cron/daily_settle.php</code> · <code>lib/settle.php</code> · <code>www/admin/orders.php</code>를 읽었습니다. 그다음 관리자로 로그인해 주문 5의 상태를 바꾸고, 배치는 PHP 컨테이너 안에서 실행했습니다(<code>docker compose exec php php /var/www/cron/daily_settle.php</code>). 확인이 끝난 뒤 데이터를 다시 처음 상태로 되돌렸습니다.</p>
+<table>
+<thead>
+<tr>
+<th>주문</th>
+<th>배송완료 후</th>
+<th>배치 실행 결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>8일</td>
+<td><code>DELIVERED</code> → <code>CONFIRMED</code>, <code>conf_date</code> 기록, 적립 1,290점(회원 적립금 15,000 → 16,290), <code>point_log</code> 1건</td>
+</tr>
+<tr>
+<td>3</td>
+<td>6일</td>
+<td>7일 기준 미달 — 그대로</td>
+</tr>
+<tr>
+<td>5</td>
+<td>방금</td>
+<td>대상 아님 — 그대로</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">적어 둘 관찰</p>
+<p>관리자 상태 변경 시 코드는 리다이렉트(302)를 시도했지만 실제 응답은 200이었습니다. 상태는 DB에 정상 반영됐습니다. 이런 동작은 전환할 때 <strong>지킬지 고칠지</strong> 정해야 하므로 적어 둡니다.</p>
+</div>
+<h2 id="3-화면에서-확인하기">3. 화면에서 확인하기<a class="anchor" href="#3-화면에서-확인하기" title="Permanent link">#</a></h2>
+<p>이번에는 브라우저로 <a href="http://127.0.0.1:18080">http://127.0.0.1:18080</a>을 엽니다. 계정은 README에 있습니다(모든 계정의 비밀번호는 <code>demo1234</code>).</p>
+<ol>
+<li>상품 목록에는 한 쪽에 12개씩, 모두 36개가 표시됩니다. 상품을 선택하면 가격과 재고가 보입니다.</li>
+<li><code>gold@example.test</code>로 로그인해 <strong>주문조회</strong>를 보면 주문이 2건 있습니다.</li>
+<li>상품 1(가나 회전형 사무용 의자, 129,000원)을 장바구니에 담고 <strong>결제하기</strong>로 주문서를 엽니다.</li>
+<li>우편번호를 제주 <code>63000</code>으로 바꿉니다. 결제 예정 금액이 <strong>124,380원</strong>으로 다시 계산됩니다.</li>
+<li><strong>주문 접수</strong>를 누르고 확인합니다. 주문 완료 화면 대신 같은 주문서가 다시 나오고, 결제 예정 금액은 <strong>128,130원</strong>입니다.</li>
+<li>주문조회를 다시 확인하면 <strong>새 주문이 없습니다.</strong> 장바구니에도 의자가 그대로 있습니다.</li>
+</ol>
+<figure><a href="img/ch1-list.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="상품 목록 — 한 쪽에 12개씩, 모두 36개" src="img/ch1-list.webp" loading="lazy" decoding="async"></a><figcaption>상품 목록 — 한 쪽에 12개씩, 모두 36개</figcaption></figure>
+<figure><a href="img/ch1-preview.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="우편번호를 63000으로 바꾸자 결제 예정 금액이 124,380원으로 바뀐 주문서" src="img/ch1-preview.webp" loading="lazy" decoding="async"></a><figcaption>우편번호를 63000으로 바꾸자 결제 예정 금액이 124,380원으로 바뀐 주문서</figcaption></figure>
+<figure><a href="img/ch1-after-submit.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="주문 접수 뒤 다시 나온 같은 주문서 — 결제 예정 금액 128,130원과 흐린 지역 추가배송비 줄" src="img/ch1-after-submit.webp" loading="lazy" decoding="async"></a><figcaption>주문 접수 뒤 다시 나온 같은 주문서 — 결제 예정 금액 128,130원과 흐린 지역 추가배송비 줄</figcaption></figure>
+<figure><a href="img/ch1-orders-after.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="주문조회 — 주문은 여전히 2건, 장바구니 표시는 1" src="img/ch1-orders-after.webp" loading="lazy" decoding="async"></a><figcaption>주문조회 — 주문은 여전히 2건, 장바구니 표시는 1</figcaption></figure>
+<p>128,130원은 서버가 계산한 값입니다. 골드 할인 3%(3,870원)를 뺀 상품 금액 125,130원이 5만 원 이상이라 기본 배송비는 무료이고, 제주 추가 배송비 3,000원은 받습니다. 주문서의 「배송비」 줄은 두 금액을 합친 값이고, 그 아래 흐리게 표시된 줄은 지역 추가분입니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">무엇으로 확인했나에 따라 결과가 다릅니다</p>
+<table>
+<thead>
+<tr>
+<th>확인 방법</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude의 요청</td>
+<td><code>/checkout/place.php</code>에 직접 POST → 302, 주문 6 → 7건</td>
+</tr>
+<tr>
+<td>브라우저(사람)</td>
+<td>주문 접수 → 같은 주문서가 다시 나옴, 주문 6건 그대로</td>
+</tr>
+<tr>
+<td>결제 금액</td>
+<td>화면 미리보기 124,380원 ≠ 서버 계산 128,130원</td>
+</tr>
+</tbody>
+</table>
+<p>1장의 Claude는 주문 처리 주소에 직접 요청해서 성공을 확인했기 때문에, 화면에서 주문이 되지 않는 문제는 발견하지 못했습니다. 이 문제의 원인은 3장에서 첫 전환을 진행하던 Claude가 찾아냅니다.</p>
+</div>
+<h2 id="막히면">막히면<a class="anchor" href="#막히면" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>Claude에 이렇게 말하세요</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docker Desktop이 꺼져 있다</td>
+<td>「Docker가 실행 중인지 확인하고, 꺼져 있으면 무엇을 켜야 하는지 알려 줘」</td>
+</tr>
+<tr>
+<td>18080 · 13316 포트를 다른 프로그램이 쓴다</td>
+<td>「포트가 겹치면 이 프로젝트의 포트만 바꿔서 띄우고, 바꾼 주소를 알려 줘」</td>
+</tr>
+<tr>
+<td>주문 · 회원 데이터가 꼬였다</td>
+<td>「데이터를 처음 상태로 되돌리고, 상품 · 회원 · 주문 · 공지 개수를 보여 줘」</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1장에서-손에-넣은-것">1장에서 손에 넣은 것<a class="anchor" href="#1장에서-손에-넣은-것" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>무엇</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>실행 중인 원본</td>
+<td><code>http://127.0.0.1:18080</code> · 컨테이너 <code>ganashop-db</code> · <code>ganashop-php</code> · <code>ganashop-nginx</code></td>
+</tr>
+<tr>
+<td>되돌리는 방법</td>
+<td><code>scripts/reset.sh</code> — 상품 36 · 회원 4 · 주문 6 · 공지 4</td>
+</tr>
+<tr>
+<td>요청으로 확인한 규칙</td>
+<td>주문하면 재고 차감 · 배송완료 7일 뒤 구매확정과 적립 · 제주 추가 배송비</td>
+</tr>
+<tr>
+<td>화면에서 찾은 것</td>
+<td>주문 접수를 눌러도 주문이 생기지 않음 · 미리보기 금액이 서버 계산과 다름 · 관리자 상태 변경 응답 200</td>
+</tr>
+</tbody>
+</table>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <ol>
-<li>DB를 초기화해도 파일 로그와 세션은 이전 실행의 상태를 가질 수 있습니다. 무엇을 함께 초기화해야 할까요?</li>
-<li>웹 화면만 읽으면 배치가 하는 일을 어떤 방식으로 놓칠 수 있을까요?</li>
-<li>개발 서버의 기본 설정과 성능 비교용 PHP-FPM·OPcache 설정을 왜 구분해야 할까요?</li>
+<li>1장의 첫 요청에서 Claude가 「확인하지 않았다」고 밝힌 범위는 무엇이었고, 왜 그것이 다음 요청의 출발점이 되나요?</li>
+<li>Claude는 주문이 된다고 확인했는데 브라우저에서는 주문이 되지 않았습니다. 두 확인은 무엇이 달랐나요?</li>
+<li>이후 모든 시험을 시작하기 전에 왜 데이터를 처음 상태로 되돌려야 하나요?</li>
 </ol>
     </article>
-    <nav class="pager"><a class="prev" href="index.html"><span>이전</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a><a class="next" href="naive.html"><span>다음</span>원본만 보고 Java로 옮기기</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+    <nav class="pager"><a class="prev" href="index.html"><span>이전</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a><a class="next" href="explore.html"><span>다음</span>원본 이해: 고치기 전에 묻는다</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 모든 단계는 Claude Code에 말로 시켰고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#github에서-php-샘플-받아-실행하기">GitHub에서 PHP 샘플 받아 실행하기</a></li><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#이번-실행에서-확인한-결과">이번 실행에서 확인한 결과</a></li><li><a href="#화면에서-확인">화면에서 확인</a></li><li><a href="#산출물에서-확인">산출물에서 확인</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#실습-환경">실습 환경</a></li><li><a href="#1-받아서-실행해-달라고-요청하기">1. 받아서 실행해 달라고 요청하기</a><ul><li><a href="#claude가-한-일">Claude가 한 일</a></li><li><a href="#결과-읽기">결과 읽기</a></li></ul></li><li><a href="#2-이어서-요청하기-관리자와-정산-배치">2. 이어서 요청하기: 관리자와 정산 배치</a></li><li><a href="#3-화면에서-확인하기">3. 화면에서 확인하기</a></li><li><a href="#막히면">막히면</a></li><li><a href="#1장에서-손에-넣은-것">1장에서 손에 넣은 것</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

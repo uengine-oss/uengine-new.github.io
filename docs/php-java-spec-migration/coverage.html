@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>커버리지 100%: 먼저 분모를 검토하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
-<meta name="description" content="PCOV로 HTTP 요청과 cron 실행의 PHP 줄 실행 정보를 모읍니다. 미실행 파일까지 포함한 분모와 제외 목록을 검토한 뒤 비율을 해석합니다.">
+<title>PHP 줄 커버리지 100%: 먼저 분모를 본다 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="5장의 공통 테스트가 PHP 코드를 얼마나 실행했는지 측정합니다. 원본 앱 코드는 고치지 않고 실행 설정에만 PCOV 계측을 추가합니다. 분모는 테스트가 건드린 파일이 아니라 `lib` · `www` · `cron`의 **모든** PHP 파일의 실행 가능한 줄입니다. 실행되지 않은 줄은 이유를 확인해 시나리오를 추가하고, 실제로 도달할 수 없는 줄만 근거와 함께 제외합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/coverage.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="커버리지 100%: 먼저 분모를 검토하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
-<meta property="og:description" content="PCOV로 HTTP 요청과 cron 실행의 PHP 줄 실행 정보를 모읍니다. 미실행 파일까지 포함한 분모와 제외 목록을 검토한 뒤 비율을 해석합니다.">
+<meta property="og:title" content="PHP 줄 커버리지 100%: 먼저 분모를 본다 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="5장의 공통 테스트가 PHP 코드를 얼마나 실행했는지 측정합니다. 원본 앱 코드는 고치지 않고 실행 설정에만 PCOV 계측을 추가합니다. 분모는 테스트가 건드린 파일이 아니라 `lib` · `www` · `cron`의 **모든** PHP 파일의 실행 가능한 줄입니다. 실행되지 않은 줄은 이유를 확인해 시나리오를 추가하고, 실제로 도달할 수 없는 줄만 근거와 함께 제외합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/coverage.html">
 <meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -37,92 +37,223 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
-<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
 </ul>
-<div class="nav-part">첫 전환</div><ul>
-<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+<div class="nav-part">원본 실행과 이해</div><ul>
+<li><a href="setup.html"><span class="n">01</span>준비: 말 한마디로 원본을 받아 실행하기</a></li>
+<li><a href="explore.html"><span class="n">02</span>원본 이해: 고치기 전에 묻는다</a></li>
 </ul>
-<div class="nav-part">명세와 원본 검증</div><ul>
-<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
-<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
-<li><a href="coverage.html" class="on" aria-current="page"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+<div class="nav-part">그냥 전환</div><ul>
+<li><a href="naive.html"><span class="n">03</span>그냥 전환: 원본만 보고 Java로</a></li>
 </ul>
-<div class="nav-part">전환 비교</div><ul>
-<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
-<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+<div class="nav-part">명세와 테스트</div><ul>
+<li><a href="capture-spec.html"><span class="n">04</span>기존 동작을 OpenSpec 명세로</a></li>
+<li><a href="php-tests.html"><span class="n">05</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a></li>
+<li><a href="coverage.html" class="on" aria-current="page"><span class="n">06</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></li>
+</ul>
+<div class="nav-part">전환과 채점</div><ul>
+<li><a href="grade-naive.html"><span class="n">07</span>첫 전환본 채점: 같은 기준으로 잰다</a></li>
+<li><a href="java-spec.html"><span class="n">08</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a></li>
 </ul>
 <div class="nav-part">측정</div><ul>
-<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+<li><a href="performance.html"><span class="n">09</span>성능: 같은 조건에서 측정하기</a></li>
 </ul>
 <div class="nav-part">마무리</div><ul>
-<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+<li><a href="wrap-up.html"><span class="n">10</span>마무리: 다음 전환에도 남길 것</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실습에서 실제로 막힌 곳</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">명세와 원본 검증<span class="chap">5</span></div>
-    <h1>커버리지 100%: 먼저 분모를 검토하기</h1>
+    <div class="crumb">명세와 테스트<span class="chap">6</span></div>
+    <h1>PHP 줄 커버리지 100%: 먼저 분모를 본다</h1>
     <article>
 <blockquote>
-<p>PCOV로 HTTP 요청과 cron 실행의 PHP 줄 실행 정보를 모읍니다. 미실행 파일까지 포함한 분모와 제외 목록을 검토한 뒤 비율을 해석합니다.</p>
+<p>5장의 공통 테스트가 PHP 코드를 얼마나 실행했는지 측정합니다. 원본 앱 코드는 고치지 않고 실행 설정에만 PCOV 계측을 추가합니다. 분모는 테스트가 건드린 파일이 아니라 <code>lib</code> · <code>www</code> · <code>cron</code>의 <strong>모든</strong> PHP 파일의 실행 가능한 줄입니다. 실행되지 않은 줄은 이유를 확인해 시나리오를 추가하고, 실제로 도달할 수 없는 줄만 근거와 함께 제외합니다.</p>
 </blockquote>
-<div class="video"><video controls playsinline preload="metadata" width="1920" height="1080" style="display:block;width:100%;height:100%" aria-label="커버리지 100%: 먼저 분모를 검토하기 — 영상 0:29" poster="media/coverage-hands-on.jpg"><source src="media/coverage-hands-on.mp4" type="video/mp4"><track kind="captions" src="media/coverage-hands-on.vtt" srclang="ko" label="한국어"><a href="media/coverage-hands-on.mp4">영상 파일 열기</a></video></div>
-<h2 id="영상에서-따라-하기">영상에서 따라 하기<a class="anchor" href="#영상에서-따라-하기" title="Permanent link">#</a></h2>
-<p>계측을 켠 전체 PHP 원본에 실행 ID를 붙여 배송비 요청을 보냅니다. 영상은 같은 ID의 PCOV 기록만 집계한 뒤 요청 수와 실행한 줄을 출력합니다. 화면의 값은 <strong>요청 1건, 52개 파일, 79 / 1,935줄(4.08%)</strong>이며 전체 기능 테스트의 커버리지는 검증 중입니다.</p>
-<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
-<div class="hl"><pre><span></span><code>이 기능 테스트를 실행하는 동안 PHP-FPM 서버의 PCOV 커버리지를 수집해 줘.
-브라우저 안의 JavaScript 커버리지가 아니라 PHP 서버 코드가 대상이야.
-요청별 결과와 CLI cron 결과를 합치고 전체 PHP 파일 목록과 대조해 줘.
-한 번도 요청하지 않은 파일도 분모에서 빠지면 안 돼.
-미실행 줄은 경로·줄 번호·이유를 보여 주고 시나리오를 보강해 줘.
-진짜 도달 불가한 줄만 근거와 함께 제외 후보로 남겨 줘. 임의로 제외하지 마.
+<div class="video"><iframe src="https://www.youtube.com/embed/WLQAbCN4mmU" title="PHP 줄 커버리지 100%: 먼저 분모를 본다 — 영상 4:59" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="요청">요청<a class="anchor" href="#요청" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>PHP 서버 코드의 줄 커버리지를 재고 싶어. 원본 앱 코드는 고치지 말고 실행 설정에만 PCOV 같은
+계측을 붙여서, 공통 테스트(tests/)와 정산 배치를 돌리는 동안 lib, www, cron이 실제로 실행한
+줄을 모아 줘. 분모는 테스트가 건드린 파일만이 아니라 lib, www, cron의 모든 PHP 파일에서 실행
+가능한 줄이어야 해. 실행되지 않은 줄은 파일과 줄 번호, 이유를 보여 주고, 명세에 없던 동작이면
+명세와 테스트에 시나리오를 더해서 다시 재 줘. 이걸 반복해서 100%에 가깝게 만들되, 정말 도달할
+수 없는 줄과 고칠 것 목록의 결함 때문에 닿지 않는 줄만 근거와 함께 제외 목록으로 따로 남겨 줘.
+회차마다 커버리지 수치를 표로 남기고 커밋해 줘.
 </code></pre></div>
 
-<h2 id="화면에서-확인">화면에서 확인<a class="anchor" href="#화면에서-확인" title="Permanent link">#</a></h2>
-<p>보고서의 비율을 보기 전에 세 가지를 확인합니다. 첫째, 초기화 전에 만든 오래된 원시 결과가 섞이지 않았는가. 둘째, PHP 파일 목록에 있는데 보고서에 없는 파일이 있는가. 셋째, cron과 관리자 일괄 처리 같은 경로를 어느 실행이 방문했는가.</p>
-<p>요청이 끝날 때 계측 결과를 저장하고, 같은 소스의 파일·줄 정보를 합칩니다. 소스가 바뀐 뒤 이전 줄 번호를 합치면 잘못된 보고서가 됩니다. 원시 결과에는 대상 커밋이나 소스 해시를 함께 남깁니다.</p>
-<h2 id="판정-식과-제외-목록">판정 식과 제외 목록<a class="anchor" href="#판정-식과-제외-목록" title="Permanent link">#</a></h2>
-<div class="hl"><pre><span></span><code>줄 커버리지 = 실행한 실행 가능 줄 / 전체 실행 가능 줄
-</code></pre></div>
-
-<p>주석·공백과 실행 불가능한 구문을 분모에 넣지 않습니다. 반대로 테스트가 실패할 수 있는 오류 처리 줄이라는 이유로 분모에서 빼지 않습니다. DB 연결 실패·잘못된 입력·인증 실패는 도달 가능한 경로입니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">분모를 먼저 보세요</p>
+<p>요청으로 한 번도 실행되지 않은 파일이 분모에서 빠지면, 테스트가 적어도 쉽게 100%에 도달합니다. 「분모는 모든 파일의 실행 가능한 줄」이라고 반드시 말합니다.</p>
+</div>
+<h2 id="claude가-한-일-19분-36초">Claude가 한 일 (19분 36초)<a class="anchor" href="#claude가-한-일-19분-36초" title="Permanent link">#</a></h2>
 <table>
 <thead>
 <tr>
-<th>제외 목록에 필요한 것</th>
-<th>예</th>
+<th>시간</th>
+<th>한 일</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>파일·줄·소스 버전</td>
-<td>변경 뒤에도 같은 줄인지 확인할 정보</td>
+<td>0:00 ~ 1:30</td>
+<td>원본 <code>lib</code> · <code>www</code> · <code>cron</code>을 모두 읽고, 기존 테스트 240개가 통과하는지 확인</td>
 </tr>
 <tr>
-<td>도달 불가 근거</td>
-<td>모든 호출 경로와 조건 분석, 폐기 결정</td>
+<td>1:30 ~ 4:00</td>
+<td><code>coverage/</code> 폴더 생성 — 원래 <code>compose.yaml</code>은 그대로 두고 <strong>덮어쓰기 파일</strong>로 PCOV 이미지를 붙임. 분모를 정적으로 계산: 52개 파일, 1,692줄</td>
 </tr>
 <tr>
-<td>검토·이관 결정</td>
-<td>누가 검토했고 Java에서 왜 옮기지 않는가</td>
+<td>4:00 ~ 6:40</td>
+<td>nginx 헬스체크가 10초마다 <code>/</code>를 불러 수치를 부풀리는 것을 확인하고 비활성화. 정산 배치 시나리오가 30회 중 5회 교착으로 실패하던 것을 먼저 고침(수치가 불안정하면 비교할 수 없으므로)</td>
+</tr>
+<tr>
+<td>7:50</td>
+<td><strong>1회차 96.09%</strong> — 미실행 66줄을 「테스트 없음 / 항상 exit 뒤 / 앞단에서 걸러짐 / 죽은 코드」로 분류</td>
+</tr>
+<tr>
+<td>8:30 ~ 17:00</td>
+<td>2회차(고객 화면 시나리오 18개) · 3회차(관리자 · 공지 · 다운로드 8개) — 명세와 테스트에 시나리오 추가</td>
+</tr>
+<tr>
+<td>19:00</td>
+<td>3회차 98.58%, 근거 있는 제외 24줄을 빼면 100%. 「제외 2줄은 장애를 주입하면 실행할 수 있다」며 확인 요청</td>
 </tr>
 </tbody>
 </table>
-<p>미실행 코드는 죽은 코드와 같지 않습니다. 100%에 못 미쳤으면 실제 비율과 남은 줄을 보고합니다. 목표 숫자를 맞추기 위해 테스트가 임의로 모든 PHP 파일을 실행하거나 업무 assertion 없이 경로만 방문하는 일을 완료로 보지 않습니다.</p>
-<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
-<p>cron 시나리오를 제외한 보고서와 포함한 보고서를 비교해 보세요. 비율 변화뿐 아니라 어느 명세의 관측이 추가되었는지도 설명합니다.</p>
+<h2 id="만들어진-것-읽기">만들어진 것 읽기<a class="anchor" href="#만들어진-것-읽기" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>파일</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>coverage/compose.coverage.yaml</code></td>
+<td>PCOV를 넣은 PHP 이미지로 바꿔 띄움(<code>docker compose -f compose.yaml -f coverage/compose.coverage.yaml up -d</code>)</td>
+</tr>
+<tr>
+<td><code>coverage/executable.php</code></td>
+<td>정적 분모 — 52개 파일의 실행 가능한 줄</td>
+</tr>
+<tr>
+<td><code>coverage/report.php</code></td>
+<td>이유 없는 미실행 줄이나 실행된 제외 줄이 있으면 <strong>실패</strong></td>
+</tr>
+<tr>
+<td><code>coverage/run.sh &lt;회차&gt; "&lt;설명&gt;"</code></td>
+<td>언제든 다시 측정 가능</td>
+</tr>
+<tr>
+<td><code>coverage/reports/round-NN.md</code></td>
+<td>회차별 미실행 줄의 파일 · 줄 · 코드 · 이유</td>
+</tr>
+<tr>
+<td><code>coverage/EXCLUSIONS.md</code></td>
+<td>제외 줄의 분류와 근거</td>
+</tr>
+<tr>
+<td><code>coverage/HISTORY.md</code></td>
+<td>회차별 표</td>
+</tr>
+</tbody>
+</table>
+<p>제외 목록의 기준은 「저장된 데이터가 어떤 상태든 HTTP 요청과 cron으로는 닿지 않는 줄」입니다. 분류는 <strong>exit 뒤</strong>(파일 끝의 암묵적 return 등), <strong>죽은 코드</strong>(호출하는 곳이 없음 — grep 근거), <strong>앞단에서 차단</strong>(호출하는 쪽이 값을 먼저 걸러 냄)입니다.</p>
+<h2 id="제외-목록은-사람이-검토합니다">제외 목록은 사람이 검토합니다<a class="anchor" href="#제외-목록은-사람이-검토합니다" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>제외 목록을 검토했어. 장애를 주입하면 닿는 두 줄(mail.php:35, place.php:89)은 제외하지 말고
+시나리오를 더해서 실제로 실행시켜 줘. 나머지 22줄은 근거대로 제외를 유지해. download.php 건은
+그대로 두고 질문 목록에 남겨 둬. 다시 재서 회차 표에 4회차로 남기고, 브랜치를 main에 합쳐 줘.
+</code></pre></div>
+
+<p>Claude는 트리거로 커밋 직후 주문의 회원을 바꾸는 시나리오(<code>MAL-001-S3</code>)와, 접수 도중 회원 행을 지우는 시나리오(<code>CHK-010-S2</code>)를 더했습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">장애를 주입해 봐야 보이는 동작</p>
+<p><code>CHK-010-S2</code>에서 PHP는 회원이 사라져도 <strong>회원 번호 0인 결제완료 주문을 만들고 재고까지 차감</strong>했습니다. java-naive는 같은 상황에서 500으로 멈춥니다. Claude는 이 동작이 결함으로 보이지만 단정하지 않고 질문 <code>Q-24</code>로 등록했으며, 이 시나리오는 PHP 전용으로 표시했습니다.</p>
+</div>
+<h2 id="결과">결과<a class="anchor" href="#결과" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">회차</th>
+<th>내용</th>
+<th style="text-align: right;">테스트</th>
+<th style="text-align: right;">실행 / 1,692줄</th>
+<th style="text-align: right;">제외</th>
+<th style="text-align: right;">제외 반영</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>기존 테스트 기준선</td>
+<td style="text-align: right;">240</td>
+<td style="text-align: right;">1,626 (96.09%)</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">96.09%</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>고객 화면 시나리오 18개, 제외 목록 작성</td>
+<td style="text-align: right;">258</td>
+<td style="text-align: right;">1,651 (97.57%)</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">98.98%</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>관리자 · 공지 · 다운로드 시나리오 8개</td>
+<td style="text-align: right;">266</td>
+<td style="text-align: right;">1,668 (98.58%)</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">100%</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>장애 주입 시나리오 2개, 제외 22줄로</td>
+<td style="text-align: right;">268</td>
+<td style="text-align: right;">1,670 (98.69%)</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;"><strong>100%</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">100%의 뜻을 좁혀 읽기</p>
+<p>지정한 범위의 실행 가능한 줄을 모두 한 번 이상 실행했다는 뜻입니다(근거에 따라 제외한 22줄은 뺍니다). 모든 분기 · 입력 조합 · 동시성을 확인했거나 결과를 빠짐없이 단언했다는 뜻은 아닙니다. Claude도 결과 끝에 같은 말을 적었습니다.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>5장 명세 커버리지</th>
+<th>6장 줄 커버리지</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>묻는 것</td>
+<td>명세의 시나리오가 모두 테스트에 있나</td>
+<td>테스트가 원본 코드를 빠짐없이 실행했나</td>
+</tr>
+<tr>
+<td>빠지면</td>
+<td>명세는 있는데 확인하지 않는 규칙</td>
+<td>명세에 없는 동작이 원본에 숨어 있음</td>
+</tr>
+</tbody>
+</table>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <ol>
-<li>방문한 파일만 분모로 계산한 100%는 왜 오해를 부르나요?</li>
-<li>한 줄의 조건문이 실행되었다는 정보로 참·거짓 양쪽을 검증했음을 알 수 있나요?</li>
-<li>모든 줄을 방문했는데 할인 계산의 단언이 없으면 어떤 버그를 놓칠 수 있나요?</li>
+<li>요청이 닿은 파일만 분모로 삼으면 어떤 착시가 생기나요?</li>
+<li>「장애를 주입하면 닿는 줄」을 제외하지 않고 시나리오로 실행해서 무엇을 얻었나요?</li>
+<li>줄 커버리지가 100%인데도 확인하지 못한 것은 무엇이 있을까요?</li>
 </ol>
     </article>
-    <nav class="pager"><a class="prev" href="php-tests.html"><span>이전</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a><a class="next" href="grade-naive.html"><span>다음</span>첫 전환본 채점: 실제 차이를 기록하기</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+    <nav class="pager"><a class="prev" href="php-tests.html"><span>이전</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a><a class="next" href="grade-naive.html"><span>다음</span>첫 전환본 채점: 같은 기준으로 잰다</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 모든 단계는 Claude Code에 말로 시켰고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#영상에서-따라-하기">영상에서 따라 하기</a></li><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#화면에서-확인">화면에서 확인</a></li><li><a href="#판정-식과-제외-목록">판정 식과 제외 목록</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#요청">요청</a></li><li><a href="#claude가-한-일-19분-36초">Claude가 한 일 (19분 36초)</a></li><li><a href="#만들어진-것-읽기">만들어진 것 읽기</a></li><li><a href="#제외-목록은-사람이-검토합니다">제외 목록은 사람이 검토합니다</a></li><li><a href="#결과">결과</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

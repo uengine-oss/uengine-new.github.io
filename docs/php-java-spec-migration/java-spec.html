@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>스펙으로 Java 전환: 기능 보존과 보안 개선 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
-<meta name="description" content="검증한 기능 계약과 별도의 보안 계약을 기준으로 java-spec을 만듭니다. 공통 테스트와 부수 효과를 확인하며 차이를 줄입니다.">
+<title>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="명세 · 공통 테스트 · 고칠 것 목록을 기준으로 `java-spec/`을 새로 만듭니다. 지킬 동작은 기존 공통 테스트를 통과시키고, 고칠 것은 고친 뒤 `@fix` 테스트로 확인합니다. 질문 가운데 두 개는 사람이 직접 결정합니다. 끝으로 바뀐 동작을 OpenSpec 변경(change)으로 남깁니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/java-spec.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="스펙으로 Java 전환: 기능 보존과 보안 개선 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
-<meta property="og:description" content="검증한 기능 계약과 별도의 보안 계약을 기준으로 java-spec을 만듭니다. 공통 테스트와 부수 효과를 확인하며 차이를 줄입니다.">
+<meta property="og:title" content="스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="명세 · 공통 테스트 · 고칠 것 목록을 기준으로 `java-spec/`을 새로 만듭니다. 지킬 동작은 기존 공통 테스트를 통과시키고, 고칠 것은 고친 뒤 `@fix` 테스트로 확인합니다. 질문 가운데 두 개는 사람이 직접 결정합니다. 끝으로 바뀐 동작을 OpenSpec 변경(change)으로 남깁니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/java-spec.html">
 <meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -37,97 +37,205 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
-<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
 </ul>
-<div class="nav-part">첫 전환</div><ul>
-<li><a href="naive.html"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+<div class="nav-part">원본 실행과 이해</div><ul>
+<li><a href="setup.html"><span class="n">01</span>준비: 말 한마디로 원본을 받아 실행하기</a></li>
+<li><a href="explore.html"><span class="n">02</span>원본 이해: 고치기 전에 묻는다</a></li>
 </ul>
-<div class="nav-part">명세와 원본 검증</div><ul>
-<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
-<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
-<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+<div class="nav-part">그냥 전환</div><ul>
+<li><a href="naive.html"><span class="n">03</span>그냥 전환: 원본만 보고 Java로</a></li>
 </ul>
-<div class="nav-part">전환 비교</div><ul>
-<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
-<li><a href="java-spec.html" class="on" aria-current="page"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+<div class="nav-part">명세와 테스트</div><ul>
+<li><a href="capture-spec.html"><span class="n">04</span>기존 동작을 OpenSpec 명세로</a></li>
+<li><a href="php-tests.html"><span class="n">05</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a></li>
+<li><a href="coverage.html"><span class="n">06</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></li>
+</ul>
+<div class="nav-part">전환과 채점</div><ul>
+<li><a href="grade-naive.html"><span class="n">07</span>첫 전환본 채점: 같은 기준으로 잰다</a></li>
+<li><a href="java-spec.html" class="on" aria-current="page"><span class="n">08</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a></li>
 </ul>
 <div class="nav-part">측정</div><ul>
-<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+<li><a href="performance.html"><span class="n">09</span>성능: 같은 조건에서 측정하기</a></li>
 </ul>
 <div class="nav-part">마무리</div><ul>
-<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+<li><a href="wrap-up.html"><span class="n">10</span>마무리: 다음 전환에도 남길 것</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실습에서 실제로 막힌 곳</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">전환 비교<span class="chap">7</span></div>
-    <h1>스펙으로 Java 전환: 기능 보존과 보안 개선</h1>
+    <div class="crumb">전환과 채점<span class="chap">8</span></div>
+    <h1>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</h1>
     <article>
 <blockquote>
-<p>검증한 기능 계약과 별도의 보안 계약을 기준으로 java-spec을 만듭니다. 공통 테스트와 부수 효과를 확인하며 차이를 줄입니다.</p>
+<p>명세 · 공통 테스트 · 고칠 것 목록을 기준으로 <code>java-spec/</code>을 새로 만듭니다. 지킬 동작은 기존 공통 테스트를 통과시키고, 고칠 것은 고친 뒤 <code>@fix</code> 테스트로 확인합니다. 질문 가운데 두 개는 사람이 직접 결정합니다. 끝으로 바뀐 동작을 OpenSpec 변경(change)으로 남깁니다.</p>
 </blockquote>
-<div class="video"><video controls playsinline preload="metadata" width="1920" height="1080" style="display:block;width:100%;height:100%" aria-label="스펙으로 Java 전환: 기능 보존과 보안 개선 — 영상 0:29" poster="media/java-spec.jpg"><source src="media/java-spec.mp4" type="video/mp4"><track kind="captions" src="media/java-spec.vtt" srclang="ko" label="한국어"><a href="media/java-spec.mp4">영상 파일 열기</a></video></div>
-<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
-<div class="hl"><pre><span></span><code>검증한 OpenSpec과 공통 테스트를 기준으로 java-spec/을 만들어 줘.
-Spring Boot 3 + MyBatis, 같은 MariaDB 스키마와 URL을 사용해 줘.
-java-naive와 원본 PHP는 동결 상태로 유지해 줘.
-기능 테스트를 모두 통과시키고 보안 시나리오도 통과시켜 줘.
-기대값 완화, 테스트 삭제, PHP/Java별 기능 기대값 분기는 하지 마.
-입력 검증·트랜잭션·소유자 확인과 부수 효과의 중복 방지를 확인해 줘.
+<div class="video"><iframe src="https://www.youtube.com/embed/V2JgMnT4y_A" title="스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다 — 영상 4:34" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="요청">요청<a class="anchor" href="#요청" title="Permanent link">#</a></h2>
+<p>새 세션에서 요청합니다.</p>
+<div class="hl"><pre><span></span><code>이제 명세(openspec/specs)와 공통 테스트(tests/), 고칠 것 목록을 기준으로 java-spec/ 폴더에 새 Java
+전환본을 만들어 줘. java-naive는 열어 보지도, 참고하지도 마. Spring Boot 3 + MyBatis, Java 17,
+같은 MariaDB 스키마와 같은 URL을 써. 첫째, 지킬 동작: 공통 테스트(@php-only 제외)를 모두 통과시켜 줘.
+기대값을 바꾸거나 테스트를 지우거나 Java 전용 분기를 넣지 마. 둘째, 고칠 것: 보안 항목과 기능 결함은
+&#39;고칠 방향&#39;대로 고치고, 고쳐졌는지 확인하는 테스트를 tests/에 @fix 태그로 더해 줘. 보안 테스트는 공격
+결과를 꺼내 보지 말고, 항목마다 요청 하나로 막혔는지(상태 코드, 오류 화면 없음, 이스케이프된 출력)만
+확인해 줘. @fix 테스트는 PHP에서는 실패해야 정상으로 표시해 줘. 셋째, 질문에 대한 결정: Q-01은 결제
+화면이 검증 뒤 place.php로 접수하는 것으로, Q-24는 결함으로 보고 주문을 거절하는 것으로 해 줘. 나머지
+질문은 지금 PHP 동작을 유지해. 지킬 동작과 고칠 것이 부딪치면(예: 비밀번호 저장 방식) 멈추지 말고
+어떻게 처리했는지 기록해 줘. 끝나면 PHP, java-naive, java-spec 결과를 한 표로 비교해 grading/spec.md로
+남기고 커밋해 줘.
 </code></pre></div>
 
-<h2 id="화면에서-확인">화면에서 확인<a class="anchor" href="#화면에서-확인" title="Permanent link">#</a></h2>
-<p>기능 테스트의 녹색 결과와 보안 테스트의 녹색 결과를 따로 확인합니다. 기능은 유지하면서 SQL은 바인딩하고, HTML은 맥락에 맞게 이스케이프하고, 상태 변경은 CSRF와 권한을 검사하도록 구현합니다. 비밀번호 저장 방식을 바꿀 때에는 기존 데이터의 로그인 이행 정책도 필요합니다.</p>
-<p>보안 결과를 PHP에서 실패하도록만 만들어 놓고 Java에서는 실행하지 않는 실수를 피합니다. Java의 예상 밖 실패뿐 아니라 예상 밖 통과(PHP 보안 시험의 XPASS)도 원인을 확인합니다.</p>
-<h2 id="산출물에서-확인">산출물에서 확인<a class="anchor" href="#산출물에서-확인" title="Permanent link">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">보안 테스트를 이렇게 요청하는 이유</p>
+<p>4장에서 공격처럼 보이는 요청을 묶어 보냈다가 안전 장치에 걸렸습니다. 보안 테스트의 목적은 「막혔는지」이지 「뚫리는지」가 아닙니다. 항목마다 요청은 하나로 제한하고, 확인 범위는 상태 코드 · 오류 화면 없음 · 이스케이프된 출력으로 한정했습니다. 8장 전체에서 안전 장치에 걸리는 일은 없었습니다.</p>
+</div>
+<h2 id="claude가-한-일-27분-45초">Claude가 한 일 (27분 45초)<a class="anchor" href="#claude가-한-일-27분-45초" title="Permanent link">#</a></h2>
 <table>
 <thead>
 <tr>
-<th>대상</th>
-<th>확인할 점</th>
+<th>시간</th>
+<th>한 일</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>서비스·트랜잭션</td>
-<td>주문·재고·포인트가 하나의 원자적 작업인가</td>
+<td>0:00 ~ 0:40</td>
+<td>PHP 원본 · 명세 · 테스트 하네스를 읽고 빌드 환경 확인. PHP 기준선 테스트를 <strong>백그라운드로</strong> 돌려 두고 바로 Java 작성 시작(테스트는 DB를 함께 쓰므로 한 번에 하나만)</td>
 </tr>
 <tr>
-<td>MyBatis SQL</td>
-<td>문자열 치환 대신 파라미터 바인딩을 사용하는가</td>
+<td>0:40 ~ 11:30</td>
+<td>PHP 기준선 268/268 통과 확인. 매퍼 · 서비스 · 컨트롤러, 화면 템플릿은 원본 마크업 그대로. 약 11분에 컴파일 통과</td>
 </tr>
 <tr>
-<td>화면·다운로드·업로드</td>
-<td>출력 맥락·경로·파일 형식과 권한을 검증하는가</td>
+<td>11:30 ~ 16:00</td>
+<td>서버를 띄워 테스트 — <code>@fix</code> 27개 포함 291개 통과. 같은 테스트를 PHP에서 실행해 <code>@fix</code>가 <strong>의도한 이유로</strong> 실패하는지 오류 내용까지 확인</td>
 </tr>
 <tr>
-<td>인증·세션</td>
-<td>잠금 동작을 보존하고 세션을 갱신하는가</td>
+<td>17:00</td>
+<td>대화가 길어져 맥락이 자동 압축됨 — 작업은 그대로 이어짐</td>
 </tr>
 <tr>
-<td>감사·메일·정산</td>
-<td>성공·실패·재시도 때 부수 효과가 계약과 일치하는가</td>
-</tr>
-<tr>
-<td>추적표</td>
-<td>명세 ID에서 실제 테스트와 구현으로 연결되는가</td>
+<td>17:00 ~ 27:00</td>
+<td>메뉴 강조 · 줄바꿈 같은 작은 화면 차이를 원본에 맞춤. 테스트가 건너뛰는 정산 배치(DB 결과가 PHP와 같음)와 주문 단추를 연속해서 누르는 동작(주문 1건)을 직접 확인. java-naive도 같은 테스트로 다시 검증해 세 대상 결과 수집 → <code>grading/spec.md</code>, 커밋 <code>7f34319</code></td>
 </tr>
 </tbody>
 </table>
-<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
-<p>동시에 두 요청이 마지막 재고를 주문하는 사례를 생각해 보세요. 한 요청만 성공하고 나머지는 실패해야 합니다. 줄 커버리지 보고서만으로 이 동시성 보장을 판단할 수 있는지 토론합니다.</p>
+<p>Claude는 자신이 작성한 <code>FIX-SEC-08</code> 테스트의 경로가 처음에는 <code>files</code> 폴더 안으로 되돌아와 실제 취약점을 확인하지 못한다는 점을 발견하고 수정했습니다.</p>
+<h2 id="결과-세-대상-비교">결과: 세 대상 비교<a class="anchor" href="#결과-세-대상-비교" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>PHP</th>
+<th>java-naive</th>
+<th>java-spec</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>공통 시나리오 268개(통과 / 실패 / 제외)</td>
+<td>268 / 0 / 0</td>
+<td>262 / 2 / 4</td>
+<td><strong>264 / 0 / 4</strong></td>
+</tr>
+<tr>
+<td>PHP와 비교 가능한 시나리오 일치</td>
+<td>기준</td>
+<td>262 / 264</td>
+<td><strong>264 / 264</strong></td>
+</tr>
+<tr>
+<td><code>@fix</code> 27개 고쳐짐</td>
+<td>0(예상된 실패 27)</td>
+<td>3 / 27</td>
+<td><strong>27 / 27</strong></td>
+</tr>
+</tbody>
+</table>
+<p>제외 4개는 PHP 전용(<code>@php-only</code>) 시나리오입니다. <code>@fix</code>는 항목마다 대표 동작 하나를 확인합니다. <strong>통과가 그 항목 전체의 안전을 뜻하지는 않습니다.</strong></p>
+<h2 id="지킬-동작과-고칠-것이-부딪친-곳">지킬 동작과 고칠 것이 부딪친 곳<a class="anchor" href="#지킬-동작과-고칠-것이-부딪친-곳" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>처리</th>
+<th>남는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>비밀번호 저장(SEC-01)</td>
+<td>PBKDF2-SHA256. MD5 계정은 로그인에 성공하면 다시 저장</td>
+<td>다시 저장된 계정은 <strong>PHP에서 로그인할 수 없음</strong> — 병행 운영이나 되돌리기를 하려면 PHP도 새 형식을 읽어야 함</td>
+</tr>
+<tr>
+<td>CSRF(SEC-10)</td>
+<td>공통 테스트가 토큰 없는 POST · GET 삭제를 요구 → 토큰 대신 요청 출처 헤더 확인 + <code>SameSite=Lax</code></td>
+<td>두 헤더를 보내지 않는 오래된 환경은 막지 못함</td>
+</tr>
+<tr>
+<td>탈퇴 재인증(SEC-16)</td>
+<td>화면 폼에 비밀번호 칸 추가</td>
+<td>기존 테스트 때문에 <strong>로그인 직후 5분 안에는 비밀번호 없이 탈퇴</strong></td>
+</tr>
+<tr>
+<td>계정 노출(SEC-12)</td>
+<td>관리자 로그인은 5회 잠금 + 문구 하나</td>
+<td>회원 로그인의 「(N회 실패)」 문구는 지킬 동작이라 그대로</td>
+</tr>
+</tbody>
+</table>
+<h2 id="바뀐-동작을-openspec-변경으로-남기기">바뀐 동작을 OpenSpec 변경으로 남기기<a class="anchor" href="#바뀐-동작을-openspec-변경으로-남기기" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>이번에 고친 것과 Q-01, Q-24 결정, 네가 정한 Q-05를 OpenSpec 변경(change) 하나로 정리해 줘. 지킬 동작이
+바뀐 요구사항은 델타 명세로 쓰고, 완전히 고쳐지지 않은 다섯 가지(비밀번호 병행 운영, CSRF 방식, 탈퇴
+5분, 회원 로그인 문구, 자격증명)는 design.md에 결정과 이유, 남은 위험으로 남겨 줘. Q-05는 내가 검토할
+수 있게 표시해 줘. 엄격 검증을 통과시키고 커밋해 줘. 아카이브는 하지 마.
+</code></pre></div>
+
+<p>Claude는 <code>openspec/changes/harden-java-rewrite/</code>에 다음을 만들었습니다(커밋 <code>0dc901c</code>).</p>
+<table>
+<thead>
+<tr>
+<th>파일</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proposal.md</code></td>
+<td>이유와 바뀌는 점, 호환이 깨지는 항목. 맨 위에 「Q-05 검토 필요」</td>
+</tr>
+<tr>
+<td><code>specs/</code></td>
+<td>델타 명세 — 13개 영역, 요구사항 32개 수정 · 7개 추가</td>
+</tr>
+<tr>
+<td><code>design.md</code></td>
+<td>완전히 고쳐지지 않은 다섯 가지의 결정 · 이유 · 남은 위험 · 대응</td>
+</tr>
+<tr>
+<td><code>tasks.md</code></td>
+<td>17개 중 10개 완료 — 검토와 아카이브 전 정리 7개</td>
+</tr>
+</tbody>
+</table>
+<p>정리 중에 <strong>새 위험</strong>도 하나 찾았습니다. 회원 로그인과 관리자 로그인이 실패 횟수를 공유하므로, 관리자 이메일만 알면 누구나 5회 실패로 관리자를 30분씩 잠글 수 있습니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">사람이 정할 것: Q-05 관리자 주문 상태 전이</p>
+<p>Claude가 정한 안은 결제완료 → 상품준비중 · 배송중 · 배송완료 · 취소, 상품준비중 → 결제완료 · 배송중 · 배송완료, 배송중 → 배송완료, 배송완료 → 구매확정입니다. 상품준비중에서 바로 취소할 수 없고 실수로 변경한 배송완료 상태를 되돌릴 수 없는 점 등은 업무 담당자가 정해야 합니다. 이 교재에서는 <strong>검토 대기</strong>로 남깁니다.</p>
+</div>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <ol>
-<li>매퍼 SQL을 그대로 옮겨도 트랜잭션 경계가 바뀌면 어떤 차이가 생기나요?</li>
-<li>비밀번호 해시가 더 길어졌을 때 DB 스키마와 로그인 이행 정책을 어디서 검토하나요?</li>
-<li>기능과 보안 시험을 모두 통과한 뒤에도 전환 결과에 명시할 한계는 무엇일까요?</li>
+<li>「java-naive를 열어 보지도 말라」는 조건이 없었다면 비교 실험의 무엇이 약해지나요?</li>
+<li>공통 테스트가 토큰 없는 POST를 요구하는데 CSRF를 고쳐야 할 때, 테스트를 고치는 것과 다른 방식으로 막는 것 중 무엇을 골라야 할까요? 누가 정해야 하나요?</li>
+<li><code>@fix</code> 27/27 통과가 「보안 문제가 없다」는 뜻이 아닌 이유는 무엇인가요?</li>
 </ol>
     </article>
-    <nav class="pager"><a class="prev" href="grade-naive.html"><span>이전</span>첫 전환본 채점: 실제 차이를 기록하기</a><a class="next" href="performance.html"><span>다음</span>성능: 같은 조건에서 측정하기</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+    <nav class="pager"><a class="prev" href="grade-naive.html"><span>이전</span>첫 전환본 채점: 같은 기준으로 잰다</a><a class="next" href="performance.html"><span>다음</span>성능: 같은 조건에서 측정하기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 모든 단계는 Claude Code에 말로 시켰고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#화면에서-확인">화면에서 확인</a></li><li><a href="#산출물에서-확인">산출물에서 확인</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#요청">요청</a></li><li><a href="#claude가-한-일-27분-45초">Claude가 한 일 (27분 45초)</a></li><li><a href="#결과-세-대상-비교">결과: 세 대상 비교</a></li><li><a href="#지킬-동작과-고칠-것이-부딪친-곳">지킬 동작과 고칠 것이 부딪친 곳</a></li><li><a href="#바뀐-동작을-openspec-변경으로-남기기">바뀐 동작을 OpenSpec 변경으로 남기기</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

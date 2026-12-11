@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>원본만 보고 Java로 옮기기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
-<meta name="description" content="명세나 정답표를 주지 않은 새 Claude 세션에서 첫 전환을 실행합니다. 결과를 동결한 뒤, 나중에 만든 공통 테스트로 평가합니다.">
+<title>그냥 전환: 원본만 보고 Java로 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="명세도 테스트도 없이, 원본 저장소와 요청 한 문단만 주고 새 세션에 Java 전환을 맡깁니다. 결과는 `java-naive/`에 커밋한 뒤 고치지 않고 그대로 두었다가 7장에서 채점합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/naive.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="원본만 보고 Java로 옮기기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
-<meta property="og:description" content="명세나 정답표를 주지 않은 새 Claude 세션에서 첫 전환을 실행합니다. 결과를 동결한 뒤, 나중에 만든 공통 테스트로 평가합니다.">
+<meta property="og:title" content="그냥 전환: 원본만 보고 Java로 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="명세도 테스트도 없이, 원본 저장소와 요청 한 문단만 주고 새 세션에 Java 전환을 맡깁니다. 결과는 `java-naive/`에 커밋한 뒤 고치지 않고 그대로 두었다가 7장에서 채점합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/naive.html">
 <meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -37,76 +37,204 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
-<li><a href="setup.html"><span class="n">01</span>준비: 원본부터 다시 실행할 수 있게</a></li>
 </ul>
-<div class="nav-part">첫 전환</div><ul>
-<li><a href="naive.html" class="on" aria-current="page"><span class="n">02</span>원본만 보고 Java로 옮기기</a></li>
+<div class="nav-part">원본 실행과 이해</div><ul>
+<li><a href="setup.html"><span class="n">01</span>준비: 말 한마디로 원본을 받아 실행하기</a></li>
+<li><a href="explore.html"><span class="n">02</span>원본 이해: 고치기 전에 묻는다</a></li>
 </ul>
-<div class="nav-part">명세와 원본 검증</div><ul>
-<li><a href="capture-spec.html"><span class="n">03</span>기존 동작을 OpenSpec BDD 시나리오로</a></li>
-<li><a href="php-tests.html"><span class="n">04</span>스펙에서 공통 테스트로: 먼저 PHP에 실행하기</a></li>
-<li><a href="coverage.html"><span class="n">05</span>커버리지 100%: 먼저 분모를 검토하기</a></li>
+<div class="nav-part">그냥 전환</div><ul>
+<li><a href="naive.html" class="on" aria-current="page"><span class="n">03</span>그냥 전환: 원본만 보고 Java로</a></li>
 </ul>
-<div class="nav-part">전환 비교</div><ul>
-<li><a href="grade-naive.html"><span class="n">06</span>첫 전환본 채점: 실제 차이를 기록하기</a></li>
-<li><a href="java-spec.html"><span class="n">07</span>스펙으로 Java 전환: 기능 보존과 보안 개선</a></li>
+<div class="nav-part">명세와 테스트</div><ul>
+<li><a href="capture-spec.html"><span class="n">04</span>기존 동작을 OpenSpec 명세로</a></li>
+<li><a href="php-tests.html"><span class="n">05</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a></li>
+<li><a href="coverage.html"><span class="n">06</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></li>
+</ul>
+<div class="nav-part">전환과 채점</div><ul>
+<li><a href="grade-naive.html"><span class="n">07</span>첫 전환본 채점: 같은 기준으로 잰다</a></li>
+<li><a href="java-spec.html"><span class="n">08</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a></li>
 </ul>
 <div class="nav-part">측정</div><ul>
-<li><a href="performance.html"><span class="n">08</span>성능: 같은 조건에서 측정하기</a></li>
+<li><a href="performance.html"><span class="n">09</span>성능: 같은 조건에서 측정하기</a></li>
 </ul>
 <div class="nav-part">마무리</div><ul>
-<li><a href="wrap-up.html"><span class="n">09</span>마무리: 다음 전환에도 남길 것</a></li>
+<li><a href="wrap-up.html"><span class="n">10</span>마무리: 다음 전환에도 남길 것</a></li>
 </ul>
 <div class="nav-part">부록</div><ul>
-<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실제로 막힌 곳</a></li>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실습에서 실제로 막힌 곳</a></li>
 </ul></aside>
   <main class="doc">
-    <div class="crumb">첫 전환<span class="chap">2</span></div>
-    <h1>원본만 보고 Java로 옮기기</h1>
+    <div class="crumb">그냥 전환<span class="chap">3</span></div>
+    <h1>그냥 전환: 원본만 보고 Java로</h1>
     <article>
 <blockquote>
-<p>명세나 정답표를 주지 않은 새 Claude 세션에서 첫 전환을 실행합니다. 결과를 동결한 뒤, 나중에 만든 공통 테스트로 평가합니다.</p>
+<p>명세도 테스트도 없이, 원본 저장소와 요청 한 문단만 주고 새 세션에 Java 전환을 맡깁니다. 결과는 <code>java-naive/</code>에 커밋한 뒤 고치지 않고 그대로 두었다가 7장에서 채점합니다.</p>
 </blockquote>
-<div class="video"><video controls playsinline preload="metadata" width="1920" height="1080" style="display:block;width:100%;height:100%" aria-label="원본만 보고 Java로 옮기기 — 영상 1:46" poster="media/naive.jpg"><source src="media/naive.mp4" type="video/mp4"><track kind="captions" src="media/naive.vtt" srclang="ko" label="한국어"><a href="media/naive.mp4">영상 파일 열기</a></video></div>
-<h2 id="claude에-요청">Claude에 요청<a class="anchor" href="#claude에-요청" title="Permanent link">#</a></h2>
-<div class="hl"><pre><span></span><code>이 PHP 쇼핑몰을 Spring Boot 3 + MyBatis로 전환해 줘.
-DB 스키마와 사용자 URL, 화면, 업무 동작을 유지해 줘.
-결과는 java-naive/에 만들고 원본 PHP는 수정하지 마.
-실행 방법을 적고 빌드해서 주요 흐름을 확인해 줘.
+<div class="video"><iframe src="https://www.youtube.com/embed/Xj5-iWNf5ak" title="그냥 전환: 원본만 보고 Java로 — 영상 4:34" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="이-장의-조건">이 장의 조건<a class="anchor" href="#이-장의-조건" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>조건</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>새 세션</strong></td>
+<td>2장의 대화와 「빠뜨리기 쉬운 것」 목록을 모르는 상태에서 시작</td>
+</tr>
+<tr>
+<td>원본 저장소와 요청 한 문단만</td>
+<td>명세 · 공통 테스트 · 정답표 없음</td>
+</tr>
+<tr>
+<td>결과는 <code>java-naive/</code>에, 원본 PHP는 그대로</td>
+<td>전환본과 원본을 나란히 두고 비교</td>
+</tr>
+<tr>
+<td>끝나면 커밋하고 <strong>고치지 않는다</strong></td>
+<td>7장에서 같은 기준으로 채점하기 위해</td>
+</tr>
+</tbody>
+</table>
+<p>Claude Code를 <strong>저장소 폴더</strong>(<code>ganashop-php-legacy</code>)에서 새로 시작합니다. 폴더를 신뢰할지 물으면 <strong>Yes, I trust this folder</strong>를 선택합니다.</p>
+<h2 id="요청">요청<a class="anchor" href="#요청" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>이 PHP 쇼핑몰을 Spring Boot 3 + MyBatis로 전환해 줘. Java 17을 쓰고 같은 MariaDB 스키마를
+그대로 써. 사용자가 쓰는 URL, 화면, 업무 동작은 그대로 유지해 줘. 결과는 java-naive/ 폴더에
+만들고 원본 PHP는 고치지 마. 빌드해서 띄운 뒤 주요 흐름이 되는지 확인하고, 실행 방법을
+java-naive/README.md에 적어 줘. 끝나면 커밋해 줘.
 </code></pre></div>
 
-<p>이 단계에는 이후 작성할 OpenSpec 명세, 공통 테스트, 교사용 정답표를 주지 않습니다. 원본 코드 자체를 충분히 읽는 것은 허용합니다. 명세를 안 줬으니 실패해야 한다는 조건도 두지 않습니다. 결과에 누락이 없을 수도 있습니다.</p>
-<h2 id="결과-확인과-동결">결과 확인과 동결<a class="anchor" href="#결과-확인과-동결" title="Permanent link">#</a></h2>
-<p>빌드 성공 여부와 실행한 주요 화면을 기록합니다. 빌드 오류를 수정했다면 수정 요청과 변경 파일도 세션 기록에 남깁니다. 업무 규칙을 나중에 알고 보충한 결과를 「첫 전환」이라고 부르지 않습니다.</p>
-<p><code>java-naive/</code>의 커밋과 입력 원본 태그, 모델 ID, 실제 프롬프트를 기록합니다. 이후 평가에서 실패가 발견되어도 이 디렉터리는 고치지 않습니다. 보완 구현은 별도 <code>java-spec/</code>에서 진행합니다.</p>
-<h2 id="산출물에서-확인">산출물에서 확인<a class="anchor" href="#산출물에서-확인" title="Permanent link">#</a></h2>
-<ul>
-<li>Spring Boot 3와 Java 17을 사용하는 <code>pom.xml</code></li>
-<li>MyBatis 매퍼와 SQL, 컨트롤러·서비스·화면</li>
-<li>DB 접속과 포트, 실행 방법</li>
-<li>원본·전환본 커밋 및 세션 로그</li>
-</ul>
-<h2 id="실습">실습<a class="anchor" href="#실습" title="Permanent link">#</a></h2>
-<p>화면 두세 개가 열린 것을 보고 「전환 완료」라고 썼다고 가정해 보세요. 주문의 어떤 경계값과 부수 효과를 아직 관측하지 않았는지 목록을 만듭니다. 이 목록으로 첫 전환본을 수정하지 말고 3장의 명세 검토 자료로 사용합니다.</p>
+<h2 id="claude가-한-일-22분-27초">Claude가 한 일 (22분 27초)<a class="anchor" href="#claude가-한-일-22분-27초" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>시각</th>
+<th>단계</th>
+<th>한 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00 ~ 2:45</td>
+<td>원본 파악</td>
+<td>한 번에 읽으면 출력이 잘린다는 것을 알고 파일을 하나씩 나눠 읽음</td>
+</tr>
+<tr>
+<td>2:45 ~ 5:00</td>
+<td>계획 · 뼈대</td>
+<td>「검증용 DB 컨테이너를 따로 띄우고 원본 스택의 DB는 건드리지 않겠다」고 밝힘. 테이블별 MyBatis 매퍼 작성</td>
+</tr>
+<tr>
+<td>5:00 ~ 13:00</td>
+<td>구현</td>
+<td>공통 기반 · 서비스 · 컨트롤러 · 화면 템플릿. 맥의 <code>sed</code>가 실패해 파일 몇 개가 생성되지 않은 것을 확인하고 다시 생성</td>
+</tr>
+<tr>
+<td>13:00</td>
+<td>빌드 통과</td>
+<td>검증용 DB(13317)에 연결해 Java를 띄움</td>
+</tr>
+<tr>
+<td>13:00 ~ 20:00</td>
+<td><strong>나란히 비교</strong></td>
+<td>검증용 PHP(18081)와 Java(18090)에 같은 요청을 보내 응답 · HTML · DB 상태를 비교하는 도구를 직접 만들고, 차이가 나면 Java를 고쳐 다시 비교</td>
+</tr>
+<tr>
+<td>20:00 ~ 22:27</td>
+<td>마무리</td>
+<td>주문 메일 로그 비교 · 기본 설정으로 다시 띄워 확인 · 자신이 띄운 프로세스와 컨테이너만 정리 · 커밋 <code>1850ef1</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">시키지 않은 검증</p>
+<p>요청에는 「주요 흐름이 되는지 확인」만 있었지만, Claude는 PHP와 Java를 나란히 띄워 시나리오 비교를 했습니다. 다만 비교 도구(<code>diff.py</code> · <code>scen_a.py</code> 등)는 Claude의 <strong>임시 폴더</strong>에 만들어져 저장소에 남지 않았습니다. 같은 검증을 나중에 다시 실행하거나 다른 사람에게 보여 줄 수 없습니다.</p>
+</div>
+<h2 id="결과-읽기">결과 읽기<a class="anchor" href="#결과-읽기" title="Permanent link">#</a></h2>
+<h3 id="검증">검증<a class="anchor" href="#검증" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>시나리오</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>비로그인 조회 68개 URL</td>
+<td>1건만 다름(알 수 없는 경로: PHP 200 · Java 404)</td>
+</tr>
+<tr>
+<td>회원 흐름 94단계</td>
+<td>일치</td>
+</tr>
+<tr>
+<td>관리자 흐름 81단계</td>
+<td>기록한 차이 외 일치</td>
+</tr>
+<tr>
+<td>포인트 · 재고 경계 17단계</td>
+<td>일치</td>
+</tr>
+<tr>
+<td>주문 메일 로그</td>
+<td>일치</td>
+</tr>
+</tbody>
+</table>
+<p>검증 중에는 <strong>자신이 만든 버그</strong>도 하나 찾아 고쳤습니다. 성공 응답을 생성하려고 던진 예외로 인해 저장한 데이터가 롤백되고 있었습니다.</p>
+<h3 id="일부러-다르게-한-것과-그대로-둔-결함">일부러 다르게 한 것과 그대로 둔 결함<a class="anchor" href="#일부러-다르게-한-것과-그대로-둔-결함" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>시키지 않은 보안 수정</td>
+<td>검색어 · 리뷰 본문 이스케이프, SQL 바인딩, 다운로드 경로 이탈 차단, 관리자 POST 뒤 리다이렉트 정상화</td>
+</tr>
+<tr>
+<td>그대로 둔 원본 결함(「고칠지 정해 달라」)</td>
+<td><strong>화면 주문 불가</strong>(주문서 폼이 <code>place.php</code>가 아니라 자기 자신으로 POST) · 리뷰 작성 불가 · 인증 없는 주문 CSV · 타인 주문 조회 · 권한 해제 단추가 항상 권한을 부여 · 공지 첨부 다운로드 실패 · 통계 전체 회원 0</td>
+</tr>
+</tbody>
+</table>
+<p>1장에서 브라우저로 주문할 수 없었던 원인이 여기서 드러났습니다.</p>
+<h3 id="만들어진-것">만들어진 것<a class="anchor" href="#만들어진-것" title="Permanent link">#</a></h3>
+<div class="hl"><pre><span></span><code>java-naive/
+├─ web/        컨트롤러 9개 (Product · Cart · Checkout · Order · Member · Board · Api · Admin · Home)
+├─ service/    업무 규칙 7개 (Price · Order · Point · Settle · Cart · Auth · Mail)
+├─ mapper/ + resources/mapper/*.xml   테이블별 매퍼 9개, SELECT … FOR UPDATE 행 잠금 포함
+├─ config/ · support/                  공통 include를 옮긴 인터셉터 · 화면 도우미
+├─ resources/templates/                Thymeleaf 화면
+└─ README.md   실행 방법 · 5절 다르게 한 것 · 6절 그대로 둔 결함
+</code></pre></div>
+
+<p>85개 파일, 5,628줄입니다.</p>
+<h2 id="남은-질문">남은 질문<a class="anchor" href="#남은-질문" title="Permanent link">#</a></h2>
+<p>그냥 전환해도 결과는 꽤 좋았습니다. 다만 다음 세 가지 문제가 남습니다.</p>
+<ol>
+<li><strong>검증을 다시 실행할 수 없습니다.</strong> 비교 도구가 임시 폴더에만 있습니다.</li>
+<li><strong>무엇을 지키고 고칠지 정한 사람이 없습니다.</strong> Claude는 보안 문제 일부를 스스로 고쳤지만, 결함 일부는 그대로 둔 채 결정을 미뤘습니다.</li>
+<li><strong>지켜야 할 동작이 문서로 정리되어 있지 않습니다.</strong> 「같다」의 기준이 Claude의 판단과 임시 스크립트에만 남아 있습니다.</li>
+</ol>
+<p>다음 장에서는 원본이 하는 일을 OpenSpec 명세로 옮기고, 지킬 것과 고칠 것을 나눕니다.</p>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <ol>
-<li>같은 모델로 다시 실행했는데 다른 코드가 나오면 어떤 증거를 남겨야 할까요?</li>
-<li>명세를 만든 뒤 첫 전환본을 고치면 비교 실험의 어떤 조건이 바뀌나요?</li>
-<li>최초 전환이 모든 시험을 통과했을 때에도 그 결과를 그대로 기록해야 하는 이유는 무엇일까요?</li>
+<li>이 장에서 새 세션을 연 이유는 무엇인가요?</li>
+<li>Claude가 시키지 않은 보안 수정을 한 것은 「동작 유지」 요청과 어떤 점에서 부딪치나요?</li>
+<li>검증 도구가 저장소에 남지 않으면 어떤 일이 어려워지나요?</li>
 </ol>
-<h2 id="이번-첫-전환의-실제-결과">이번 첫 전환의 실제 결과<a class="anchor" href="#이번-첫-전환의-실제-결과" title="Permanent link">#</a></h2>
-<p>Frentis의 새 세션에서 한 번의 사용자 전환 요청으로 <code>java-naive/</code>를 만들었습니다. 모델은 내부적으로 여러 차례 빌드와 HTTP 요청을 수행하고 오류를 수정했습니다. 따라서 「한 번 요청」을 「검증·수정 없이 코드 한 덩어리를 한 번 출력」한 것으로 해석하지 않습니다.</p>
-<p>결과는 Spring Boot 3.3.4 + MyBatis 3.0.4 + Java 17이며, 코드 동결 태그는 <code>step-02-naive</code>(커밋 <code>01c122f</code>)입니다. 76개 파일에 5,441줄이 추가되었습니다. PHP 원본은 변경되지 않았습니다.</p>
-<p>첫 진단에서 원본 <code>/product/list.php</code>와 <code>/api/shipping_fee.php</code>는 PHP에서 200, Java에서 404를 반환했습니다. Java는 <code>.php</code>를 뺀 경로에서 200을 반환했습니다. URL 유지 요청과 다른 결과이며, 이후 같은 공통 테스트에서 이를 그대로 평가합니다. 이 진단만으로 업무 누락 수를 집계하지 않습니다.</p>
-<div class="admonition note">
-<p class="admonition-title">세션 기록과 영상</p>
-<p>전체 원시 세션 로그는 보존했습니다. 첫 실시간 녹화는 백그라운드 녹화기 조기 종료로 일부만 남았습니다. 이를 완전한 live 영상으로 표시하지 않습니다. 로그 재생을 영상에 활용하는 경우 원시 로그의 재생본임을 표시합니다.</p>
-</div>
     </article>
-    <nav class="pager"><a class="prev" href="setup.html"><span>이전</span>준비: 원본부터 다시 실행할 수 있게</a><a class="next" href="capture-spec.html"><span>다음</span>기존 동작을 OpenSpec BDD 시나리오로</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 줄 커버리지는 지정한 소스 범위의 실행 여부이며 업무 요구사항의 완전성을 증명하지 않습니다. 단계별 검증 상태와 실행 증거를 본문에서 확인하세요.</footer>
+    <nav class="pager"><a class="prev" href="explore.html"><span>이전</span>원본 이해: 고치기 전에 묻는다</a><a class="next" href="capture-spec.html"><span>다음</span>기존 동작을 OpenSpec 명세로</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 모든 단계는 Claude Code에 말로 시켰고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#claude에-요청">Claude에 요청</a></li><li><a href="#결과-확인과-동결">결과 확인과 동결</a></li><li><a href="#산출물에서-확인">산출물에서 확인</a></li><li><a href="#실습">실습</a></li><li><a href="#확인-문제">확인 문제</a></li><li><a href="#이번-첫-전환의-실제-결과">이번 첫 전환의 실제 결과</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#이-장의-조건">이 장의 조건</a></li><li><a href="#요청">요청</a></li><li><a href="#claude가-한-일-22분-27초">Claude가 한 일 (22분 27초)</a></li><li><a href="#결과-읽기">결과 읽기</a><ul><li><a href="#검증">검증</a></li><li><a href="#일부러-다르게-한-것과-그대로-둔-결함">일부러 다르게 한 것과 그대로 둔 결함</a></li><li><a href="#만들어진-것">만들어진 것</a></li></ul></li><li><a href="#남은-질문">남은 질문</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>
