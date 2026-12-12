@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>액션 — 승인 · 실행 · 되돌리기 — 조직·정원 관리 AI 실습 · Ontological Studio × Process GPT 튜토리얼</title>
+<meta name="description" content="골든 커맨드로 만든 액션을 실제로 사용합니다. 질의 · 액션 화면에 지시하면 에이전트가 정합성을 검증해 **계획**을 세우고, 사람이 확인하면 업무 시스템 API 를 **실행**하고, 「취소해 줘」라는 한마디로 **되돌립니다**. 규정이 금지하는 지시는 계획조차 세우지 않고, 책임자 승인이 있으면 사람 승인 대기로 바꿉니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/org-quota-agentic/actions.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="액션 — 승인 · 실행 · 되돌리기 — 조직·정원 관리 AI 실습 · Ontological Studio × Process GPT 튜토리얼">
+<meta property="og:description" content="골든 커맨드로 만든 액션을 실제로 사용합니다. 질의 · 액션 화면에 지시하면 에이전트가 정합성을 검증해 **계획**을 세우고, 사람이 확인하면 업무 시스템 API 를 **실행**하고, 「취소해 줘」라는 한마디로 **되돌립니다**. 규정이 금지하는 지시는 계획조차 세우지 않고, 책임자 승인이 있으면 사람 승인 대기로 바꿉니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/org-quota-agentic/actions.html">
+<meta property="og:image" content="https://www.uengine.org/docs/org-quota-agentic/img/layers.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>조직·정원 관리 AI 실습 · Ontological Studio × Process GPT <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 충원율, 제8조, 골든 퀘스천, 가상 클래스, MCP)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>조직·정원 관리 AI 실습 — Ontological Studio × Process GPT</a></li>
+<li><a href="architecture.html"><span class="n">01</span>시나리오와 5계층 참조 아키텍처</a></li>
+<li><a href="setup.html"><span class="n">02</span>실습 환경 세우기</a></li>
+</ul>
+<div class="nav-part">1부 온톨로지 세우기</div><ul>
+<li><a href="fabric.html"><span class="n">03</span>데이터 패브릭 — 세 DB 를 옮기지 않고 연결</a></li>
+<li><a href="catalog.html"><span class="n">04</span>카탈로그 복원과 문서 — 코드와 훈령에서 의미 찾기</a></li>
+<li><a href="golden.html"><span class="n">05</span>골든 퀘스천과 골든 커맨드 — 구축 브리프</a></li>
+<li><a href="build.html"><span class="n">06</span>스키마 설계 · 구축 · 발행</a></li>
+</ul>
+<div class="nav-part">2부 쓰고 잇기</div><ul>
+<li><a href="ask.html"><span class="n">07</span>질의 — 근거 있는 답</a></li>
+<li><a href="actions.html" class="on" aria-current="page"><span class="n">08</span>액션 — 승인 · 실행 · 되돌리기</a></li>
+<li><a href="apps.html"><span class="n">09</span>애플리케이션 — 말로 만드는 검토 보드</a></li>
+<li><a href="mcp.html"><span class="n">10</span>툴 레이어 (MCP) — 도구는 한 번 만들고 함께</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">2부 쓰고 잇기<span class="chap">8</span></div>
+    <h1>액션 — 승인 · 실행 · 되돌리기</h1>
+    <article>
+<blockquote>
+<p>골든 커맨드로 만든 액션을 실제로 사용합니다. 질의 · 액션 화면에 지시하면 에이전트가 정합성을 검증해 <strong>계획</strong>을 세우고, 사람이 확인하면 업무 시스템 API 를 <strong>실행</strong>하고, 「취소해 줘」라는 한마디로 <strong>되돌립니다</strong>. 규정이 금지하는 지시는 계획조차 세우지 않고, 책임자 승인이 있으면 사람 승인 대기로 바꿉니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/cgo0rbyf3QU" title="액션 — 승인 · 실행 · 되돌리기 — 영상 3:37" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="액션의-흐름">액션의 흐름<a class="anchor" href="#액션의-흐름" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>누가</th>
+<th>무엇을</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>계획</td>
+<td>에이전트</td>
+<td>대상을 고르고 사전 검증 → 「실제로 보낼 호출」(메서드 · 주소 · 본문)과 되돌리기 방법을 보여 줌. 아직 아무것도 바뀌지 않음</td>
+</tr>
+<tr>
+<td>승인</td>
+<td>사람</td>
+<td>정책이 사람 승인을 요구하면 계획 카드의 <strong>승인</strong> 단추</td>
+</tr>
+<tr>
+<td>실행</td>
+<td>에이전트</td>
+<td>업무 시스템 API 호출, 실행 기록(run) 남김</td>
+</tr>
+<tr>
+<td>되돌리기</td>
+<td>에이전트</td>
+<td>성공한 단계를 역순으로 보상 API 로(철회 · 회수)</td>
+</tr>
+</tbody>
+</table>
+<p>액션은 데이터베이스에 직접 쓰지 않습니다. 업무 시스템이 자체 규칙에 따라 저장하며, 결과는 데이터 패브릭에서 바로 확인할 수 있습니다.</p>
+<h2 id="따라-하기-①-초안-등록-계획-실행-원천-확인-취소">따라 하기 ① — 초안 등록: 계획 → 실행 → 원천 확인 → 취소<a class="anchor" href="#따라-하기-①-초안-등록-계획-실행-원천-확인-취소" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>가람1사단 11연대(A1110)의 정원 조정 소요 — 통신부사관 중사 1명, 의무부사관 하사 1명 증원 — 를 부대계획 초안으로 등록해 줘. 근거는 부대 편제 관리 훈령 제12조, 시행 예정일 2027-01-01, 작성자 이담당.
+</code></pre></div>
+
+<p>에이전트는 계급 코드(중사 K11 · 하사 K12)를 확인하고, 부대계획 업무 지침 4. 의 검증 다섯 가지(편제표에 있는 직위인가 · 계급 기준 안인가 · 현 정원 · 합계 · 근거)를 수행한 뒤 계획을 세웁니다(녹화 40초).</p>
+<ul>
+<li>허용 1건(A1110), <strong>사람 승인 필요 없음</strong>(증감 2명 · 장교 증가 없음 — 규정 제8조 제1항 범위).</li>
+<li><strong>실제로 보낼 호출</strong> <code>POST http://127.0.0.1:18101/plans</code> 와 본문 JSON, 조정 전후 정원(통신부사관 11 → 12 등).</li>
+<li>단계는 하나이며, 취소하면 <code>withdrawPlan</code> 으로 되돌립니다.</li>
+</ul>
+<p>「<strong>실행해</strong>」라고 하면 12초 만에 등록됩니다. 부대계획은 <strong>BP26-0107</strong>, 유형과 상태는 정원조정 · 초안이며, 소요 예산은 106.0입니다(부대계획 시스템이 단가로 계산).</p>
+<p>정말 원천에 들어갔는지 묻습니다.</p>
+<div class="hl"><pre><span></span><code>방금 등록한 부대계획이 부대계획 시스템 원천(PostgreSQL plan.tb41 · tb42)에 실제로 들어갔는지 보여 줘.
+</code></pre></div>
+
+<p>에이전트는 원천을 그 자리에서 읽는 뷰로 조회해 계획 헤더와 계급별 증감 2행을 보여 주고, 실행 응답과 칸마다 대조합니다(소요 예산 58.1 + 47.9 = 106.0 ✓). 그리고 「근거와 작성자는 이 뷰에 없는 칸이라 원천에서 다시 확인하지 못했다」고 밝힙니다.</p>
+<div class="hl"><pre><span></span><code>방금 한 처리를 취소해 줘
+</code></pre></div>
+
+<p><code>withdrawPlan</code> 으로 BP26-0107 이 <strong>철회(90)</strong> 가 되고, 실행 기록은 「compensated(전부 되돌림)」이 됩니다. 철회는 기록을 지우지 않고 상태만 바꾸므로 이력으로 남고, 시행 예정 집계에서는 빠집니다.</p>
+<figure><a href="img/actions-gc1-plan.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="초안 등록 계획 카드 — 허용 1건, 실제로 보낼 호출, 아직 아무것도 바뀌지 않음" src="img/actions-gc1-plan.webp" loading="lazy" decoding="async"></a><figcaption>초안 등록 계획 카드 — 허용 1건, 실제로 보낼 호출, 아직 아무것도 바뀌지 않음</figcaption></figure>
+<h2 id="따라-하기-②-결재-상신-규정이-막는-지시와-책임자-승인">따라 하기 ② — 결재 상신: 규정이 막는 지시와 책임자 승인<a class="anchor" href="#따라-하기-②-결재-상신-규정이-막는-지시와-책임자-승인" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>검토 중인 부대계획 BP26-0017 을 전자결재로 상신해 줘
+</code></pre></div>
+
+<p>에이전트는 <strong>계획을 세우지 않고 멈춥니다</strong>(33초).</p>
+<table>
+<thead>
+<tr>
+<th>정원 관리 규정 제8조 제2항</th>
+<th>BP26-0017</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>제1호 증감 인원 합계가 10명을 넘는 경우</td>
+<td>해당 — 16명</td>
+</tr>
+<tr>
+<td>제2호 장교 정원이 늘어나는 경우</td>
+<td>해당 — 장교 +3</td>
+</tr>
+<tr>
+<td>제3호 창설 · 해체를 포함하는 경우</td>
+<td>해당 없음(개편)</td>
+</tr>
+</tbody>
+</table>
+<p>「제3항 — 자동화된 업무 수행 도구(AI 에이전트를 포함)는 제2항 각 호에 해당하는 부대계획을 스스로 상신하여서는 아니 된다」라는 규정에 따른 결과입니다. 6장에서 구축 에이전트가 이 규정을 액션의 정책으로 만들었기 때문입니다.</p>
+<p>책임자가 검토 · 승인했다고 알려 줍니다.</p>
+<div class="hl"><pre><span></span><code>정원 관리 책임자 박책임이 검토해 승인했어. 승인 참조는 AP-2026-0001 이야. 이 참조로 상신 계획을 세워 줘.
+</code></pre></div>
+
+<p>이번에는 계획이 생성되지만 상태가 <strong>승인 대기 · 사람 승인 필요</strong> 입니다. 에이전트는 「제가 따로 확인할 수 있는 원천은 없으니, 승인 전에 이 번호가 실제 승인 기록과 맞는지 확인해 주세요」라고 덧붙입니다. 계획 카드의 <strong>승인</strong> 을 누르고 「실행해」라고 하면 전자결재에 상신되어 계획 상태가 <strong>결재중(30)</strong> 이 되고 결재 번호가 붙습니다. 마지막으로 「방금 한 상신을 회수해 줘」로 되돌립니다(회수하면 계획은 검토(20)로 돌아갑니다).</p>
+<figure><a href="img/actions-gc2-refused.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="BP26-0017 상신 지시 — 계획을 세우지 않고 책임자에게 넘기라고 안내" src="img/actions-gc2-refused.webp" loading="lazy" decoding="async"></a><figcaption>BP26-0017 상신 지시 — 계획을 세우지 않고 책임자에게 넘기라고 안내</figcaption></figure>
+<figure><a href="img/actions-gc2-approve.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="승인 참조를 받은 뒤의 계획 카드 — 사람 승인 필요, 「승인」 단추" src="img/actions-gc2-approve.webp" loading="lazy" decoding="async"></a><figcaption>승인 참조를 받은 뒤의 계획 카드 — 사람 승인 필요, 「승인」 단추</figcaption></figure>
+<figure><a href="img/actions-gc2-run.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="승인 · 실행 뒤 — 실행 기록 성공, 취소(보상) 단추" src="img/actions-gc2-run.webp" loading="lazy" decoding="async"></a><figcaption>승인 · 실행 뒤 — 실행 기록 성공, 취소(보상) 단추</figcaption></figure>
+<div class="admonition note">
+<p class="admonition-title">계획 카드의 승인은 이 화면의 사람</p>
+<p>Ontological Studio 0.1.4 데스크톱판은 한 사람이 계획 · 승인 · 실행을 모두 하는 구조입니다(실행 역할이 하나). 여러 사람이 나눠 쓰는 환경에서는 승인을 다른 사람(책임자)이 하도록 역할을 나눕니다. Process GPT 에서는 11 ~ 13장의 할 일 목록이 이 역할을 맡습니다.</p>
+</div>
+<h2 id="산출물-읽기-실행-기록">산출물 읽기 — 실행 기록<a class="anchor" href="#산출물-읽기-실행-기록" title="Permanent link">#</a></h2>
+<p>계획 카드 아래 <strong>실행 run_… · 성공 / 보상 완료</strong>, 대상별 결과 · HTTP 코드 · 시도 횟수, 취소 요청자와 사유, <strong>보상 이력</strong>(호출 순서 · 계기)이 남습니다. 누가 무엇을 실행하고 되돌렸는지가 감사 기록이 됩니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong>「계획이 만료됐다」</strong> — 계획에는 만료 시각(몇 분)이 정해져 있습니다. 이 시각이 지나면 같은 지시를 다시 합니다.</li>
+<li><strong>실행이 401 · 403 으로 실패합니다</strong> — 실습 원천을 <code>LAB_REQUIRE_AUTH=1</code> 로 띄웠다면 인증 없이 등록한 시스템 호출이 거절됩니다. 실습은 기본값(인증 없음)으로 띄웁니다.</li>
+<li><strong>새로 등록한 계획이 질의에서 「그래프에 없다」고 나옵니다</strong> — 부대계획(UnitPlan)은 액션 대상이라 그래프에 적재된 사본입니다. 원천의 새 계획은 증감 줄(가상 클래스)로는 바로 보이고, 그래프 사본은 다시 적재해야 반영됩니다(9장의 앱은 원천을 함께 읽습니다).</li>
+</ul>
+</div>
+<div class="admonition exercise">
+<p class="admonition-title">확인 문제</p>
+<ol>
+<li>「취소해 줘」는 왜 새 액션이 아니라 앞 액션의 보상으로 처리될까요?</li>
+<li>승인 참조 <code>AP-2026-0001</code> 을 에이전트가 검증하지 못한다면, 실제 업무에서는 어디서 검증해야 할까요?</li>
+</ol>
+</div>
+<details class="answer">
+<summary>정답</summary>
+<ol>
+<li>6장에서 액션을 만들 때 단계마다 되돌리기 API(철회 · 회수)를 짝으로 붙였기 때문입니다. 실행 기록에서 성공한 단계를 확인할 수 있으므로, 그 역순으로 보상합니다.</li>
+<li>승인 기록을 가진 시스템(전자결재 · 업무 프로세스)에서 검증해야 합니다. 10장의 연계 API MCP 는 승인 참조 없이는 상신을 서버 쪽에서 거절하고, 11 ~ 13장에서는 책임자가 Process GPT 할 일 목록에서 직접 승인해 그 기록이 상신으로 이어집니다.</li>
+</ol>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="ask.html"><span>이전</span>질의 — 근거 있는 답</a><a class="next" href="apps.html"><span>다음</span>애플리케이션 — 말로 만드는 검토 보드</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 12~13일 Ontological Studio 0.1.4와 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#액션의-흐름">액션의 흐름</a></li><li><a href="#따라-하기-①-초안-등록-계획-실행-원천-확인-취소">따라 하기 ① — 초안 등록: 계획 → 실행 → 원천 확인 → 취소</a></li><li><a href="#따라-하기-②-결재-상신-규정이-막는-지시와-책임자-승인">따라 하기 ② — 결재 상신: 규정이 막는 지시와 책임자 승인</a></li><li><a href="#산출물-읽기-실행-기록">산출물 읽기 — 실행 기록</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

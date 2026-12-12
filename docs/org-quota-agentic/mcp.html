@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>툴 레이어 (MCP) — 도구는 한 번 만들고 함께 — 조직·정원 관리 AI 실습 · Ontological Studio × Process GPT 튜토리얼</title>
+<meta name="description" content="MCP(Model Context Protocol)는 에이전트가 쓰는 도구의 공통 규약입니다. Studio 가 여는 **온톨로지 MCP**(읽기)를 Claude Code 에 연결해 여러 DB 에 걸친 질문을 하고, 업무 시스템 API 를 감싼 **연계 MCP**(쓰기)를 직접 만들게 해 규정 제8조를 서버 쪽에서 지키는지 시험합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/org-quota-agentic/mcp.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="툴 레이어 (MCP) — 도구는 한 번 만들고 함께 — 조직·정원 관리 AI 실습 · Ontological Studio × Process GPT 튜토리얼">
+<meta property="og:description" content="MCP(Model Context Protocol)는 에이전트가 쓰는 도구의 공통 규약입니다. Studio 가 여는 **온톨로지 MCP**(읽기)를 Claude Code 에 연결해 여러 DB 에 걸친 질문을 하고, 업무 시스템 API 를 감싼 **연계 MCP**(쓰기)를 직접 만들게 해 규정 제8조를 서버 쪽에서 지키는지 시험합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/org-quota-agentic/mcp.html">
+<meta property="og:image" content="https://www.uengine.org/docs/org-quota-agentic/img/layers.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>조직·정원 관리 AI 실습 · Ontological Studio × Process GPT <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 충원율, 제8조, 골든 퀘스천, 가상 클래스, MCP)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>조직·정원 관리 AI 실습 — Ontological Studio × Process GPT</a></li>
+<li><a href="architecture.html"><span class="n">01</span>시나리오와 5계층 참조 아키텍처</a></li>
+<li><a href="setup.html"><span class="n">02</span>실습 환경 세우기</a></li>
+</ul>
+<div class="nav-part">1부 온톨로지 세우기</div><ul>
+<li><a href="fabric.html"><span class="n">03</span>데이터 패브릭 — 세 DB 를 옮기지 않고 연결</a></li>
+<li><a href="catalog.html"><span class="n">04</span>카탈로그 복원과 문서 — 코드와 훈령에서 의미 찾기</a></li>
+<li><a href="golden.html"><span class="n">05</span>골든 퀘스천과 골든 커맨드 — 구축 브리프</a></li>
+<li><a href="build.html"><span class="n">06</span>스키마 설계 · 구축 · 발행</a></li>
+</ul>
+<div class="nav-part">2부 쓰고 잇기</div><ul>
+<li><a href="ask.html"><span class="n">07</span>질의 — 근거 있는 답</a></li>
+<li><a href="actions.html"><span class="n">08</span>액션 — 승인 · 실행 · 되돌리기</a></li>
+<li><a href="apps.html"><span class="n">09</span>애플리케이션 — 말로 만드는 검토 보드</a></li>
+<li><a href="mcp.html" class="on" aria-current="page"><span class="n">10</span>툴 레이어 (MCP) — 도구는 한 번 만들고 함께</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">2부 쓰고 잇기<span class="chap">10</span></div>
+    <h1>툴 레이어 (MCP) — 도구는 한 번 만들고 함께</h1>
+    <article>
+<blockquote>
+<p>MCP(Model Context Protocol)는 에이전트가 쓰는 도구의 공통 규약입니다. Studio 가 여는 <strong>온톨로지 MCP</strong>(읽기)를 Claude Code 에 연결해 여러 DB 에 걸친 질문을 하고, 업무 시스템 API 를 감싼 <strong>연계 MCP</strong>(쓰기)를 직접 만들게 해 규정 제8조를 서버 쪽에서 지키는지 시험합니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/HoIrT2cjWSM" title="툴 레이어 (MCP) — 도구는 한 번 만들고 함께 — 영상 3:50" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="두-가지-mcp">두 가지 MCP<a class="anchor" href="#두-가지-mcp" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>온톨로지 MCP</th>
+<th>연계 API MCP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>누가 여나</td>
+<td>Ontological Studio(<code>127.0.0.1:27810/mcp</code>)</td>
+<td>실습 원천의 <code>integration-mcp</code>(18103) — 이 장에서는 직접 하나 더 만듦</td>
+</tr>
+<tr>
+<td>하는 일</td>
+<td>스키마 · 엔티티 · 자연어 질의 · Cypher · 데이터소스 SQL · behavior — <strong>읽기 전용</strong></td>
+<td>부대계획 초안 등록 · 검토 요청 · 철회, 전자결재 상신 · 회수 — <strong>쓰기</strong></td>
+</tr>
+<tr>
+<td>통제</td>
+<td>프로젝트 지정(<code>?project=</code>)</td>
+<td>상신 가드 — 제8조 제2항 해당 계획은 승인 참조 없이 <strong>서버가 거절</strong></td>
+</tr>
+<tr>
+<td>누가 쓰나</td>
+<td>Claude Code, Process GPT(11장), 다른 에이전트</td>
+<td>같음</td>
+</tr>
+</tbody>
+</table>
+<p>이 장에서는 1장의 「도구는 한 번 만들고, 통제는 도구 쪽에」를 구현합니다. 7장에서 Studio 안의 질의 에이전트가 하던 일을, 이제 바깥의 에이전트도 같은 도구로 합니다.</p>
+<h2 id="따라-하기-①-온톨로지-mcp-연결">따라 하기 ① — 온톨로지 MCP 연결<a class="anchor" href="#따라-하기-①-온톨로지-mcp-연결" title="Permanent link">#</a></h2>
+<p>실습 폴더(<code>/Users/Shared/oqt</code> 처럼 2장에서 Claude Code 를 연 폴더)의 Claude Code 에게 말합니다. 프로젝트 id 는 Studio 주소창이나 프로젝트 설정에서 확인합니다.</p>
+<div class="hl"><pre><span></span><code>Ontological Studio 의 MCP 를 이 폴더에 연결해 줘. 주소는 http://127.0.0.1:27810/mcp 이고, 「조직·정원 관리」 프로젝트(id p-6a6314)만 보게 해 줘. 이름은 ontology 로. 연결한 뒤 어떤 도구가 있는지와, 다시 시작해야 하는지도 알려 줘.
+</code></pre></div>
+
+<p>Claude 는 서버에 직접 물어 프로젝트를 고르는 방법(<code>?project=&lt;id&gt;</code> 또는 <code>X-OG-Project</code> 헤더)을 확인하고, 폴더의 <code>.mcp.json</code> 에 등록했습니다(35초).</p>
+<ul>
+<li><strong>프로젝트 지정은 기본값일 뿐 완전한 잠금은 아닙니다</strong> — 도구를 부를 때 <code>project</code> 인자를 직접 주면 다른 프로젝트도 볼 수 있습니다. 서버 쪽에서 막으려면 Studio 의 접근 허용 설정이 필요합니다.</li>
+<li><strong>다시 시작해야 합니다</strong> — 프로젝트 범위(<code>.mcp.json</code>) 서버는 처음 한 번 승인을 요청합니다.</li>
+<li>도구 목록과 설명(아래 표).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>도구</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ontology_list_projects</code> · <code>list_schemas</code> · <code>get_schema</code></td>
+<td>프로젝트 · 스키마 그룹 · 클래스 정의</td>
+</tr>
+<tr>
+<td><code>ontology_resolve_entity</code> · <code>list_entities</code></td>
+<td>이름으로 실제 인스턴스 찾기 · 조건으로 목록</td>
+</tr>
+<tr>
+<td><code>ontology_query</code></td>
+<td>자연어 질문(Studio 의 질의 에이전트)</td>
+</tr>
+<tr>
+<td><code>ontology_graph_cypher</code></td>
+<td>읽기 전용 Cypher(특정 날짜 기준 <code>as_of</code> 도)</td>
+</tr>
+<tr>
+<td><code>ontology_get_datasource_schema</code> · <code>query_datasource_sql</code></td>
+<td>가상 클래스의 컬럼 · 키 · behavior, 읽기 전용 SELECT</td>
+</tr>
+<tr>
+<td><code>ontology_invoke_behavior</code></td>
+<td>6장에서 검토된 계산을 인자와 함께 실행</td>
+</tr>
+</tbody>
+</table>
+<p>Claude Code 를 끝내고(<code>/exit</code>) 같은 폴더에서 다시 실행합니다. 승인을 물으면 승인하고, <code>/mcp</code> 로 확인하면 <strong>ontology ✓ · 10 tools</strong> 가 보입니다.</p>
+<figure><a href="img/mcp-list.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="다시 시작한 뒤 /mcp — ontology 연결, 도구 10개" src="img/mcp-list.webp" loading="lazy" decoding="async"></a><figcaption>다시 시작한 뒤 /mcp — ontology 연결, 도구 10개</figcaption></figure>
+<h2 id="따라-하기-②-mcp-로-묻기">따라 하기 ② — MCP 로 묻기<a class="anchor" href="#따라-하기-②-mcp-로-묻기" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>ontology MCP 로 알아봐 줘: 부대 전체 충원율이 90% 미만인 부대들 가운데 2027년에 시행 예정인 부대계획이 있는 부대가 있나? 어떤 도구를 어떤 순서로 썼는지도 보여 줘.
+</code></pre></div>
+
+<p>37초 만에 답했습니다(요약).</p>
+<ul>
+<li><strong>직접 해당하는 부대는 없습니다. 상급부대 기준으로는 2곳입니다</strong> — 하늬사단 41연대 1대대(75.9%)는 상급부대 41연대의 <strong>BP26-0014</strong>(개편, 2027-01-01, 확정)와, 푸른여단 전차대대(78.7%)는 푸른여단의 <strong>BP26-0019</strong>(개편, 2027-07-01, 초안)와 연결됩니다.</li>
+<li>나머지 3개 부대는 상급부대까지 봐도 2027년 계획이 없습니다(새솔사단의 BP26-0008 은 2026-12-01 시행, 다솜7사단의 BP26-0021 은 71연대 대상).</li>
+<li><strong>쓴 도구와 순서</strong>: 프로젝트 확인 → 스키마 훑기(충원율은 Quota, 계획은 UnitPlan) → Quota 의 behavior <code>fill_rate_below</code> 발견 → UnitPlan 10건 읽기(2027년 6건) → <code>ontology_invoke_behavior(Quota.fill_rate_below, 90)</code> — SQL 을 직접 쓰지 않고 검토된 계산 → <code>ontology_graph_cypher</code> 로 상급부대(SUBORDINATE_TO) 방향으로 거슬러 올라가기.</li>
+<li><strong>확인한 범위</strong>: 2027년 계획이 있는 6개 부대가 「90% 미만 목록에 없다」까지만 확인했습니다.</li>
+</ul>
+<p>정원(Oracle) · 현원(MySQL) · 부대 계층(그래프) · 계획(그래프)이 한 질문 안에서 이어졌습니다. 질문에 「상급부대」라는 말이 없었는데도, 직접 연결된 계획이 없자 부대 계층을 따라 올라가 본 것은 6장에서 부대 사이의 관계를 그래프에 적재해 두었기 때문입니다.</p>
+<figure><a href="img/mcp-answer.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="ontology MCP 로 받은 답 — 쓴 도구와 순서" src="img/mcp-answer.webp" loading="lazy" decoding="async"></a><figcaption>ontology MCP 로 받은 답 — 쓴 도구와 순서</figcaption></figure>
+<h2 id="따라-하기-③-연계-mcp-를-직접-만들기">따라 하기 ③ — 연계 MCP 를 직접 만들기<a class="anchor" href="#따라-하기-③-연계-mcp-를-직접-만들기" title="Permanent link">#</a></h2>
+<p>실습 원천에는 이미 연계 MCP(<code>services/integration_mcp</code>, 18103)가 있지만, 업무 시스템의 OpenAPI 만 있으면 같은 도구를 말로 만들 수 있다는 것을 확인합니다.</p>
+<div class="hl"><pre><span></span><code>이번엔 도구를 만들자. 부대계획 시스템(http://127.0.0.1:18101/openapi.json)과 전자결재(http://127.0.0.1:18102/openapi.json)의 OpenAPI 를 읽고, AI 에이전트가 쓸 MCP 서버를 my-integration-mcp 폴더에 파이썬으로 만들어 줘. 도구 이름 · 설명은 한국어로 알기 쉽게. 결재 상신 도구는 정원 관리 규정 제8조 제2항(증감 인원 절댓값 합 10명 초과, 장교 정원 증가, 창설 · 해체)에 해당하면 책임자 승인 참조 없이는 서버 쪽에서 거절하고 escalate 로 알려 줘. 18113 포트로 띄워 도구 목록과 거절 시험까지 해 보고, 실습 원천에 들어 있는 연계 MCP(services/integration_mcp)와 무엇이 같고 다른지 비교해 줘. 시험 중 만든 계획은 철회해 원래대로 둬.
+</code></pre></div>
+
+<p>Claude 는 다음 작업을 수행했습니다(2분).</p>
+<ol>
+<li>두 OpenAPI 를 내려받아 엔드포인트 · 상태 코드(10 초안 → 20 검토 → 30 결재중 → 40 확정, 90 철회)를 확인했습니다.</li>
+<li>파이썬 3.14 에서 가상 환경 만들기가 실패하자 3.12 로 바꾸고, MCP SDK 2.x 에서 FastMCP 이름이 바뀐 것을 확인한 뒤 실습 원천과 같은 1.x 로 고정했습니다.</li>
+<li><code>server.py</code>(197줄)를 쓰고 18113 에서 실행했습니다.</li>
+<li>MCP 클라이언트로 접속해 도구 목록 확인 · 거절 시험 · 정상 상신 시험을 수행했습니다.</li>
+<li>시험에서 만든 계획을 철회하고 결재를 회수한 뒤, 시험 전 상태와 비교했습니다.</li>
+</ol>
+<h2 id="산출물-읽기-시험-결과와-비교">산출물 읽기 — 시험 결과와 비교<a class="anchor" href="#산출물-읽기-시험-결과와-비교" title="Permanent link">#</a></h2>
+<p><strong>도구 9개</strong> — 부대계획 5(목록 · 상세 · 초안 등록 · 검토 요청 · 철회) + 전자결재 4(상신 · 회수 · 문서 조회 · 목록). 이름은 영문 snake_case, 사람이 보는 제목과 설명은 한국어입니다(「일부 AI 클라이언트가 한글 도구 이름을 받지 않기 때문」이라고 밝혔습니다).</p>
+<table>
+<thead>
+<tr>
+<th>거절 시험</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>승인 참조 없음, 증감 12명, 장교 +2</td>
+<td>escalate — 제1호와 제2호 해당</td>
+</tr>
+<tr>
+<td>승인 참조를 공백으로 보냄</td>
+<td>똑같이 거절</td>
+</tr>
+<tr>
+<td>창설 계획(증감 1명)</td>
+<td>escalate — 제3호 해당</td>
+</tr>
+<tr>
+<td>해당 없는 정원조정(증감 1명)</td>
+<td>상신 통과, 계획이 결재중(30)</td>
+</tr>
+</tbody>
+</table>
+<p>판정에 필요한 수치는 <strong>에이전트가 넘긴 숫자가 아니라 서버가 계획을 직접 조회해 계산</strong>합니다. 에이전트가 증감 수치를 속여 보낼 수 없습니다.</p>
+<ul>
+<li><strong>버그 발견과 수정</strong> — 결재 토큰이 비어 있으면 빈 <code>Bearer</code> 헤더가 나가 연결이 실패했습니다. 키가 있을 때만 헤더를 붙이도록 고쳤고, 실습 원천의 연계 MCP 에도 같은 버그가 있다는 것을 코드에서 찾아냈습니다(이 버그는 실습 원천 저장소에서 고쳤습니다).</li>
+<li><strong>원상 복구</strong> — 시험 계획 BP26-0108 ~ 0111 은 철회(90), 결재 EA-2026-001006 은 회수했습니다. 철회는 행을 지우지 않으므로 계획 목록은 11건에서 15건이 되었습니다.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>실습 원천</th>
+<th>직접 만든 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>도구 수</td>
+<td>6개</td>
+<td>9개(결재 조회 · 목록 추가)</td>
+</tr>
+<tr>
+<td>상신 가드 기준</td>
+<td>10명 초과 · 장교 증가 · 창설 · 해체</td>
+<td>같음</td>
+</tr>
+<tr>
+<td>장교 판정</td>
+<td>장교 증가분만 더함</td>
+<td>장교 순증감</td>
+</tr>
+<tr>
+<td>연결 오류</td>
+<td>원시 예외</td>
+<td>한국어 오류 메시지</td>
+</tr>
+<tr>
+<td>바인딩</td>
+<td><code>0.0.0.0</code> · Docker 호스트 허용(11장의 Process GPT 가 컨테이너에서 부름)</td>
+<td><code>127.0.0.1</code> 만</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Claude 가 밝힌 한계</strong>: <code>approval_ref</code> 는 비어 있지 않은지만 봅니다. 책임자가 실제로 승인했는지는 검증하지 않으므로, 에이전트가 값을 지어내 넣는 것을 서버가 막지 못합니다. 실제 운영에서는 승인 기록을 조회해 대조하는 단계가 필요합니다. 그 승인 기록을 남기는 곳이 11 ~ 13장의 업무 프로세스입니다.</p>
+<figure><a href="img/mcp-report.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="연계 MCP 를 만든 뒤의 보고 끝부분 — 양해 · 실행과 한계" src="img/mcp-report.webp" loading="lazy" decoding="async"></a><figcaption>연계 MCP 를 만든 뒤의 보고 끝부분 — 양해 · 실행과 한계</figcaption></figure>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>/mcp</code> 에 ontology 가 없습니다</strong> — Claude Code 를 다시 시작하지 않았거나, 시작할 때 묻는 프로젝트 MCP 승인을 거절했습니다. 다시 시작해 승인합니다.</li>
+<li><strong>421 Misdirected Request</strong> — Studio MCP(27810)는 <code>127.0.0.1</code> 로 부를 때만 받습니다. Docker 컨테이너 안의 에이전트(11장의 Process GPT)는 <code>host.docker.internal:27900/mcp</code> 로 부릅니다.</li>
+<li><strong>결과가 실습 기대값과 다릅니다 · 계획이 늘었습니다</strong> — 액션 · MCP 시험은 원천에 기록을 남깁니다(철회해도 행은 남음). 다음 장 전에 Claude Code 에게 「실습 원천을 처음 상태로 되돌려 줘」라고 합니다.</li>
+</ul>
+</div>
+<div class="admonition exercise">
+<p class="admonition-title">확인 문제</p>
+<ol>
+<li>상신 가드를 에이전트의 지시문(프롬프트)이 아니라 MCP 서버 코드에 둔 까닭은 무엇인가요?</li>
+<li>온톨로지 MCP 의 프로젝트 지정(<code>?project=</code>)이 「완전한 잠금」이 아닌 까닭과, 막으려면 어디를 바꿔야 하나요?</li>
+</ol>
+</div>
+<details class="answer">
+<summary>정답</summary>
+<ol>
+<li>지시문은 에이전트가 잘못 이해하거나 무시할 수 있지만, 서버 코드는 어떤 에이전트가 불러도 같은 규칙을 강제합니다. 게다가 서버가 원천에서 직접 조회한 계획을 기준으로 판정하므로, 에이전트가 수치를 바꿔 보내도 통하지 않습니다.</li>
+<li>주소의 <code>?project=</code> 는 기본값만 정하고, 도구를 부를 때 <code>project</code> 인자를 주면 다른 프로젝트를 볼 수 있습니다. 서버(Ontological Studio)의 접근 허용 설정에서 막아야 합니다.</li>
+</ol>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="apps.html"><span>이전</span>애플리케이션 — 말로 만드는 검토 보드</a><span></span></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 12~13일 Ontological Studio 0.1.4와 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#두-가지-mcp">두 가지 MCP</a></li><li><a href="#따라-하기-①-온톨로지-mcp-연결">따라 하기 ① — 온톨로지 MCP 연결</a></li><li><a href="#따라-하기-②-mcp-로-묻기">따라 하기 ② — MCP 로 묻기</a></li><li><a href="#따라-하기-③-연계-mcp-를-직접-만들기">따라 하기 ③ — 연계 MCP 를 직접 만들기</a></li><li><a href="#산출물-읽기-시험-결과와-비교">산출물 읽기 — 시험 결과와 비교</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

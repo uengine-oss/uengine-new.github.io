@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실습 환경 세우기 — 조직·정원 관리 AI 실습 · Ontological Studio × Process GPT 튜토리얼</title>
+<meta name="description" content="이 교재에서 사용할 실습 원천(Oracle · PostgreSQL · MySQL · 업무 시스템 둘 · 연계 MCP), Ontological Studio, Process GPT 를 준비합니다. 실습 원천은 흩어진 원천을 재현한 환경이며, Claude Code 에 한 문장으로 요청해 내려받고 실행합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/org-quota-agentic/setup.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="실습 환경 세우기 — 조직·정원 관리 AI 실습 · Ontological Studio × Process GPT 튜토리얼">
+<meta property="og:description" content="이 교재에서 사용할 실습 원천(Oracle · PostgreSQL · MySQL · 업무 시스템 둘 · 연계 MCP), Ontological Studio, Process GPT 를 준비합니다. 실습 원천은 흩어진 원천을 재현한 환경이며, Claude Code 에 한 문장으로 요청해 내려받고 실행합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/org-quota-agentic/setup.html">
+<meta property="og:image" content="https://www.uengine.org/docs/org-quota-agentic/img/layers.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>조직·정원 관리 AI 실습 · Ontological Studio × Process GPT <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 충원율, 제8조, 골든 퀘스천, 가상 클래스, MCP)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>조직·정원 관리 AI 실습 — Ontological Studio × Process GPT</a></li>
+<li><a href="architecture.html"><span class="n">01</span>시나리오와 5계층 참조 아키텍처</a></li>
+<li><a href="setup.html" class="on" aria-current="page"><span class="n">02</span>실습 환경 세우기</a></li>
+</ul>
+<div class="nav-part">1부 온톨로지 세우기</div><ul>
+<li><a href="fabric.html"><span class="n">03</span>데이터 패브릭 — 세 DB 를 옮기지 않고 연결</a></li>
+<li><a href="catalog.html"><span class="n">04</span>카탈로그 복원과 문서 — 코드와 훈령에서 의미 찾기</a></li>
+<li><a href="golden.html"><span class="n">05</span>골든 퀘스천과 골든 커맨드 — 구축 브리프</a></li>
+<li><a href="build.html"><span class="n">06</span>스키마 설계 · 구축 · 발행</a></li>
+</ul>
+<div class="nav-part">2부 쓰고 잇기</div><ul>
+<li><a href="ask.html"><span class="n">07</span>질의 — 근거 있는 답</a></li>
+<li><a href="actions.html"><span class="n">08</span>액션 — 승인 · 실행 · 되돌리기</a></li>
+<li><a href="apps.html"><span class="n">09</span>애플리케이션 — 말로 만드는 검토 보드</a></li>
+<li><a href="mcp.html"><span class="n">10</span>툴 레이어 (MCP) — 도구는 한 번 만들고 함께</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">시작하기<span class="chap">2</span></div>
+    <h1>실습 환경 세우기</h1>
+    <article>
+<blockquote>
+<p>이 교재에서 사용할 실습 원천(Oracle · PostgreSQL · MySQL · 업무 시스템 둘 · 연계 MCP), Ontological Studio, Process GPT 를 준비합니다. 실습 원천은 흩어진 원천을 재현한 환경이며, Claude Code 에 한 문장으로 요청해 내려받고 실행합니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/-_2-KBlkw8Y" title="실습 환경 세우기 — 영상 3:32" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="무엇을-준비하나">무엇을 준비하나<a class="anchor" href="#무엇을-준비하나" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>준비물</th>
+<th>하는 일</th>
+<th>어디서</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>실습 원천</strong> <code>org-quota-lab</code></td>
+<td>가상의 정원관리 체계(Oracle), 부대계획 시스템(PostgreSQL), 인사 연계 · 전자결재(MySQL), 부대계획 · 전자결재 업무 시스템(REST), 연계 API MCP, 훈령 · 규정 · 지침 PDF, 예하부대 작업지</td>
+<td><a href="https://github.com/uengine-oss/org-quota-lab">github.com/uengine-oss/org-quota-lab</a> — 이 장에서 Claude Code 로 받습니다</td>
+</tr>
+<tr>
+<td><strong>Ontological Studio</strong> 0.1.4 이상</td>
+<td>데이터 패브릭 · 온톨로지 구축 · 질의 · 액션 · 앱 (3 ~ 10장)</td>
+<td><a href="../ontological-studio/install.html">Ontological Studio 튜토리얼 1장 「설치」</a></td>
+</tr>
+<tr>
+<td><strong>Process GPT</strong></td>
+<td>프로세스 · 에이전트 · 할 일 목록 (11 ~ 13장)</td>
+<td><a href="../process-gpt/install.html">Process GPT 튜토리얼 1장 「설치」</a></td>
+</tr>
+<tr>
+<td><strong>Claude Code</strong></td>
+<td>이 교재의 모든 「프롬프트」를 받는 코딩 에이전트. Ontological Studio 의 구축 에이전트로도 쓰입니다</td>
+<td><a href="https://claude.com/claude-code">claude.com/claude-code</a></td>
+</tr>
+<tr>
+<td>Docker Desktop</td>
+<td>실습 원천의 DB 세 개와 업무 시스템을 띄움</td>
+<td>메모리 여유 3GB 이상</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">모든 데이터는 가상입니다</p>
+<p>부대 이름(가람군단 · 새솔사단 · 푸른여단 …), 편제 · 정원 · 현원, 훈령 · 규정 · 지침, 사람 이름은 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다.</p>
+</div>
+<h2 id="따라-하기-①-실습-원천을-claude-code-로-받아-띄우기">따라 하기 ① — 실습 원천을 Claude Code 로 받아 띄우기<a class="anchor" href="#따라-하기-①-실습-원천을-claude-code-로-받아-띄우기" title="Permanent link">#</a></h2>
+<p>빈 폴더(예: <code>~/oqt</code>)에서 터미널을 열고 <code>claude</code> 를 실행합니다. 처음 여는 폴더여서 「이 폴더를 믿느냐」고 물으면 <strong>Yes, I trust this folder</strong> 를 고릅니다. 그다음 이렇게 말합니다.</p>
+<div class="hl"><pre><span></span><code>https://github.com/uengine-oss/org-quota-lab 저장소를 받아서 실습 원천을 띄워 줘. 다 뜨면 점검까지 돌리고, 어떤 데이터베이스 · 업무 시스템 · MCP 가 어느 포트에서 돌고 있는지와 읽기 전용 계정을 표로 정리해 줘.
+</code></pre></div>
+
+<p>Claude Code 는 다음 작업을 스스로 수행합니다(녹화에서는 1분 남짓 걸렸습니다).</p>
+<ol>
+<li>저장소를 받고 README 를 읽어 시작 순서를 파악합니다.</li>
+<li><code>tools/init-env.sh</code> 로 비밀 값 파일(<code>.env</code>)을 만듭니다. 관리자 비밀번호와 키는 무작위로 생성하며 화면에 표시하지 않습니다.</li>
+<li><code>docker compose up -d</code> 로 DB 세 개와 업무 시스템 둘, 연계 MCP 를 띄우고, 처음 한 번 Oracle 을 다시 시작해 줄인 메모리 설정을 적용합니다.</li>
+<li>점검 도구를 실행할 파이썬 가상 환경을 만듭니다. 녹화한 맥에서는 기본 파이썬 3.14 로 가상 환경을 만드는 데 실패해, Claude 가 스스로 3.12 로 바꿔 만들었습니다.</li>
+<li><code>verify.sh</code> 로 세 DB 의 행 수 · 프로시저 상태, 업무 시스템의 「초안 → 검토 → 상신 → 회수 → 철회」 왕복, 연계 MCP 의 도구 호출까지 확인하고, 점검 중 만든 데이터는 삭제해 원래 상태로 되돌립니다.</li>
+</ol>
+<h3 id="확인할-것-무엇이-어디서-도나">확인할 것 — 무엇이 어디서 도나<a class="anchor" href="#확인할-것-무엇이-어디서-도나" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>무엇</th>
+<th>주소</th>
+<th>컨테이너</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DB</td>
+<td>Oracle Free 23 — 정원관리 체계</td>
+<td><code>127.0.0.1:15211</code>, 서비스 <code>FREEPDB1</code></td>
+<td><code>oql-oracle</code></td>
+</tr>
+<tr>
+<td>DB</td>
+<td>PostgreSQL 16 — 부대계획 시스템 DB</td>
+<td><code>127.0.0.1:15432</code>, DB <code>unitplan</code></td>
+<td><code>oql-postgres</code></td>
+</tr>
+<tr>
+<td>DB</td>
+<td>MySQL 8.0 — 인사 연계 · 전자결재 DB</td>
+<td><code>127.0.0.1:13311</code></td>
+<td><code>oql-mysql</code></td>
+</tr>
+<tr>
+<td>업무 시스템</td>
+<td>부대계획 시스템</td>
+<td><code>http://127.0.0.1:18101</code> (<code>/openapi.json</code>)</td>
+<td><code>oql-plan-svc</code></td>
+</tr>
+<tr>
+<td>업무 시스템</td>
+<td>전자결재(가상)</td>
+<td><code>http://127.0.0.1:18102</code> (<code>/openapi.json</code>)</td>
+<td><code>oql-approval-svc</code></td>
+</tr>
+<tr>
+<td>MCP</td>
+<td>연계 API MCP — 도구 7개</td>
+<td><code>http://127.0.0.1:18103/mcp</code></td>
+<td><code>oql-integration-mcp</code></td>
+</tr>
+</tbody>
+</table>
+<p>읽기 전용 계정은 세 DB 모두 비밀번호가 <code>FabricRo2026</code> 입니다(실습용 고정값, 이 컴퓨터 안에서만 접근할 수 있습니다).</p>
+<table>
+<thead>
+<tr>
+<th>DB</th>
+<th>계정</th>
+<th>읽을 수 있는 범위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Oracle</td>
+<td><code>FABRIC_RO</code></td>
+<td>스키마 5개(ORG · TOE · QUOTA · CODE · HIST)의 모든 테이블 · 뷰, 읽기만 하는 프로시저</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>fabric_ro</code></td>
+<td><code>plan</code> · <code>budget</code> 의 모든 테이블, 예산 계산 함수</td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td><code>fabric_ro</code></td>
+<td><code>pers</code> · <code>eapv</code> 의 모든 테이블</td>
+</tr>
+</tbody>
+</table>
+<figure><a href="img/setup-verify.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="점검이 끝난 뒤 Claude Code 의 보고 — 세 원천 · 업무 시스템 · 연계 MCP 가 모두 통과" src="img/setup-verify.webp" loading="lazy" decoding="async"></a><figcaption>점검이 끝난 뒤 Claude Code 의 보고 — 세 원천 · 업무 시스템 · 연계 MCP 가 모두 통과</figcaption></figure>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>docker compose</code> 가 오래 멈춰 있습니다</strong> — 처음에는 Oracle 이미지(약 1.5GB)를 받고 초기화 스크립트를 돌리느라 몇 분 걸립니다. Claude 에게 「오라클 로그 보면서 기다려 줘」라고 하면 준비 문구(<code>DATABASE IS READY TO USE</code>)를 보고 이어 갑니다.</li>
+<li><strong>포트가 이미 쓰이고 있습니다</strong> — 15211 · 15432 · 13311 · 18101 ~ 18103 중 하나를 다른 프로그램이 쓰면 그 컨테이너가 뜨지 않습니다. 「어떤 프로그램이 그 포트를 쓰는지 보고, 겹치지 않는 포트로 바꿔 줘」라고 요청합니다. 바꾼 포트는 3장부터 그대로 써야 합니다.</li>
+<li><strong>파이썬 가상 환경 만들기 실패</strong> — 녹화처럼 Claude 가 다른 버전으로 다시 만듭니다. 직접 하려면 파이썬 3.10 ~ 3.13 이 필요합니다.</li>
+</ul>
+</div>
+<h2 id="따라-하기-②-ontological-studio-에-실습-프로젝트-만들기">따라 하기 ② — Ontological Studio 에 실습 프로젝트 만들기<a class="anchor" href="#따라-하기-②-ontological-studio-에-실습-프로젝트-만들기" title="Permanent link">#</a></h2>
+<p>Ontological Studio 를 설치해 처음 열면 홈에 카드 여덟 개(온톨로지 구축 · 질의·액션 · 데이터소스 · Ontological Portal · 앱 빌더 · 품질 검수 · 시스템 등록 · 설정)가 보이고, 왼쪽 아래에 <strong>에이전트 Claude Code</strong> 가 표시됩니다. 이 컴퓨터의 Claude Code 가 Studio 의 구축 · 질의 에이전트로 동작한다는 뜻입니다.</p>
+<ol class="steps">
+<li>왼쪽 위 <b>프로젝트</b>(처음엔 「기본 프로젝트」)를 누르고 <b>새 프로젝트</b>를 고릅니다.</li>
+<li>이름 <code>조직·정원 관리</code>, 설명 <code>부대 · 편제 · 정원 · 현원 · 부대계획 (실습용 가상 데이터)</code> 을 적습니다.</li>
+<li><b>예제 포함</b>은 끈 채로 둡니다 — 이 교재는 빈 프로젝트에서 시작합니다. 예제(공급망 운영)의 클래스 이름과 섞이지 않게 하려는 것입니다.</li>
+<li><b>만들고 열기</b>를 누릅니다. 열려 있던 탭은 닫힌다고 물으면 확인합니다.</li>
+</ol>
+<p>프로젝트마다 데이터소스 · 온톨로지 · 대화 · 앱 · 시스템 등록 · 실행 기록이 따로 저장됩니다.</p>
+<figure><a href="img/setup-studio-home.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="「조직·정원 관리」 프로젝트를 만든 Ontological Studio 홈" src="img/setup-studio-home.webp" loading="lazy" decoding="async"></a><figcaption>「조직·정원 관리」 프로젝트를 만든 Ontological Studio 홈</figcaption></figure>
+<h2 id="따라-하기-③-process-gpt-준비">따라 하기 ③ — Process GPT 준비<a class="anchor" href="#따라-하기-③-process-gpt-준비" title="Permanent link">#</a></h2>
+<p>Process GPT 는 <a href="../process-gpt/install.html">Process GPT 튜토리얼 1장</a>대로 설치하고, 관리자로 로그인할 수 있으면 됩니다. 11장에서 정원 담당자 · 정원 관리 책임자 계정을 동료로 등록하고, 12장에서 AI 에이전트 둘을 만듭니다.</p>
+<div class="admonition note">
+<p class="admonition-title">이 교재를 찍은 환경</p>
+<p>Ontological Studio 0.1.4(맥 Apple Silicon), Claude Code 2.1.341(Sonnet 5.5), Process GPT 는 공개 저장소의 main 버전을 개발 모드로 실행했습니다(Supabase · LiteLLM · MCP 허브는 Docker). 실습 원천은 공개 저장소의 첫 버전입니다.</p>
+</div>
+<div class="admonition exercise">
+<p class="admonition-title">확인 문제</p>
+<ol>
+<li>실습 원천의 정원(Quota)과 현원(Strength)은 각각 어느 DB 에 있나요?</li>
+<li>읽기 전용 계정만 쓰는데도 3장에서 데이터를 「연결」할 수 있는 까닭은 무엇일까요?</li>
+</ol>
+</div>
+<details class="answer">
+<summary>정답</summary>
+<ol>
+<li>정원은 Oracle 의 <code>QUOTA.TB09</code>, 현원은 MySQL 의 <code>pers.tb33</code> 입니다. 서로 다른 회사의 DB 에 나뉘어 있으므로, 두 데이터를 연결하는 조회는 데이터 패브릭이 맡습니다.</li>
+<li>데이터 패브릭은 원천을 읽기만 하며, 행을 복사하거나 쓰지 않습니다. 원천에 쓰는 일(부대계획 등록 · 결재 상신)은 업무 시스템의 API 가 맡습니다(8장).</li>
+</ol>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="architecture.html"><span>이전</span>시나리오와 5계층 참조 아키텍처</a><a class="next" href="fabric.html"><span>다음</span>데이터 패브릭 — 세 DB 를 옮기지 않고 연결</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 12~13일 Ontological Studio 0.1.4와 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-준비하나">무엇을 준비하나</a></li><li><a href="#따라-하기-①-실습-원천을-claude-code-로-받아-띄우기">따라 하기 ① — 실습 원천을 Claude Code 로 받아 띄우기</a><ul><li><a href="#확인할-것-무엇이-어디서-도나">확인할 것 — 무엇이 어디서 도나</a></li></ul></li><li><a href="#따라-하기-②-ontological-studio-에-실습-프로젝트-만들기">따라 하기 ② — Ontological Studio 에 실습 프로젝트 만들기</a></li><li><a href="#따라-하기-③-process-gpt-준비">따라 하기 ③ — Process GPT 준비</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

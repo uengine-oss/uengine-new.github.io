@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>애플리케이션 — 말로 만드는 검토 보드 — 조직·정원 관리 AI 실습 · Ontological Studio × Process GPT 튜토리얼</title>
+<meta name="description" content="지금까지 만든 온톨로지 위에 업무 화면을 말로 만듭니다. 앱 빌더의 **코드 앱**은 에이전트가 질의를 먼저 시험한 뒤 화면 코드를 직접 작성합니다. 화면은 원천을 읽기만 하고, 쓰는 일은 8장의 액션(계획 → 사람 승인 → 실행)에 맡깁니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/org-quota-agentic/apps.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="애플리케이션 — 말로 만드는 검토 보드 — 조직·정원 관리 AI 실습 · Ontological Studio × Process GPT 튜토리얼">
+<meta property="og:description" content="지금까지 만든 온톨로지 위에 업무 화면을 말로 만듭니다. 앱 빌더의 **코드 앱**은 에이전트가 질의를 먼저 시험한 뒤 화면 코드를 직접 작성합니다. 화면은 원천을 읽기만 하고, 쓰는 일은 8장의 액션(계획 → 사람 승인 → 실행)에 맡깁니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/org-quota-agentic/apps.html">
+<meta property="og:image" content="https://www.uengine.org/docs/org-quota-agentic/img/layers.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>조직·정원 관리 AI 실습 · Ontological Studio × Process GPT <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 충원율, 제8조, 골든 퀘스천, 가상 클래스, MCP)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>조직·정원 관리 AI 실습 — Ontological Studio × Process GPT</a></li>
+<li><a href="architecture.html"><span class="n">01</span>시나리오와 5계층 참조 아키텍처</a></li>
+<li><a href="setup.html"><span class="n">02</span>실습 환경 세우기</a></li>
+</ul>
+<div class="nav-part">1부 온톨로지 세우기</div><ul>
+<li><a href="fabric.html"><span class="n">03</span>데이터 패브릭 — 세 DB 를 옮기지 않고 연결</a></li>
+<li><a href="catalog.html"><span class="n">04</span>카탈로그 복원과 문서 — 코드와 훈령에서 의미 찾기</a></li>
+<li><a href="golden.html"><span class="n">05</span>골든 퀘스천과 골든 커맨드 — 구축 브리프</a></li>
+<li><a href="build.html"><span class="n">06</span>스키마 설계 · 구축 · 발행</a></li>
+</ul>
+<div class="nav-part">2부 쓰고 잇기</div><ul>
+<li><a href="ask.html"><span class="n">07</span>질의 — 근거 있는 답</a></li>
+<li><a href="actions.html"><span class="n">08</span>액션 — 승인 · 실행 · 되돌리기</a></li>
+<li><a href="apps.html" class="on" aria-current="page"><span class="n">09</span>애플리케이션 — 말로 만드는 검토 보드</a></li>
+<li><a href="mcp.html"><span class="n">10</span>툴 레이어 (MCP) — 도구는 한 번 만들고 함께</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">2부 쓰고 잇기<span class="chap">9</span></div>
+    <h1>애플리케이션 — 말로 만드는 검토 보드</h1>
+    <article>
+<blockquote>
+<p>지금까지 만든 온톨로지 위에 업무 화면을 말로 만듭니다. 앱 빌더의 <strong>코드 앱</strong>은 에이전트가 질의를 먼저 시험한 뒤 화면 코드를 직접 작성합니다. 화면은 원천을 읽기만 하고, 쓰는 일은 8장의 액션(계획 → 사람 승인 → 실행)에 맡깁니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/WKGeY7Ua-fQ" title="애플리케이션 — 말로 만드는 검토 보드 — 영상 3:35" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="대시보드와-코드-앱">대시보드와 코드 앱<a class="anchor" href="#대시보드와-코드-앱" title="Permanent link">#</a></h2>
+<p>홈의 <strong>앱 빌더</strong>를 엽니다. 왼쪽 <strong>자원 트리</strong>에는 6장에서 발행한 클래스 16개가 있고, 문장 안에서 <code>@</code> 로 참조할 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>종류</th>
+<th>누가 무엇을</th>
+<th>언제 쓰나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>대시보드</td>
+<td>클래스를 끌어 놓으면 위젯이 되고, 배치는 에이전트가</td>
+<td>숫자 · 차트를 빨리 모아 볼 때</td>
+</tr>
+<tr>
+<td>코드 앱</td>
+<td>에이전트가 화면 코드(HTML · JS)를 직접 씀</td>
+<td>목록 · 상세 · 단추처럼 업무 흐름이 있는 화면</td>
+</tr>
+</tbody>
+</table>
+<p>코드 앱은 <code>og.js</code> 로 온톨로지를 읽고(<code>query</code> — 그래프와 가상 클래스), 쓰기 작업에는 <code>act()</code> 로 Studio 의 <strong>액션 창</strong>을 엽니다. 앱이 업무 시스템 API 를 직접 부르지 않습니다.</p>
+<h2 id="따라-하기-부대계획-검토-보드">따라 하기 — 부대계획 검토 보드<a class="anchor" href="#따라-하기-부대계획-검토-보드" title="Permanent link">#</a></h2>
+<p><strong>코드 앱</strong> 을 고르고 앱 이름을 「부대계획 검토 보드」로 적은 뒤, 입력란에 만들 화면을 문장으로 씁니다. <code>@Quota</code> · <code>@Strength</code> · <code>@UnitPlan</code> 은 <code>@</code> 를 치고 클래스를 골라 넣습니다.</p>
+<div class="hl"><pre><span></span><code>정원 담당자가 쓰는 부대계획 검토 보드를 만들어 줘. 위에는 충원율 90% 미만 부대를 막대 차트로 보여 주고(@Quota · @Strength 기준, 80% 미만은 빨간색), 아래에는 @UnitPlan 목록을 상태별로 보여 줘(번호 · 부대 · 유형 · 시행 예정일 · 상태 · 증감 합계 · 소요 예산). 다른 시스템이나 에이전트가 새로 등록한 계획도 원천에서 바로 보이게 해 줘. 행을 고르면 계획 증감 줄과 근거 조항을 옆에 보여 주고, 검토 중인 계획에는 「전자결재 상신」 단추를 달아 줘.
+</code></pre></div>
+
+<p><strong>코드로 앱 만들기</strong> 를 누르면 왼쪽에 에이전트의 작업 내역이 표시되고, 오른쪽에는 「에이전트가 앱을 만들고 있습니다…」가 나타납니다. 녹화에서는 <strong>216초 · 44단계</strong> 가 걸렸습니다.</p>
+<p>에이전트는 다음 순서로 작업했습니다.</p>
+<ol>
+<li>쓸 질의를 파일(<code>q1.json</code> …)로 적어 <code>og-api query · fetch</code> 로 <strong>실제로 실행</strong>하고, 결과 행 수가 맞는지 확인했습니다.</li>
+<li>한 번에 읽을 수 있는 행이 500개까지라는 것을 알고, 정원은 <strong>계급별로 나눠 읽기</strong>로 변경했습니다.</li>
+<li>부대계획에 적용할 수 있는 액션 목록(<code>og-api actions UnitPlan</code>)을 확인했습니다.</li>
+<li>그다음에 <code>index.html</code> · <code>app.js</code> · <code>style.css</code> 를 쓰고 <code>node --check</code> 로 문법을 확인했습니다.</li>
+</ol>
+<figure><a href="img/apps-prompt.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="코드 앱 입력란 — @ 로 부른 클래스가 문장 안에 들어간다" src="img/apps-prompt.webp" loading="lazy" decoding="async"></a><figcaption>코드 앱 입력란 — @ 로 부른 클래스가 문장 안에 들어간다</figcaption></figure>
+<h2 id="산출물-읽기-에이전트의-보고">산출물 읽기 — 에이전트의 보고<a class="anchor" href="#산출물-읽기-에이전트의-보고" title="Permanent link">#</a></h2>
+<p>끝나면 에이전트가 만든 것과 한계를 보고합니다(요약).</p>
+<table>
+<thead>
+<tr>
+<th>보고</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>충원율은 2026년 정원과 가장 최근 기준일(2026-11-30) 현원을 <strong>같은 부대 · 같은 계급끼리</strong> 맞춰 계산</td>
+<td>7장 질의와 같은 규칙(규정 제2조 제2항)</td>
+</tr>
+<tr>
+<td>그래프의 UnitPlan 은 적재 때의 <strong>사본</strong> 이라, 목록은 원천의 계획 증감 줄(UnitPlanLine)을 계획번호로 묶어 만들고 <strong>30초마다</strong> 다시 읽음</td>
+<td>8장에서 액션으로 등록한 BP26-0107 이 「신규」로 보임</td>
+</tr>
+<tr>
+<td>「전자결재 상신」은 <code>act()</code> 로 <code>UnitPlan.submit_for_e_approval</code> 을 엽니다 — <strong>책임자 승인 참조는 앱이 채우지 않습니다</strong></td>
+<td>사람이 액션 창에 실제 승인 기록을 넣어야 함</td>
+</tr>
+<tr>
+<td>브라우저에서 화면을 직접 띄워 보지는 못했습니다 · 책임자 승인 해당 여부는 원천 증감 줄로 추정한 값 · 화폐 단위는 온톨로지에 없어 숫자만</td>
+<td>한계를 스스로 밝힘</td>
+</tr>
+</tbody>
+</table>
+<figure><a href="img/apps-report.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="216초 · 44단계 뒤 — 왼쪽 에이전트 보고, 오른쪽 미리보기" src="img/apps-report.webp" loading="lazy" decoding="async"></a><figcaption>216초 · 44단계 뒤 — 왼쪽 에이전트 보고, 오른쪽 미리보기</figcaption></figure>
+<h2 id="앱-탭으로-열기">앱 탭으로 열기<a class="anchor" href="#앱-탭으로-열기" title="Permanent link">#</a></h2>
+<p><strong>미리보기 새로고침</strong> 으로 확인한 뒤 <strong>앱 탭으로 열기</strong> 를 누르면 Studio 의 새 탭에서 앱이 열립니다.</p>
+<ul>
+<li><strong>위 — 충원율 90% 미만 부대</strong>: 하늬사단 41연대 1대대 75.9% · 푸른여단 전차대대 78.7%(빨강), 높새1비행단 101비행대대 84.1% · 새솔사단 21연대 1대대 86.2% · 다솜7사단 수색대대 89.1%. 7장의 답과 같은 숫자입니다. 막대에 마우스를 올리면 정원 · 현원 · 부족 계급이 표시되고, 막대를 누르면 그 부대의 계획만 아래 목록에 남습니다.</li>
+<li><strong>아래 — 부대계획 11건</strong> 이 상태별(검토 2 · 초안 1 · 결재중 1 · 확정 5 · 철회 2)로 묶여 있습니다.</li>
+<li><strong>검토</strong> 칩을 누르고 <strong>BP26-0017</strong> 을 고르면 옆 패널에 「정원 관리 책임자 승인 필요 — 제1호(증감 인원 합계 16명 &gt; 10명) · 제2호(장교 정원 +3명)」와 해당 조항, 증감 합계 · 소요 예산 · 계획 증감 줄이 나옵니다.</li>
+</ul>
+<figure><a href="img/apps-chart.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="앱 탭 — 충원율 90% 미만 부대 차트, 막대에 마우스를 올리면 정원 · 현원 · 부족 계급" src="img/apps-chart.webp" loading="lazy" decoding="async"></a><figcaption>앱 탭 — 충원율 90% 미만 부대 차트, 막대에 마우스를 올리면 정원 · 현원 · 부족 계급</figcaption></figure>
+<figure><a href="img/apps-detail.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="검토 칩 → BP26-0017 — 책임자 승인 필요 안내와 해당 조항" src="img/apps-detail.webp" loading="lazy" decoding="async"></a><figcaption>검토 칩 → BP26-0017 — 책임자 승인 필요 안내와 해당 조항</figcaption></figure>
+<h2 id="전자결재-상신을-누르면">「전자결재 상신」을 누르면<a class="anchor" href="#전자결재-상신을-누르면" title="Permanent link">#</a></h2>
+<p>단추는 업무 시스템을 직접 부르지 않고 Studio 의 <strong>액션 창</strong> 을 엽니다.</p>
+<table>
+<thead>
+<tr>
+<th>액션 창에 보이는 것</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>액션 설명과 정책</td>
+<td>6장에서 구축 에이전트가 쓴 정책 — 제8조 제2항 해당 계획은 책임자 승인 참조가 있을 때만</td>
+</tr>
+<tr>
+<td>골든 커맨드</td>
+<td>「검토 중인 부대계획 BP26-0017 을 전자결재로 상신해 줘」</td>
+</tr>
+<tr>
+<td>대상</td>
+<td>고른 계획</td>
+</tr>
+<tr>
+<td>입력</td>
+<td>정원 관리 책임자 승인 참조(approval_ref) — 비어 있음</td>
+</tr>
+<tr>
+<td>단추</td>
+<td><strong>닫기</strong> · <strong>계획 세우기</strong></td>
+</tr>
+</tbody>
+</table>
+<p>사람이 승인 참조를 넣고 <strong>계획 세우기</strong> 를 누르면 8장과 같은 계획 → 승인 → 실행이 이어집니다. 앱은 승인 참조를 지어내지 않습니다.</p>
+<figure><a href="img/apps-approve.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="「전자결재 상신」이 연 Studio 액션 창 — 설명 · 정책 · 골든 커맨드 · 대상 · 승인 참조 입력" src="img/apps-approve.webp" loading="lazy" decoding="async"></a><figcaption>「전자결재 상신」이 연 Studio 액션 창 — 설명 · 정책 · 골든 커맨드 · 대상 · 승인 참조 입력</figcaption></figure>
+<div class="admonition note">
+<p class="admonition-title">화면은 읽고, 쓰기는 액션에</p>
+<p>코드 앱이 업무 시스템 API 를 직접 부르게 만들 수도 있지만, 그러면 규정 제8조 정책 · 사람 승인 · 실행 기록 · 되돌리기를 앱마다 다시 만들어야 합니다. <code>act()</code> 로 액션 창을 열면 Studio 가 이 모든 절차를 한곳에서 관리합니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong>차트가 「정원 · 현원을 불러오는 중…」에서 멈춥니다</strong> — 3장 ③(데이터 패브릭 SQL 켜기)이 꺼져 있으면 가상 클래스를 읽지 못합니다.</li>
+<li><strong>새로 등록한 계획이 목록에 없습니다</strong> — 목록이 그래프의 UnitPlan 만 읽도록 만들어졌을 때입니다. 「원천의 계획 증감 줄로 목록을 만들어 줘」라고 다시 말하면 됩니다(이번 녹화의 에이전트는 처음부터 그렇게 했습니다).</li>
+<li><strong>에이전트가 「브라우저로 띄워 보지 못했다」고 합니다</strong> — 앱 빌더 에이전트는 질의와 문법까지만 시험합니다. 미리보기와 앱 탭에서 사람이 화면을 직접 확인합니다.</li>
+</ul>
+</div>
+<div class="admonition exercise">
+<p class="admonition-title">확인 문제</p>
+<ol>
+<li>이 앱의 목록이 그래프의 UnitPlan 대신 원천의 계획 증감 줄을 읽게 만든 까닭은 무엇인가요?</li>
+<li>「전자결재 상신」 단추가 업무 시스템 API 를 직접 부르지 않고 액션 창을 여는 것의 장점 두 가지를 말해 보십시오.</li>
+</ol>
+</div>
+<details class="answer">
+<summary>정답</summary>
+<ol>
+<li>UnitPlan 은 6장에서 그래프에 적재한 사본이라, 그 뒤 액션이나 다른 시스템이 원천에 새로 등록한 계획은 다시 적재하기 전까지 보이지 않습니다. 계획 증감 줄(UnitPlanLine)은 가상 클래스라 질의할 때마다 원천(PostgreSQL)에서 읽습니다.</li>
+<li>규정 제8조 정책과 사람 승인을 Studio 가 한곳에서 강제하고(앱이 승인 참조를 지어낼 수 없음), 실행 기록과 되돌리기(회수)가 8장과 같은 방식으로 남습니다.</li>
+</ol>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="actions.html"><span>이전</span>액션 — 승인 · 실행 · 되돌리기</a><a class="next" href="mcp.html"><span>다음</span>툴 레이어 (MCP) — 도구는 한 번 만들고 함께</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 12~13일 Ontological Studio 0.1.4와 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#대시보드와-코드-앱">대시보드와 코드 앱</a></li><li><a href="#따라-하기-부대계획-검토-보드">따라 하기 — 부대계획 검토 보드</a></li><li><a href="#산출물-읽기-에이전트의-보고">산출물 읽기 — 에이전트의 보고</a></li><li><a href="#앱-탭으로-열기">앱 탭으로 열기</a></li><li><a href="#전자결재-상신을-누르면">「전자결재 상신」을 누르면</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
