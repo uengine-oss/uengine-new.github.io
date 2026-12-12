@@ -6,9 +6,10 @@
 //   choice, shown to the others while the room waits), start: {course, holes, unit, concede, seed},
 //   seats: {uid: "s0".."s3"} (the host seats people as they come),
 //   players: {uid: {name, female, here, game (the game is open: ready to start; false while a newcomer's tutorial is
-//   on), seen (server time, every 15 s), app: web|app, tee: {on, st, n, m, pr, ok, sh, sn} (on the first tee before
-//   the round — GolfGame.FirstTee: there or not, the tutorial's step (0: none), the last practice swing's word, a
-//   practice-swing counter and whether it was good, the last shot's launch and its counter)}},
+//   on), seen (server time, every 15 s), app: web|app, tee: {on, st, n, m, pr, ok, sh, sn, cm, cn, ct} (on the first tee
+//   before the round — GolfGame.FirstTee: there or not, the tutorial's step (0: none), the last practice swing's word, a
+//   practice-swing counter and whether it was good, the last shot's launch and its counter, the last 한마디: its line
+//   (-1: typed), its counter, the typed words — GolfGame.TeeWatch)}},
 //   scores/{seed}/{seat}/{hole}: {s, p}, ai/{seed}/{hole}: {s: [4], p: [4]} (the empty seats, rolled by the host),
 //   progress/{seat}: {h, st, x, z, in, sd, rv} (where that ball lies after each shot; in = holed; sd = the round's seed;
 //     rv = shots sent so far), and between a shot and its ball's next place {sh, sn} (the launch, for the others to
@@ -358,7 +359,8 @@ function gone(d, uid) {
 const ready = (d, uid) => !gone(d, uid) && (uid === user.uid ? gameReady && !(myTut > 0)
   : (d.players[uid].game !== undefined ? !!d.players[uid].game : true) && !((d.players[uid].tee || {}).st > 0));
 /// On the first tee before the round (GolfGame.FirstTee), for the game: flat, beside the seat.
-const teeOf = (p) => { const t = p.tee || {}; return { ton: !!t.on, tst: t.st || 0, tn: t.n || 0, tm: t.m || '', tpr: t.pr || 0, tok: !!t.ok, tsh: t.sh || '', tsn: t.sn || 0 }; };
+const teeOf = (p) => { const t = p.tee || {}; return { ton: !!t.on, tst: t.st || 0, tn: t.n || 0, tm: t.m || '', tpr: t.pr || 0, tok: !!t.ok, tsh: t.sh || '', tsn: t.sn || 0,
+                                                         tcm: t.cm || 0, tcn: t.cn || 0, tct: t.ct || '' }; };
 
 /// The room, as the game sees it: four seats, a friend or an empty one (the game's 김부장 · 박사장 · 최프로).
 function seatsOf(d) {
@@ -467,7 +469,7 @@ function tellGameRoom() {
     if (sent.has(key)) continue;
     sent.add(key);
     toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h ?? -1, stroke: v.st || 0, x: v.x || 0, z: v.z || 0, holed: !!v.in, seed: v.sd || 0, ev: v.ev || '', en: v.en || 0, sh: v.sh || '', sn: v.sn || 0,
-             cm: v.cm || 0, cn: v.cn || 0, ok: v.ok || 0, okh: v.okh || 0, oks: v.oks || 0, okn: v.okn || 0, pr: v.pr || 0, pa: v.pa || 0,
+             cm: v.cm || 0, cn: v.cn || 0, ct: v.ct || '', ok: v.ok || 0, okh: v.okh || 0, oks: v.oks || 0, okn: v.okn || 0, pr: v.pr || 0, pa: v.pa || 0,
              rjh: v.rjh || 0, rjn: v.rjn || 0, rjm: v.rjm || '' });
   }
 }
@@ -509,7 +511,8 @@ window.golfWeb = {
       myTut = m.tst || 0;
       fb.update(rref(`players/${user.uid}`), {
         game: !(myTut > 0),
-        tee: { on: !!m.ton, st: myTut, n: m.tn || 0, m: (m.tm || '').slice(0, 120), pr: m.tpr || 0, ok: !!m.tok, sh: m.tsh || '', sn: m.tsn || 0 },
+        tee: { on: !!m.ton, st: myTut, n: m.tn || 0, m: (m.tm || '').slice(0, 120), pr: m.tpr || 0, ok: !!m.tok, sh: m.tsh || '', sn: m.tsn || 0,
+               cm: m.cm || 0, cn: m.cn || 0, ct: (m.ct || '').slice(0, 40) },
       });
       return;
     }
@@ -533,9 +536,9 @@ window.golfWeb = {
       fb.update(rref(`progress/${mine}`), { ev: m.ev || '', en: m.en || 0, sd: m.seed || room.data.start.seed });
     // 한마디, 오케이, a practice swing or the aim, the maker's word on a return: beside the ball's place.
     else if (['chat', 'okgive', 'act', 'rejoin'].includes(m.t) && mine && (m.seed || room.data.start)) {
-      const keys = { chat: ['cm', 'cn'], okgive: ['ok', 'okh', 'oks', 'okn'], act: ['pr', 'pa'], rejoin: ['rjh', 'rjn', 'rjm'] }[m.t];
+      const keys = { chat: ['cm', 'cn', 'ct'], okgive: ['ok', 'okh', 'oks', 'okn'], act: ['pr', 'pa'], rejoin: ['rjh', 'rjn', 'rjm'] }[m.t];
       const ch = { sd: m.seed || room.data.start.seed };
-      for (const k of keys) ch[k] = m[k] ?? 0;
+      for (const k of keys) ch[k] = k === 'ct' ? (m.ct || '').slice(0, 40) : (m[k] ?? 0);
       fb.update(rref(`progress/${mine}`), ch);
     }
     // 「돌아가기」: my scores from that hole on are gone (the maker: the empty seats' too) — the holes are played again.
