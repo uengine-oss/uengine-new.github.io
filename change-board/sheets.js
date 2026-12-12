@@ -11,8 +11,14 @@
 //     (보내기를 누른 그 자리에서), upload(file) 이 보내는 사람의 내 드라이브 「change 보드 첨부」 폴더(없으면 만듦)에 이어 올리기로
 //     올린 뒤 회사 도메인 읽기 권한(allowFileDiscovery 거짓 — 주소를 아는 회사 계정만)을 준다. 드라이브가 막히면 까닭을 담은 오류(code)
 //   · (약속 v1.4) 서랍에서 녹음한 음성(MediaRecorder — webm/opus, 사파리는 mp4)도 File 로 만들어 같은 upload 로 올린다
-//   · 토큰은 이 탭에만(sessionStorage), 한 시간. 아이폰 · 아이패드 홈 화면 앱(navigator.standalone)은 팝업이 토큰을 못 돌려주므로
+//   · (2026-12-12 Q-1212-02) 로그인 이어 가기: 토큰(한 시간짜리 access token · 끝나는 때 · 범위 · 누구)은 localStorage(cb-auth)에 두어 새 탭 ·
+//     다시 열기 · 새로 고침에도 그대로 쓰고, 마지막 회사 계정 메일만 cb-hint 에 남긴다(refresh token · 비밀값은 브라우저에 두지 않는다 — 없다).
+//     토큰이 끝났으면 cb-hint 로 조용히 다시 받는다(requestAccessToken prompt 'none' + login_hint — 창 없이 닫히는 Google 팝업). 브라우저가 누르지
+//     않은 팝업을 막거나(popup_failed_to_open) Google 이 다시 물어야 하면(interaction_required 등) 그때만 「계속하기」 단추(누르면 계정 고르기 없이).
+//     열어 둔 탭은 끝나기 10분 전부터 사람이 화면을 누를 때 같은 방법으로 새로 받는다(팝업은 누른 직후에만 열리므로). 로그아웃은 둘 다 지운다.
+//   · 아이폰 · 아이패드 홈 화면 앱(navigator.standalone)은 팝업이 토큰을 못 돌려주므로
 //     Google 로 갔다 오는 방식(OAuth redirect, 주소 #fragment, 한 번 쓰는 state 확인) — 이 페이지 주소가 승인된 리디렉션 URI 여야 한다.
+//     (이 방식은 조용히 이어 가기를 하지 않는다 — 단추를 누르면 cb-hint 로 계정 고르기만 건너뛴다)
 // 옛 작업 흐름 대시보드(web/web.js)의 로그인 문 · 말투 · 드라이브 올리기(이어 올리기 · 오류 말)를 이어받은 새 파일이다(Code.gs 흉내 · 첨부 폴더 풀은 없다).
 (function () {
   'use strict'
@@ -27,29 +33,53 @@
   var SCOUT = '조사' // (v1.14) 조사 에이전트가 찾은 것 — 수집기가 비춘다(없으면 읽지 않음)
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var KEY = 'cb-auth'
+  var HINT_KEY = 'cb-hint' // 마지막으로 들어온 회사 계정 메일 — 조용히 이어 가기(login_hint)에만 쓴다
+  var RENEW_BEFORE = 10 * 60000 // 열어 둔 탭: 끝나기 10분 전부터 사람이 누를 때 새 토큰을 받는다
   var auth = null // {access_token, exp, scope, me: {email, name}}
   var waiters = []
   var upgrade = null // 쓰기 권한을 더 받는 중: {resolve, reject, me}
+  var silent = null // 끝난 토큰을 조용히 다시 받기: null(아직) · 'trying' · 'failed'(단추를 보임)
+  var renewingAt = 0 // 열어 둔 탭에서 끝나기 전에 새로 받기 시작한 때(1분이 지나도 답이 없으면 없던 일로)
+  var renewNotBefore = 0 // 새로 받기에 실패하면 5분 동안은 누를 때마다 다시 하지 않는다
   function hasScope(granted, s) { return (' ' + String(granted || '') + ' ').indexOf(' ' + s + ' ') >= 0 }
-  try {
-    var kept = JSON.parse(sessionStorage.getItem(KEY) || 'null')
-    if (kept && kept.exp > Date.now() + 60000 && kept.me) auth = kept
-  } catch (e) { auth = null }
+  function valid(a) { return !!(a && a.access_token && a.me && a.me.email && a.exp > Date.now() + 60000) }
+  var store = (function () { try { var s = window.localStorage; s.getItem(KEY); return s } catch (e) { return null } })()
+  function sget(k) { try { return store ? store.getItem(k) : null } catch (e) { return null } }
+  function sset(k, v) { try { if (store) store.setItem(k, v) } catch (e) {} }
+  function sdel(k) { try { if (store) store.removeItem(k) } catch (e) {} }
+  function parse(s) { try { return JSON.parse(s || 'null') } catch (e) { return null } }
+  ;(function () {
+    var kept = parse(sget(KEY))
+    if (!kept) { // 옛 판은 이 탭에만(sessionStorage) 두었다 — 남은 토큰은 옮겨 온다
+      try { kept = parse(sessionStorage.getItem(KEY)); sessionStorage.removeItem(KEY) } catch (e) { kept = null }
+      if (valid(kept)) sset(KEY, JSON.stringify(kept))
+    }
+    if (valid(kept)) auth = kept
+    else if (kept) sdel(KEY) // 끝난 토큰은 지운다(계정 메일은 cb-hint 에 남는다)
+    if (auth && !sget(HINT_KEY)) sset(HINT_KEY, auth.me.email)
+  })()
+  var hint = sget(HINT_KEY) || ''
 
   // ---------- 로그인 ----------
-  function ready() { return auth && auth.exp > Date.now() + 60000 ? Promise.resolve(auth) : new Promise(function (r) { waiters.push(r); gate() }) }
+  function ready() { return valid(auth) ? Promise.resolve(auth) : new Promise(function (r) { waiters.push(r); gate() }) }
   function signedIn(a) {
     auth = a
-    try { sessionStorage.setItem(KEY, JSON.stringify(a)) } catch (e) {}
+    sset(KEY, JSON.stringify(a))
+    hint = a.me.email
+    sset(HINT_KEY, hint)
+    silent = null
+    renewingAt = 0
+    renewNotBefore = 0
     hideGate()
     var w = waiters.splice(0)
     w.forEach(function (r) { r(a) })
     whoBar()
   }
+  function dropToken() { auth = null; sdel(KEY) }
   function signOut() {
     try { if (auth && window.google && google.accounts) google.accounts.oauth2.revoke(auth.access_token, function () {}) } catch (e) {}
-    auth = null
-    try { sessionStorage.removeItem(KEY) } catch (e) {}
+    dropToken()
+    sdel(HINT_KEY) // 로그아웃하면 조용히 이어 가지 않는다
     location.reload()
   }
   var client = null
@@ -62,31 +92,108 @@
       error_callback: function (e) {
         var why = (e && (e.message || e.type)) || '창이 닫혔어요'
         if (upgrade) { var u = upgrade; upgrade = null; u.reject(new Error('쓰기 권한을 받지 못해 보내지 않았어요 — ' + why + '.')); return }
+        if (quiet()) { quietFail(e && e.type); return }
         gateMsg('로그인하지 못했어요 — ' + why + '. 다시 눌러 주세요.', true)
       },
     })
     return client
   }
+  function renewing() { return !!renewingAt && Date.now() - renewingAt < 60000 }
+  function quiet() { return silent === 'trying' || renewing() }
+  // 조용히 받지 못함: 열어 둔 탭에서 토큰이 아직 남았으면 그대로(다음 누름에 다시), 끝났으면 「계속하기」 단추
+  function quietFail(why) {
+    if (renewing()) renewNotBefore = Date.now() + 5 * 60000
+    renewingAt = 0
+    if (valid(auth)) { if (silent === 'trying') silent = null; return }
+    silent = 'failed'
+    gate()
+    gateMsg(why === 'popup_failed_to_open'
+      ? '눌러서 계속하세요 — 이 브라우저에서 www.uengine.org의 팝업을 허용하면 다음부터는 누르지 않아도 자동으로 연결돼요.'
+      : '눌러서 계속하세요.')
+  }
   function onToken(r) {
     if (upgrade) { var u = upgrade; upgrade = null; onUpgrade(r, u); return }
-    if (!r || r.error || !r.access_token) { gateMsg('로그인하지 못했어요 — ' + ((r && (r.error_description || r.error)) || '알 수 없는 오류'), true); return }
+    var q = quiet()
+    if (!r || r.error || !r.access_token) {
+      if (q) { quietFail(r && r.error); return }
+      gateMsg('로그인하지 못했어요 — ' + ((r && (r.error_description || r.error)) || '알 수 없는 오류'), true); return
+    }
     var t = { access_token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000, scope: String(r.scope || '') }
+    var want = q ? ((renewing() && auth && auth.me.email) || hint) : ''
     fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + t.access_token } })
       .then(function (x) { if (!x.ok) throw new Error('사용자 정보를 읽지 못했어요(' + x.status + ')'); return x.json() })
       .then(function (u) {
         var email = String(u.email || '')
         var dom = email.split('@')[1] || ''
+        // 조용히 받은 토큰은 그 계정(cb-hint · 지금 계정)의 것만 — 다르면 돌려주고 단추로
+        if (want && email !== want) {
+          try { google.accounts.oauth2.revoke(t.access_token, function () {}) } catch (e) {}
+          quietFail('account')
+          return
+        }
         // (회사 계정만 — hd 는 Google 이 보증하는 Workspace 도메인, 메일 도메인도 같아야 한다)
         if (CFG.domain && (dom !== CFG.domain || u.hd !== CFG.domain)) {
           try { google.accounts.oauth2.revoke(t.access_token, function () {}) } catch (e) {}
+          if (q) { renewingAt = 0; dropToken(); sdel(HINT_KEY); hint = ''; silent = 'failed' }
           gateMsg(CFG.domain + ' 계정으로만 들어올 수 있어요 — 회사 계정으로 다시 로그인해 주세요.', true)
           return
         }
         t.me = { email: email, name: String(u.name || '').trim() }
         signedIn(t)
       })
-      .catch(function (e) { gateMsg(String((e && e.message) || e), true) })
+      .catch(function (e) { if (q) { quietFail(''); return } gateMsg(String((e && e.message) || e), true) })
   }
+  // GIS 스크립트(async)가 올 때까지 — 오지 않으면 null
+  function whenGis(cb) {
+    var n = 0
+    ;(function tick() {
+      var c = tokenClient()
+      if (c || ++n > 100) { cb(c); return }
+      setTimeout(tick, 100)
+    })()
+  }
+  // 끝난 토큰을 조용히: 마지막 계정으로 prompt 'none'(화면 없이). 갔다 오기 방식(아이폰 홈 화면 앱)은 하지 않는다 — 단추에서 계정 고르기만 건너뜀
+  function trySilent() {
+    gateMsg(hint + ' 계정으로 연결 중이에요…')
+    whenGis(function (c) {
+      if (silent !== 'trying') return
+      if (!c) { quietFail('gis'); return }
+      var go = function () {
+        if (silent !== 'trying') return
+        c.requestAccessToken({ prompt: 'none', login_hint: hint })
+        setTimeout(function () { if (silent === 'trying') quietFail('') }, 20000) // 답이 없으면 단추로
+      }
+      // 뒤에 숨은 탭이면 볼 때까지 미룬다(사이트 팝업을 허용한 사람에게 다른 일 하는 중에 창이 뜨지 않게)
+      if (!document.hidden) { go(); return }
+      document.addEventListener('visibilitychange', function on() {
+        if (document.hidden) return
+        document.removeEventListener('visibilitychange', on)
+        go()
+      })
+    })
+  }
+  // 열어 둔 탭: 끝나기 10분 전부터 사람이 화면을 누르면 그 누름으로 새 토큰을 조용히(팝업은 누른 직후에만 열린다).
+  // 화면이 같은 누름으로 쓰기 권한을 묻는 중이면(upgrade) 그쪽이 먼저 — 그래서 화면의 click 처리 뒤(setTimeout 0)에 본다
+  function needRenew() {
+    return !!(auth && auth.me && !upgrade && !renewing() && silent !== 'trying' && auth.exp - Date.now() < RENEW_BEFORE && Date.now() >= renewNotBefore
+      && !(gateEl && !gateEl.hidden) && !(IOS_STANDALONE || CFG.signIn === 'redirect'))
+  }
+  document.addEventListener('click', function () {
+    if (!needRenew()) return
+    setTimeout(function () {
+      if (!needRenew()) return
+      var c = tokenClient()
+      if (!c) return
+      renewingAt = Date.now()
+      c.requestAccessToken({ prompt: 'none', login_hint: auth.me.email })
+    }, 0)
+  }, true)
+  // 다른 탭이 새 토큰을 받으면 이 탭도 그대로 쓴다
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY) return
+    var k = parse(e.newValue)
+    if (valid(k) && (!auth || k.exp > auth.exp)) signedIn(k)
+  })
   // 쓰기 권한을 더 받은 토큰: 같은 사람인지(다른 계정을 고르면 돌려준다) · 쓰기 범위가 정말 들었는지(세부 동의에서 뺄 수 있다)
   function onUpgrade(r, u) {
     if (!r || r.error || !r.access_token) { u.reject(new Error('쓰기 권한을 받지 못해 보내지 않았어요 — ' + ((r && (r.error_description || r.error)) || '알 수 없는 오류') + '.')); return }
@@ -100,7 +207,7 @@
         }
         var t = { access_token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000, scope: String(r.scope || ''), me: u.me }
         auth = t
-        try { sessionStorage.setItem(KEY, JSON.stringify(t)) } catch (e) {}
+        sset(KEY, JSON.stringify(t))
         u.resolve(t)
       })
       .catch(function (e) { u.reject(e instanceof Error ? e : new Error(String(e))) })
@@ -109,7 +216,7 @@
   // 세부 동의에서 드라이브만 빼면 쓰기 토큰은 그대로 쓰고, 올리기가 「허락하지 않음」으로 멈춘다(글은 보낼 수 있다)
   function writeAuth(opt) {
     var want = [WRITE_SCOPE].concat(opt && opt.drive ? [DRIVE_SCOPE] : [])
-    if (!(auth && auth.exp > Date.now() + 60000)) {
+    if (!valid(auth)) {
       return ready().then(function () { throw new Error('다시 로그인했어요 — 한 번 더 눌러 주세요.') })
     }
     if (want.every(function (x) { return hasScope(auth.scope, x) })) return Promise.resolve(auth)
@@ -150,32 +257,53 @@
     onToken(p.error ? { error: p.error, error_description: p.error_description } : { access_token: p.access_token, expires_in: p.expires_in, scope: p.scope })
     return true
   }
+  // 단추: 마지막 계정이 있으면 login_hint 로 계정 고르기를 건너뛴다(이미 허락했으면 창이 저절로 닫힌다)
   function signIn() {
-    if (IOS_STANDALONE || CFG.signIn === 'redirect') { redirectSignIn(); return }
+    if (IOS_STANDALONE || CFG.signIn === 'redirect') { redirectSignIn(SCOPES, hint); return }
     var c = tokenClient()
     if (!c) { gateMsg('Google 로그인을 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요.', true); return }
-    c.requestAccessToken({ prompt: '' })
+    c.requestAccessToken(hint ? { prompt: '', login_hint: hint } : { prompt: '' })
   }
 
-  // ---------- 로그인 문(처음, 그리고 한 시간이 지났을 때) ----------
+  // ---------- 로그인 문(처음, 그리고 토큰이 끝났는데 조용히 다시 받지 못했을 때) ----------
   var gateEl = null
   function gate() {
-    if (gateEl) { gateEl.hidden = false; return }
-    var d = document.createElement('div')
-    d.className = 'cb-gate'
-    d.setAttribute('role', 'dialog')
-    d.setAttribute('aria-modal', 'true')
-    d.setAttribute('aria-labelledby', 'cbGateTitle')
-    d.innerHTML = '<div class="cb-card"><h2 id="cbGateTitle">소프트웨어 공장</h2>'
-      + '<p class="cb-sub">' + (CFG.domain ? esc(CFG.domain) + ' Google 계정으로 로그인하세요. ' : '') + 'change 보드 시트를 볼 수 있는 사람만 들어올 수 있어요.</p>'
-      + (CFG.clientId ? '<button type="button" class="btn primary cb-in">Google 계정으로 로그인</button>' : '<p class="cb-msg bad">Google 로그인 설정(클라이언트 ID)이 아직 없어요 — 관리자가 설정하면 열려요.</p>')
-      + '<p class="cb-msg" role="status" aria-live="polite"></p>'
-      + '<p class="cb-foot">들어올 때는 시트 읽기 권한만 물어요. 검수 · 피드백을 보낼 때만 시트 편집 권한을 따로 묻습니다.</p></div>'
-    document.body.appendChild(d)
-    gateEl = d
-    var b = d.querySelector('.cb-in')
-    if (b) { b.addEventListener('click', signIn); setTimeout(function () { b.focus() }, 50) }
-    if (auth) gateMsg('로그인한 지 한 시간이 지났어요 — 다시 로그인해 주세요.')
+    if (!gateEl) {
+      var d = document.createElement('div')
+      d.className = 'cb-gate'
+      d.setAttribute('role', 'dialog')
+      d.setAttribute('aria-modal', 'true')
+      d.setAttribute('aria-labelledby', 'cbGateTitle')
+      d.innerHTML = '<div class="cb-card"><h2 id="cbGateTitle">소프트웨어 공장</h2>'
+        + '<p class="cb-sub"></p>'
+        + (CFG.clientId ? '<button type="button" class="btn primary cb-in" hidden></button>' : '<p class="cb-msg bad">Google 로그인 설정(클라이언트 ID)이 아직 없어요 — 관리자가 설정하면 열려요.</p>')
+        + '<p class="cb-msg" role="status" aria-live="polite"></p>'
+        + '<p class="cb-foot">들어올 때는 시트 읽기 권한만 물어요. 검수 · 피드백을 보낼 때만 시트 편집 권한을 따로 묻습니다.</p></div>'
+      document.body.appendChild(d)
+      gateEl = d
+      var b = d.querySelector('.cb-in')
+      if (b) b.addEventListener('click', signIn)
+    }
+    gateEl.hidden = false
+    renewingAt = 0 // (열어 둔 탭의 새로 받기가 늦게 답하면 보통 로그인처럼 받는다)
+    // 마지막 계정이 있으면 먼저 조용히(단추 없이 「연결 중」) — 못 하면 quietFail 이 단추를 보인다
+    if (silent === null && hint && CFG.clientId && !(IOS_STANDALONE || CFG.signIn === 'redirect')) {
+      silent = 'trying'
+      paintGate()
+      trySilent()
+      return
+    }
+    paintGate()
+  }
+  function paintGate() {
+    var sub = gateEl.querySelector('.cb-sub'), b = gateEl.querySelector('.cb-in')
+    sub.textContent = (hint ? hint + ' 계정으로 계속해요. ' : CFG.domain ? CFG.domain + ' Google 계정으로 로그인하세요. ' : '')
+      + 'change 보드 시트를 볼 수 있는 사람만 들어올 수 있어요.'
+    if (!b) return
+    b.textContent = hint ? '계속하기' : 'Google 계정으로 로그인'
+    var show = silent !== 'trying'
+    if (show && b.hidden) setTimeout(function () { b.focus() }, 50)
+    b.hidden = !show
   }
   function hideGate() { if (gateEl) gateEl.hidden = true }
   function gateMsg(t, bad) { gate(); var m = gateEl.querySelector('.cb-msg[role=status]'); m.textContent = t; m.className = 'cb-msg' + (bad ? ' bad' : '') }
@@ -199,7 +327,7 @@
     return ready().then(function (a) {
       return fetch(API + encodeURIComponent(CFG.sheetId) + path, { headers: { Authorization: 'Bearer ' + a.access_token } })
     }).then(function (r) {
-      if (r.status === 401) { auth = null; try { sessionStorage.removeItem(KEY) } catch (e) {} return api(path) }
+      if (r.status === 401) { dropToken(); return api(path) }
       if (r.status === 403 || r.status === 404) throw new Error('이 시트를 볼 권한이 없어요 — 시트 주인에게 공유를 부탁해 주세요.')
       if (!r.ok) return r.text().then(function (t) { throw new Error('시트 API ' + r.status + ': ' + t.slice(0, 160)) })
       return r.json()
@@ -291,8 +419,7 @@
           var msg = ''
           try { msg = (JSON.parse(t).error || {}).message || '' } catch (e) { msg = t.slice(0, 160) }
           if (r.status === 401) {
-            auth = null
-            try { sessionStorage.removeItem(KEY) } catch (e) {}
+            dropToken()
             throw new Error('로그인이 끝났어요 — 다시 로그인한 뒤 눌러 주세요.')
           }
           if (r.status === 403 || (r.status === 400 && /protect/i.test(msg))) {
@@ -350,7 +477,7 @@
   }
   function readJson(r) { return r.text().then(function (t) { try { return JSON.parse(t) } catch (e) { return null } }) }
   function driveToken() {
-    if (!(auth && auth.exp > Date.now() + 60000)) return Promise.reject(uerr('auth', DMSG.auth))
+    if (!valid(auth)) return Promise.reject(uerr('auth', DMSG.auth))
     if (!hasScope(auth.scope, DRIVE_SCOPE)) return Promise.reject(uerr('consent', DMSG.consent))
     return Promise.resolve(auth.access_token)
   }
