@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시나리오와 5계층 참조 아키텍처 — 조직·정원 관리 AI 실습 · Ontological Studio × Process GPT 튜토리얼</title>
+<meta name="description" content="흩어진 조직 · 편제 · 정원 데이터 위에 AI 에이전트를 활용하려면 무엇이 필요한지, 다섯 계층(피지컬 데이터 · 시맨틱 온톨로지 · 툴 · 에이전트 · 비즈니스 프로세스)과 공통 기반으로 나눠 이해합니다. 이 교재에서는 각 장마다 이 그림의 한 칸에 해당하는 부분을 실제로 구현합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/org-quota-agentic/architecture.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="시나리오와 5계층 참조 아키텍처 — 조직·정원 관리 AI 실습 · Ontological Studio × Process GPT 튜토리얼">
+<meta property="og:description" content="흩어진 조직 · 편제 · 정원 데이터 위에 AI 에이전트를 활용하려면 무엇이 필요한지, 다섯 계층(피지컬 데이터 · 시맨틱 온톨로지 · 툴 · 에이전트 · 비즈니스 프로세스)과 공통 기반으로 나눠 이해합니다. 이 교재에서는 각 장마다 이 그림의 한 칸에 해당하는 부분을 실제로 구현합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/org-quota-agentic/architecture.html">
+<meta property="og:image" content="https://www.uengine.org/docs/org-quota-agentic/img/layers.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>조직·정원 관리 AI 실습 · Ontological Studio × Process GPT <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 충원율, 제8조, 골든 퀘스천, 가상 클래스, MCP)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>조직·정원 관리 AI 실습 — Ontological Studio × Process GPT</a></li>
+<li><a href="architecture.html" class="on" aria-current="page"><span class="n">01</span>시나리오와 5계층 참조 아키텍처</a></li>
+<li><a href="setup.html"><span class="n">02</span>실습 환경 세우기</a></li>
+</ul>
+<div class="nav-part">1부 온톨로지 세우기</div><ul>
+<li><a href="fabric.html"><span class="n">03</span>데이터 패브릭 — 세 DB 를 옮기지 않고 연결</a></li>
+<li><a href="catalog.html"><span class="n">04</span>카탈로그 복원과 문서 — 코드와 훈령에서 의미 찾기</a></li>
+<li><a href="golden.html"><span class="n">05</span>골든 퀘스천과 골든 커맨드 — 구축 브리프</a></li>
+<li><a href="build.html"><span class="n">06</span>스키마 설계 · 구축 · 발행</a></li>
+</ul>
+<div class="nav-part">2부 쓰고 잇기</div><ul>
+<li><a href="ask.html"><span class="n">07</span>질의 — 근거 있는 답</a></li>
+<li><a href="actions.html"><span class="n">08</span>액션 — 승인 · 실행 · 되돌리기</a></li>
+<li><a href="apps.html"><span class="n">09</span>애플리케이션 — 말로 만드는 검토 보드</a></li>
+<li><a href="mcp.html"><span class="n">10</span>툴 레이어 (MCP) — 도구는 한 번 만들고 함께</a></li>
+</ul></aside>
+  <main class="doc">
+    <div class="crumb">시작하기<span class="chap">1</span></div>
+    <h1>시나리오와 5계층 참조 아키텍처</h1>
+    <article>
+<blockquote>
+<p>흩어진 조직 · 편제 · 정원 데이터 위에 AI 에이전트를 활용하려면 무엇이 필요한지, 다섯 계층(피지컬 데이터 · 시맨틱 온톨로지 · 툴 · 에이전트 · 비즈니스 프로세스)과 공통 기반으로 나눠 이해합니다. 이 교재에서는 각 장마다 이 그림의 한 칸에 해당하는 부분을 실제로 구현합니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/pItzIIEZXMc" title="시나리오와 5계층 참조 아키텍처 — 영상 3:25" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="이-교재의-무대-가상의-군-조직-정원-관리">이 교재의 무대 — 가상의 군 조직 정원 관리<a class="anchor" href="#이-교재의-무대-가상의-군-조직-정원-관리" title="Permanent link">#</a></h2>
+<p>이 교재는 가상의 군 조직에서 <strong>부대 · 편제 · 정원</strong>을 관리하는 업무를 다룹니다. 부대 이름(가람군단, 새솔사단, 푸른여단 …)과 숫자, 훈령 · 규정은 모두 교육용으로 지어낸 것입니다.</p>
+<p>정원 담당자의 하루는 이렇습니다.</p>
+<ol>
+<li>예하부대가 정원 조정 소요를 <strong>엑셀 작업지</strong>로 만들어 메일로 보냅니다.</li>
+<li>담당자는 작업지를 모아 각 행마다 <strong>현행 편제표에 있는 직위인지, 계급 기준 안인지, 현 정원이 맞는지, 근거 조항을 적었는지</strong> 확인합니다.</li>
+<li>검증을 통과한 행으로 <strong>부대계획 초안</strong>을 만들고, 정원 증감에 따른 <strong>소요 예산</strong>을 추가합니다.</li>
+<li>조정 폭이 크거나 장교 정원이 늘면 <strong>정원 관리 책임자의 승인</strong>을 받습니다.</li>
+<li><strong>전자결재로 상신</strong>합니다.</li>
+</ol>
+<p>이 일에 필요한 데이터는 한곳에 있지 않습니다.</p>
+<table>
+<thead>
+<tr>
+<th>원천</th>
+<th>들어 있는 것</th>
+<th>형식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>정원관리 체계</td>
+<td>부대, 편제표 · 직위, 정원, 공통코드, 편제 개정 이력</td>
+<td>Oracle — 업무별 스키마(테이블스페이스)</td>
+</tr>
+<tr>
+<td>부대계획 시스템</td>
+<td>부대계획, 계획 정원 증감, 계급별 인건비 단가</td>
+<td>PostgreSQL</td>
+</tr>
+<tr>
+<td>인사정보체계 연계 · 전자결재</td>
+<td>현원, 결재 문서</td>
+<td>MySQL</td>
+</tr>
+<tr>
+<td>훈령 · 규정 · 지침</td>
+<td>부대 분류 기준, 계급 기준, 충원율 기준, 승인 권한</td>
+<td>문서(PDF · 한글)</td>
+</tr>
+<tr>
+<td>예하부대 작업지</td>
+<td>정원 조정 소요</td>
+<td>엑셀</td>
+</tr>
+</tbody>
+</table>
+<p>테이블 이름은 <code>TB09</code>, 컬럼 이름은 <code>C085</code> 같은 코드이고, 외래키도 선언돼 있지 않습니다. "육군 보병부대는 몇 개인가?" 한 문장에 답하려 해도 부대 테이블과 공통코드를 잇고, 훈령 제7조의 분류 기준(기계화보병은 포함, 본부 · 직할대와 해체 부대는 제외)을 알아야 합니다. 이 세 가지 정보는 서로 연결되어 있지 않습니다.</p>
+<h2 id="ai-에이전트를-데이터에-그냥-연결하면">AI 에이전트를 데이터에 그냥 연결하면<a class="anchor" href="#ai-에이전트를-데이터에-그냥-연결하면" title="Permanent link">#</a></h2>
+<p>에이전트에게 데이터베이스 세 개와 문서를 모두 열어 주면 어떻게 될까요? 에이전트는 컬럼 이름과 타입을 읽을 수 있습니다. 하지만 <strong>정원과 현원을 어느 키로 이어야 하는지</strong>(부대코드만이 아니라 부대코드 + 계급코드), <strong>어느 조항이 이 판단의 근거인지</strong>는 스키마 어디에도 명시되어 있지 않습니다. 근거 없이 판단한 에이전트는 그럴듯하지만 틀린 숫자를 내고, 잘못된 조치를 실행할 수 있습니다.</p>
+<p>그래서 데이터와 에이전트 사이에 <strong>계층</strong>을 둡니다.</p>
+<h2 id="다섯-계층">다섯 계층<a class="anchor" href="#다섯-계층" title="Permanent link">#</a></h2>
+<figure><a href="img/layers.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="5계층 참조 아키텍처" src="img/layers.webp" loading="lazy" decoding="async"></a><figcaption>5계층 참조 아키텍처</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>계층</th>
+<th>아는 것</th>
+<th>이 교재에서 만드는 것</th>
+<th>장</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>⑤ 비즈니스 프로세스</td>
+<td>책임 — 누가 판단하고 승인하나</td>
+<td>Process GPT 「부대계획 수립」 프로세스, 할 일 목록, 책임자 승인</td>
+<td>11 · 13</td>
+</tr>
+<tr>
+<td>④ 에이전트</td>
+<td>판단 — 이 태스크를 어떻게 처리하나</td>
+<td>정원 검증 에이전트, 부대계획 기안 에이전트</td>
+<td>12 · 13</td>
+</tr>
+<tr>
+<td>③ 툴 (MCP)</td>
+<td>실행 수단 — 어떤 도구로</td>
+<td>온톨로지 MCP, 연계 API MCP(부대계획 · 전자결재), 액션</td>
+<td>8 · 10</td>
+</tr>
+<tr>
+<td>② 시맨틱 · 온톨로지</td>
+<td>의미와 관계 — 무엇이 어디에 있고 무엇과 이어지나</td>
+<td>「조직 · 정원 관리」 온톨로지(카탈로그 + 지식그래프 + 조항)</td>
+<td>4 ~ 7</td>
+</tr>
+<tr>
+<td>① 피지컬 데이터</td>
+<td>값 — 실제 데이터</td>
+<td>데이터 패브릭(Oracle · PostgreSQL · MySQL 9개 데이터소스)</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>아래층은 <strong>값</strong>을, 가운데층은 <strong>의미</strong>를, 맨 위층은 <strong>책임</strong>을 가집니다. 에이전트가 업무 한 건을 처리하는 과정도 아래에서 위로 이어집니다. 데이터를 조회하고 → 그 데이터의 의미와 관계를 확인하고 → 필요한 도구를 호출해 → 판단한 뒤 초안을 만들고 → 사람이 승인하면 실행합니다.</p>
+<h3 id="①-피지컬-데이터-옮기지-않고-연결합니다">① 피지컬 데이터 — 옮기지 않고 연결합니다<a class="anchor" href="#①-피지컬-데이터-옮기지-않고-연결합니다" title="Permanent link">#</a></h3>
+<p>데이터를 한곳으로 옮겨 합치는 방법은 복제본 동기화, 원본과의 불일치, 저장 비용과 이관 기간, 보안 등급이 다른 데이터가 섞이는 문제를 낳습니다. <strong>데이터 패브릭</strong>은 데이터를 제자리에 둔 채 연결하고, 원천의 종류가 달라도 하나의 창구로 조회하게 합니다. 분석용 데이터웨어하우스가 따로 필요하다면 별도로 설계합니다. 패브릭은 조회 창구 역할을 합니다.</p>
+<h3 id="②-시맨틱-온톨로지-dba-의-머릿속을-계층으로">② 시맨틱 · 온톨로지 — DBA 의 머릿속을 계층으로<a class="anchor" href="#②-시맨틱-온톨로지-dba-의-머릿속을-계층으로" title="Permanent link">#</a></h3>
+<p>코드로 이름 붙인 테이블의 의미를 파악할 단서는 두 곳에 있습니다. <strong>DDL</strong>(컬럼과 타입)과 <strong>기존 소스 코드</strong>(저장 프로시저의 주석과 조인 조건)입니다. 「부대별 인가 정원 대비 현원 산출」이라는 주석과 <code>a.C001 = b.C001 AND a.C012 = b.C012</code> 라는 조인 조건이 정원과 현원을 잇는 법을 알려 줍니다. 여기에 훈령 · 규정의 조항을 함께 올리면, 숫자와 그 근거를 하나의 지도에서 볼 수 있습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">완전 자동화는 아닙니다</p>
+<p>메타 추출 · 코드 해석 · 관계 추론은 에이전트가 하지만, 도메인 검증 · 클래스 설계의 확정 · 승인은 사람이 합니다. 실제 사업에서 카탈로그 구축은 공수의 상당 부분을 차지합니다. 이 교재에서도 구축 에이전트가 「사람이 판단할 것」을 품질 검수에 남깁니다(6장).</p>
+</div>
+<h3 id="근거-있는-답-세-갈래-검색을-하나로">근거 있는 답 — 세 갈래 검색을 하나로<a class="anchor" href="#근거-있는-답-세-갈래-검색을-하나로" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>경로</th>
+<th>동작</th>
+<th>강점</th>
+<th>약점</th>
+<th>이 교재의 질문</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>문서 검색(벡터)</td>
+<td>비슷한 문단 상위 몇 건</td>
+<td>문서 근거</td>
+<td>잘린 문단에 예외 조항이 있으면 틀림</td>
+<td>조항 원문 확인</td>
+</tr>
+<tr>
+<td>SQL(Text-to-SQL)</td>
+<td>스키마로 SQL 을 만들어 실행</td>
+<td>실패하면 「답 못 함」, 성공하면 DB 의 정확한 값</td>
+<td>조인 키 정보가 있어야 함</td>
+<td>충원율 · 예산 집계</td>
+</tr>
+<tr>
+<td>그래프</td>
+<td>적재할 때 관계를 함께 저장, 여러 단계를 한 번에</td>
+<td>다단계 관계에서 누락이 구조적으로 없음</td>
+<td>스키마 설계 필요</td>
+<td>부대 → 편제표 → 직위 → 계급 기준</td>
+</tr>
+</tbody>
+</table>
+<p>실제로는 질문 유형에 따라 검색 경로를 선택하고, 확인된 근거만 묶어 답합니다(7장).</p>
+<h3 id="③-툴-도구는-한-번-만들고-함께-사용합니다">③ 툴 — 도구는 한 번 만들고 함께 사용합니다<a class="anchor" href="#③-툴-도구는-한-번-만들고-함께-사용합니다" title="Permanent link">#</a></h3>
+<p>에이전트마다 도구를 따로 만들면 기능이 중복되고, 권한과 감사 지점이 흩어집니다. 그래서 <strong>MCP 서버 풀</strong>을 둡니다. 이 교재에서는 온톨로지 MCP(질의)와 연계 API MCP(부대계획 등록 · 결재 상신)를 만들고, 쓰기 도구에는 규정 제8조의 <strong>승인 기준을 도구 쪽에서 강제</strong>합니다(10장). RPA 와 AI 에이전트의 차이는 길을 사람이 정하느냐 스스로 찾느냐일 뿐, 사용하는 도구는 같습니다.</p>
+<h3 id="④-에이전트-무엇을-누구에게-맡길까">④ 에이전트 — 무엇을 누구에게 맡길까<a class="anchor" href="#④-에이전트-무엇을-누구에게-맡길까" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>판단이 표준적</th>
+<th>판단이 상황마다 다름</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>반복적</strong></td>
+<td>RPA — 정해진 길, 실행 비용 없음, 재현 가능</td>
+<td>AI 에이전트 — 길을 스스로 찾음</td>
+</tr>
+<tr>
+<td><strong>비반복 · 단발</strong></td>
+<td>기존 시스템 기능 · 배치</td>
+<td>사람 — 판단 · 승인</td>
+</tr>
+</tbody>
+</table>
+<p>예하부대 작업지는 부대마다 · 상황마다 형식과 판단이 달라 처리 경로를 고정할 수 없습니다. 그래서 「취합 · 검증 · 기안」은 에이전트가, 「책임이 따르는 승인」은 사람이 맡습니다(12장).</p>
+<h3 id="⑤-비즈니스-프로세스-사람과-ai-가-함께-일하는-자리">⑤ 비즈니스 프로세스 — 사람과 AI 가 함께 일하는 자리<a class="anchor" href="#⑤-비즈니스-프로세스-사람과-ai-가-함께-일하는-자리" title="Permanent link">#</a></h3>
+<p>프로세스에는 계층이 있습니다(메가 → 메이저 → 메인 → 서브 → 태스크). AI 에이전트가 맡는 것은 가장 낮은 <strong>태스크</strong> 단위이고, 그 위 계층에서는 사람과 업무를 조율합니다. <strong>가드레일</strong>이 실행 직전에 이 작업을 해도 되는지 확인하고, 자체 승인 범위를 넘으면 사람에게 넘깁니다. 사람에게 배정된 일은 <strong>할 일 목록</strong>에 쌓이고, 사람은 중요한 판단과 승인만 합니다(11 · 13장).</p>
+<h3 id="공통-기반">공통 기반<a class="anchor" href="#공통-기반" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>LLM 프록시</strong> — 모든 모델 호출이 지나는 관문. 감사 기록, 부서별 사용량, 비식별화, 보안 등급별 모델 분리.</li>
+<li><strong>에이전트 옵스</strong> — 어떤 에이전트가 어떤 도구를 부르고 어떤 지식을 참조했는지, 어디서 지연 · 실패했는지.</li>
+<li><strong>실행 기반</strong> — 에이전트 한 건이 실행되는 동안 자원을 점유하므로, 작업 큐와 여러 실행기(파드)가 일감을 나눠 갖는 구조.</li>
+</ul>
+<h2 id="다섯-문장">다섯 문장<a class="anchor" href="#다섯-문장" title="Permanent link">#</a></h2>
+<ol>
+<li>데이터는 옮기지 않습니다.</li>
+<li>의미는 계층으로 담습니다.</li>
+<li>근거 없이 답하지 않습니다.</li>
+<li>도구는 공유하고 통제합니다.</li>
+<li>판단은 사람이 합니다.</li>
+</ol>
+<div class="admonition exercise">
+<p class="admonition-title">확인 문제</p>
+<ol>
+<li>「육군 보병부대 수」를 병과 코드만으로 세면 왜 틀리나요? 이 교재의 어느 계층이 그것을 막나요?</li>
+<li>예하부대 작업지 취합을 RPA 가 아니라 AI 에이전트에게 맡기는 까닭을 두 축(반복성 · 판단의 성격)으로 설명해 보십시오.</li>
+<li>「도구 쪽에서 승인 기준을 강제한다」는 것은 에이전트의 판단과 무엇이 다른가요?</li>
+</ol>
+</div>
+<details class="answer">
+<summary>정답</summary>
+<ol>
+<li>훈령 제7조는 기계화보병을 포함하고, 본부 · 직할대와 해체 부대를 제외하도록 정합니다. 이 기준은 데이터베이스가 아니라 문서에 있습니다. 시맨틱 · 온톨로지 계층이 부대 데이터와 조항을 한 지도에 올려 두 가지를 함께 보게 합니다.</li>
+<li>반복적이지만 작업지 형식과 판단 기준이 부대 · 상황마다 달라 처리 경로를 고정할 수 없습니다. 따라서 「반복 × 상황별 판단」에 해당하는 AI 에이전트에게 맡깁니다.</li>
+<li>에이전트는 상황을 보고 판단하지만 틀릴 수 있습니다. 도구가 규정의 수치 기준(증감 합계 10명 초과, 장교 증원 등)을 스스로 검사해 사람 승인 참조가 없는 요청을 거절하면, 에이전트의 판단과 상관없이 넘을 수 없는 선이 생깁니다.</li>
+</ol>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="index.html"><span>이전</span>조직·정원 관리 AI 실습 — Ontological Studio × Process GPT</a><a class="next" href="setup.html"><span>다음</span>실습 환경 세우기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 12~13일 Ontological Studio 0.1.4와 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#이-교재의-무대-가상의-군-조직-정원-관리">이 교재의 무대 — 가상의 군 조직 정원 관리</a></li><li><a href="#ai-에이전트를-데이터에-그냥-연결하면">AI 에이전트를 데이터에 그냥 연결하면</a></li><li><a href="#다섯-계층">다섯 계층</a><ul><li><a href="#①-피지컬-데이터-옮기지-않고-연결합니다">① 피지컬 데이터 — 옮기지 않고 연결합니다</a></li><li><a href="#②-시맨틱-온톨로지-dba-의-머릿속을-계층으로">② 시맨틱 · 온톨로지 — DBA 의 머릿속을 계층으로</a></li><li><a href="#근거-있는-답-세-갈래-검색을-하나로">근거 있는 답 — 세 갈래 검색을 하나로</a></li><li><a href="#③-툴-도구는-한-번-만들고-함께-사용합니다">③ 툴 — 도구는 한 번 만들고 함께 사용합니다</a></li><li><a href="#④-에이전트-무엇을-누구에게-맡길까">④ 에이전트 — 무엇을 누구에게 맡길까</a></li><li><a href="#⑤-비즈니스-프로세스-사람과-ai-가-함께-일하는-자리">⑤ 비즈니스 프로세스 — 사람과 AI 가 함께 일하는 자리</a></li><li><a href="#공통-기반">공통 기반</a></li></ul></li><li><a href="#다섯-문장">다섯 문장</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
