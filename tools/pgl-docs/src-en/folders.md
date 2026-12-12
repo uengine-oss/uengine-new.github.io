@@ -19,6 +19,25 @@ Inside, a Lite knowledge item is a git repository. That's why every edit stays i
 | Merge all | Combines the selected variations one by one and changes main in one go. If even one clashes, it stops and main stays as it was |
 | Index | Makes a one- or two-sentence summary (document card) for each document in the knowledge item, used when people and AI (the assistant and agents) search |
 
+## Knowledge, skills and work kits — the type is set when you register
+
+The tabs above the knowledge list are **Knowledge · Skills · Work Kits · Trash**, in that order. Knowledge, skills and work kits (formerly Templates) aren't separate stores; they're the **type** of one and the same item. When the type changes, the item keeps its address, history, members and variations. Only the tab it appears in, the band at the top of its screen and the rules for that type change.
+
+| Type | What it is | How it's decided |
+|---|---|---|
+| Work kit | A set of agents, skills and commands you start work from (full chapter [in Korean](../../../docs/process-gpt-lite/template-folders.html)) | At least one of `.claude/agents` · `.claude/skills` · `.claude/commands` is at the top. It's still a work kit if a `SKILL.md` is at the top too |
+| Skill | One way of working that an agent follows ([Chapter 10](skills.html)) | Not a work kit, and a `SKILL.md` is at the top |
+| Knowledge | Material you refer to while you work | Everything else. A `SKILL.md` only in a subfolder, or just a `CLAUDE.md` or `AGENTS.md` at the top, is still knowledge |
+
+"The top" means the folder you upload itself (for GitHub, the root of the repository). Only file names and locations count; file contents are never interpreted. Skills under `.codex/skills` or `.agents/skills` count the same as `.claude/skills`.
+
+- **When you drop a folder** — Drag a folder from your computer onto the knowledge list or the **New knowledge** window, and the preview's **Type** row shows the type and the reason, such as "It's a work kit — Agents 1 · Skill 2". Below it you can pick **Knowledge**, **Skill** or **Work kit** instead. **Skill** can be picked only when a `SKILL.md` is at the top ("A skill needs a SKILL.md at its top"). If you upload a work kit, the skills inside are listed unchecked under "… skills in the kit — used when you work with this kit", and only the ones you check are also registered as separate skills. The same preview opens whichever tab you drop on. Dropping onto an existing item's files just adds them; its type stays.
+- **When the files arrive later** — A new knowledge item from a GitHub address, or a PC folder uploaded from the desktop app, gets its type by the same rule when its first content arrives. With a GitHub address, **Decide from its contents** is picked by default; you can choose **Keep as knowledge** instead. An empty item made with **New knowledge** starts as knowledge.
+- **Changing it later** — Change the type in place from the item's ⋯ menu › **Type**: **Change to work kit** or **Change type to skill** on knowledge, **Change to knowledge** on a work kit, and **Turn back into knowledge** on a skill. The owner changes the type, and a skill's author turns it back into knowledge. If a change isn't possible, the menu item is greyed out with the reason. To go between a skill and a work kit, change it to knowledge first.
+- **Knowledge you already have** — If some of your knowledge items are shaped like skills or work kits, you, as their owner, see a line like "By their structure, N of your knowledge items are work kits and N are skills" with **Take a look** above the Knowledge tab. Change them one at a time, or press **Keep as knowledge**; nothing changes all at once.
+
+![The knowledge list's tabs, Knowledge · Skills · Work Kits · Trash — a kit in the Work Kits tab with its “Work kit” badge and composition (Agents 1 · Skill 2 · Instructions 1; a made-up company)](img/folders-type-kits-tab.webp)
+
 ## Try it 1 — make a knowledge item and upload materials {#try-it-1-make-a-folder-and-upload-materials}
 
 Do this from team lead Jinyoung Jang's account.

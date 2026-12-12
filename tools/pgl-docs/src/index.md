@@ -36,7 +36,7 @@ Process GPT Lite는 **대화 하나로 일하는 AI 업무 비서**입니다. �
 <a href="first-chat.html"><b>1 · 나와 AI 비서</b><span>첫 대화, 대화 맥락, 메일 비서, 브라우저 에이전트와 보관함</span></a>
 <a href="office.html"><b>2 · 문서와 도구</b><span>이음오피스, ArtCraft, 메일 한 통에서 평면도·제안서·견적서까지</span></a>
 <a href="skills.html"><b>3 · 반복 줄이기</b><span>스킬, 외부 연동과 예약 미션, 패널 앱</span></a>
-<a href="folders.html"><b>4 · 팀으로 일하기</b><span>지식(예전 이름: 폴더), 템플릿 폴더, 산출물 공유와 @멘션, 메신저와 번역, 원격 회의와 통역</span></a>
+<a href="folders.html"><b>4 · 팀으로 일하기</b><span>지식(예전 이름: 폴더), 업무 키트(예전 이름: 템플릿), 산출물 공유와 @멘션, 메신저와 번역, 원격 회의와 통역</span></a>
 <a href="process-create.html"><b>5 · 프로세스로 일하기</b><span>대화로 프로세스 만들기, 실행, 프로세스 마이닝</span></a>
 <a href="bottleneck.html"><b>6 · 프로세스 개선</b><span>병목 찾기, 가치 흐름과 제약 이론, 크리티컬 패스와 개선 실행</span></a>
 <a href="workroom.html"><b>7 · 확장과 운영</b><span>에이전트 작업실, 내 PC의 CLI 에이전트, 구조, 운영과 보안, 에이전트 가드레일, 팀 맥락 공유</span></a>
