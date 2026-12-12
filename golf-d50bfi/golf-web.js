@@ -5,8 +5,10 @@
 // A room: rooms/{CODE} = { host, created, status: lobby|playing, settings: {course, holes, unit, concede} (the host's
 //   choice, shown to the others while the room waits), start: {course, holes, unit, concede, seed},
 //   seats: {uid: "s0".."s3"} (the host seats people as they come),
-//   players: {uid: {name, female, here, game (the game is open: ready to start), seen (server time, every 15 s),
-//   app: web|app}},
+//   players: {uid: {name, female, here, game (the game is open: ready to start; false while a newcomer's tutorial is
+//   on), seen (server time, every 15 s), app: web|app, tee: {on, st, n, m, pr, ok, sh, sn} (on the first tee before
+//   the round — GolfGame.FirstTee: there or not, the tutorial's step (0: none), the last practice swing's word, a
+//   practice-swing counter and whether it was good, the last shot's launch and its counter)}},
 //   scores/{seed}/{seat}/{hole}: {s, p}, ai/{seed}/{hole}: {s: [4], p: [4]} (the empty seats, rolled by the host),
 //   progress/{seat}: {h, st, x, z, in, sd, rv} (where that ball lies after each shot; in = holed; sd = the round's seed;
 //     rv = shots sent so far), and between a shot and its ball's next place {sh, sn} (the launch, for the others to
@@ -22,6 +24,7 @@ let auth = null, db = null, fb = {};
 let user = null;            // { uid, name }
 let room = null;            // { code, host, unsub, data }
 let unity = null, gameReady = false, gameOpen = false;
+let myTut = 0;              // the newcomer's tutorial step in the game (GolfGame.FirstTee): not ready to start while on
 const toGameQueue = [];
 const sent = new Set();     // what the game has been told already (scores, ai, start)
 let lastRoomMsg = '';
@@ -268,7 +271,7 @@ async function makeRoom(players) {
       if (snap.exists() && snap.val() === user.uid) {
         await fb.update(fb.ref(db, `rooms/${last}`), {
           status: 'lobby', start: null, [`seats/${user.uid}`]: 's0', 'settings/players': size,
-          [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' },
+          [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady && !(myTut > 0), seen: fb.serverTimestamp(), app: 'web' },
         });
         return enterRoom(last);
       }
@@ -280,7 +283,7 @@ async function makeRoom(players) {
       await fb.update(fb.ref(db, `rooms/${code}`), {
         host: user.uid, created: fb.serverTimestamp(), status: 'lobby',
         [`seats/${user.uid}`]: 's0', 'settings/players': size,
-        [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' },
+        [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady && !(myTut > 0), seen: fb.serverTimestamp(), app: 'web' },
       });
       store('golfMyRoom', code);
       return enterRoom(code);
@@ -302,7 +305,7 @@ async function joinRoom(code, quiet) {
   if (r.status !== 'lobby' && !seated) return no('이미 라운드를 시작한 방이에요');
   const size = roomSize(r);
   if (!seated && Object.keys(r.seats || {}).length >= size) return no(`방이 꽉 찼어요 (${size}명)`);
-  await fb.update(fb.ref(db, `rooms/${code}/players/${user.uid}`), { name: user.name, here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' });
+  await fb.update(fb.ref(db, `rooms/${code}/players/${user.uid}`), { name: user.name, here: true, game: gameReady && !(myTut > 0), seen: fb.serverTimestamp(), app: 'web' });
   enterRoom(code);
   return true;
 }
@@ -312,7 +315,7 @@ function enterRoom(code) {
   store('golfRoom', code);
   const me = fb.ref(db, `rooms/${code}/players/${user.uid}`);
   fb.onDisconnect(me).update({ here: false, game: false });
-  fb.update(me, { here: true, game: gameReady, seen: fb.serverTimestamp(), app: 'web' });
+  fb.update(me, { here: true, game: gameReady && !(myTut > 0), seen: fb.serverTimestamp(), app: 'web' });
   clearInterval(beat);
   // Still here (for the app, which cannot see a page close), and a look at who has gone quiet.
   beat = setInterval(() => {
@@ -352,7 +355,10 @@ function gone(d, uid) {
   return now - s[1] > GONE_AFTER && now - room.entered > GONE_AFTER;
 }
 /// Ready to start: here, with the game open.
-const ready = (d, uid) => !gone(d, uid) && (uid === user.uid ? gameReady : (d.players[uid].game !== undefined ? !!d.players[uid].game : true));
+const ready = (d, uid) => !gone(d, uid) && (uid === user.uid ? gameReady && !(myTut > 0)
+  : (d.players[uid].game !== undefined ? !!d.players[uid].game : true) && !((d.players[uid].tee || {}).st > 0));
+/// On the first tee before the round (GolfGame.FirstTee), for the game: flat, beside the seat.
+const teeOf = (p) => { const t = p.tee || {}; return { ton: !!t.on, tst: t.st || 0, tn: t.n || 0, tm: t.m || '', tpr: t.pr || 0, tok: !!t.ok, tsh: t.sh || '', tsn: t.sn || 0 }; };
 
 /// The room, as the game sees it: four seats, a friend or an empty one (the game's 김부장 · 박사장 · 최프로).
 function seatsOf(d) {
@@ -361,7 +367,7 @@ function seatsOf(d) {
   return [0, 1, 2, 3].map((n) => {
     const uid = bySeat['s' + n];
     const p = uid && (d.players || {})[uid];
-    return p ? { seat: n, name: p.name || '친구', female: !!p.female, human: true, here: !gone(d, uid), ready: ready(d, uid), app: p.app === 'app' }
+    return p ? { seat: n, name: p.name || '친구', female: !!p.female, human: true, here: !gone(d, uid), ready: ready(d, uid), app: p.app === 'app', ...teeOf(p) }
              : { seat: n, name: PERSONA[n], female: n === 3, human: false, here: true, ready: true };
   });
 }
@@ -410,7 +416,7 @@ function roomChanged() {
     if (!playing[s.seat]) return;
     const li = document.createElement('li');
     li.className = (s.human ? '' : 'ai') + (s.here ? '' : ' away');
-    const state = !s.here ? ' · 나감' : s.ready ? ' · 준비됨' : ' · 게임 여는 중';
+    const state = !s.here ? ' · 나감' : s.ready ? ' · 준비됨' : s.tst > 0 ? ` · 튜토리얼 ${s.tst}/${s.tn || 4}` : ' · 게임 여는 중';
     const tag = !s.human ? '빈자리' : (s.seat === 0 ? '방장' : '') + ('s' + s.seat === mine ? ' (나)' : '') + (s.app ? ' · 앱' : '') + state;
     li.innerHTML = `<span class="n">${s.seat + 1}</span><span class="who"></span><span class="tag"></span>`;
     li.querySelector('.who').textContent = s.name;
@@ -444,13 +450,13 @@ function tellGameRoom() {
   const round = String(st.seed);
   for (const [seat, holes] of Object.entries((d.scores || {})[round] || {}))
     for (const [h, v] of Object.entries(holes || {})) {
-      const key = `sc${round}/${seat}/${h}`;
+      const key = `sc${round}/${seat}/${h}/${JSON.stringify(v)}`;   // (with the value: a hole played again)
       if (sent.has(key)) continue;
       sent.add(key);
       toGame({ t: 'score', seat: +seat.slice(1), hole: +h.slice(1), strokes: v.s, pen: v.p || 0 });
     }
   for (const [h, v] of Object.entries((d.ai || {})[round] || {})) {
-    const key = `ai${round}/${h}`;
+    const key = `ai${round}/${h}/${JSON.stringify(v)}`;
     if (sent.has(key)) continue;
     sent.add(key);
     toGame({ t: 'ai', hole: +h.slice(1), ai: v.s, aiPen: v.p });
@@ -460,7 +466,9 @@ function tellGameRoom() {
     const key = `pg/${seat}/${JSON.stringify(v)}`;
     if (sent.has(key)) continue;
     sent.add(key);
-    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h, stroke: v.st, x: v.x || 0, z: v.z || 0, holed: !!v.in, seed: v.sd || 0, ev: v.ev || '', en: v.en || 0, sh: v.sh || '', sn: v.sn || 0 });
+    toGame({ t: 'progress', seat: +seat.slice(1), hole: v.h ?? -1, stroke: v.st || 0, x: v.x || 0, z: v.z || 0, holed: !!v.in, seed: v.sd || 0, ev: v.ev || '', en: v.en || 0, sh: v.sh || '', sn: v.sn || 0,
+             cm: v.cm || 0, cn: v.cn || 0, ok: v.ok || 0, okh: v.okh || 0, oks: v.oks || 0, okn: v.okn || 0, pr: v.pr || 0, pa: v.pa || 0,
+             rjh: v.rjh || 0, rjn: v.rjn || 0, rjm: v.rjm || '' });
   }
 }
 
@@ -476,11 +484,12 @@ window.golfWeb = {
     let m; try { m = JSON.parse(json); } catch { return; }
     if (m.t === 'hello') {
       gameReady = true;
+      myTut = m.tst || 0;   // (a newcomer: the tutorial first — not ready to start until it is done)
       while (toGameQueue.length) unity.SendMessage('GolfGame', 'FromPage', JSON.stringify(toGameQueue.shift()));
       lastRoomMsg = '';
       // (the game's default name gives way to the Google one: the game takes that up from the room message)
       const nm = !m.name || m.name === '김골프' || m.name === '이골프' ? user.name : m.name;
-      if (room && db) fb.update(rref(`players/${user.uid}`), { name: nm, female: !!m.female, game: true });
+      if (room && db) fb.update(rref(`players/${user.uid}`), { name: nm, female: !!m.female, game: !(myTut > 0) });
       tellGameRoom();
       return;
     }
@@ -494,6 +503,16 @@ window.golfWeb = {
     if (m.t === 'quit') { leaveRoom(); backToIntro(); return; }
     if (!room || !db) return;
     if (m.t === 'invite') { sendInvite(); return; }
+    // On the first tee before the round (GolfGame.FirstTee): beside my player, for the others; while the newcomer's
+    // tutorial is on, not ready to start.
+    if (m.t === 'tee') {
+      myTut = m.tst || 0;
+      fb.update(rref(`players/${user.uid}`), {
+        game: !(myTut > 0),
+        tee: { on: !!m.ton, st: myTut, n: m.tn || 0, m: (m.tm || '').slice(0, 120), pr: m.tpr || 0, ok: !!m.tok, sh: m.tsh || '', sn: m.tsn || 0 },
+      });
+      return;
+    }
     if (m.t === 'copy') { copyInvite($('shareBtn'), '✓ 링크 복사됨', true); return; }
     const mine = (room.data.seats || {})[user.uid];
     if (m.t === 'player') fb.update(rref(`players/${user.uid}`), { name: m.name, female: !!m.female });
@@ -512,6 +531,20 @@ window.golfWeb = {
     // A bad shot (OB, water …), at once: beside the ball's place, which the next progress replaces.
     else if (m.t === 'oops' && mine && (m.seed || room.data.start))
       fb.update(rref(`progress/${mine}`), { ev: m.ev || '', en: m.en || 0, sd: m.seed || room.data.start.seed });
+    // 한마디, 오케이, a practice swing or the aim, the maker's word on a return: beside the ball's place.
+    else if (['chat', 'okgive', 'act', 'rejoin'].includes(m.t) && mine && (m.seed || room.data.start)) {
+      const keys = { chat: ['cm', 'cn'], okgive: ['ok', 'okh', 'oks', 'okn'], act: ['pr', 'pa'], rejoin: ['rjh', 'rjn', 'rjm'] }[m.t];
+      const ch = { sd: m.seed || room.data.start.seed };
+      for (const k of keys) ch[k] = m[k] ?? 0;
+      fb.update(rref(`progress/${mine}`), ch);
+    }
+    // 「돌아가기」: my scores from that hole on are gone (the maker: the empty seats' too) — the holes are played again.
+    else if (m.t === 'unscore' && mine && room.data.start) {
+      const round = String(room.data.start.seed), gone = {}, ai = {};
+      for (let h = m.hole; h < 18; h++) { gone[`${mine}/h${h}`] = null; ai[`h${h}`] = null; }
+      fb.update(rref(`scores/${round}`), gone);
+      if (room.data.host === user.uid) fb.update(rref(`ai/${round}`), ai);
+    }
     else if (m.t === 'end' && room.data.host === user.uid) fb.update(rref(''), { status: 'lobby' });
   },
 };
@@ -554,6 +587,8 @@ function note(t) { $('roomNote').textContent = t; if (t && gameOpen) toGame({ t:
 // disconnect" note, so everyone writes `seen` every 15 s, and one whose `seen` has stood still for 50 s has gone.
 
 // The emulator test (this computer only): golfTest(holes) lets this phone play its own ball as the caddie shows.
+// golfTut(): the newcomer's tutorial on the first tee goes through by itself (GolfGame.FirstTee).
+if (emuName) window.golfTut = () => toGame({ t: 'test', name: 'tut' });
 if (emuName) window.golfTest = (holes, shots) => toGame({ t: 'test', name: 'on', holes: holes || 1, stroke: shots || 0 });
 
 $('soloBtn').onclick = () => { if (room) leaveRoom(); openGame(); };
