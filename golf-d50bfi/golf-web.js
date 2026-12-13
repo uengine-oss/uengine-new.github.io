@@ -454,7 +454,7 @@ function tellGameRoom() {
       const key = `sc${round}/${seat}/${h}/${JSON.stringify(v)}`;   // (with the value: a hole played again)
       if (sent.has(key)) continue;
       sent.add(key);
-      toGame({ t: 'score', seat: +seat.slice(1), hole: +h.slice(1), strokes: v.s, pen: v.p || 0 });
+      toGame({ t: 'score', seat: +seat.slice(1), hole: +h.slice(1), strokes: v.s, pen: v.p || 0, fines: v.f ?? -1 });
     }
   for (const [h, v] of Object.entries((d.ai || {})[round] || {})) {
     const key = `ai${round}/${h}/${JSON.stringify(v)}`;
@@ -519,10 +519,10 @@ window.golfWeb = {
     const mine = (room.data.seats || {})[user.uid];
     if (m.t === 'player') fb.update(rref(`players/${user.uid}`), { name: m.name, female: !!m.female });
     else if (m.t === 'settings' && room.data.host === user.uid && room.data.status === 'lobby')
-      fb.set(rref('settings'), { course: m.course, holes: m.holes, unit: m.unit, concede: m.concede || 0, players: m.players || 4 });
+      fb.set(rref('settings'), { course: m.course, holes: m.holes, unit: m.unit, concede: m.concede || 0, players: m.players || 4, game: m.game || 0 });
     else if (m.t === 'start' && room.data.host === user.uid)
-      fb.update(rref(''), { status: 'playing', start: { course: m.course, holes: m.holes, unit: m.unit, concede: m.concede || 0, players: m.players || 4, seed: m.seed } });
-    else if (m.t === 'score' && mine && room.data.start) fb.set(rref(`scores/${room.data.start.seed}/${mine}/h${m.hole}`), { s: m.strokes, p: m.pen || 0 });
+      fb.update(rref(''), { status: 'playing', start: { course: m.course, holes: m.holes, unit: m.unit, concede: m.concede || 0, players: m.players || 4, seed: m.seed, game: m.game || 0 } });
+    else if (m.t === 'score' && mine && room.data.start) fb.set(rref(`scores/${room.data.start.seed}/${mine}/h${m.hole}`), { s: m.strokes, p: m.pen || 0, f: m.fines || 0 });
     else if (m.t === 'ai' && room.data.host === user.uid && room.data.start) fb.set(rref(`ai/${room.data.start.seed}/h${m.hole}`), { s: m.ai, p: m.aiPen });
     // (the game's own seed for the round: its first messages can come before the room's start is back here)
     else if (m.t === 'progress' && mine && (m.seed || room.data.start))
