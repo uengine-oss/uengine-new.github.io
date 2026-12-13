@@ -198,12 +198,25 @@ if (!WEB_FULL) document.querySelectorAll('.web-full').forEach(e => { e.hidden = 
 const STORES = window.GOLF_STORES || {};
 if (STORES.play) $('playLink').href = STORES.play; else $('playLink').classList.add('off');
 if (STORES.ios) { $('iosLink').href = STORES.ios; $('iosLink').target = '_blank'; $('iosLink').classList.remove('off'); $('iosLink').textContent = ' App Store에서 받기'; }
+// The room's code (user 2026-12-13: "룸번호는 못맞추도록"): ten letters of 32 (2^50) from the browser's secure random,
+// a new one for every room (as RoomLink.cs; the rules take only these). Shown in two halves: FK3KK-7QX2M.
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_OK = /^[A-HJ-NP-Z2-9]{10}$/;
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => CODE_CHARS[b & 31]).join('');
+// What was typed or pasted (the whole invitation link, the dash, small letters) → the code.
+const cleanCode = (t) => {
+  t = String(t || '');
+  const m = t.match(/room=([^&#\s]+)/i);
+  if (m) t = m[1];
+  return t.toUpperCase().replace(/[^A-Z0-9]/g, '');
+};
+const showCode = (c) => (c.length === 10 ? c.slice(0, 5) + '-' + c.slice(5) : c);
 // The invitation link's room (?room=CODE) and who sent it (&from=이름: user 2026-12-08 "초대시 누가 초대했는지 이름이
 // 나와야"), read before sign-in takes them out of the address.
 const params = new URLSearchParams(location.search);
 const invited = (() => {
-  const c = (params.get('room') || '').trim().toUpperCase();
-  return ROOMS && /^[A-Z2-9]{5}$/.test(c) ? c : '';
+  const c = cleanCode(params.get('room'));
+  return ROOMS && CODE_OK.test(c) ? c : '';
 })();
 const inviter = invited ? (params.get('from') || '').trim().slice(0, 12) : '';
 if (inviter) { $('inviteFrom').textContent = `${inviter}님이 초대했어요`; $('inviteFrom').hidden = false; }
@@ -229,7 +242,7 @@ function signedIn(u) {
   const want = linked || store('golfRoom');
   if (!ROOMS) { if (want) store('golfRoom', null); return; }
   // From an invitation: into the room, then straight into the game (where the room waits for its maker's start).
-  if (want && !room) joinRoom(want.toUpperCase(), !linked).then((ok) => { if (ok && linked) openGame(); });
+  if (want && !room) joinRoom(want, !linked).then((ok) => { if (ok && linked) openGame(); });
 }
 // The address stays the page's own (user 2026-12-04: "웹주소가 자꾸 왜 바뀌나? 유지되어야"): the room is kept here.
 function store(k, v) {
@@ -245,7 +258,7 @@ function signedOut() {
   $('inviteJoin').hidden = !invited;
   $('loginLead').textContent = invited ? '구글 계정으로 참가할 수도 있어요' : '구글 로그인 후 플레이할 수 있어요';
   if (invited) {
-    $('inviteCode').textContent = invited;
+    $('inviteCode').textContent = showCode(invited);
     if (!$('guestName').value) $('guestName').value = store('golfGuestName');
     $('guestBtn').disabled = false;
   }
@@ -255,8 +268,6 @@ function signedOut() {
 }
 
 // ───────────── rooms ─────────────
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const rref = (path) => fb.ref(db, `rooms/${room.code}${path ? '/' + path : ''}`);
 
 // players: 2 for the game's 「1:1 대결」, 4 for 「3·4인 방」 and the page's own button (the maker can change it in the game).
@@ -264,21 +275,9 @@ async function makeRoom(players) {
   const size = players >= 2 && players <= 4 ? players : 4;
   if (!ROOMS || !WEB_FULL) return;   // 친구 방 off, or the web for invitations only (rooms are made in the app)
   if (!db) return note('친구 방은 로그인 설정이 끝나면 열려요');
-  // My room again: the one this browser made last time, if it is still mine, opens with the same code (the link sent
-  // to friends once stays good).
-  const last = store('golfMyRoom');
-  if (/^[A-Z2-9]{5}$/.test(last)) {
-    try {
-      const snap = await fb.get(fb.ref(db, `rooms/${last}/host`));
-      if (snap.exists() && snap.val() === user.uid) {
-        await fb.update(fb.ref(db, `rooms/${last}`), {
-          status: 'lobby', start: null, [`seats/${user.uid}`]: 's0', 'settings/players': size,
-          [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady && !(myTut > 0), seen: fb.serverTimestamp(), app: 'web' },
-        });
-        return enterRoom(last);
-      }
-    } catch { /* gone or not mine: a new one */ }
-  }
+  // A new code every time (the same room again, 2026-12-04, came of a misunderstanding — and a code that never changes
+  // never stops working for whoever once saw it).
+  store('golfMyRoom', null);
   for (let tries = 0; tries < 4; tries++) {
     const code = newCode();
     try {
@@ -287,7 +286,6 @@ async function makeRoom(players) {
         [`seats/${user.uid}`]: 's0', 'settings/players': size,
         [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady && !(myTut > 0), seen: fb.serverTimestamp(), app: 'web' },
       });
-      store('golfMyRoom', code);
       return enterRoom(code);
     } catch (e) { if (tries === 3) note('방을 만들지 못했어요 (' + (e.code || e.message) + ')'); }
   }
@@ -297,9 +295,9 @@ async function makeRoom(players) {
 async function joinRoom(code, quiet) {
   if (!ROOMS) return;   // 친구 방 off
   if (!db) return note('친구 방은 로그인 설정이 끝나면 열려요');
-  code = (code || '').trim().toUpperCase();
+  code = cleanCode(code);
   const no = (t) => { if (quiet) store('golfRoom', null); else note(t); };
-  if (!/^[A-Z2-9]{5}$/.test(code)) return no('방 코드는 다섯 글자예요');
+  if (!CODE_OK.test(code)) return no(code.length === 5 ? '예전 다섯 글자 코드는 이제 쓸 수 없어요. 새 초대를 받아 주세요' : '방 코드는 10글자예요');
   const snap = await fb.get(fb.ref(db, `rooms/${code}`)).catch(() => null);
   if (!snap || !snap.exists()) return no('그런 방이 없어요. 코드를 확인해 주세요');
   const r = snap.val();
@@ -326,7 +324,7 @@ function enterRoom(code) {
     if (room.data) roomChanged();
   }, HEARTBEAT);
   room.unsub = fb.onValue(fb.ref(db, `rooms/${code}`), (snap) => { room.data = snap.val() || {}; roomChanged(); });
-  $('roomCode').textContent = code;
+  $('roomCode').textContent = showCode(code);
   $('kakaoBtn').textContent = '💬 카카오톡으로 초대';
   $('shareBtn').textContent = '🔗 링크 복사';
   $('inviteNote').textContent = '';
@@ -604,7 +602,7 @@ $('leaveBtn').onclick = () => leaveRoom();
 // The invitation (user 2026-12-04: "멀티게임 친구 초대 카카오로 할 수 있게"): on a phone the share sheet, where
 // 카카오톡 is; on a computer the link is copied, to paste into a 카카오톡 chat. The page's og: tags make the card there.
 const inviteUrl = () => location.origin + location.pathname + '?room=' + room.code + '&from=' + encodeURIComponent(user.name);
-const inviteText = () => `${user.name}님이 「골프가 좋아」 친구 방에 초대했어요!\n링크를 누르면 설치 없이 바로 같이 쳐요 (앱: 첫 화면 › 친구와 › 코드로 참가 › ${room.code})`;
+const inviteText = () => `${user.name}님이 「골프가 좋아」 친구 방에 초대했어요!\n링크를 누르면 설치 없이 바로 같이 쳐요 (앱: 첫 화면 › 친구와 › 코드로 참가 › ${showCode(room.code)})`;
 const touch = () => matchMedia('(pointer: coarse)').matches;
 // linkOnly: 「링크 복사」 — the link alone (카카오톡 makes its card from it); else the invitation with the link.
 async function copyInvite(btn, done, linkOnly) {
