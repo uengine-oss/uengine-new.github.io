@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>맨땅에서 만들기 — 말 다섯 번으로 만든 과정 — 영업 비서 · 구글 시트 하나로 튜토리얼</title>
-<meta name="description" content="이 영업 비서는 빈 폴더에서 시작해 Claude Code에 다섯 번 요청하여 만들었습니다. 2026년 12월 13일 저녁 7시 40분쯤부터 9시 20분쯤까지, 약 1시간 40분이 걸렸습니다. 이 장에서는 당시 실제로 한 말을 받아쓴 그대로 싣고, 각 요청에 따라 Claude가 무엇을 만들었는지, 사람이 무엇을 결정했는지, 시험에서 어떤 문제가 드러났고 어떻게 고쳤는지를 살펴봅니다. 이 과정은 저장소의 커밋 기록에도 남아 있습니다([uengine-oss/sales-assistant](https://github.com/uengine-oss/sales-assistant) 커밋 f81f53e → 518a089).">
+<meta name="description" content="이 영업 비서는 빈 폴더에서 시작해 Claude Code에 다섯 번 요청하여 만들었습니다. 2026년 12월 13일 저녁 7시 17분의 첫 요청부터 녹화에서 찾은 결함을 고친 9시 18분의 커밋까지 약 2시간이 걸렸습니다. 이 장에서는 당시 실제로 한 말을 받아쓴 그대로 싣고, 각 요청에 따라 Claude가 무엇을 만들었는지, 사람이 무엇을 결정했는지, 시험에서 어떤 문제가 드러났고 어떻게 고쳤는지를 살펴봅니다. 이 과정은 저장소의 커밋 기록에도 남아 있습니다([uengine-oss/sales-assistant](https://github.com/uengine-oss/sales-assistant) 커밋 f81f53e → 518a089).">
 <link rel="canonical" href="https://www.uengine.org/docs/sales-assistant/build.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="맨땅에서 만들기 — 말 다섯 번으로 만든 과정 — 영업 비서 · 구글 시트 하나로 튜토리얼">
-<meta property="og:description" content="이 영업 비서는 빈 폴더에서 시작해 Claude Code에 다섯 번 요청하여 만들었습니다. 2026년 12월 13일 저녁 7시 40분쯤부터 9시 20분쯤까지, 약 1시간 40분이 걸렸습니다. 이 장에서는 당시 실제로 한 말을 받아쓴 그대로 싣고, 각 요청에 따라 Claude가 무엇을 만들었는지, 사람이 무엇을 결정했는지, 시험에서 어떤 문제가 드러났고 어떻게 고쳤는지를 살펴봅니다. 이 과정은 저장소의 커밋 기록에도 남아 있습니다([uengine-oss/sales-assistant](https://github.com/uengine-oss/sales-assistant) 커밋 f81f53e → 518a089).">
+<meta property="og:description" content="이 영업 비서는 빈 폴더에서 시작해 Claude Code에 다섯 번 요청하여 만들었습니다. 2026년 12월 13일 저녁 7시 17분의 첫 요청부터 녹화에서 찾은 결함을 고친 9시 18분의 커밋까지 약 2시간이 걸렸습니다. 이 장에서는 당시 실제로 한 말을 받아쓴 그대로 싣고, 각 요청에 따라 Claude가 무엇을 만들었는지, 사람이 무엇을 결정했는지, 시험에서 어떤 문제가 드러났고 어떻게 고쳤는지를 살펴봅니다. 이 과정은 저장소의 커밋 기록에도 남아 있습니다([uengine-oss/sales-assistant](https://github.com/uengine-oss/sales-assistant) 커밋 f81f53e → 518a089).">
 <meta property="og:url" content="https://www.uengine.org/docs/sales-assistant/build.html">
 <meta property="og:image" content="https://www.uengine.org/docs/sales-assistant/img/index-chat.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -53,8 +53,9 @@
     <h1>맨땅에서 만들기 — 말 다섯 번으로 만든 과정</h1>
     <article>
 <blockquote>
-<p>이 영업 비서는 빈 폴더에서 시작해 Claude Code에 다섯 번 요청하여 만들었습니다. 2026년 12월 13일 저녁 7시 40분쯤부터 9시 20분쯤까지, 약 1시간 40분이 걸렸습니다. 이 장에서는 당시 실제로 한 말을 받아쓴 그대로 싣고, 각 요청에 따라 Claude가 무엇을 만들었는지, 사람이 무엇을 결정했는지, 시험에서 어떤 문제가 드러났고 어떻게 고쳤는지를 살펴봅니다. 이 과정은 저장소의 커밋 기록에도 남아 있습니다(<a href="https://github.com/uengine-oss/sales-assistant">uengine-oss/sales-assistant</a> 커밋 f81f53e → 518a089).</p>
+<p>이 영업 비서는 빈 폴더에서 시작해 Claude Code에 다섯 번 요청하여 만들었습니다. 2026년 12월 13일 저녁 7시 17분의 첫 요청부터 녹화에서 찾은 결함을 고친 9시 18분의 커밋까지 약 2시간이 걸렸습니다. 이 장에서는 당시 실제로 한 말을 받아쓴 그대로 싣고, 각 요청에 따라 Claude가 무엇을 만들었는지, 사람이 무엇을 결정했는지, 시험에서 어떤 문제가 드러났고 어떻게 고쳤는지를 살펴봅니다. 이 과정은 저장소의 커밋 기록에도 남아 있습니다(<a href="https://github.com/uengine-oss/sales-assistant">uengine-oss/sales-assistant</a> 커밋 f81f53e → 518a089).</p>
 </blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/DOnCYv8c7NE" title="맨땅에서 만들기 — 말 다섯 번으로 만든 과정 — 영상 5:08" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <h2 id="이-장에서-보는-기법">이 장에서 보는 기법<a class="anchor" href="#이-장에서-보는-기법" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -74,7 +75,7 @@
 </tr>
 <tr>
 <td><strong>숫자는 코드가</strong></td>
-<td>합계 · 회차 금액 · 단계 기록은 도구(<code>report.py</code> · <code>stage.py</code>)가 계산하고 모델은 옮겨 적기만 합니다</td>
+<td>합계 · 다가오는 일은 도구(<code>report.py</code>, 4장에서는 단계 기록 · 회차 금액의 <code>stage.py</code>)가 계산하고 모델은 옮겨 적기만 합니다</td>
 </tr>
 <tr>
 <td><strong>결함은 시험과 녹화에서</strong></td>
@@ -99,7 +100,7 @@
 <div class="hl"><pre><span></span><code>5만 2번으로 나머지는 1
 </code></pre></div>
 
-<p><strong>만들어진 것</strong>(커밋 f81f53e): 시트(질문 · 고객 · 영업기회 · 영업활동 · 계약 · 지원이력 · 변경기록 탭), <code>tools/sheet.py</code> · <code>report.py</code> · <code>doc.py</code>, CLAUDE.md와 스킬 네 개, <code>poller/poll.py</code>(launchd), <code>web/</code>.</p>
+<p><strong>만들어진 것</strong>: 시트(질문 · 고객 · 영업기회 · 영업활동 · 계약 · 지원이력 · 변경기록 탭), <code>tools/sheet.py</code> · <code>report.py</code> · <code>doc.py</code>, CLAUDE.md와 스킬 네 개, <code>poller/poll.py</code>(launchd), <code>web/</code>. 이 판은 말 ② · ③에서 만든 것(회의 녹음 · 설치 스킬 · 시험)과 함께 저녁 8시 9분에 첫 커밋(f81f53e)으로 올라갔습니다.</p>
 <p><strong>시험에서 드러난 것</strong>: 시험 질문 세 개의 답이 모두 「명령이 승인되지 않았습니다」였습니다. 새 폴더는 Claude Code에서 아직 신뢰하지 않는 폴더여서 <code>.claude/settings.json</code>의 허용 목록을 읽지 않았던 것입니다. 지어낸 답은 없었고 시트도 건드리지 않았습니다. 폴링 에이전트가 허용 목록을 직접 넘기도록 고친 뒤에는 세 질문에 9~13초 만에 답이 왔습니다.</p>
 <h2 id="말-②-회의-녹음을-올리면-알아서-등록">말 ② — 회의 녹음을 올리면 알아서 등록<a class="anchor" href="#말-②-회의-녹음을-올리면-알아서-등록" title="Permanent link">#</a></h2>
 <div class="hl"><pre><span></span><code>중요한게 고객과 회의한 회의록 음성을 올리면 알아서 고객등록, 이슈등록, 기회등록을 알아서 하도록 하는게 좋다. 기존 대시보드 처럼 드라이브에 음성파일 올린 후 오케스트레이터가 딕테이션하여 접수받는 방식
