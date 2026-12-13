@@ -256,7 +256,10 @@ def main():
         pager += "</nav>"
         chap = str(p["num"]) if p["num"] else ""
         # page=None 이면 머리 메뉴에 소개 페이지 링크를 두지 않는다(예지보전 교재: AX School 과 무관, 미완성)
-        base = tpl if P["page"] else re.sub(r'\n\s*<a href="\.\./\.\./contents/\{\{page\}\}">\{\{pagelabel\}\}</a>', "", tpl)
+        base = tpl if P["page"] else re.sub(r'\n\s*<a class="up" href="\.\./\.\./contents/\{\{page\}\}">\{\{pagelabel\}\}</a>', "", tpl)
+        # 휴대폰에서는 머리 메뉴의 링크가 숨으므로 목차 서랍 맨 아래에도 소개 페이지로 돌아가는 단추를 둔다
+        sideup = (f'<a class="side-up" href="../../contents/{P["page"]}"><span>돌아가기</span>'
+                  f'{P.get("pagelabel", "제품 소개")}</a>') if P["page"] else ""
         out = (base.replace("{{title}}", html.escape(p["title"]))
                .replace("{{product}}", P["name"])
                .replace("{{key}}", KEY)
@@ -270,6 +273,7 @@ def main():
                .replace("{{part}}", html.escape(p["part"]))
                .replace("{{chap}}", chap)
                .replace("{{sidebar}}", sidebar(p["slug"]))
+               .replace("{{sideup}}", sideup)
                .replace("{{toc}}", toc_html(p["toc"]))
                .replace("{{body}}", p["body"])
                .replace("{{pager}}", pager))
