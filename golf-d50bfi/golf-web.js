@@ -9,7 +9,8 @@
 //   on), seen (server time, every 15 s), app: web|app, tee: {on, st, n, m, pr, ok, sh, sn, cm, cn, ct} (on the first tee
 //   before the round — GolfGame.FirstTee: there or not, the tutorial's step (0: none), the last practice swing's word, a
 //   practice-swing counter and whether it was good, the last shot's launch and its counter, the last 한마디: its line
-//   (-1: typed), its counter, the typed words — GolfGame.TeeWatch)}},
+//   (-1: typed), its counter, the typed words — GolfGame.TeeWatch; th · tx · tz: in a newcomer's lesson, its hole
+//   (-2 the putting green, -1 none) and their ball — GolfGame.RoomLesson)}},
 //   scores/{seed}/{seat}/{hole}: {s, p}, ai/{seed}/{hole}: {s: [4], p: [4]} (the empty seats, rolled by the host),
 //   progress/{seat}: {h, st, x, z, in, sd, rv} (where that ball lies after each shot; in = holed; sd = the round's seed;
 //     rv = shots sent so far), and between a shot and its ball's next place {sh, sn} (the launch, for the others to
@@ -360,7 +361,7 @@ const ready = (d, uid) => !gone(d, uid) && (uid === user.uid ? gameReady && !(my
   : (d.players[uid].game !== undefined ? !!d.players[uid].game : true) && !((d.players[uid].tee || {}).st > 0));
 /// On the first tee before the round (GolfGame.FirstTee), for the game: flat, beside the seat.
 const teeOf = (p) => { const t = p.tee || {}; return { ton: !!t.on, tst: t.st || 0, tn: t.n || 0, tm: t.m || '', tpr: t.pr || 0, tok: !!t.ok, tsh: t.sh || '', tsn: t.sn || 0,
-                                                         tcm: t.cm || 0, tcn: t.cn || 0, tct: t.ct || '' }; };
+                                                         tcm: t.cm || 0, tcn: t.cn || 0, tct: t.ct || '', th: t.th ?? -1, tx: t.tx || 0, tz: t.tz || 0 }; };
 
 /// The room, as the game sees it: four seats, a friend or an empty one (the game's 김부장 · 박사장 · 최프로).
 function seatsOf(d) {
@@ -418,7 +419,7 @@ function roomChanged() {
     if (!playing[s.seat]) return;
     const li = document.createElement('li');
     li.className = (s.human ? '' : 'ai') + (s.here ? '' : ' away');
-    const state = !s.here ? ' · 나감' : s.ready ? ' · 준비됨' : s.tst > 0 ? ` · 튜토리얼 ${s.tst}/${s.tn || 4}` : ' · 게임 여는 중';
+    const state = !s.here ? ' · 나감' : s.ready ? ' · 준비됨' : s.tst > 0 ? ` · ${(s.tn || 4) === 5 ? '레슨' : '튜토리얼'} ${s.tst}/${s.tn || 4}` : ' · 게임 여는 중';
     const tag = !s.human ? '빈자리' : (s.seat === 0 ? '방장' : '') + ('s' + s.seat === mine ? ' (나)' : '') + (s.app ? ' · 앱' : '') + state;
     li.innerHTML = `<span class="n">${s.seat + 1}</span><span class="who"></span><span class="tag"></span>`;
     li.querySelector('.who').textContent = s.name;
@@ -512,7 +513,7 @@ window.golfWeb = {
       fb.update(rref(`players/${user.uid}`), {
         game: !(myTut > 0),
         tee: { on: !!m.ton, st: myTut, n: m.tn || 0, m: (m.tm || '').slice(0, 120), pr: m.tpr || 0, ok: !!m.tok, sh: m.tsh || '', sn: m.tsn || 0,
-               cm: m.cm || 0, cn: m.cn || 0, ct: (m.ct || '').slice(0, 40) },
+               cm: m.cm || 0, cn: m.cn || 0, ct: (m.ct || '').slice(0, 40), th: m.th ?? -1, tx: m.tx || 0, tz: m.tz || 0 },
       });
       return;
     }
