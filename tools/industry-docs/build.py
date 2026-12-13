@@ -15,6 +15,7 @@
     python3 tools/industry-docs/build.py ai-dev-pipeline
     python3 tools/industry-docs/build.py claude-code-egov
     python3 tools/industry-docs/build.py org-quota-agentic
+    python3 tools/industry-docs/build.py sales-multi-agent
 
 <제품>/src/*.md (장마다 하나) → docs/<제품>/*.html. 목차·순서는 아래 PRODUCTS 가 정한다.
 이미지는 docs/<제품>/img/ 에 두고 본문에서 img/<이름>.webp 로 부른다.
@@ -88,6 +89,10 @@ PRODUCTS = {
     "php-java-spec-migration": dict(name="PHP → Java 전환 · OpenSpec BDD 검증", page="axschool.html", pagelabel="AX School", og="shop.webp", search="검색 (예: 배송비, 원본 검증, PCOV, 보안, 성능)",
                 foot="가상 PHP 레거시를 사용한 로컬 실습입니다. 모든 단계는 Claude Code에 말로 시켰고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.",
                 chapters=[("index", "시작하기"), ("setup", "원본 실행과 이해"), ("explore", "원본 실행과 이해"), ("naive", "그냥 전환"), ("capture-spec", "명세와 테스트"), ("php-tests", "명세와 테스트"), ("coverage", "명세와 테스트"), ("grade-naive", "전환과 채점"), ("java-spec", "전환과 채점"), ("performance", "측정"), ("wrap-up", "마무리"), ("troubleshooting", "부록", "번호 없음")]),
+    "sales-multi-agent": dict(name="영업 멀티에이전트 실습 · 구글 시트 × Claude Code", page="axschool.html", pagelabel="AX School", og="index-app-today.webp", search="검색 (예: 무상 유지보수, 감사로그, 청구 규칙, 제안서, 무전기)",
+                foot="이 교재의 화면과 수치는 2026년 12월 13일 Claude Code 2.1.341(Sonnet 5.5)에 말로만 요청해 실제로 실행해 얻었습니다. 회사 · 고객 · 사람 이름과 금액은 모두 교육용으로 지어낸 것입니다. 모델이 쓰는 문장과 걸리는 시간은 실행할 때마다 달라질 수 있습니다. 영상 나레이션은 AI 음성입니다.",
+                chapters=[("index", "시작하기"), ("plan", "시작하기"), ("setup", "1부 장부 세우기"), ("import", "1부 장부 세우기"),
+                          ("team", "2부 에이전트 팀"), ("ask", "2부 에이전트 팀"), ("improve", "2부 에이전트 팀")]),
     "org-quota-agentic": dict(name="조직·정원 관리 AI 실습 · Ontological Studio × Process GPT", page="axschool.html", pagelabel="AX School", og="layers.webp", search="검색 (예: 충원율, 제8조, 골든 퀘스천, 가상 클래스, MCP)",
                 foot="이 교재의 화면과 수치는 2026년 12월 12~13일 Ontological Studio 0.1.4와 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.",
                 chapters=[("index", "시작하기"), ("architecture", "시작하기"), ("setup", "시작하기"),

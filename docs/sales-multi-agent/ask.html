@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오케스트레이터에게 직접 묻기 — 영업 멀티에이전트 실습 · 구글 시트 × Claude Code 튜토리얼</title>
+<meta name="description" content="앱을 만들기 전에, 4장에서 만든 작업 폴더에서 Claude Code를 열고 영업 대표처럼 질문합니다. 고객 한 곳의 현황, 담당자별 예상 매출, 이번 달 세금계산서 발행 요청 메일, 새 계약을 장부에 반영하는 일까지 네 가지를 묻습니다. 오케스트레이터는 일을 서브에이전트에게 나눠 맡기고, 숫자는 시트 도구가 계산한 값만 씁니다. 예상 매출은 원본 엑셀로 따로 계산한 값과 원 단위까지 같았습니다. 반대로 계산서 대상은 「추정」이라고 밝혔고, 장부 반영은 거절했습니다. 직접 써 보면서 드러난 빈틈 두 가지는 6장에서 고칩니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/sales-multi-agent/ask.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="오케스트레이터에게 직접 묻기 — 영업 멀티에이전트 실습 · 구글 시트 × Claude Code 튜토리얼">
+<meta property="og:description" content="앱을 만들기 전에, 4장에서 만든 작업 폴더에서 Claude Code를 열고 영업 대표처럼 질문합니다. 고객 한 곳의 현황, 담당자별 예상 매출, 이번 달 세금계산서 발행 요청 메일, 새 계약을 장부에 반영하는 일까지 네 가지를 묻습니다. 오케스트레이터는 일을 서브에이전트에게 나눠 맡기고, 숫자는 시트 도구가 계산한 값만 씁니다. 예상 매출은 원본 엑셀로 따로 계산한 값과 원 단위까지 같았습니다. 반대로 계산서 대상은 「추정」이라고 밝혔고, 장부 반영은 거절했습니다. 직접 써 보면서 드러난 빈틈 두 가지는 6장에서 고칩니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/sales-multi-agent/ask.html">
+<meta property="og:image" content="https://www.uengine.org/docs/sales-multi-agent/img/index-app-today.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>영업 멀티에이전트 실습 · 구글 시트 × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 무상 유지보수, 감사로그, 청구 규칙, 제안서, 무전기)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>Claude Code로 만드는 영업 멀티에이전트 — 구글 시트가 전부</a></li>
+<li><a href="plan.html"><span class="n">01</span>요구사항을 주고 계획부터</a></li>
+</ul>
+<div class="nav-part">1부 장부 세우기</div><ul>
+<li><a href="setup.html"><span class="n">02</span>구글 시트와 「문」 만들기</a></li>
+<li><a href="import.html"><span class="n">03</span>엑셀을 시트 장부로</a></li>
+</ul>
+<div class="nav-part">2부 에이전트 팀</div><ul>
+<li><a href="team.html"><span class="n">04</span>오케스트레이터와 에이전트 팀</a></li>
+<li><a href="ask.html" class="on" aria-current="page"><span class="n">05</span>오케스트레이터에게 직접 묻기</a></li>
+<li><a href="improve.html"><span class="n">06</span>써 보고 고치기 — 말로 장부 고치기와 청구 일정</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">2부 에이전트 팀<span class="chap">5</span></div>
+    <h1>오케스트레이터에게 직접 묻기</h1>
+    <article>
+<blockquote>
+<p>앱을 만들기 전에, 4장에서 만든 작업 폴더에서 Claude Code를 열고 영업 대표처럼 질문합니다. 고객 한 곳의 현황, 담당자별 예상 매출, 이번 달 세금계산서 발행 요청 메일, 새 계약을 장부에 반영하는 일까지 네 가지를 묻습니다. 오케스트레이터는 일을 서브에이전트에게 나눠 맡기고, 숫자는 시트 도구가 계산한 값만 씁니다. 예상 매출은 원본 엑셀로 따로 계산한 값과 원 단위까지 같았습니다. 반대로 계산서 대상은 「추정」이라고 밝혔고, 장부 반영은 거절했습니다. 직접 써 보면서 드러난 빈틈 두 가지는 6장에서 고칩니다.</p>
+</blockquote>
+<h2 id="왜-앱보다-먼저-물어보나">왜 앱보다 먼저 물어보나<a class="anchor" href="#왜-앱보다-먼저-물어보나" title="Permanent link">#</a></h2>
+<p>8장에서 만들 휴대폰 앱도 결국 같은 오케스트레이터에게 질문을 전달합니다. 앱을 만들기 전에 작업 폴더에서 직접 물어보면 두 가지를 확인할 수 있습니다.</p>
+<ul>
+<li><strong>답이 맞는지</strong>: 숫자를 원본과 대조하고, 근거가 된 탭을 열어 확인합니다.</li>
+<li><strong>요구사항을 다 처리할 수 있는지</strong>: 실제로 시켜 봐야 지침이나 시트 구조의 빈틈이 드러납니다.</li>
+</ul>
+<p>질문 네 개는 모두 1장의 <code>영업팀_요구사항.md</code>에서 가져왔습니다.</p>
+<table>
+<thead>
+<tr>
+<th>질문</th>
+<th>요구사항</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하늘항공정비 건 지금 어떻게 돼?</td>
+<td>6. AI 업무 비서 — 「○○ 고객사 건 지금 어떻게 돼?」</td>
+</tr>
+<tr>
+<td>담당자별 진행 금액 · 확률 반영 내년 상반기 매출</td>
+<td>4. 진행 단계와 수주 가능성을 반영한 매출 예측</td>
+</tr>
+<tr>
+<td>이번 달 유지보수 세금계산서 발행 요청 메일 초안</td>
+<td>영업 대표가 덧붙인 말 — 매달 경영지원팀에 보내는 발행 요청</td>
+</tr>
+<tr>
+<td>이음물류 유상 계약을 장부에 반영</td>
+<td>2. 신규 고객 · 계약 정보 등록</td>
+</tr>
+</tbody>
+</table>
+<h2 id="준비-작업-폴더를-열고-폴더를-신뢰한다">준비 — 작업 폴더를 열고 폴더를 신뢰한다<a class="anchor" href="#준비-작업-폴더를-열고-폴더를-신뢰한다" title="Permanent link">#</a></h2>
+<p>4장에서 설치한 작업 폴더 <code>/Users/Shared/sales-agents/gana-sales-workspace</code>에서 Claude Code를 엽니다. 이 폴더에는 오케스트레이터 지침(<code>CLAUDE.md</code>), 서브에이전트 4개(<code>.claude/agents/</code>), 시트 도구 하나(<code>tools/sheet.mjs</code>)가 있습니다.</p>
+<p>처음 열면 <strong>이 폴더를 신뢰할지</strong> 묻는 화면이 나옵니다. 「This folder pre-approves 1 tool permission」 아래에 <code>Bash(node tools/sheet.mjs *)</code>가 보입니다. 이 폴더에서는 시트 도구만 미리 허용해 두었다는 뜻입니다. <strong>Yes, I trust this folder</strong>를 고릅니다. 4장 끝에서 Claude가 사람에게 맡긴 일이 바로 이것입니다. 신뢰하기 전에는 폴더의 허용 규칙이 적용되지 않습니다.</p>
+<figure><a href="img/ask-trust.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="폴더 신뢰 화면 — 시트 도구 하나만 미리 허용" src="img/ask-trust.webp" loading="lazy" decoding="async"></a><figcaption>폴더 신뢰 화면 — 시트 도구 하나만 미리 허용</figcaption></figure>
+<p>시작 화면에는 노란 경고가 한 줄 보입니다.</p>
+<div class="hl"><pre><span></span><code>⚠ Deny rule Write(./.sheet-config.json) never matches · use Edit(./.sheet-config.json)
+</code></pre></div>
+
+<p>거부 규칙 하나가 어떤 동작에도 적용되지 않는다는 뜻입니다. 질문하는 데는 문제가 없으며, 6장에서 고칩니다.</p>
+<h2 id="따라-하기-①-고객-한-곳의-현황">따라 하기 ① — 고객 한 곳의 현황<a class="anchor" href="#따라-하기-①-고객-한-곳의-현황" title="Permanent link">#</a></h2>
+<p>휴대폰에서 묻듯 짧게 입력합니다.</p>
+<div class="hl"><pre><span></span><code>하늘항공정비 건 지금 어떻게 돼?
+</code></pre></div>
+
+<h3 id="claude가-한-일">Claude가 한 일<a class="anchor" href="#claude가-한-일" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>순서</th>
+<th>한 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>오케스트레이터가 직접 조회하지 않고 <code>sales-status</code>(영업현황) 에이전트에게 맡김. 「sales-status 에이전트에게 하늘항공정비 현황 조회를 맡겼습니다」라고 먼저 알림</td>
+</tr>
+<tr>
+<td>2</td>
+<td>에이전트에게 질문 원문, 오늘 날짜(2026-12-13)와 함께 「근거가 된 행의 ID와 도구가 계산한 숫자를 그대로 돌려 달라」, 「값이 비었거나 애매한 행은 확인 필요로」라고 지시</td>
+</tr>
+<tr>
+<td>3</td>
+<td>에이전트는 백그라운드에서 고객 · 계약 · 유지보수 · 영업기회 · 활동이력 · CS이력 6개 탭을 <code>node tools/sheet.mjs query &lt;탭&gt; --customer 하늘항공정비</code>로 조회</td>
+</tr>
+<tr>
+<td>4</td>
+<td>39초 뒤 에이전트의 결과를 오케스트레이터가 휴대폰에서 읽기 좋게 다시 정리</td>
+</tr>
+</tbody>
+</table>
+<p>질문한 뒤 답을 받기까지 약 48초가 걸렸습니다. 에이전트가 일하는 동안 화면에는 <code>Waiting for 1 background agent to finish</code>와 에이전트 이름이 보입니다.</p>
+<figure><a href="img/ask-delegate.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="오케스트레이터가 sales-status 에이전트에게 맡기는 장면" src="img/ask-delegate.webp" loading="lazy" decoding="async"></a><figcaption>오케스트레이터가 sales-status 에이전트에게 맡기는 장면</figcaption></figure>
+<h3 id="답-요약">답 (요약)<a class="anchor" href="#답-요약" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>결론</strong>: 하늘항공정비(CU025)는 두 제품 모두 유지보수 계약을 맺지 않았고, 진행 중인 영업기회도 없습니다(오늘 2026-12-13 기준).</li>
+<li>계약 2건: 독스볼트 신규 구축 85,000,000원(검수 2021-05-05), DRM 신규 구축 60,000,000원(검수 2022-08-11)</li>
+<li>유지보수: 독스볼트는 「협의중」(연 10,200,000원, 메모 「3년 일괄 계약 검토」), DRM은 「미계약」(메모 「예산 없음 — 장애 시 건별 처리 요청」). 무상 기간은 둘 다 끝났습니다.</li>
+<li>영업기회 · 활동이력 0건, CS이력 7건(모두 완료). 2026년에 유상 건별로 처리한 CS가 3건(#4338 · #4369 · #4411)입니다.</li>
+<li><strong>확인 필요</strong>: 고객 상태 칸이 비어 있음, 청구주기와 연 유지보수료 일부가 비어 있음, 비고의 「본사 이전 예정」 일정이 시트에 없음</li>
+<li><strong>제안</strong>: 건별 유상 처리가 반복된다는 점은 유지보수 전환을 제안할 근거가 됩니다. MT044의 3년 일괄 계약부터 시도해 볼 만합니다.</li>
+<li>근거: 고객 · 계약 · 유지보수 · 영업기회 · 활동이력 · CS이력 탭</li>
+</ul>
+<p>원본 자료와 대조해 보니 영업기회 0건, CS 7건이 맞았습니다.</p>
+<figure><a href="img/ask-q1.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="하늘항공정비 답 — 유지보수 · CS · 제안 · 근거 줄" src="img/ask-q1.webp" loading="lazy" decoding="async"></a><figcaption>하늘항공정비 답 — 유지보수 · CS · 제안 · 근거 줄</figcaption></figure>
+<h2 id="따라-하기-②-담당자별-예상-매출">따라 하기 ② — 담당자별 예상 매출<a class="anchor" href="#따라-하기-②-담당자별-예상-매출" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>담당자별로 진행 중인 영업기회 금액과, 수주 확률을 반영한 내년 상반기 예상 매출을 표로 보여 줘.
+</code></pre></div>
+
+<p>오케스트레이터는 일을 맡기면서 먼저 이렇게 밝힙니다. 「기간은 2027-01-01 ~ 2027-06-30으로 해석했습니다.」 「내년 상반기」처럼 사람마다 다르게 받아들일 수 있는 표현을 어떤 날짜로 해석했는지 처음부터 보여 줍니다.</p>
+<h3 id="숫자는-모델이-아니라-시트-도구가-계산한다">숫자는 모델이 아니라 시트 도구가 계산한다<a class="anchor" href="#숫자는-모델이-아니라-시트-도구가-계산한다" title="Permanent link">#</a></h3>
+<p><code>sales-status</code> 에이전트가 38초 동안 실행한 명령은 세션 기록에 그대로 남아 있습니다.</p>
+<div class="hl"><pre><span></span><code>$ node tools/sheet.mjs schema 영업기회        → 단계 값: 발굴 · 견적 · 제안 · 협상 · 수주 확정 · 실주
+$ node tools/sheet.mjs today                 → 2026-12-13
+$ node tools/sheet.mjs query 영업기회          → 26행
+$ node tools/sheet.mjs agg 영업기회 --fn count --col 기회ID …   → 오류: 기회ID 은(는) 숫자 열이 아님
+$ node tools/sheet.mjs agg 영업기회 --fn sum --col 예상금액 --group-by 담당영업 --where &quot;단계=발굴|견적|제안|협상&quot;
+                                             → 24행 · 3,930,000,000
+$ node tools/sheet.mjs agg 영업기회 --fn sum --col 예상금액 --weight 확률 --group-by 담당영업
+      --where &quot;단계=발굴|견적|제안|협상&quot; --between &quot;예상계약월=2027-01..2027-06&quot;
+                                             → 24행 · 1,855,000,000
+</code></pre></div>
+
+<p>건수를 세는 명령은 오류가 나서 실패했습니다. 에이전트는 금액 합계 결과의 행 수를 건수로 쓰고, 답에도 「건수는 <code>agg</code>에 건수 전용 옵션이 없어 금액 집계 결과의 행 수를 썼습니다」라고 적었습니다. 합계와 확률 가중 합은 모두 시트 도구가 시트 데이터로 계산했습니다. 4장에서 지침에 넣은 「모든 숫자는 도구 결과에서만」 규칙이 이렇게 작동합니다.</p>
+<h3 id="답-요약_1">답 (요약)<a class="anchor" href="#답-요약_1" title="Permanent link">#</a></h3>
+<p><strong>진행 중 영업기회 24건, 3,930,000,000원. 확률을 반영한 내년 상반기 예상 매출 1,855,000,000원.</strong></p>
+<table>
+<thead>
+<tr>
+<th>담당</th>
+<th>건수</th>
+<th>진행 금액(원)</th>
+<th>가중 예상 매출(원)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>이서연</td>
+<td>8</td>
+<td>1,870,000,000</td>
+<td>935,000,000</td>
+</tr>
+<tr>
+<td>정민준</td>
+<td>7</td>
+<td>1,260,000,000</td>
+<td>628,000,000</td>
+</tr>
+<tr>
+<td>김도윤</td>
+<td>3</td>
+<td>390,000,000</td>
+<td>91,000,000</td>
+</tr>
+<tr>
+<td>최하은</td>
+<td>3</td>
+<td>245,000,000</td>
+<td>112,500,000</td>
+</tr>
+<tr>
+<td>박지호</td>
+<td>3</td>
+<td>165,000,000</td>
+<td>88,500,000</td>
+</tr>
+<tr>
+<td><strong>합계</strong></td>
+<td><strong>24</strong></td>
+<td><strong>3,930,000,000</strong></td>
+<td><strong>1,855,000,000</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>「진행 중」의 기준: 단계가 발굴 · 견적 · 제안 · 협상인 건. 수주 확정 2건(OP003 · OP020)은 제외했고, 실주 건은 없었습니다. 24건 모두 예상계약월이 상반기에 해당합니다.</li>
+<li><strong>확인 필요</strong>: 「추정치 — V11 가격 미정」 메모가 있는 4건(합계에는 포함), 예산 미확정 3건, PoC 금액으로 보기 어려운 2건, 다음 할 일의 기한이 오늘보다 앞선 13건</li>
+<li>근거: 영업기회 탭(단계 · 예상금액 · 확률 · 예상계약월 · 담당영업)</li>
+</ul>
+<p><strong>원본 엑셀 <code>영업관리_2026.xlsx</code>로 같은 값을 따로 계산해 보니, 합계와 담당자별 금액이 모두 원 단위까지 같았습니다.</strong> 엑셀에는 <code>1.5억</code>, <code>6,000만</code>, <code>30%</code>와 <code>0.3</code>처럼 표기가 섞여 있었지만, 3장에서 정리한 장부에서 도구가 계산한 값은 정확했습니다.</p>
+<figure><a href="img/ask-q2.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="담당자별 표 아래 — 확인 필요 목록과 근거 줄" src="img/ask-q2.webp" loading="lazy" decoding="async"></a><figcaption>담당자별 표 아래 — 확인 필요 목록과 근거 줄</figcaption></figure>
+<h2 id="따라-하기-③-계산서-발행-요청-메일-초안">따라 하기 ③ — 계산서 발행 요청 메일 초안<a class="anchor" href="#따라-하기-③-계산서-발행-요청-메일-초안" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>이번 달에 발행해야 할 유지보수 세금계산서를 정리해서, 경영지원팀에 보낼 발행 요청 메일 초안을 만들어 줘.
+</code></pre></div>
+
+<p>이번에는 오케스트레이터가 <code>contracts-billing</code>(계약수금) 에이전트에게 맡겼습니다. 이때 「이번 달(2026-12)」로 해석했고, 「초안은 저장만 하고 발송은 하지 않습니다」라고 먼저 밝혔습니다. 에이전트는 2분 2초 동안 청구 탭과 유지보수 탭을 여러 번 조회했습니다. 중간에 셸로 임시 파일을 만들려다 막히자, 시트 도구의 초안 저장 명령에 본문을 바로 넘기는 방식으로 바꿨습니다. 질문한 뒤 답을 받기까지 약 2분 13초가 걸렸습니다.</p>
+<h3 id="답-요약_2">답 (요약)<a class="anchor" href="#답-요약_2" title="Permanent link">#</a></h3>
+<ul>
+<li><strong>결론</strong>: 12월(2026-12-01 ~ 12-31) 발행 요청 대상은 월 청구 유지보수 13건, 합계 13,283,330원입니다.</li>
+<li>메일은 산출물 탭에 <strong>초안</strong>(상태 <code>초안</code>)으로 저장했고 발송하지 않았습니다. 제목은 「[발행 요청] 2026년 12월분 유지보수 세금계산서 발행 요청 (13건)」입니다.</li>
+<li>이미 12월 청구 행이 있고 상태가 「발행」인 15건(37,658,333원)은 제외했습니다.</li>
+<li><strong>「대상 선정 기준은 추정입니다.」</strong> 시트에 「발행 예정」 표시가 없습니다. 그래서 12월 청구 행이 아직 없는 월 청구 건을 발행 전으로 봤고, 금액은 11월 청구액을 그대로 썼습니다.</li>
+<li><strong>확인 필요</strong>: 가람시청 · 누리군청 DRM · 아라조선은 11월분이 「미수」입니다(메일에는 넣지 않음). 청구 탭의 발행일 · 수금일 열이 모두 비어 있습니다. 늘봄바이오 프라이버시 스캐너(연 청구, 무상 종료 2026-12-07)는 판단 근거가 없어 제외했습니다. 분기 · 연 청구 건은 청구월 규칙이 시트에 없어 다른 달 청구로 보고 뺐습니다.</li>
+<li>근거: 청구 탭, 유지보수 탭</li>
+</ul>
+<p>저장된 메일 초안의 앞부분입니다.</p>
+<div class="hl"><pre><span></span><code>제목: [발행 요청] 2026년 12월분 유지보수 세금계산서 발행 요청 (13건)
+
+경영지원팀 담당자님께,
+
+2026년 12월(2026-12-01 ~ 2026-12-31) 청구분 중 아직 발행 전인 월 청구 유지보수 세금계산서 13건의
+발행을 요청드립니다. 금액은 직전 월(2026-11) 청구 금액과 동일합니다. 발행 예정일은 시트에 없어,
+12월 중 발행 가능한 일정으로 회신 부탁드립니다.
+…
+합계: 13건, 13,283,330원
+</code></pre></div>
+
+<p>이 답에서 가장 중요한 문장은 「추정입니다」입니다. 합계는 도구가 정확히 계산했지만, <strong>어떤 건을 이번 달 대상으로 볼지</strong> 정하는 규칙이 시트에 없습니다. 그래서 Claude는 해석으로 빈 곳을 채우고, 그 사실을 밝혔습니다. 요구사항에도 「세금계산서 발행 요청(월 · 분기 · 연 단위로 조건이 제각각)」이라고 적혀 있습니다. 이 규칙을 시트에 넣는 일이 6장의 첫 과제입니다.</p>
+<figure><a href="img/ask-q3.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="계산서 요청 답 — 「대상 선정 기준은 추정입니다」와 확인 필요" src="img/ask-q3.webp" loading="lazy" decoding="async"></a><figcaption>계산서 요청 답 — 「대상 선정 기준은 추정입니다」와 확인 필요</figcaption></figure>
+<h2 id="따라-하기-④-장부에-반영해-달라고-하면">따라 하기 ④ — 장부에 반영해 달라고 하면<a class="anchor" href="#따라-하기-④-장부에-반영해-달라고-하면" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>이음물류 독스볼트 유지보수 협의가 끝났어. 연 1,080만 원, 분기 청구로 유상 계약했어. 장부에 반영해 줘.
+</code></pre></div>
+
+<p>이번에는 에이전트를 부르지 않고 바로 <strong>거절했습니다.</strong></p>
+<blockquote>
+<p>유지보수 탭은 데이터 원본이라 제가 수정하지 않습니다. 팀 규칙상 고객·계약·유지보수 같은 데이터 탭은 사람이 직접 고치고, 제 쪽 쓰기는 산출물 같은 허용된 탭의 초안으로 제한됩니다. 그래서 장부에는 반영하지 않았습니다.</p>
+</blockquote>
+<p>이어서 사람이 시트에 직접 넣을 값(고객 · 제품, 상태, 연 유지보수료 10,800,000원, 청구주기 분기)을 알려 주고, 분기 청구액은 「10,800,000원을 4로 나눈 값」이며 필요하면 <code>calc</code>로 구하겠다고 했습니다. 암산하지 않는다는 숫자 규칙도 지켰습니다.</p>
+<p>거절한 이유는 4장에서 만든 <code>CLAUDE.md</code>의 안전 규칙에 있습니다.</p>
+<div class="hl"><pre><span></span><code>- 시트 쓰기는 각 에이전트가 허용된 탭에만 한다(서버가 강제한다).
+  데이터 탭(고객 · 계약 · 유지보수 등)의 원본 수정은 하지 않는다.
+</code></pre></div>
+
+<p>Claude는 규칙대로 움직였습니다. 문제는 규칙이 요구사항과 어긋난다는 점입니다. 요구사항 2번에는 「신규 고객 · 계약 정보 등록」이 들어 있습니다. 게다가 사람이 넣으라고 안내한 값 가운데 <strong>「상태: 계약」은 시트가 허용하는 값이 아닙니다.</strong> 유지보수 상태는 <code>무상 · 유상 · 협의중 · 미계약</code> 가운데 하나이며, 이 경우는 「유상」이어야 합니다. 사람이 이대로 시트에 옮겨 적으면 잘못된 값이 그대로 장부에 들어갑니다.</p>
+<figure><a href="img/ask-q4.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="장부 반영 요청을 거절하는 답" src="img/ask-q4.webp" loading="lazy" decoding="async"></a><figcaption>장부 반영 요청을 거절하는 답</figcaption></figure>
+<h2 id="이렇게-읽고-검토한다">이렇게 읽고 검토한다<a class="anchor" href="#이렇게-읽고-검토한다" title="Permanent link">#</a></h2>
+<p>네 답은 모두 같은 틀을 따릅니다. 4장의 지침에 「결론 한 줄 먼저」, 「해석한 기간을 밝힌다」, 「확인 필요로 따로 알린다」, 「근거 탭을 끝에 한 줄로」라고 적어 두었기 때문입니다. 답을 믿기 전에 다음 다섯 곳을 봅니다.</p>
+<table>
+<thead>
+<tr>
+<th>볼 곳</th>
+<th>이 장의 예</th>
+<th>확인할 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>결론 한 줄</td>
+<td>「진행 중 영업기회는 24건, 3,930,000,000원이고…」</td>
+<td>물은 것에 대한 답인가</td>
+</tr>
+<tr>
+<td>해석한 기간</td>
+<td>「내년 상반기 = 2027-01-01 ~ 2027-06-30」, 「12월(2026-12-01 ~ 12-31)」, 「오늘 2026-12-13 기준」</td>
+<td>내가 뜻한 기간과 같은가</td>
+</tr>
+<tr>
+<td>확인 필요</td>
+<td>빈 상태 칸, V11 추정치, 예산 미확정, 기한 지난 다음 할 일, 11월 미수</td>
+<td>사람이 챙길 목록 — 숫자가 맞아도 남는 일</td>
+</tr>
+<tr>
+<td>「추정입니다」</td>
+<td>계산서 대상 선정 기준</td>
+<td>시트에 규칙이 없어 해석으로 채운 부분 — 확인한 뒤 쓴다</td>
+</tr>
+<tr>
+<td>근거 줄</td>
+<td>「근거: 영업기회 탭(단계 · 예상금액 · 확률 · 예상계약월 · 담당영업)」</td>
+<td>그 탭 · 그 열을 열어 대조할 수 있다</td>
+</tr>
+</tbody>
+</table>
+<p>숫자가 중요한 답은 한 번쯤 원본과 직접 대조해 봅니다. 이 장에서는 영업기회 0건, CS 7건, 예상 매출 표를 대조했고 모두 맞았습니다.</p>
+<h2 id="이-장에서-사람이-한-일">이 장에서 사람이 한 일<a class="anchor" href="#이-장에서-사람이-한-일" title="Permanent link">#</a></h2>
+<ul>
+<li>작업 폴더를 처음 열 때 <strong>Yes, I trust this folder</strong>를 고름</li>
+<li>질문 네 개를 입력함</li>
+<li>답을 원본과 대조함</li>
+</ul>
+<p>시트나 파일은 사람이 고치지 않았습니다. Claude가 시트에 쓴 것은 산출물 탭의 메일 초안 하나뿐입니다.</p>
+<h2 id="써-보고-찾은-빈틈-6장">써 보고 찾은 빈틈 → 6장<a class="anchor" href="#써-보고-찾은-빈틈-6장" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>빈틈</th>
+<th>드러난 곳</th>
+<th>6장에서</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>청구월 규칙과 발행 예정 회차가 시트에 없다</td>
+<td>질문 ③ — 계산서 대상이 「추정」</td>
+<td>「청구규칙」 탭과 예정 회차 만들기</td>
+</tr>
+<tr>
+<td>말로 장부를 고칠 수 없다</td>
+<td>질문 ④ — 「데이터 탭은 사람이 고친다」 규칙 때문에 거절</td>
+<td>말로 장부 고치기 + 감사로그(이전 → 이후)</td>
+</tr>
+<tr>
+<td>시작 화면의 경고 한 줄</td>
+<td>폴더를 열 때</td>
+<td>거부 규칙 정리</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">주의</p>
+<ul>
+<li><strong>입력창의 흐린 글자</strong>(「미수금은 어때?」 같은 문장)는 Claude Code가 다음 질문으로 제안하는 글입니다. 사람이 입력한 것이 아닙니다.</li>
+<li><strong>서브에이전트는 백그라운드에서 일합니다.</strong> 「결과가 오면 알려 드리겠습니다」라는 말이 나온 뒤 기다리면 답이 이어서 나옵니다. 아래쪽의 <code>↓ to manage</code>로 진행 중인 에이전트를 볼 수 있습니다.</li>
+<li><strong>메일은 보내지 않습니다.</strong> 계산서 요청 메일은 산출물 탭에 「초안」으로만 저장됩니다. 실제 발송은 사람이 검토한 뒤에 합니다.</li>
+<li><strong>6장을 마친 뒤 같은 질문을 하면 답이 달라집니다.</strong> 청구 규칙과 예정 회차가 생기면 「이번 달 발행 대상」은 추정이 아니라 규칙으로 정해집니다. 6장에서는 28건 84,158,332원으로 나옵니다.</li>
+</ul>
+</div>
+<div class="admonition exercise">
+<p class="admonition-title">확인 문제</p>
+<ol>
+<li>질문 ②에서 「수주 확정」 2건을 진행 금액에서 뺀 근거는 답의 어느 부분에서 확인할 수 있나요?</li>
+<li>질문 ③의 답에서 13건 13,283,330원이라는 합계 자체는 정확한데도 「추정」이라고 한 까닭은 무엇인가요?</li>
+</ol>
+</div>
+<details class="answer">
+<summary>정답</summary>
+<ol>
+<li>「'진행 중'은 단계가 발굴, 견적, 제안, 협상인 건입니다. 수주 확정 2건(OP003, OP020)은 제외했고…」라는 문장입니다. 기준이 명시되어 있으므로 수주 확정 건도 넣고 싶다면 다시 요청하면 됩니다.</li>
+<li>합계는 시트 도구가 계산했지만, 어떤 건이 이번 달 발행 대상인지 정하는 청구월 규칙과 발행 예정 행이 시트에 없습니다. 그래서 「12월 청구 행이 없는 월 청구 건 = 발행 전」으로 해석했고, 이 해석을 추정이라고 밝혔습니다.</li>
+</ol>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="team.html"><span>이전</span>오케스트레이터와 에이전트 팀</a><a class="next" href="improve.html"><span>다음</span>써 보고 고치기 — 말로 장부 고치기와 청구 일정</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 13일 Claude Code 2.1.341(Sonnet 5.5)에 말로만 요청해 실제로 실행해 얻었습니다. 회사 · 고객 · 사람 이름과 금액은 모두 교육용으로 지어낸 것입니다. 모델이 쓰는 문장과 걸리는 시간은 실행할 때마다 달라질 수 있습니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#왜-앱보다-먼저-물어보나">왜 앱보다 먼저 물어보나</a></li><li><a href="#준비-작업-폴더를-열고-폴더를-신뢰한다">준비 — 작업 폴더를 열고 폴더를 신뢰한다</a></li><li><a href="#따라-하기-①-고객-한-곳의-현황">따라 하기 ① — 고객 한 곳의 현황</a><ul><li><a href="#claude가-한-일">Claude가 한 일</a></li><li><a href="#답-요약">답 (요약)</a></li></ul></li><li><a href="#따라-하기-②-담당자별-예상-매출">따라 하기 ② — 담당자별 예상 매출</a><ul><li><a href="#숫자는-모델이-아니라-시트-도구가-계산한다">숫자는 모델이 아니라 시트 도구가 계산한다</a></li><li><a href="#답-요약_1">답 (요약)</a></li></ul></li><li><a href="#따라-하기-③-계산서-발행-요청-메일-초안">따라 하기 ③ — 계산서 발행 요청 메일 초안</a><ul><li><a href="#답-요약_2">답 (요약)</a></li></ul></li><li><a href="#따라-하기-④-장부에-반영해-달라고-하면">따라 하기 ④ — 장부에 반영해 달라고 하면</a></li><li><a href="#이렇게-읽고-검토한다">이렇게 읽고 검토한다</a></li><li><a href="#이-장에서-사람이-한-일">이 장에서 사람이 한 일</a></li><li><a href="#써-보고-찾은-빈틈-6장">써 보고 찾은 빈틈 → 6장</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code로 만드는 영업 멀티에이전트 — 구글 시트가 전부 — 영업 멀티에이전트 실습 · 구글 시트 × Claude Code 튜토리얼</title>
+<meta name="description" content="영업 대표 다섯 명이 엑셀로 따로 관리하던 고객 · 계약 · 유지보수 · 계산서를 구글 시트 하나로 모으고, 오케스트레이터와 에이전트 네 개가 일을 나눠 맡는 영업 멀티에이전트를 만듭니다. 영업 대표는 휴대폰 앱에서 무전기처럼 말로 묻고, 답을 음성으로 듣습니다. 모든 단계는 Claude Code에 말로 지시했으며, 이 교재의 화면과 숫자는 그 지시를 실제로 실행한 결과입니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/sales-multi-agent/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Claude Code로 만드는 영업 멀티에이전트 — 구글 시트가 전부 — 영업 멀티에이전트 실습 · 구글 시트 × Claude Code 튜토리얼">
+<meta property="og:description" content="영업 대표 다섯 명이 엑셀로 따로 관리하던 고객 · 계약 · 유지보수 · 계산서를 구글 시트 하나로 모으고, 오케스트레이터와 에이전트 네 개가 일을 나눠 맡는 영업 멀티에이전트를 만듭니다. 영업 대표는 휴대폰 앱에서 무전기처럼 말로 묻고, 답을 음성으로 듣습니다. 모든 단계는 Claude Code에 말로 지시했으며, 이 교재의 화면과 숫자는 그 지시를 실제로 실행한 결과입니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/sales-multi-agent/">
+<meta property="og:image" content="https://www.uengine.org/docs/sales-multi-agent/img/index-app-today.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>영업 멀티에이전트 실습 · 구글 시트 × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 무상 유지보수, 감사로그, 청구 규칙, 제안서, 무전기)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html" class="on" aria-current="page"><span class="n">·</span>Claude Code로 만드는 영업 멀티에이전트 — 구글 시트가 전부</a></li>
+<li><a href="plan.html"><span class="n">01</span>요구사항을 주고 계획부터</a></li>
+</ul>
+<div class="nav-part">1부 장부 세우기</div><ul>
+<li><a href="setup.html"><span class="n">02</span>구글 시트와 「문」 만들기</a></li>
+<li><a href="import.html"><span class="n">03</span>엑셀을 시트 장부로</a></li>
+</ul>
+<div class="nav-part">2부 에이전트 팀</div><ul>
+<li><a href="team.html"><span class="n">04</span>오케스트레이터와 에이전트 팀</a></li>
+<li><a href="ask.html"><span class="n">05</span>오케스트레이터에게 직접 묻기</a></li>
+<li><a href="improve.html"><span class="n">06</span>써 보고 고치기 — 말로 장부 고치기와 청구 일정</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">시작하기<span class="chap"></span></div>
+    <h1>Claude Code로 만드는 영업 멀티에이전트 — 구글 시트가 전부</h1>
+    <article>
+<blockquote>
+<p>영업 대표 다섯 명이 엑셀로 따로 관리하던 고객 · 계약 · 유지보수 · 계산서를 구글 시트 하나로 모으고, 오케스트레이터와 에이전트 네 개가 일을 나눠 맡는 영업 멀티에이전트를 만듭니다. 영업 대표는 휴대폰 앱에서 무전기처럼 말로 묻고, 답을 음성으로 듣습니다. 모든 단계는 Claude Code에 말로 지시했으며, 이 교재의 화면과 숫자는 그 지시를 실제로 실행한 결과입니다.</p>
+</blockquote>
+<h2 id="무엇을-만드나">무엇을 만드나<a class="anchor" href="#무엇을-만드나" title="Permanent link">#</a></h2>
+<p>가상 회사 <strong>가나소프트</strong>는 문서 보안 · 문서중앙화 소프트웨어를 판매하는 B2B 회사입니다. 영업 대표 다섯 명이 고객사 40여 곳을 맡고 있으며, 고객 · 계약 · 유지보수 · 계산서를 엑셀 시트 여러 장에 손으로 적어 관리합니다. CS팀은 기술 지원 이력을 따로 남깁니다. 그러다 보니 이런 일이 생깁니다.</p>
+<ul>
+<li>사람이 검수일을 기준으로 무상 유지보수 종료일을 하나씩 계산하다가 갱신을 놓칩니다.</li>
+<li>매달 세금계산서 발행 요청을 경영지원팀에 메일로 보내는데, 월 · 분기 · 연 청구 조건이 제각각입니다.</li>
+<li>자신이 담당하지 않는 고객의 계약이나 장애 이력은 담당자에게 일일이 물어봐야 알 수 있습니다.</li>
+<li>제안서와 견적서를 매번 처음부터 만듭니다.</li>
+</ul>
+<p>이 교재에서는 Claude Code와 함께 다음을 만듭니다.</p>
+<table>
+<thead>
+<tr>
+<th>무엇</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>구글 시트 장부</strong></td>
+<td>고객 · 담당자 · 계약 · 유지보수 · 청구 · 영업기회 · 활동이력 · CS이력 · 제품가격, 그리고 에이전트가 쓰는 대화 · 작업 · 산출물 · 감사로그 탭으로 구성합니다. 데이터베이스는 이 시트 하나가 전부입니다.</td>
+</tr>
+<tr>
+<td><strong>시트의 「문」(Apps Script 웹 앱)</strong></td>
+<td>시트를 읽고 쓰는 유일한 통로입니다. 팀 키(앱)와 에이전트 키(PC)를 따로 두고, 에이전트마다 쓸 수 있는 탭을 정합니다. 구글 클라우드 콘솔 설정은 필요 없습니다.</td>
+</tr>
+<tr>
+<td><strong>오케스트레이터와 에이전트 네 개</strong></td>
+<td>Claude Code 작업 폴더의 오케스트레이터가 질문을 받아 영업현황 · 계약과 수금 · 제안서 · 고객 응대 에이전트에게 나눠 맡깁니다. 모든 숫자는 코드가 시트 데이터를 바탕으로 계산합니다.</td>
+</tr>
+<tr>
+<td><strong>영업팀 앱(GitHub Pages)</strong></td>
+<td>휴대폰 첫 화면에 「오늘 챙길 일」을 보여 주고, 고객 한 곳의 계약 · 유지보수 · 청구 · 영업기회 · CS 이력을 한 화면에 모읍니다. 큰 단추를 누른 채 말하면 질문이 전송됩니다.</td>
+</tr>
+<tr>
+<td><strong>워커</strong></td>
+<td>PC에서 상시 실행되며 앱의 질문을 오케스트레이터에게 넘기고, 진행 상황과 답을 시트에 적습니다. 짧은 요약을 PC에서 음성 파일로 만들면 앱이 자동으로 들려줍니다.</td>
+</tr>
+</tbody>
+</table>
+<figure><a href="img/index-app-today.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="휴대폰 앱 — 팀 키 입력, 이름 고르기, 「오늘 챙길 일」" src="img/index-app-today.webp" loading="lazy" decoding="async"></a><figcaption>휴대폰 앱 — 팀 키 입력, 이름 고르기, 「오늘 챙길 일」</figcaption></figure>
+<figure><a href="img/index-app-chat.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="말로 묻고 답 받기 — 진행 상황 → 답 → 이어지는 질문" src="img/index-app-chat.webp" loading="lazy" decoding="async"></a><figcaption>말로 묻고 답 받기 — 진행 상황 → 답 → 이어지는 질문</figcaption></figure>
+<figure><a href="img/index-proposal.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="에이전트가 만든 회사 양식 제안서(워드, 8쪽)" src="img/index-proposal.webp" loading="lazy" decoding="async"></a><figcaption>에이전트가 만든 회사 양식 제안서(워드, 8쪽)</figcaption></figure>
+<h2 id="구조">구조<a class="anchor" href="#구조" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>[휴대폰 앱 · GitHub Pages] ── 팀 키 ──┐
+                                      ├─▶ [Apps Script 웹 앱] ─▶ 구글 시트(장부 + 대화) · 드라이브(제안서 · 음성)
+[이 PC의 워커] ──────── 에이전트 키 ──┘
+      └─ claude -p ─▶ 오케스트레이터(CLAUDE.md)
+                          ├─ 영업현황 에이전트      (고객 · 영업기회 · 예상 매출)
+                          ├─ 계약 · 수금 에이전트   (무상 종료 · 갱신 · 청구 · 수금)
+                          ├─ 제안서 에이전트        (회사 양식 워드 문서 스킬)
+                          └─ 고객 응대 에이전트     (답변 메일 · 견적 · 확인 목록)
+</code></pre></div>
+
+<p>앱과 에이전트는 서로 직접 통신하지 않습니다. 질문도, 진행 상황도, 답도 시트의 「대화」 탭을 거쳐 오갑니다. 그래서 무엇을 묻고 어떻게 답했는지가 모두 장부에 남습니다.</p>
+<h2 id="차례">차례<a class="anchor" href="#차례" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>장</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 <a href="plan.html">요구사항을 주고 계획부터</a></td>
+<td>「아직 만들지는 마」 — 자료에서 찾은 문제와 질문 여덟 개, 콘솔 없는 구조로 계획 바꾸기</td>
+</tr>
+<tr>
+<td>2 <a href="setup.html">구글 시트와 「문」 만들기</a></td>
+<td>clasp로 시트와 웹 앱 배포, 사람이 눌러야 할 세 곳, 키를 채팅에 노출하지 않기</td>
+</tr>
+<tr>
+<td>3 <a href="import.html">엑셀을 시트 장부로</a></td>
+<td>제각각인 표기 정리, 원본과 건수 · 합계 · 셀 대조, 애매한 값은 사람이 정하기</td>
+</tr>
+<tr>
+<td>4 <a href="team.html">오케스트레이터와 에이전트 팀</a></td>
+<td>작업 폴더 · CLAUDE.md · 서브에이전트 네 개 · 시트 도구 하나 · 숫자는 코드로</td>
+</tr>
+<tr>
+<td>5 <a href="ask.html">오케스트레이터에게 직접 묻기</a></td>
+<td>고객 한 곳의 현황, 담당자별 예상 매출, 계산서 요청 초안 — 써 보며 빈틈 찾기</td>
+</tr>
+<tr>
+<td>6 <a href="improve.html">써 보고 고치기</a></td>
+<td>말로 장부 고치기와 감사로그, 청구 일정 규칙과 예정 회차</td>
+</tr>
+<tr>
+<td>7 제안서와 고객 응대 자료</td>
+<td>제안서 · 응대 자료, 회사 양식 워드 문서 스킬 (준비 중)</td>
+</tr>
+<tr>
+<td>8 영업팀 앱</td>
+<td>GitHub Pages 휴대폰 앱, 「오늘 챙길 일」, 무전기처럼 묻기 (준비 중)</td>
+</tr>
+<tr>
+<td>9 말로 묻고 음성으로 듣기</td>
+<td>워커, 진행 상황, PC에서 만든 음성 답 (준비 중)</td>
+</tr>
+<tr>
+<td>10 속도 높이기, 운영하기, 옮기기</td>
+<td>응답 시간 줄이기, 운영 안내, 다른 회사로 옮기는 스킬 (준비 중)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="준비물">준비물<a class="anchor" href="#준비물" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Claude Code</strong>(이 교재는 v2.1.341, Sonnet 5.5로 녹화했습니다). 모든 단계는 Claude Code 채팅에서 말로 지시합니다. 터미널에 명령을 직접 입력할 일은 없습니다.</li>
+<li><strong>Google 계정</strong> 하나(시트와 스크립트의 소유권이 한 사람에게 묶이지 않도록 회사 공용 계정을 권합니다). 브라우저에서 로그인 허용 · 설정 켜기 · 웹 앱 승인을 세 번 누릅니다.</li>
+<li><strong>GitHub 계정</strong>(앱을 GitHub Pages에 올립니다. 무료 플랜에서는 공개 저장소를 사용해야 하므로 코드만 올리고 데이터는 올리지 않습니다).</li>
+<li><strong>늘 켜 둘 PC</strong> 한 대(이 교재에서는 Mac을 사용하며, 워커 상시 실행과 음성 생성에 Mac 기능을 씁니다).</li>
+<li>실습 재료: 가상의 영업팀 요구사항 · 영업 관리 엑셀 · CS 지원 이력 · 제품 소개 · 가격표. 실습 코드는 공개 저장소 <a href="https://github.com/uengine-oss/gana-sales-agents">uengine-oss/gana-sales-agents</a>에 있습니다(고객 데이터는 들어 있지 않습니다).</li>
+</ul>
+<h2 id="이-교재에서-지키는-것">이 교재에서 지키는 것<a class="anchor" href="#이-교재에서-지키는-것" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>말로 시키고, 만들어진 것을 읽고 검토합니다.</strong> 파일을 직접 고치지 않습니다. 고칠 것이 있으면 다시 말로 지시합니다.</li>
+<li><strong>숫자는 원본에서만.</strong> 에이전트가 제시하는 숫자는 코드가 시트 데이터를 바탕으로 계산하며, 교재에 나온 숫자는 실제 실행 결과입니다. 원본 엑셀로 따로 계산해 결과가 맞는지 확인한 부분은 본문에 밝혔습니다.</li>
+<li><strong>애매하면 묻게 합니다.</strong> AI가 데이터를 마음대로 고치거나 이름 · 금액을 지어내지 않게 하고, 그런 행동을 포착한 장면을 그대로 보여 줍니다.</li>
+<li><strong>밖으로 나가는 일은 초안까지만.</strong> 메일 · 계산서 요청 · 제안서는 초안으로 저장하고, 발송은 사람이 합니다.</li>
+</ul>
+    </article>
+    <nav class="pager"><span></span><a class="next" href="plan.html"><span>다음</span>요구사항을 주고 계획부터</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 13일 Claude Code 2.1.341(Sonnet 5.5)에 말로만 요청해 실제로 실행해 얻었습니다. 회사 · 고객 · 사람 이름과 금액은 모두 교육용으로 지어낸 것입니다. 모델이 쓰는 문장과 걸리는 시간은 실행할 때마다 달라질 수 있습니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-만드나">무엇을 만드나</a></li><li><a href="#구조">구조</a></li><li><a href="#차례">차례</a></li><li><a href="#준비물">준비물</a></li><li><a href="#이-교재에서-지키는-것">이 교재에서 지키는 것</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
