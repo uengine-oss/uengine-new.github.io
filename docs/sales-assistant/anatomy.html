@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>키트 해부 — 무엇이 어디에 있고, 설정이 어떻게 풀리나 — 영업 비서 · 구글 시트 하나로 튜토리얼</title>
-<meta name="description" content="영업 비서는 저장소 하나에 담긴 「키트」입니다. 오케스트레이터(CLAUDE.md), 스킬, 도구, 웹페이지, 그리고 설치와 실행을 함께 맡는 스킬과 양식이 들어 있습니다. 회사마다 다른 값(시트 · 드라이브 폴더 · 목소리 · 회사 정보 · 단계표)은 저장소 밖 설정 파일과 시트 탭에 둡니다. 이 장에서는 그림 세 장으로 키트의 구성, 설정이 저장되고 읽히는 흐름, 요청 하나가 처리되는 과정을 살펴봅니다. 「유엔진이 일하는 방식」 교재의 change 보드와 같은 방식입니다. 요청과 상태를 시트에 두면 사람 · 화면 · 에이전트가 서로 직접 호출하지 않고도 함께 일할 수 있습니다.">
+<meta name="description" content="영업 비서는 저장소 하나에 담긴 「키트」입니다. 오케스트레이터(CLAUDE.md), 스킬, 도구, 웹페이지, 그리고 설치와 실행을 함께 맡는 스킬과 양식이 들어 있습니다. 회사마다 다른 값(시트 · 드라이브 폴더 · 목소리 · 회사 정보 · 단계표)은 저장소 폴더 안의 설정 파일(git에는 올라가지 않음)과 시트 탭에 둡니다. 이 장에서는 그림 세 장으로 키트의 구성, 설정이 저장되고 읽히는 흐름, 요청 하나가 처리되는 과정을 살펴봅니다. 「유엔진이 일하는 방식」 교재의 change 보드와 같은 방식입니다. 요청과 상태를 시트에 두면 사람 · 화면 · 에이전트가 서로 직접 호출하지 않고도 함께 일할 수 있습니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/sales-assistant/anatomy.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="키트 해부 — 무엇이 어디에 있고, 설정이 어떻게 풀리나 — 영업 비서 · 구글 시트 하나로 튜토리얼">
-<meta property="og:description" content="영업 비서는 저장소 하나에 담긴 「키트」입니다. 오케스트레이터(CLAUDE.md), 스킬, 도구, 웹페이지, 그리고 설치와 실행을 함께 맡는 스킬과 양식이 들어 있습니다. 회사마다 다른 값(시트 · 드라이브 폴더 · 목소리 · 회사 정보 · 단계표)은 저장소 밖 설정 파일과 시트 탭에 둡니다. 이 장에서는 그림 세 장으로 키트의 구성, 설정이 저장되고 읽히는 흐름, 요청 하나가 처리되는 과정을 살펴봅니다. 「유엔진이 일하는 방식」 교재의 change 보드와 같은 방식입니다. 요청과 상태를 시트에 두면 사람 · 화면 · 에이전트가 서로 직접 호출하지 않고도 함께 일할 수 있습니다.">
+<meta property="og:description" content="영업 비서는 저장소 하나에 담긴 「키트」입니다. 오케스트레이터(CLAUDE.md), 스킬, 도구, 웹페이지, 그리고 설치와 실행을 함께 맡는 스킬과 양식이 들어 있습니다. 회사마다 다른 값(시트 · 드라이브 폴더 · 목소리 · 회사 정보 · 단계표)은 저장소 폴더 안의 설정 파일(git에는 올라가지 않음)과 시트 탭에 둡니다. 이 장에서는 그림 세 장으로 키트의 구성, 설정이 저장되고 읽히는 흐름, 요청 하나가 처리되는 과정을 살펴봅니다. 「유엔진이 일하는 방식」 교재의 change 보드와 같은 방식입니다. 요청과 상태를 시트에 두면 사람 · 화면 · 에이전트가 서로 직접 호출하지 않고도 함께 일할 수 있습니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/sales-assistant/anatomy.html">
 <meta property="og:image" content="https://www.uengine.org/docs/sales-assistant/img/index-chat.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -53,8 +53,9 @@
     <h1>키트 해부 — 무엇이 어디에 있고, 설정이 어떻게 풀리나</h1>
     <article>
 <blockquote>
-<p>영업 비서는 저장소 하나에 담긴 「키트」입니다. 오케스트레이터(CLAUDE.md), 스킬, 도구, 웹페이지, 그리고 설치와 실행을 함께 맡는 스킬과 양식이 들어 있습니다. 회사마다 다른 값(시트 · 드라이브 폴더 · 목소리 · 회사 정보 · 단계표)은 저장소 밖 설정 파일과 시트 탭에 둡니다. 이 장에서는 그림 세 장으로 키트의 구성, 설정이 저장되고 읽히는 흐름, 요청 하나가 처리되는 과정을 살펴봅니다. 「유엔진이 일하는 방식」 교재의 change 보드와 같은 방식입니다. 요청과 상태를 시트에 두면 사람 · 화면 · 에이전트가 서로 직접 호출하지 않고도 함께 일할 수 있습니다.</p>
+<p>영업 비서는 저장소 하나에 담긴 「키트」입니다. 오케스트레이터(CLAUDE.md), 스킬, 도구, 웹페이지, 그리고 설치와 실행을 함께 맡는 스킬과 양식이 들어 있습니다. 회사마다 다른 값(시트 · 드라이브 폴더 · 목소리 · 회사 정보 · 단계표)은 저장소 폴더 안의 설정 파일(git에는 올라가지 않음)과 시트 탭에 둡니다. 이 장에서는 그림 세 장으로 키트의 구성, 설정이 저장되고 읽히는 흐름, 요청 하나가 처리되는 과정을 살펴봅니다. 「유엔진이 일하는 방식」 교재의 change 보드와 같은 방식입니다. 요청과 상태를 시트에 두면 사람 · 화면 · 에이전트가 서로 직접 호출하지 않고도 함께 일할 수 있습니다.</p>
 </blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/vnpInXj51pw" title="키트 해부 — 무엇이 어디에 있고, 설정이 어떻게 풀리나 — 영상 4:58" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <figure><a href="img/index-overview.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="전체 흐름 — 장마다 다루는 곳" src="img/index-overview.webp" loading="lazy" decoding="async"></a><figcaption>전체 흐름 — 장마다 다루는 곳</figcaption></figure>
 <h2 id="키트-하나-저장소-하나">키트 하나 = 저장소 하나<a class="anchor" href="#키트-하나-저장소-하나" title="Permanent link">#</a></h2>
 <figure><a href="img/anatomy-kit.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="키트 구성 — 오케스트레이터 · 스킬 · 도구" src="img/anatomy-kit.webp" loading="lazy" decoding="async"></a><figcaption>키트 구성 — 오케스트레이터 · 스킬 · 도구</figcaption></figure>
@@ -99,12 +100,12 @@
 </thead>
 <tbody>
 <tr>
-<td><code>sales-agent.json</code>(저장소 밖)</td>
+<td><code>sales-agent.json</code>(폴더 안 · git 밖)</td>
 <td>회사 · 시트 ID · 시트 주소 · 문서 폴더 · 목소리(기준 녹음) · 웹페이지 주소</td>
 <td><code>tools/g.py</code>(모든 도구가 같은 시트를), <code>speak.py</code>(목소리), <code>doc.py</code>(문서 폴더), 스킬(링크 안내)</td>
 </tr>
 <tr>
-<td><code>company.md</code>(저장소 밖)</td>
+<td><code>company.md</code>(폴더 안 · git 밖)</td>
 <td>회사 · 제품 · 영업 대표 · 유지보수 · 수금 기준 · 지원 연락처</td>
 <td>오케스트레이터, 제안서 · 견적서 · 계약서 · 계산서 · 안내문 스킬</td>
 </tr>
