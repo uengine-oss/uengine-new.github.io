@@ -8,7 +8,7 @@
 - **Claude Code**: 이 교재는 v2.1.341, Sonnet 5.5로 실행했습니다.
 - **구글 계정**: 에이전트가 시트를 읽고 쓰는 계정입니다. 회사 공용 계정을 권합니다.
 - **구글 OAuth 클라이언트 두 개**: 하나는 에이전트용 「데스크톱 앱」, 하나는 웹페이지용 「웹 애플리케이션」입니다. 콘솔에서 한 번만 만들면 되며, 어떤 항목을 눌러야 하는지는 스킬이 안내합니다.
-- **저장소**: [uengine-oss/sales-assistant](https://github.com/uengine-oss/sales-assistant)를 받아 둔 폴더입니다. Claude Code에 「이 저장소 받아 줘」라고 해도 됩니다.
+- **저장소**: [uengine-oss/sales-assistant](https://github.com/uengine-oss/sales-assistant)를 받아 둔 폴더입니다. 한 줄로 받고 바로 열려면 `git clone https://github.com/uengine-oss/sales-assistant.git && cd sales-assistant && claude "영업 에이전트 열어 줘"`(0장 「받기와 설치」).
 
 ## 따라 하기 ① — 창을 열고 한 마디
 

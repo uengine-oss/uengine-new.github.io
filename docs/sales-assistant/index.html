@@ -57,6 +57,21 @@
 </blockquote>
 <div class="video"><iframe src="https://www.youtube.com/embed/Ihsf9CeSWgg" title="영업 비서 — 구글 시트 하나로 만드는 영업 에이전트 — 영상 5:53" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <figure><a href="img/index-overview.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="전체 흐름 — 장마다 다루는 곳" src="img/index-overview.webp" loading="lazy" decoding="async"></a><figcaption>전체 흐름 — 장마다 다루는 곳</figcaption></figure>
+<h2 id="받기와-설치-한-줄로">받기와 설치 — 한 줄로<a class="anchor" href="#받기와-설치-한-줄로" title="Permanent link">#</a></h2>
+<p>영업 비서 전체(오케스트레이터 · 스킬 12개 · 양식 · 도구 · 휴대폰 웹페이지)는 공개 저장소 하나에 들어 있습니다.</p>
+<ul>
+<li><strong>저장소</strong>: <a href="https://github.com/uengine-oss/sales-assistant">github.com/uengine-oss/sales-assistant</a></li>
+</ul>
+<p>맥의 터미널에 아래 한 줄을 붙여 넣으면 저장소를 받고, 그 폴더에서 Claude Code를 열어 「영업 에이전트 열어 줘」까지 한 번에 보냅니다.</p>
+<div class="hl"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/uengine-oss/sales-assistant.git<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>sales-assistant<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>claude<span class="w"> </span><span class="s2">&quot;영업 에이전트 열어 줘&quot;</span>
+</code></pre></div>
+
+<p>그다음 사람이 할 일은 둘뿐입니다.</p>
+<ol>
+<li>Claude Code가 「이 폴더를 믿습니까?」라고 물으면 <strong>Yes, I trust this folder</strong>를 고릅니다. 시트 도구 몇 개를 묻지 않고 쓰도록 미리 허용해 둔 폴더입니다.</li>
+<li>처음이면 스킬이 네 가지를 묻습니다. 회사 · 제품 · 영업 대표, 기존 엑셀(없으면 빈 장부 · 표준 양식 · 시연용 가상 데이터), 에이전트 구글 계정(로그인 창에서 「허용」 한 번), 휴대폰 웹페이지 주소입니다. 시연만 해 보려면 「③ 가나소프트 시연용, 나머지는 기본값」이라고 답하면 됩니다.</li>
+</ol>
+<p>빈 폴더에서 이 한 줄을 실제로 실행해 보니, 받기 → Claude Code 열기 → 폴더 신뢰 → 스킬이 네 가지를 묻는 데까지 막힘 없이 이어졌습니다. 다음부터는 그 폴더에서 <code>claude "영업 에이전트 열어 줘"</code>라고 하면 됩니다(창 안에서는 <code>/init-sales-agent</code>). 설정이 있으면 묻지 않고 바로 실행합니다. 준비물은 Apple Silicon 맥, Claude Code, git, Python 3, <code>uv</code> · <code>ffmpeg</code>(<code>brew install uv ffmpeg</code>), 구글 계정입니다. 설치와 실행 과정은 <a href="setup.html">3장</a>에서 자세히 봅니다.</p>
 <h2 id="무엇을-만드나">무엇을 만드나<a class="anchor" href="#무엇을-만드나" title="Permanent link">#</a></h2>
 <p>가상 회사 <strong>가나소프트</strong>는 문서 보안과 문서중앙화 소프트웨어를 판매하는 B2B 회사입니다. 영업 대표 다섯 명이 고객 · 영업기회 · 계약을 엑셀로 따로 관리해 왔습니다. 이 교재에서는 엑셀 데이터를 <strong>구글 시트 하나</strong>로 모으고, 그 시트를 함께 쓰는 영업 비서를 만듭니다.</p>
 <table>
@@ -233,7 +248,7 @@
     <nav class="pager"><span></span><a class="next" href="build.html"><span>다음</span>맨땅에서 만들기 — 말 다섯 번으로 만든 과정</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 13일 Claude Code 2.1.341(만들기는 Opus 5.5, 에이전트 창은 Sonnet 5.5)로 실제로 실행해 얻었습니다. 회사 · 고객 · 사람 이름과 금액, 회의 녹음(합성 음성)은 모두 교육용으로 지어낸 것입니다. 모델이 쓰는 문장과 걸리는 시간은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-만드나">무엇을 만드나</a></li><li><a href="#구조">구조</a></li><li><a href="#써-보기-①-채팅으로-묻기">써 보기 ① — 채팅으로 묻기</a></li><li><a href="#써-보기-②-말로-장부-고치기">써 보기 ② — 말로 장부 고치기</a></li><li><a href="#써-보기-③-고객-회의-녹음-올리기">써 보기 ③ — 고객 회의 녹음 올리기</a></li><li><a href="#써-보기-④-장부-보기">써 보기 ④ — 장부 보기</a></li><li><a href="#시트의-모양">시트의 모양</a></li><li><a href="#걸리는-시간과-비용이번-실행">걸리는 시간과 비용(이번 실행)</a></li><li><a href="#지키는-것">지키는 것</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#받기와-설치-한-줄로">받기와 설치 — 한 줄로</a></li><li><a href="#무엇을-만드나">무엇을 만드나</a></li><li><a href="#구조">구조</a></li><li><a href="#써-보기-①-채팅으로-묻기">써 보기 ① — 채팅으로 묻기</a></li><li><a href="#써-보기-②-말로-장부-고치기">써 보기 ② — 말로 장부 고치기</a></li><li><a href="#써-보기-③-고객-회의-녹음-올리기">써 보기 ③ — 고객 회의 녹음 올리기</a></li><li><a href="#써-보기-④-장부-보기">써 보기 ④ — 장부 보기</a></li><li><a href="#시트의-모양">시트의 모양</a></li><li><a href="#걸리는-시간과-비용이번-실행">걸리는 시간과 비용(이번 실행)</a></li><li><a href="#지키는-것">지키는 것</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>
