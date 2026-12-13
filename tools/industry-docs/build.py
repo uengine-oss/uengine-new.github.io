@@ -93,7 +93,7 @@ PRODUCTS = {
                 foot="이 교재의 화면과 수치는 2026년 12월 13일 Claude Code 2.1.341(Sonnet 5.5)에 말로만 요청해 실제로 실행해 얻었습니다. 회사 · 고객 · 사람 이름과 금액은 모두 교육용으로 지어낸 것입니다. 모델이 쓰는 문장과 걸리는 시간은 실행할 때마다 달라질 수 있습니다. 영상 나레이션은 AI 음성입니다.",
                 chapters=[("index", "시작하기"), ("plan", "시작하기"), ("setup", "1부 장부 세우기"), ("import", "1부 장부 세우기"),
                           ("team", "2부 에이전트 팀"), ("ask", "2부 에이전트 팀"), ("improve", "2부 에이전트 팀"), ("documents", "2부 에이전트 팀"),
-                          ("app", "3부 휴대폰으로"), ("worker", "3부 휴대폰으로")]),
+                          ("app", "3부 휴대폰으로"), ("worker", "3부 휴대폰으로"), ("wrap-up", "마무리")]),
     "org-quota-agentic": dict(name="조직·정원 관리 AI 실습 · Ontological Studio × Process GPT", page="axschool.html", pagelabel="AX School", og="layers.webp", search="검색 (예: 충원율, 제8조, 골든 퀘스천, 가상 클래스, MCP)",
                 foot="이 교재의 화면과 수치는 2026년 12월 12~13일 Ontological Studio 0.1.4와 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.",
                 chapters=[("index", "시작하기"), ("architecture", "시작하기"), ("setup", "시작하기"),
