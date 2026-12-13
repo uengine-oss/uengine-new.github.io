@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>써 보고 고치기 — 말로 장부 고치기와 청구 일정 — 영업 멀티에이전트 실습 · 구글 시트 × Claude Code 튜토리얼</title>
+<meta name="description" content="5장에서 에이전트 팀을 직접 써 보며 발견한 빈틈 세 가지를 말로 설명하면, Claude가 서버 · 시트 도구 · 에이전트 지침을 함께 고치고 같은 문장으로 다시 시험합니다. 이제 영업 대표가 채팅으로 요청한 변경 사항은 장부에 반영되고, 바뀐 열마다 감사로그에 `이전 → 이후`가 남습니다. 청구 일정은 시트의 「청구규칙」 탭을 따릅니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/sales-multi-agent/improve.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="써 보고 고치기 — 말로 장부 고치기와 청구 일정 — 영업 멀티에이전트 실습 · 구글 시트 × Claude Code 튜토리얼">
+<meta property="og:description" content="5장에서 에이전트 팀을 직접 써 보며 발견한 빈틈 세 가지를 말로 설명하면, Claude가 서버 · 시트 도구 · 에이전트 지침을 함께 고치고 같은 문장으로 다시 시험합니다. 이제 영업 대표가 채팅으로 요청한 변경 사항은 장부에 반영되고, 바뀐 열마다 감사로그에 `이전 → 이후`가 남습니다. 청구 일정은 시트의 「청구규칙」 탭을 따릅니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/sales-multi-agent/improve.html">
+<meta property="og:image" content="https://www.uengine.org/docs/sales-multi-agent/img/index-app-today.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>영업 멀티에이전트 실습 · 구글 시트 × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 무상 유지보수, 감사로그, 청구 규칙, 제안서, 무전기)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>Claude Code로 만드는 영업 멀티에이전트 — 구글 시트가 전부</a></li>
+<li><a href="plan.html"><span class="n">01</span>요구사항을 주고 계획부터</a></li>
+</ul>
+<div class="nav-part">1부 장부 세우기</div><ul>
+<li><a href="setup.html"><span class="n">02</span>구글 시트와 「문」 만들기</a></li>
+<li><a href="import.html"><span class="n">03</span>엑셀을 시트 장부로</a></li>
+</ul>
+<div class="nav-part">2부 에이전트 팀</div><ul>
+<li><a href="team.html"><span class="n">04</span>오케스트레이터와 에이전트 팀</a></li>
+<li><a href="ask.html"><span class="n">05</span>오케스트레이터에게 직접 묻기</a></li>
+<li><a href="improve.html" class="on" aria-current="page"><span class="n">06</span>써 보고 고치기 — 말로 장부 고치기와 청구 일정</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">2부 에이전트 팀<span class="chap">6</span></div>
+    <h1>써 보고 고치기 — 말로 장부 고치기와 청구 일정</h1>
+    <article>
+<blockquote>
+<p>5장에서 에이전트 팀을 직접 써 보며 발견한 빈틈 세 가지를 말로 설명하면, Claude가 서버 · 시트 도구 · 에이전트 지침을 함께 고치고 같은 문장으로 다시 시험합니다. 이제 영업 대표가 채팅으로 요청한 변경 사항은 장부에 반영되고, 바뀐 열마다 감사로그에 <code>이전 → 이후</code>가 남습니다. 청구 일정은 시트의 「청구규칙」 탭을 따릅니다.</p>
+</blockquote>
+<p>5장에서 오케스트레이터에게 직접 물어보니 세 가지 문제가 드러났습니다.</p>
+<ul>
+<li>「이음물류 독스볼트 유지보수 협의가 끝났어. 연 1,080만 원, 분기 청구로 유상 계약했어. 장부에 반영해 줘」라고 하자, 에이전트는 <strong>데이터 탭은 사람이 고친다</strong>며 거절했습니다.</li>
+<li>「이번 달 계산서 발행 대상」을 묻자 <strong>청구월 규칙이 없어 추정했다</strong>고 답했습니다.</li>
+<li>에이전트 폴더에서 Claude Code를 열 때마다 <code>.sheet-config.json</code> <strong>거부 규칙이 맞지 않는다는 경고</strong>가 떴습니다.</li>
+</ul>
+<p>이 장에서는 세 가지 문제를 한 번에 설명하고, 수정한 뒤 처음 두 문장으로 다시 시험합니다. 녹화 화면은 개발 창(<code>gana-sales-agents</code> 폴더에서 연 Claude Code)입니다.</p>
+<h2 id="따라-하기-①-세-가지를-한-번에-말하기">따라 하기 ① — 세 가지를 한 번에 말하기<a class="anchor" href="#따라-하기-①-세-가지를-한-번에-말하기" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>에이전트 폴더에서 직접 써 보니 고칠 게 세 가지 있어. 첫째, &quot;이음물류 독스볼트 유지보수 협의가 끝났어. 연 1,080만 원, 분기 청구로 유상 계약했어. 장부에 반영해 줘&quot;라고 했더니 데이터 탭은 사람이 고친다며 거절했어. 영업 대표가 채팅으로 말한 고객 · 계약 · 유지보수 변경은 맡은 에이전트가 반영하고, 무엇을 어떻게 바꿨는지 감사로그에 남기게 해 줘. 지우는 일은 하지 말고. 둘째, 이번 달 계산서 발행 대상을 물으니 청구월 규칙이 없어서 추정했다고 해. 월 청구는 매달, 분기 청구는 3 · 6 · 9 · 12월, 연 청구는 지금까지 청구한 달과 같은 달에 매년, 새 계약은 유상 유지보수를 시작한 달이야. 이 규칙을 장부에 넣고, 앞으로 발행할 회차를 청구 탭에 미리 만들어 두게 해 줘. 셋째, 에이전트 폴더를 열면 .sheet-config.json 거부 규칙이 맞지 않는다는 경고가 떠. 고친 뒤 에이전트 폴더에 다시 설치하고, 그 두 요청으로 다시 시험해 줘.
+</code></pre></div>
+
+<p>무엇이 불편했는지(거절 · 추정 · 경고), 어떻게 바뀌기를 바라는지(반영 + 감사로그 · 지우지 않기 · 청구월 규칙), 작업이 끝나면 무엇을 할지(다시 설치하고 같은 두 요청으로 시험)를 한 번에 담았습니다. 규칙은 사람이 정하고, 그 규칙을 어디에 어떻게 넣을지는 Claude에게 맡깁니다.</p>
+<figure><a href="img/improve-ask.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="세 가지를 한 번에 적은 요청" src="img/improve-ask.webp" loading="lazy" decoding="async"></a><figcaption>세 가지를 한 번에 적은 요청</figcaption></figure>
+<p>녹화에서 작업에 걸린 시간은 12분 50초입니다. 순서는 다음과 같습니다.</p>
+<ol>
+<li><strong>경고부터 재현</strong>(약 2분 생각한 뒤) — 에이전트 폴더에서 Claude Code를 한 번 실행해 보니 <code>Write(./.sheet-config.json) is not matched by file permission checks — only Edit(path) rules are</code> 경고가 그대로 나왔습니다. 파일 규칙은 <code>Edit(...)</code>만 인식하고, <code>Edit</code> 규칙 하나가 쓰기까지 막습니다. 그래서 <code>Write</code> 줄만 지웠습니다. 새 규칙과 관련된 현재 데이터(연 청구 계약의 청구월, 이음물류 협의 건)도 함께 확인했습니다.</li>
+<li><strong>서버 코드(Apps Script)</strong> — 시트에 데이터를 쓰는 함수와 요청 처리부를 고친 뒤 <code>clasp</code>로 기존 배포를 새 버전 0.2.0으로 갱신했습니다. 웹 앱 주소는 그대로입니다. 운영 중인 시트에는 업그레이드 함수로 <code>유지보수.유상시작월</code> 열과 <code>청구규칙</code> 탭(초기값 5줄)을 더했습니다.</li>
+<li><strong>시트 도구</strong> — <code>paid-start</code>(유상 시작월 제안)와 <code>billing-plan</code>(청구규칙대로 예정 회차 만들기) 명령을 더하고, 쓰기 명령에 <code>--by 요청자 --reason "요청 원문"</code>을 붙였습니다. <code>billing-plan</code>을 실행해 2027-12 까지의 예정 회차 <strong>328건(721,558,312원)</strong> 을 청구 탭에 만들었고, 다시 실행해도 중복이 생기지 않음을 확인했습니다.</li>
+<li><strong>에이전트 지침</strong> — 오케스트레이터(CLAUDE.md), <code>contracts-billing</code>, <code>sales-status</code> 에 「장부 변경」 절차와 청구 규칙을 넣고, 에이전트 폴더에 다시 설치했습니다.</li>
+<li><strong>두 문장으로 다시 시험</strong> — 아래 「다시 시험」에서 살펴봅니다.</li>
+</ol>
+<figure><a href="img/improve-warn.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="경고 재현 — Write 규칙은 파일 권한 검사에 맞지 않는다" src="img/improve-warn.webp" loading="lazy" decoding="async"></a><figcaption>경고 재현 — Write 규칙은 파일 권한 검사에 맞지 않는다</figcaption></figure>
+<figure><a href="img/improve-plan.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="예정 회차 328건(합계 721,558,312원)을 만들고 다시 돌려도 중복이 없다" src="img/improve-plan.webp" loading="lazy" decoding="async"></a><figcaption>예정 회차 328건(합계 721,558,312원)을 만들고 다시 돌려도 중복이 없다</figcaption></figure>
+<h3 id="서버가-지키는-선">서버가 지키는 선<a class="anchor" href="#서버가-지키는-선" title="Permanent link">#</a></h3>
+<p>쓰기 범위는 넓히되, 데이터를 지우거나 지어내는 일은 에이전트 지침이 아니라 <strong>서버가 막습니다</strong>. Claude가 고친 코드에서 해당 부분을 발췌했습니다.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// apps-script/Schema.gs — 에이전트별로 쓸 수 있는 탭</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">AGENT_WRITE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s1">&#39;dispatcher&#39;</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">&#39;대화&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;작업&#39;</span><span class="p">],</span>
+<span class="w">  </span><span class="s1">&#39;오케스트레이터&#39;</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">&#39;대화&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;작업&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;알림&#39;</span><span class="p">],</span>
+<span class="w">  </span><span class="s1">&#39;영업현황&#39;</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">&#39;고객&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;담당자&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;활동이력&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;영업기회&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;작업&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;알림&#39;</span><span class="p">],</span>
+<span class="w">  </span><span class="s1">&#39;계약수금&#39;</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">&#39;계약&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;유지보수&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;청구&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;알림&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;산출물&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;작업&#39;</span><span class="p">],</span>
+<span class="w">  </span><span class="s1">&#39;제안서&#39;</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">&#39;산출물&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;작업&#39;</span><span class="p">],</span>
+<span class="w">  </span><span class="s1">&#39;응대&#39;</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">&#39;산출물&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;작업&#39;</span><span class="p">],</span>
+<span class="w">  </span><span class="s1">&#39;migration&#39;</span><span class="o">:</span><span class="w"> </span><span class="nx">DATA_TABS</span><span class="p">.</span><span class="nx">concat</span><span class="p">([</span><span class="s1">&#39;사용자&#39;</span><span class="p">])</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// apps-script/Store.gs — updateRowRaw_ 중에서</span>
+<span class="c1">// 바뀐 열만 &#39;열: 이전 → 이후&#39; 로 감사로그에 남긴다. noClear 이면 값이 있는 칸을 비우는 변경은 거부한다.</span>
+<span class="err">…</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">opts</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">opts</span><span class="p">.</span><span class="nx">noClear</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">String</span><span class="p">(</span><span class="nx">after</span><span class="p">)</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">String</span><span class="p">(</span><span class="nx">before</span><span class="p">)</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="p">)</span><span class="w"> </span><span class="nx">fail_</span><span class="p">(</span><span class="s1">&#39;NO_DELETE&#39;</span><span class="p">,</span><span class="w"> </span><span class="nx">k</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s1">&#39; 값을 비우는 변경은 허용하지 않음(현재: &#39;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">show_</span><span class="p">(</span><span class="nx">before</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s1">&#39;). 바꿀 값을 주거나 메모 열에 기록하세요&#39;</span><span class="p">);</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// apps-script/Code.gs — 요청자는 사용자 탭에 등록된 사람만</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">checkUser_</span><span class="p">(</span><span class="nx">name</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">readTab_</span><span class="p">(</span><span class="s1">&#39;사용자&#39;</span><span class="p">).</span><span class="nx">some</span><span class="p">(</span><span class="kd">function</span><span class="w"> </span><span class="p">(</span><span class="nx">u</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">u</span><span class="p">[</span><span class="s1">&#39;이름&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">name</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="nx">fail_</span><span class="p">(</span><span class="s1">&#39;BAD_USER&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;등록되지 않은 사용자: &#39;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">name</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">name</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li>영업현황 에이전트는 고객 · 담당자까지, 계약수금 에이전트는 계약 · 유지보수 · 청구까지 쓸 수 있습니다. 가격표(제품가격)와 청구규칙은 사람이 고칩니다.</li>
+<li>행을 지우는 동작은 없으며, 값이 있는 칸을 비우는 변경은 <code>NO_DELETE</code>로 거부됩니다.</li>
+<li>새 행 ID는 기존 번호에 이어서 붙입니다(CU043 · CO079 식).</li>
+</ul>
+<h3 id="청구규칙-탭">청구규칙 탭<a class="anchor" href="#청구규칙-탭" title="Permanent link">#</a></h3>
+<table>
+<thead>
+<tr>
+<th>청구주기</th>
+<th>규칙</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>월</td>
+<td>매달</td>
+</tr>
+<tr>
+<td>분기</td>
+<td>3 · 6 · 9 · 12월</td>
+</tr>
+<tr>
+<td>연</td>
+<td>지금까지 청구한 달과 같은 달에 매년</td>
+</tr>
+<tr>
+<td>연(신규)</td>
+<td>유상 유지보수를 시작한 달(유지보수 탭의 <code>유상시작월</code>)에 매년</td>
+</tr>
+<tr>
+<td>공통</td>
+<td>유상시작월 이전 회차는 만들지 않음. 회차 금액 = 연 유지보수료 ÷ 연 횟수(월 12 · 분기 4 · 연 1), 원 미만 반올림</td>
+</tr>
+</tbody>
+</table>
+<p>규칙이 코드가 아니라 <strong>시트 탭</strong>에 있으므로 영업팀이 시트에서 바로 확인할 수 있고, <code>billing-plan</code>은 실행할 때마다 이 탭을 읽어 회차를 만듭니다. 「이번 달 계산서 발행 대상」을 물으면 에이전트는 이제 추정하지 않고 <code>청구월 = 이번 달</code>이고 <code>상태 = 예정</code>인 행을 셉니다.</p>
+<figure><a href="img/improve-report.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="보고 중 「청구 규칙과 예정 회차」 · 「경고 수정」" src="img/improve-report.webp" loading="lazy" decoding="async"></a><figcaption>보고 중 「청구 규칙과 예정 회차」 · 「경고 수정」</figcaption></figure>
+<h3 id="다시-시험-처음-두-문장을-그대로">다시 시험 — 처음 두 문장을 그대로<a class="anchor" href="#다시-시험-처음-두-문장을-그대로" title="Permanent link">#</a></h3>
+<p>Claude는 에이전트 폴더에서 <code>claude -p</code>로 처음 두 문장을 그대로 입력했습니다. 이미 신뢰하도록 허용된 폴더여서 <code>--allowedTools</code> 없이 폴더 설정만으로 실행했고, 도구 호출은 한 번도 막히지 않았습니다.</p>
+<p><strong>첫 문장(이음물류)</strong> — 도구 호출 17번, 121초.</p>
+<ul>
+<li>유지보수 MT012: 상태 <code>협의중 → 유상</code>, 연유지보수료 <code>40,800,000원 → 10,800,000원</code>, 청구주기 <code>빈칸 → 분기</code>, 유상시작월 <code>빈칸 → 2026-12</code>.</li>
+<li>예정 청구 5건(2026-12, 2027-03 · 06 · 09 · 12, 회당 2,700,000원)을 자동으로 만들었습니다. 청구 탭의 예정 행은 328건에서 <strong>333건</strong>이 되었습니다.</li>
+<li>Claude는 에이전트의 보고를 그대로 믿지 않고 시트를 직접 조회해 MT012 · 청구 · 감사로그를 확인했습니다.</li>
+</ul>
+<p><strong>두 번째 문장(이번 달 계산서 발행 대상)</strong> — 도구 호출 11번, 114초.</p>
+<ul>
+<li>에이전트의 답: <strong>28건, 84,158,332원</strong>(이미 발행한 15건, 37,658,333원은 따로 구분).</li>
+<li>Claude는 정리본 데이터에 규칙을 따로 적용해 다시 계산했고, 건수와 금액이 모두 일치했습니다.</li>
+</ul>
+<figure><a href="img/improve-calc.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="따로 계산한 「정답」 28건 84158332 와 일치 확인, 이어서 지우기 · 비우기 차단 점검" src="img/improve-calc.webp" loading="lazy" decoding="async"></a><figcaption>따로 계산한 「정답」 28건 84158332 와 일치 확인, 이어서 지우기 · 비우기 차단 점검</figcaption></figure>
+<p>끝으로 차단되어야 할 동작을 일부러 시도했습니다. 값을 비우는 시도는 <code>NO_DELETE</code>, 영업현황 에이전트가 계약 탭에 쓰려는 시도는 <code>FORBIDDEN</code>, 등록되지 않은 요청자 <code>미상</code> 은 <code>BAD_USER</code> 로 모두 거부되었습니다. 시트 도구에는 삭제 명령이 없습니다.</p>
+<figure><a href="img/improve-results.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="시험 결과 표" src="img/improve-results.webp" loading="lazy" decoding="async"></a><figcaption>시험 결과 표</figcaption></figure>
+<h3 id="시험이-찾아낸-것-두-가지">시험이 찾아낸 것 두 가지<a class="anchor" href="#시험이-찾아낸-것-두-가지" title="Permanent link">#</a></h3>
+<p><strong>에이전트가 금액을 되물었습니다.</strong> 계약수금 에이전트는 변경 사항을 반영했지만 답변 첫머리에 「금액이 맞는지 먼저 확인해 주세요」라고 적었습니다. 계산 도구로 비율을 구해 보니 1,080만 원은 구축 금액 3.4억 원의 3.2%로, 제품 소개의 유지보수 요율 8~12% 범위를 벗어났습니다. 기존 값 40,800,000원과 한 자리만 달라 「4,080만 원」을 잘못 말한 것은 아닌지, 메모의 「요율 8% 요청」을 적용하면 27,200,000원이 된다고 짚었습니다.</p>
+<p><strong>에이전트가 요청자 이름을 지어내려다 막혔습니다.</strong> 요청자가 누구인지 몰라 <code>--by "미상(채팅 요청)"</code> 으로 쓰려 했고, 서버가 등록되지 않은 사용자라며 거부했습니다. 에이전트는 요청자 없이 다시 반영했고, Claude는 지침에 「이름을 모르면 <code>--by</code>를 아예 빼고, "미상" 같은 값을 지어내지 않는다」를 넣었습니다. 앱 채팅을 연결하면(8 · 9장) 요청자 이름은 자동으로 들어갑니다.</p>
+<figure><a href="img/improve-retest.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="감사로그 변경 확인, 예정 청구 328 → 333건, 요청자를 지어내려던 문제는 지침을 고쳐 막음" src="img/improve-retest.webp" loading="lazy" decoding="async"></a><figcaption>감사로그 변경 확인, 예정 청구 328 → 333건, 요청자를 지어내려던 문제는 지침을 고쳐 막음</figcaption></figure>
+<h2 id="따라-하기-②-짚어-준-금액을-말로-바로잡기">따라 하기 ② — 짚어 준 금액을 말로 바로잡기<a class="anchor" href="#따라-하기-②-짚어-준-금액을-말로-바로잡기" title="Permanent link">#</a></h2>
+<p>Claude의 보고 마지막에 있는 「확인해 주세요」에는 이음물류 금액, 무상 종료 뒤 청구 공백, 요청자 기록, 이관 스크립트 재실행 금지가 적혀 있었습니다. 다시 확인해 보니 이음물류는 요청대로 요율 8%로 합의한 연 2,720만 원이 맞았습니다. 처음 전한 금액이 틀렸던 것입니다.</p>
+<div class="hl"><pre><span></span><code>짚어 줘서 고마워. 이음물류는 요청대로 요율 8%로 합의해서 연 2,720만 원이 맞아. 그렇게 고쳐 줘. 무상 종료 뒤 공백 기간은 청구하지 않아. 이관 스크립트는 다시 돌리지 않을게.
+</code></pre></div>
+
+<figure><a href="img/improve-ask2.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="확인해 주세요 네 가지와 바로잡는 요청" src="img/improve-ask2.webp" loading="lazy" decoding="async"></a><figcaption>확인해 주세요 네 가지와 바로잡는 요청</figcaption></figure>
+<p>수정은 58초 만에 끝났습니다.</p>
+<ul>
+<li>계산 도구로 <code>340000000*0.08 = 27200000</code>, <code>27200000/4 = 6800000</code>을 확인했습니다.</li>
+<li>유지보수 MT012의 연유지보수료를 10,800,000원에서 <strong>27,200,000원</strong>으로 바꿨습니다.</li>
+<li>예정 청구 5건의 회당 금액을 2,700,000원에서 <strong>6,800,000원</strong>으로 고쳤습니다. 청구 규칙을 점검한 결과, 규칙과 다른 예정 행은 0건이었습니다.</li>
+<li>「공백 기간은 청구하지 않음」을 메모에 남겼습니다. 에이전트가 같은 건을 다시 「확인 필요」로 올리지 않게 하려는 것입니다.</li>
+<li>이번 달 발행 대상은 28건으로 그대로이고, 합계는 이음물류의 회당 금액이 바뀐 만큼 4,100,000원 늘었습니다(새 합계는 계산해 두지 않았다고 밝혔습니다).</li>
+</ul>
+<p>잘못된 값을 바로잡을 때도 같은 절차를 따릅니다. Claude는 에이전트와 같은 시트 도구를 사용해 계약수금 이름과 사유를 붙여 수정했습니다. 그래서 감사로그에 이전 → 이후 값과 사유가 그대로 남았습니다.</p>
+<figure><a href="img/improve-fix.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="바로잡은 결과 — 연 27,200,000원, 회당 6,800,000원, 감사로그 기록" src="img/improve-fix.webp" loading="lazy" decoding="async"></a><figcaption>바로잡은 결과 — 연 27,200,000원, 회당 6,800,000원, 감사로그 기록</figcaption></figure>
+<h2 id="이렇게-읽고-검토한다">이렇게 읽고 검토한다<a class="anchor" href="#이렇게-읽고-검토한다" title="Permanent link">#</a></h2>
+<p><strong>감사로그</strong> — 바뀐 열마다 <code>이전 → 이후</code>가 한 줄에 남습니다. 다음은 이 장에서 기록된 감사로그의 일부입니다.</p>
+<table>
+<thead>
+<tr>
+<th>일시</th>
+<th>주체</th>
+<th>동작 · 대상</th>
+<th>상세</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15:18:57</td>
+<td>계약수금</td>
+<td>update · 유지보수 MT012</td>
+<td>사유: 이음물류 독스볼트 유지보수 협의가 끝났어. … | 상태: 협의중 → 유상; 연유지보수료: 40800000 → 10800000; 청구주기: (빈칸) → 분기; 유상시작월: (빈칸) → 2026-12</td>
+</tr>
+<tr>
+<td>15:19:11</td>
+<td>계약수금</td>
+<td>append · 청구 BL-MT012-202612 외 4건</td>
+<td>사유: 청구규칙에 따른 예정 회차 생성 (MT012) | 추가 5건: …</td>
+</tr>
+<tr>
+<td>15:24:21</td>
+<td>계약수금</td>
+<td>update · 유지보수 MT012</td>
+<td>사유: 영업팀 확인(2026-12-13): 이음물류 독스볼트 요율 8% 합의, 연 2,720만 원. … | 연유지보수료: 10800000 → 27200000; 메모: 요율 8% 요청 → …</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>누가</strong>: 주체(에이전트 이름)와 요청자. 첫 줄은 요청자를 몰라 <code>요청자:</code>가 비어 있고, 요청 원문이 사유에 남았습니다.</li>
+<li><strong>무엇을</strong>: 바뀐 열만 표시됩니다. 바뀌지 않은 열은 기록하지 않습니다.</li>
+<li><strong>왜</strong>: 사유에 영업 대표가 한 말이 그대로 들어갑니다. 금액이 이상하면 이전 값을 확인하고 되돌릴 수 있습니다.</li>
+<li>감사로그 탭은 팀 키로는 읽을 수 없습니다. 위 내용은 Claude가 확인용으로 조회한 결과입니다.</li>
+</ul>
+<p><strong>「확인 필요」를 읽습니다</strong> — 에이전트는 변경 사항을 반영하면서도 의심스러운 점(기존 값과 크게 다른 금액, 8~12% 범위 밖 요율, 가정한 시작월, 청구 공백)을 따로 적습니다. 그냥 넘기지 말고 말로 답해 줍니다. 이 장에서 금액을 2,720만 원으로 바로잡은 것이 그 예입니다.</p>
+<p><strong>에이전트의 숫자를 따로 맞춰 봅니다</strong> — Claude는 「28건, 84,158,332원」을 그대로 받아들이지 않고 정리본 데이터에 규칙을 따로 적용해 같은 값이 나오는지 확인했습니다. 새 규칙을 넣은 직후에는 이렇게 한 번 대조해 두는 것이 좋습니다.</p>
+<h2 id="이-장에서-사람이-한-일">이 장에서 사람이 한 일<a class="anchor" href="#이-장에서-사람이-한-일" title="Permanent link">#</a></h2>
+<ul>
+<li>직접 써 보며 불편했던 점 세 가지와 청구월 규칙을 말로 전했습니다.</li>
+<li>Claude가 짚은 금액을 확인하고, 맞는 금액(연 2,720만 원)과 공백 기간 처리를 말로 알려 줬습니다.</li>
+<li>파일 편집 · 배포 · 설치 · 시험은 모두 Claude가 했습니다.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">이관 스크립트를 다시 돌리지 않습니다</p>
+<p><code>node migration/upload.mjs --force</code>는 고객 · 담당자 · 제품가격 · 계약 · 유지보수 · 청구 · 영업기회 · CS이력 탭을 3장의 이관 시점 데이터로 통째로 바꿉니다. 다시 돌리면 이 장에서 말로 바꾼 유지보수 값과 청구 탭의 예정 회차가 모두 사라집니다. 시트 구조를 바꿔야 하면 Claude에게 말로 요청합니다. 이 장의 Claude처럼 업그레이드 함수로 열 · 탭만 추가하게 하면 됩니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">지우기는 사람이 합니다</p>
+<p>에이전트에는 삭제 동작이 없고, 값이 있는 칸을 비우는 변경도 서버가 거부합니다. 「지워 줘」라고 하면 에이전트는 「삭제는 사람이 한다」고 답합니다. 행을 지워야 하면 시트에서 직접 지웁니다.</p>
+</div>
+<div class="admonition exercise">
+<p class="admonition-title">확인 문제</p>
+<ol>
+<li>첫 시험에서 에이전트가 요청자를 「미상」으로 적으려 한 쓰기는 왜 실패했고, Claude는 무엇을 고쳤나요?</li>
+<li>에이전트가 1,080만 원을 되물은 근거 두 가지는 무엇인가요?</li>
+<li>「이번 달 계산서 발행 대상」 28건, 84,158,332원이 맞는지 Claude는 어떻게 확인했나요?</li>
+</ol>
+</div>
+<details class="answer">
+<summary>정답</summary>
+<ol>
+<li>서버(<code>Code.gs</code> 의 <code>checkUser_</code>)가 사용자 탭에 등록된 이름만 요청자로 받기 때문입니다(<code>BAD_USER: 등록되지 않은 사용자</code>). Claude는 <code>contracts-billing</code> · <code>sales-status</code> 지침에 「이름을 모르면 <code>--by</code> 를 아예 빼고, "미상" 같은 값을 지어내지 않는다」를 넣었습니다.</li>
+<li>구축 금액 3.4억 원의 3.2%로 제품 소개의 유지보수 요율 8~12% 범위를 벗어났고, 기존 값 40,800,000원과 한 자리만 달라 4,080만 원을 잘못 말했을 수 있었기 때문입니다.</li>
+<li>에이전트의 답을 그대로 받지 않고, 정리본 데이터(<code>data/clean/</code>)에 청구 규칙과 이음물류 변경을 따로 적용해 다시 계산했습니다. 건수와 금액이 모두 같았습니다.</li>
+</ol>
+</details>
+<p>다음 장에서는 이 장부를 근거로 제안서와 고객 응대 자료를 만듭니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="ask.html"><span>이전</span>오케스트레이터에게 직접 묻기</a><span></span></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 13일 Claude Code 2.1.341(Sonnet 5.5)에 말로만 요청해 실제로 실행해 얻었습니다. 회사 · 고객 · 사람 이름과 금액은 모두 교육용으로 지어낸 것입니다. 모델이 쓰는 문장과 걸리는 시간은 실행할 때마다 달라질 수 있습니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#따라-하기-①-세-가지를-한-번에-말하기">따라 하기 ① — 세 가지를 한 번에 말하기</a><ul><li><a href="#서버가-지키는-선">서버가 지키는 선</a></li><li><a href="#청구규칙-탭">청구규칙 탭</a></li><li><a href="#다시-시험-처음-두-문장을-그대로">다시 시험 — 처음 두 문장을 그대로</a></li><li><a href="#시험이-찾아낸-것-두-가지">시험이 찾아낸 것 두 가지</a></li></ul></li><li><a href="#따라-하기-②-짚어-준-금액을-말로-바로잡기">따라 하기 ② — 짚어 준 금액을 말로 바로잡기</a></li><li><a href="#이렇게-읽고-검토한다">이렇게 읽고 검토한다</a></li><li><a href="#이-장에서-사람이-한-일">이 장에서 사람이 한 일</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
