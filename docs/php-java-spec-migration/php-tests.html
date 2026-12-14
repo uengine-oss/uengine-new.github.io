@@ -122,6 +122,8 @@ PHP와 Java에 같은 테스트를 돌릴 수 있게 해 줘. 화면과 HTTP 응
 </tbody>
 </table>
 <h2 id="만들어진-것-읽기">만들어진 것 읽기<a class="anchor" href="#만들어진-것-읽기" title="Permanent link">#</a></h2>
+<p><a href="https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/tests">GitHub에서 공통 테스트 전체와 실행 방법 보기</a></p>
+<p>아래 골드 회원 예시를 따라가려면 <a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/openspec/specs/pricing-and-shipping/spec.md#L18">할인 명세</a>와 <a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/features/pricing-and-shipping.feature#L3-L9">Gherkin 시나리오 원문</a>을 비교해 보세요.</p>
 <div class="hl"><pre><span></span><code><span class="k">Scenario:</span><span class="nf"> PRC-001-S1 골드 3%</span>
 <span class="k">  Given </span><span class="nf">&quot;</span><span class="s">골드</span><span class="nf">&quot; 회원으로 로그인했다</span>
 <span class="nf">  </span><span class="k">And </span><span class="nf">회원 </span><span class="s">2</span><span class="nf"> 의 장바구니에 &quot;</span><span class="s">1x1</span><span class="nf">&quot; 가 담겨 있다</span>
@@ -133,8 +135,8 @@ PHP와 Java에 같은 테스트를 돌릴 수 있게 해 줘. 화면과 HTTP 응
 
 <ul>
 <li>시나리오 이름 = 명세의 시나리오 ID(<code>PRC-001-S1</code>). 실패하면 해당하는 명세 문장을 바로 찾을 수 있습니다.</li>
-<li>화면이 아니라 <strong>DB 행</strong>에서 할인액을 확인합니다.</li>
-<li>화면에서는 주문이 안 되므로(FIX-BUG-01) 「주문을 접수한다」 단계에서는 <code>/checkout/place.php</code>에 직접 요청합니다.</li>
+<li>화면이 아니라 <a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/steps/data.js#L38">DB 행을 검증하는 코드</a>에서 할인액을 확인합니다.</li>
+<li>화면에서는 주문이 안 되므로(FIX-BUG-01) <a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/steps/actions.js#L11">「주문을 접수한다」 단계</a>에서는 <a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/world.js#L77-L81">주문 요청 코드</a>가 <code>/checkout/place.php</code>에 직접 요청합니다.</li>
 </ul>
 <table>
 <thead>
@@ -145,27 +147,27 @@ PHP와 Java에 같은 테스트를 돌릴 수 있게 해 줘. 화면과 HTTP 응
 </thead>
 <tbody>
 <tr>
-<td><code>features/</code></td>
+<td><a href="https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/tests/features"><code>features/</code></a></td>
 <td>명세 19개와 1:1, 시나리오 240개</td>
 </tr>
 <tr>
-<td><code>steps/</code></td>
+<td><a href="https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/tests/steps"><code>steps/</code></a></td>
 <td>로그인 · 장바구니 · 주문 접수 · DB 행 · 메일 로그 확인 단계</td>
 </tr>
 <tr>
-<td><code>support/db.js</code></td>
+<td><a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/db.js"><code>support/db.js</code></a></td>
 <td>시나리오마다 스키마와 시드를 다시 적용합니다. <strong>원격 DB면 거부</strong></td>
 </tr>
 <tr>
-<td><code>support/target.js</code></td>
+<td><a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/target.js"><code>support/target.js</code></a></td>
 <td>대상 서버와 메일 로그가 실제로 쌓이는 곳을 요청으로 알아냄(추측하지 않음)</td>
 </tr>
 <tr>
-<td><code>support/fcgi.php</code></td>
+<td><a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/fcgi.php"><code>support/fcgi.php</code></a></td>
 <td>정산 배치를 웹 SAPI로 실행</td>
 </tr>
 <tr>
-<td><code>support/coverage.js</code></td>
+<td><a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/coverage.js"><code>support/coverage.js</code></a></td>
 <td>명세의 시나리오 ID가 테스트에 하나씩 있는지 확인 — <strong>명세 커버리지</strong>(<code>npm run coverage</code>)</td>
 </tr>
 </tbody>
@@ -225,6 +227,7 @@ NTC-002가 의도한 동작인지는 판단하지 말고 질문 목록에 올려
 
 <p>명세는 원본이 <strong>지금 하는 일</strong>을 기록하는 문서이므로 명세를 수정했습니다. 해당 동작이 의도된 것인지는 사람이 답할 질문(Q-23)으로 남겼습니다. Claude는 고친 문장 때문에 요구사항이 500자를 넘어 엄격 검증에 걸리자 문장을 줄여 다시 통과시키고 <code>main</code>에 합쳤습니다(<code>502ad29</code>).</p>
 <h2 id="결과">결과<a class="anchor" href="#결과" title="Permanent link">#</a></h2>
+<p><a href="https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/tests/features">기능별 테스트 19개 파일에서 시나리오 240개 보기</a></p>
 <table>
 <thead>
 <tr>

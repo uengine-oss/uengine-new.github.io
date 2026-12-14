@@ -32,6 +32,10 @@ PHP와 Java에 같은 테스트를 돌릴 수 있게 해 줘. 화면과 HTTP 응
 
 ## 만들어진 것 읽기
 
+[GitHub에서 공통 테스트 전체와 실행 방법 보기](https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/tests)
+
+아래 골드 회원 예시를 따라가려면 [할인 명세](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/openspec/specs/pricing-and-shipping/spec.md#L18)와 [Gherkin 시나리오 원문](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/features/pricing-and-shipping.feature#L3-L9)을 비교해 보세요.
+
 ```gherkin
 Scenario: PRC-001-S1 골드 3%
   Given "골드" 회원으로 로그인했다
@@ -43,17 +47,17 @@ Scenario: PRC-001-S1 골드 3%
 ```
 
 - 시나리오 이름 = 명세의 시나리오 ID(`PRC-001-S1`). 실패하면 해당하는 명세 문장을 바로 찾을 수 있습니다.
-- 화면이 아니라 **DB 행**에서 할인액을 확인합니다.
-- 화면에서는 주문이 안 되므로(FIX-BUG-01) 「주문을 접수한다」 단계에서는 `/checkout/place.php`에 직접 요청합니다.
+- 화면이 아니라 [DB 행을 검증하는 코드](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/steps/data.js#L38)에서 할인액을 확인합니다.
+- 화면에서는 주문이 안 되므로(FIX-BUG-01) [「주문을 접수한다」 단계](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/steps/actions.js#L11)에서는 [주문 요청 코드](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/world.js#L77-L81)가 `/checkout/place.php`에 직접 요청합니다.
 
 | 위치 | 역할 |
 |---|---|
-| `features/` | 명세 19개와 1:1, 시나리오 240개 |
-| `steps/` | 로그인 · 장바구니 · 주문 접수 · DB 행 · 메일 로그 확인 단계 |
-| `support/db.js` | 시나리오마다 스키마와 시드를 다시 적용합니다. **원격 DB면 거부** |
-| `support/target.js` | 대상 서버와 메일 로그가 실제로 쌓이는 곳을 요청으로 알아냄(추측하지 않음) |
-| `support/fcgi.php` | 정산 배치를 웹 SAPI로 실행 |
-| `support/coverage.js` | 명세의 시나리오 ID가 테스트에 하나씩 있는지 확인 — **명세 커버리지**(`npm run coverage`) |
+| [`features/`](https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/tests/features) | 명세 19개와 1:1, 시나리오 240개 |
+| [`steps/`](https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/tests/steps) | 로그인 · 장바구니 · 주문 접수 · DB 행 · 메일 로그 확인 단계 |
+| [`support/db.js`](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/db.js) | 시나리오마다 스키마와 시드를 다시 적용합니다. **원격 DB면 거부** |
+| [`support/target.js`](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/target.js) | 대상 서버와 메일 로그가 실제로 쌓이는 곳을 요청으로 알아냄(추측하지 않음) |
+| [`support/fcgi.php`](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/fcgi.php) | 정산 배치를 웹 SAPI로 실행 |
+| [`support/coverage.js`](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/coverage.js) | 명세의 시나리오 ID가 테스트에 하나씩 있는지 확인 — **명세 커버리지**(`npm run coverage`) |
 
 !!! warning "테스트는 DB를 지웁니다"
     시나리오마다 스키마와 시드를 다시 적용합니다. 개발용 로컬 DB에서만 돌리세요.
@@ -87,6 +91,8 @@ NTC-002가 의도한 동작인지는 판단하지 말고 질문 목록에 올려
 명세는 원본이 **지금 하는 일**을 기록하는 문서이므로 명세를 수정했습니다. 해당 동작이 의도된 것인지는 사람이 답할 질문(Q-23)으로 남겼습니다. Claude는 고친 문장 때문에 요구사항이 500자를 넘어 엄격 검증에 걸리자 문장을 줄여 다시 통과시키고 `main`에 합쳤습니다(`502ad29`).
 
 ## 결과
+
+[기능별 테스트 19개 파일에서 시나리오 240개 보기](https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/tests/features)
 
 | 대상 | 시나리오 | 통과 |
 |---|---:|---:|
