@@ -48,11 +48,13 @@
 <div class="nav-part">명세와 테스트</div><ul>
 <li><a href="capture-spec.html"><span class="n">04</span>기존 동작을 OpenSpec 명세로</a></li>
 <li><a href="php-tests.html"><span class="n">05</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a></li>
+<li><a href="php-unit.html"><span class="n">·</span>5-1. PHPUnit으로 할인 경계값 검증하기</a></li>
 <li><a href="coverage.html"><span class="n">06</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></li>
 </ul>
 <div class="nav-part">전환과 채점</div><ul>
 <li><a href="grade-naive.html"><span class="n">07</span>첫 전환본 채점: 같은 기준으로 잰다</a></li>
 <li><a href="java-spec.html" class="on" aria-current="page"><span class="n">08</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a></li>
+<li><a href="java-unit.html"><span class="n">·</span>8-1. JUnit으로 PHP와 같은 기대값 검증하기</a></li>
 </ul>
 <div class="nav-part">측정</div><ul>
 <li><a href="performance.html"><span class="n">09</span>성능: 같은 조건에서 측정하기</a></li>
@@ -71,6 +73,7 @@
 <p>명세 · 공통 테스트 · 고칠 것 목록을 기준으로 <code>java-spec/</code>을 새로 만듭니다. 지킬 동작은 기존 공통 테스트를 통과시키고, 고칠 것은 고친 뒤 <code>@fix</code> 테스트로 확인합니다. 질문 가운데 두 개는 사람이 직접 결정합니다. 끝으로 바뀐 동작을 OpenSpec 변경(change)으로 남깁니다.</p>
 </blockquote>
 <div class="video"><iframe src="https://www.youtube.com/embed/V2JgMnT4y_A" title="스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다 — 영상 4:34" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<p>가격·포인트 계산을 직접 비교하려면 <a href="java-unit.html">8-1장 JUnit 보충 실습</a>을 참고하세요.</p>
 <h2 id="요청">요청<a class="anchor" href="#요청" title="Permanent link">#</a></h2>
 <p>새 세션에서 요청합니다.</p>
 <div class="hl"><pre><span></span><code>이제 명세(openspec/specs)와 공통 테스트(tests/), 고칠 것 목록을 기준으로 java-spec/ 폴더에 새 Java
@@ -232,8 +235,8 @@
 <li><code>@fix</code> 27/27 통과가 「보안 문제가 없다」는 뜻이 아닌 이유는 무엇인가요?</li>
 </ol>
     </article>
-    <nav class="pager"><a class="prev" href="grade-naive.html"><span>이전</span>첫 전환본 채점: 같은 기준으로 잰다</a><a class="next" href="performance.html"><span>다음</span>성능: 같은 조건에서 측정하기</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 모든 단계는 Claude Code에 말로 시켰고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
+    <nav class="pager"><a class="prev" href="grade-naive.html"><span>이전</span>첫 전환본 채점: 같은 기준으로 잰다</a><a class="next" href="java-unit.html"><span>다음</span>8-1. JUnit으로 PHP와 같은 기대값 검증하기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 녹화 실습은 Claude Code에 말로 요청했고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
   </main>
   <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#요청">요청</a></li><li><a href="#claude가-한-일-27분-45초">Claude가 한 일 (27분 45초)</a></li><li><a href="#결과-세-대상-비교">결과: 세 대상 비교</a></li><li><a href="#지킬-동작과-고칠-것이-부딪친-곳">지킬 동작과 고칠 것이 부딪친 곳</a></li><li><a href="#바뀐-동작을-openspec-변경으로-남기기">바뀐 동작을 OpenSpec 변경으로 남기기</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>

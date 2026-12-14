@@ -1,6 +1,16 @@
 # 스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과
 
-> 명세의 시나리오를 실행할 수 있는 공통 테스트로 만듭니다. 주소(`BASE_URL`)만 바꾸면 PHP와 Java에서 같은 테스트를 실행할 수 있고, 화면 · HTTP 응답 · DB · 메일 로그까지 확인합니다. 먼저 PHP에서 전부 통과시켜, **명세가 원본의 동작을 정확히 담았다**는 첫 번째 증거를 얻습니다.
+> 명세의 시나리오를 실행할 수 있는 공통 테스트로 만듭니다. 주소(`BASE_URL`)만 바꾸면 PHP와 Java에서 같은 테스트를 실행할 수 있고, 화면 · HTTP 응답 · DB · 메일 로그까지 확인합니다. 먼저 PHP에서 전부 통과시켜, 테스트에 적은 조건에서 명세와 원본 동작이 일치하는지 확인합니다.
+
+<!-- theory -->
+
+## 어떤 테스트를 실행하나
+
+주문 시나리오의 중심은 **HTTP 통합 테스트**입니다. [요청 코드](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/world.js#L51-L81)는 Playwright로 폼 데이터를 PHP 주소에 보냅니다. 로그인 세션을 유지하며 응답과 DB, 메일 로그를 확인합니다. [배송비 API](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/features/pricing-and-shipping.feature#L223-L231)처럼 JSON을 검사하는 사례도 있습니다.
+
+[화면 검사 코드](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/support/world.js#L83-L115)는 응답 HTML을 스크립트 없이 그려 문구를 읽거나, 실제 브라우저로 열어 경고창과 이동을 확인합니다. 주문 접수는 버튼을 거치지 않으므로 240건을 통과해도 고객이 화면에서 주문을 끝낼 수 있는지는 별도로 검증해야 합니다.
+
+할인 계산만 떼어 확인하는 방법은 [5-1장](php-unit.html)에서 실습합니다.
 
 ## 요청
 
