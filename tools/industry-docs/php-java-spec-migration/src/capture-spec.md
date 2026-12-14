@@ -48,7 +48,9 @@ Given/When/Then 시나리오를 적어 고유 ID를 붙여 줘. 화면과 HTTP �
 
 ### 만들어진 것 읽기
 
-**명세** — `openspec/specs/pricing-and-shipping/spec.md`의 첫 요구사항입니다.
+[GitHub에서 기능별 명세 19개와 결함·질문 목록 보기](https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/openspec)
+
+**명세** — [`openspec/specs/pricing-and-shipping/spec.md`](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/openspec/specs/pricing-and-shipping/spec.md)의 첫 요구사항입니다.
 
 ```markdown
 ### Requirement: PRC-001 등급 할인
@@ -64,9 +66,9 @@ Given/When/Then 시나리오를 적어 고유 ID를 붙여 줘. 화면과 HTTP �
 
 읽을 때는 **고유 ID**(테스트 이름과 연결됨), **원본 코드 위치**(근거), **구체적인 값**(1장 화면의 −3,870원과 같은 값)의 세 가지를 확인합니다.
 
-**고칠 것** — `openspec/legacy-baseline/FIX-LIST.md`. 항목마다 위치 · 현재 동작 · 영향 · 고칠 방향 · 관련 명세가 있습니다. 예를 들어 `FIX-SEC-01`(무염 MD5 비밀번호)은 「적응형 해시로 바꾸되 기존 계정은 로그인할 때 다시 해시하는 이행 방식 필요」라고 적었고, `FIX-BUG-01`은 1장에서 본 화면 주문 불가입니다.
+**고칠 것** — [`openspec/legacy-baseline/FIX-LIST.md`](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/openspec/legacy-baseline/FIX-LIST.md). 항목마다 위치 · 현재 동작 · 영향 · 고칠 방향 · 관련 명세가 있습니다. 예를 들어 `FIX-SEC-01`(무염 MD5 비밀번호)은 「적응형 해시로 바꾸되 기존 계정은 로그인할 때 다시 해시하는 이행 방식 필요」라고 적었고, `FIX-BUG-01`은 1장에서 본 화면 주문 불가입니다.
 
-**질문** — `openspec/legacy-baseline/OPEN-QUESTIONS.md`. 명세에는 코드가 실제로 하는 일만 적고, 의도를 알 수 없는 것은 이 문서에 남겼습니다. `Q-01 주문 접수는 어떤 경로가 정답인가`처럼 **사람이 답해야 하는 질문**들입니다.
+**질문** — [`openspec/legacy-baseline/OPEN-QUESTIONS.md`](https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/openspec/legacy-baseline/OPEN-QUESTIONS.md). 명세에는 코드가 실제로 하는 일만 적고, 의도를 알 수 없는 것은 이 문서에 남겼습니다. `Q-01 주문 접수는 어떤 경로가 정답인가`처럼 **사람이 답해야 하는 질문**들입니다.
 
 ## 3. 엄격 검증과 결함 실제 확인
 
@@ -95,6 +97,8 @@ Claude가 정리 끝에 「경고 21건이 남았다」, 「일부 결함은 코
     이 작업 중 사용 한도에 걸려 세션이 멈췄습니다. 한도가 풀린 뒤 같은 세션에 「사용 한도 때문에 멈췄던 작업을 이어서 해 줘. git 상태를 먼저 보고 하다 만 엄격 검증 정리부터 끝내 줘」라고 요청해 이어 갔습니다. 작업이 커밋 전에 멈췄다면 **git 상태부터 확인하게** 하면 Claude가 작업이 어디까지 진행됐는지 스스로 파악합니다.
 
 ## 결과
+
+[엄격 검증을 통과한 OpenSpec 전체 결과](https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/openspec)에서 기능별 요구사항과 시나리오 수를 확인할 수 있습니다.
 
 | 구분 | 수 |
 |---|---:|
