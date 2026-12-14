@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-1. PHPUnit으로 할인 경계값 검증하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼</title>
+<meta name="description" content="12,999원과 13,000원. 상품 금액은 1원 차이인데 골드 회원 할인액은 10원 차이가 납니다. 주문을 만들지 않고 PHP 함수를 직접 불러 두 결과를 확인합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/php-java-spec-migration/php-unit.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="5-1. PHPUnit으로 할인 경계값 검증하기 — PHP → Java 전환 · OpenSpec BDD 검증 튜토리얼">
+<meta property="og:description" content="12,999원과 13,000원. 상품 금액은 1원 차이인데 골드 회원 할인액은 10원 차이가 납니다. 주문을 만들지 않고 PHP 함수를 직접 불러 두 결과를 확인합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/php-java-spec-migration/php-unit.html">
+<meta property="og:image" content="https://www.uengine.org/docs/php-java-spec-migration/img/shop.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>PHP → Java 전환 · OpenSpec BDD 검증 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 배송비, 원본 검증, PCOV, 보안, 성능)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>PHP 레거시를 Java로: 스펙과 테스트로 전환 검증하기</a></li>
+</ul>
+<div class="nav-part">원본 실행과 이해</div><ul>
+<li><a href="setup.html"><span class="n">01</span>준비: 말 한마디로 원본을 받아 실행하기</a></li>
+<li><a href="explore.html"><span class="n">02</span>원본 이해: 고치기 전에 묻는다</a></li>
+</ul>
+<div class="nav-part">그냥 전환</div><ul>
+<li><a href="naive.html"><span class="n">03</span>그냥 전환: 원본만 보고 Java로</a></li>
+</ul>
+<div class="nav-part">명세와 테스트</div><ul>
+<li><a href="capture-spec.html"><span class="n">04</span>기존 동작을 OpenSpec 명세로</a></li>
+<li><a href="php-tests.html"><span class="n">05</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a></li>
+<li><a href="php-unit.html" class="on" aria-current="page"><span class="n">·</span>5-1. PHPUnit으로 할인 경계값 검증하기</a></li>
+<li><a href="coverage.html"><span class="n">06</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></li>
+</ul>
+<div class="nav-part">전환과 채점</div><ul>
+<li><a href="grade-naive.html"><span class="n">07</span>첫 전환본 채점: 같은 기준으로 잰다</a></li>
+<li><a href="java-spec.html"><span class="n">08</span>스펙으로 Java 전환: 지킬 것은 지키고 고칠 것은 고친다</a></li>
+<li><a href="java-unit.html"><span class="n">·</span>8-1. JUnit으로 PHP와 같은 기대값 검증하기</a></li>
+</ul>
+<div class="nav-part">측정</div><ul>
+<li><a href="performance.html"><span class="n">09</span>성능: 같은 조건에서 측정하기</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">10</span>마무리: 다음 전환에도 남길 것</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결: 실습에서 실제로 막힌 곳</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">명세와 테스트<span class="chap"></span></div>
+    <h1>5-1. PHPUnit으로 할인 경계값 검증하기</h1>
+    <article>
+<blockquote>
+<p>12,999원과 13,000원. 상품 금액은 1원 차이인데 골드 회원 할인액은 10원 차이가 납니다. 주문을 만들지 않고 PHP 함수를 직접 불러 두 결과를 확인합니다.</p>
+</blockquote>
+<h2 id="1-코드에서-갈림길-찾기">1. 코드에서 갈림길 찾기<a class="anchor" href="#1-코드에서-갈림길-찾기" title="Permanent link">#</a></h2>
+<p><a href="php-tests.html">5장의 주문 테스트</a>는 주문 저장 후 할인액을 확인했습니다. 할인액이 다르면 회원 등급을 잘못 읽었는지, 계산이 틀렸는지, 저장하면서 값이 바뀌었는지 더 살펴야 합니다. 이번에는 <a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/unit/php/lib/price.php#L10-L32">원본 가격 함수</a>만 호출해 원인을 좁힙니다.</p>
+<div class="hl"><pre><span></span><code><span class="x">$rate = get_grade_rate($grade);</span>
+<span class="x">if ($rate == 0) {</span>
+<span class="x">    return 0;</span>
+<span class="x">}</span>
+<span class="x">return (int)(floor($prd_amt * $rate / 1000) * 10);</span>
+</code></pre></div>
+
+<p>등급을 고르는 분기, 할인율이 0인 조기 반환, 10원 단위 절삭을 보고 입력을 고릅니다. 이렇게 내부 구조를 근거로 사례를 고르는 것이 <strong>화이트박스 테스트 설계</strong>입니다. 기대값은 <a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/openspec/specs/pricing-and-shipping/spec.md">할인 명세</a>에서 구합니다.</p>
+<table>
+<thead>
+<tr>
+<th>사례</th>
+<th>입력</th>
+<th>할인 계산</th>
+<th>기대값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PRC-001-S1</td>
+<td>GOLD · 129,000원</td>
+<td>3%</td>
+<td>3,870원</td>
+</tr>
+<tr>
+<td>D02</td>
+<td>GOLD · 12,999원</td>
+<td>389.97원에서 10원 미만 버림</td>
+<td>380원</td>
+</tr>
+<tr>
+<td>D03</td>
+<td>GOLD · 13,000원</td>
+<td>390원</td>
+<td>390원</td>
+</tr>
+<tr>
+<td>D07</td>
+<td>미등록 등급 · 129,000원</td>
+<td>할인율 0%</td>
+<td>0원</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-같은-입력을-두-언어에서-읽기">2. 같은 입력을 두 언어에서 읽기<a class="anchor" href="#2-같은-입력을-두-언어에서-읽기" title="Permanent link">#</a></h2>
+<p><a href="https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/unit">실습 폴더와 실행 안내</a>에서 시작합니다. 기존 녹화 이후에 추가한 보충 실습입니다. 아래 요청은 직접 재현할 때 쓸 수 있습니다.</p>
+<div class="hl"><pre><span></span><code>unit 폴더에서 cases의 CSV와 php/PricingTest.php를 읽고 D02와 D03의 기대값을 설명해 줘.
+원본과 기대값을 바꾸지 말고 sh run-php.sh를 실행해 줘.
+실패하면 사례 ID, 입력, 기대값, 실제값을 비교해 줘. DB와 쇼핑몰 서버는 쓰지 마.
+</code></pre></div>
+
+<p><a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/unit/php/PricingTest.php">PHPUnit 코드</a>는 CSV 한 줄을 한 테스트로 실행합니다. <a href="https://github.com/uengine-oss/uengine-new.github.io/tree/main/tools/industry-docs/php-java-spec-migration/unit/cases">공통 사례</a>는 등급 할인 8건, 지역 추가배송비 20건, 포인트 적립 5건, 사용 8건입니다. 우편번호는 앞자리 0을 보존하고 금액은 정수로 읽습니다.</p>
+<h2 id="3-결과-해석하기">3. 결과 해석하기<a class="anchor" href="#3-결과-해석하기" title="Permanent link">#</a></h2>
+<p>PHP 7.4에서 <strong>41건 모두 통과</strong>했습니다. 줄 측정과 분기 측정에 같은 사례를 두 번 사용합니다. <a href="coverage.html">6장</a>에서는 이 결과와 전체 앱의 줄 커버리지를 구분합니다.</p>
+<p>직접 확인하려면 실습용 사본에서만 할인 계산의 <code>floor</code>를 <code>round</code>로 바꿔 보세요. D02는 390원이 되어 실패하고 D03은 여전히 통과할 것으로 예상됩니다. 확인 후 원래 함수로 복구합니다.</p>
+<p>같은 41건을 <a href="java-unit.html">8-1장 JUnit 실습</a>에서 다시 사용합니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="php-tests.html"><span>이전</span>스펙에서 공통 테스트로: 먼저 PHP에서 전부 통과</a><a class="next" href="coverage.html"><span>다음</span>PHP 줄 커버리지 100%: 먼저 분모를 본다</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 녹화 실습은 Claude Code에 말로 요청했고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#1-코드에서-갈림길-찾기">1. 코드에서 갈림길 찾기</a></li><li><a href="#2-같은-입력을-두-언어에서-읽기">2. 같은 입력을 두 언어에서 읽기</a></li><li><a href="#3-결과-해석하기">3. 결과 해석하기</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

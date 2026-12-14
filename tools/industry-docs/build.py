@@ -87,8 +87,8 @@ PRODUCTS = {
                           ("hooks-test", "실습 · 훅"), ("hooks-rtk", "실습 · 훅"), ("skills", "실습 · 스킬과 그래프"), ("graphify", "실습 · 스킬과 그래프"), ("wrap-up", "마무리"),
                           ("troubleshooting", "부록", "번호 없음")]),
     "php-java-spec-migration": dict(name="PHP → Java 전환 · OpenSpec BDD 검증", page="axschool.html", pagelabel="AX School", og="shop.webp", search="검색 (예: 배송비, 원본 검증, PCOV, 보안, 성능)",
-                foot="가상 PHP 레거시를 사용한 로컬 실습입니다. 모든 단계는 Claude Code에 말로 시켰고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.",
-                chapters=[("index", "시작하기"), ("setup", "원본 실행과 이해"), ("explore", "원본 실행과 이해"), ("naive", "그냥 전환"), ("capture-spec", "명세와 테스트"), ("php-tests", "명세와 테스트"), ("coverage", "명세와 테스트"), ("grade-naive", "전환과 채점"), ("java-spec", "전환과 채점"), ("performance", "측정"), ("wrap-up", "마무리"), ("troubleshooting", "부록", "번호 없음")]),
+                foot="가상 PHP 레거시를 사용한 로컬 실습입니다. 녹화 실습은 Claude Code에 말로 요청했고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.",
+                chapters=[("index", "시작하기"), ("setup", "원본 실행과 이해"), ("explore", "원본 실행과 이해"), ("naive", "그냥 전환"), ("capture-spec", "명세와 테스트"), ("php-tests", "명세와 테스트"), ("php-unit", "명세와 테스트", "번호 없음"), ("coverage", "명세와 테스트"), ("grade-naive", "전환과 채점"), ("java-spec", "전환과 채점"), ("java-unit", "전환과 채점", "번호 없음"), ("performance", "측정"), ("wrap-up", "마무리"), ("troubleshooting", "부록", "번호 없음")]),
     "sales-multi-agent": dict(name="영업 멀티에이전트 실습 · 구글 시트 × Claude Code", page="axschool.html", pagelabel="AX School", og="index-app-today.webp", search="검색 (예: 무상 유지보수, 감사로그, 청구 규칙, 제안서, 무전기)",
                 foot="이 교재의 화면과 수치는 2026년 12월 13일 Claude Code 2.1.341(Sonnet 5.5)에 말로만 요청해 실제로 실행해 얻었습니다. 회사 · 고객 · 사람 이름과 금액은 모두 교육용으로 지어낸 것입니다. 모델이 쓰는 문장과 걸리는 시간은 실행할 때마다 달라질 수 있습니다. 영상 나레이션은 AI 음성입니다.",
                 chapters=[("index", "시작하기"), ("plan", "시작하기"), ("setup", "1부 장부 세우기"), ("import", "1부 장부 세우기"),
@@ -269,6 +269,13 @@ def main():
         # 휴대폰에서는 머리 메뉴의 링크가 숨으므로 목차 서랍 맨 아래에도 소개 페이지로 돌아가는 단추를 둔다
         sideup = (f'<a class="side-up" href="../../contents/{P["page"]}"><span>돌아가기</span>'
                   f'{P.get("pagelabel", "제품 소개")}</a>') if P["page"] else ""
+        note = SRC / (p["slug"] + ".aside.html")
+        if note.exists():
+            aside = note.read_text(encoding="utf-8")
+            style = (SRC.parent / "test-note.css").read_text(encoding="utf-8")
+            base = base.replace("</head>", f"<style>{style}</style>\n</head>")
+            base = base.replace('<div class="toc-head">', aside + '<div class="toc-head">')
+            p["body"] = p["body"].replace("<!-- theory -->", aside)
         out = (base.replace("{{title}}", html.escape(p["title"]))
                .replace("{{product}}", P["name"])
                .replace("{{key}}", KEY)
