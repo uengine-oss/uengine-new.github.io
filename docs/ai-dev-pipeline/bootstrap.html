@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>유엔진 개발 시스템 한 번에 세우기 — AI 개발 자동화 환경 튜토리얼</title>
-<meta name="description" content="1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · change 보드)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 만들어 두었습니다. 새 맥에서 템플릿을 받아 Claude Code에 「설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 도는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 7일 빈 폴더에서 실제로 진행한 회차를 그대로 따라갑니다.">
+<title>유엔진 소프트웨어 공장 한 번에 설치하기 — 유엔진 소프트웨어 공장 튜토리얼</title>
+<meta name="description" content="1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 [uengine-oss/claude-ax-template](https://github.com/uengine-oss/claude-ax-template)에 올려 두었습니다. 새 맥에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 열어 줘」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 7일 빈 폴더에서 실제로 진행한 과정을 그대로 따라갑니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/bootstrap.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="유엔진 개발 시스템 한 번에 세우기 — AI 개발 자동화 환경 튜토리얼">
-<meta property="og:description" content="1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · change 보드)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 만들어 두었습니다. 새 맥에서 템플릿을 받아 Claude Code에 「설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 도는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 7일 빈 폴더에서 실제로 진행한 회차를 그대로 따라갑니다.">
+<meta property="og:title" content="유엔진 소프트웨어 공장 한 번에 설치하기 — 유엔진 소프트웨어 공장 튜토리얼">
+<meta property="og:description" content="1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 [uengine-oss/claude-ax-template](https://github.com/uengine-oss/claude-ax-template)에 올려 두었습니다. 새 맥에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 열어 줘」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 7일 빈 폴더에서 실제로 진행한 과정을 그대로 따라갑니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/bootstrap.html">
 <meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -23,9 +23,9 @@
 <body>
 <header class="top">
   <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
+  <a class="brand" href="index.html"><span>유엔진 소프트웨어 공장 <em>튜토리얼</em></span></a>
   <div class="search">
-    <input id="q" type="search" placeholder="검색 (예: 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
+    <input id="q" type="search" placeholder="검색 (예: 소프트웨어 공장 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
     <div id="results" class="results" hidden></div>
   </div>
   <nav class="links">
@@ -37,7 +37,7 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>시작하기</a></li>
-<li><a href="bootstrap.html" class="on" aria-current="page"><span class="n">·</span>유엔진 개발 시스템 한 번에 세우기</a></li>
+<li><a href="bootstrap.html" class="on" aria-current="page"><span class="n">·</span>유엔진 소프트웨어 공장 한 번에 설치하기</a></li>
 <li><a href="evolution.html"><span class="n">01</span>일하는 방식이 자라 온 길</a></li>
 </ul>
 <div class="nav-part">1부 혼자 시작하기</div><ul>
@@ -56,8 +56,8 @@
 <li><a href="polish.html"><span class="n">10</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
 <li><a href="videos.html"><span class="n">11</span>영상 자동화: 구현 설명과 데모</a></li>
 </ul>
-<div class="nav-part">4부 change 보드로 묶기</div><ul>
-<li><a href="change-board.html"><span class="n">12</span>change 보드</a></li>
+<div class="nav-part">4부 소프트웨어 공장으로 묶기</div><ul>
+<li><a href="change-board.html"><span class="n">12</span>소프트웨어 공장</a></li>
 <li><a href="plan-review.html"><span class="n">13</span>새 요청 · 계획 검토 · 역할 승인</a></li>
 <li><a href="accept.html"><span class="n">14</span>검수 · Accept · 병합 · archive</a></li>
 <li><a href="recording-loop.html"><span class="n">15</span>녹화 한 편에서 운영까지</a></li>
@@ -69,12 +69,12 @@
 </ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
   <main class="doc">
     <div class="crumb">시작하기<span class="chap"></span></div>
-    <h1>유엔진 개발 시스템 한 번에 세우기</h1>
+    <h1>유엔진 소프트웨어 공장 한 번에 설치하기</h1>
     <article>
 <blockquote>
-<p>1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · change 보드)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 만들어 두었습니다. 새 맥에서 템플릿을 받아 Claude Code에 「설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 도는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 7일 빈 폴더에서 실제로 진행한 회차를 그대로 따라갑니다.</p>
+<p>1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 <a href="https://github.com/uengine-oss/claude-ax-template">uengine-oss/claude-ax-template</a>에 올려 두었습니다. 새 맥에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 열어 줘」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 7일 빈 폴더에서 실제로 진행한 과정을 그대로 따라갑니다.</p>
 </blockquote>
-<div class="video"><iframe src="https://www.youtube.com/embed/QrtsgDrBgtI" title="유엔진 개발 시스템 한 번에 세우기 — 영상 4:04" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="video"><iframe src="https://www.youtube.com/embed/QrtsgDrBgtI" title="유엔진 소프트웨어 공장 한 번에 설치하기 — 영상 4:04" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
 <p>1장부터 18장까지는 환경을 하나씩 말로 만들어 가며 각 장치가 왜 필요한지 설명합니다. 다른 회사가 그 결과물을 처음부터 다시 만들려면 며칠이 걸립니다. 그래서 유엔진은 그 결과물을 템플릿 저장소 하나로 묶었습니다. 회사마다 달라지는 값(회사 이름 · GitHub 조직 · 제품 저장소 · 도메인 · 시트 · 라벨)은 <code>&lt;YOUR_ORG&gt;</code> 같은 자리표시자로 남겨 두었습니다.</p>
 <table>
@@ -92,7 +92,7 @@
 <td>2장</td>
 </tr>
 <tr>
-<td>스킬(설치 · change 보드 · 기능 한 묶음 · 녹화 한 바퀴 · 튜토리얼 영상 · 추가 연구 등)</td>
+<td>스킬(설치 · 소프트웨어 공장 · 기능 한 묶음 · 녹화 한 바퀴 · 튜토리얼 영상 · 추가 연구 등)</td>
 <td><code>.claude/skills/</code></td>
 <td>3 · 15 · 16장</td>
 </tr>
@@ -102,7 +102,7 @@
 <td>4 · 14장</td>
 </tr>
 <tr>
-<td>change 보드(수집기 · 대시보드 · 약속 문서)</td>
+<td>소프트웨어 공장(수집기 · 대시보드 · 약속 문서)</td>
 <td><code>change-board/</code></td>
 <td>12~14장</td>
 </tr>
@@ -114,7 +114,7 @@
 </tbody>
 </table>
 <p>템플릿은 공개 저장소가 아닙니다. 도입하는 회사에 따로 열어 줍니다. 이 장은 템플릿을 받은 회사가 어떤 과정을 거치는지, 그 과정에서 사람이 맡을 일은 무엇인지 보여 줍니다.</p>
-<p>설치를 한 번에 맡길 수 있는 까닭은 설치 절차 자체가 스킬(<code>ax-setup</code>)로 들어 있기 때문입니다. 스킬은 단계마다 「사람이 할 일」과 「Claude가 할 일」을 나눠 두고, 이미 끝난 단계는 건너뜁니다. 그래서 중간에 멈췄다가 다시 「설치해 줘」라고 해도 이어서 진행합니다.</p>
+<p>설치를 한 번에 맡길 수 있는 까닭은 설치 절차 자체가 스킬(<code>ax-setup</code>)로 들어 있기 때문입니다. 스킬은 단계마다 「사람이 할 일」과 「Claude가 할 일」을 나눠 두고, 이미 끝난 단계는 건너뜁니다. 그래서 중간에 멈췄다가 다시 「소프트웨어 공장 설치해 줘」라고 해도 이어서 진행하고, 다 된 폴더에서는 재시작만 합니다.</p>
 <table>
 <thead>
 <tr>
@@ -181,8 +181,37 @@
 </tr>
 </tbody>
 </table>
+<h2 id="한-줄로-설치하기-설치-혹은-재시작">한 줄로 설치하기 — 설치 혹은 재시작<a class="anchor" href="#한-줄로-설치하기-설치-혹은-재시작" title="Permanent link">#</a></h2>
+<p>맥의 터미널에 아래 한 줄을 붙여 넣으면 저장소를 받고, 그 폴더에서 Claude Code를 열어 「소프트웨어 공장 설치해 줘」라는 요청까지 한 번에 보냅니다. 템플릿은 비공개 저장소이므로 접근 권한이 있는 GitHub 계정(<code>gh auth login</code>)을 사용해야 합니다. 터미널이 낯설면 Claude 창에 이 줄을 그대로 붙여 넣어도 됩니다.</p>
+<div class="hl"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/uengine-oss/claude-ax-template.git<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>claude-ax-template<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>claude<span class="w"> </span><span class="s2">&quot;소프트웨어 공장 설치해 줘&quot;</span>
+</code></pre></div>
+
+<p>설치 스킬(<code>ax-setup</code>)은 먼저 점검(<code>doctor --quick</code>)으로 어디까지 진행되었는지 확인합니다.</p>
+<table>
+<thead>
+<tr>
+<th>상태</th>
+<th>스킬이 하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>처음이거나 덜 됨</strong></td>
+<td>아래 단계 표에서 아직 완료되지 않은 단계만 진행합니다. 사람에게 확인할 값은 하나의 메시지로 모아 묻고, 완료되면 재시작까지 이어서 진행합니다</td>
+</tr>
+<tr>
+<td><strong>이미 설치됨</strong></td>
+<td>묻지 않고 <strong>재시작</strong>만 합니다 — 1분마다 실행되는 수집기를 다시 시작하고(<code>launchd.py install</code>), 이 창에서 감시(<code>watch.sh</code>)를 실행한 뒤, 대시보드 주소를 알려 줍니다</td>
+</tr>
+</tbody>
+</table>
+<p>그래서 다음부터는 그 폴더에서 이렇게만 말하면 됩니다(창 안에서는 <code>/ax-setup</code>).</p>
+<div class="hl"><pre><span></span><code>소프트웨어 공장 열어 줘
+</code></pre></div>
+
+<p>2026년 12월 14일 빈 폴더에서 이 한 줄을 실제로 실행해 보니, 받기 → Claude Code 열기 → 폴더 신뢰 → 점검 → 기본 설치(메모리 씨앗 45개 · <code>.env</code> · <code>repos.json</code>)까지 이어졌습니다. 그 뒤 Claude가 회사 값 · 지켜볼 저장소 · 구글 연결 · 역할을 하나의 메시지로 물었고, 「값을 받으면 회사 값, 저장소, 구글 연결, 시트, 수집기 순서로 이어서 하고, 마지막에 감시와 대시보드를 띄운다」고 안내했습니다.</p>
 <h2 id="따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기<a class="anchor" href="#따라-하기-①-말로-시키기" title="Permanent link">#</a></h2>
-<p>아래는 2026-12-07 Claude Code 2.1.333(Opus 5.5, 노력 수준 medium)으로 빈 폴더 <code>/Users/Shared/ax-bootstrap-1207/work</code>에서 실제로 진행한 회차입니다. 회사는 가상의 「예시회사」(GitHub 조직 <code>example-org</code>)이고, 지켜볼 저장소는 이 교재의 실습 저장소 notes-app(원격 없음)입니다. 화면의 글은 줄여서 실었습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</p>
+<p>아래는 2026-12-07 Claude Code 2.1.333(Opus 5.5, 노력 수준 medium)으로 빈 폴더 <code>/Users/Shared/ax-bootstrap-1207/work</code>에서 실제로 진행한 회차입니다. 그때는 템플릿이 아직 작업 가지(<code>feat/change-model</code>)에 있었고 「설치해 줘」라고 말했습니다. 지금은 위의 한 줄(main 가지 · 「소프트웨어 공장 설치해 줘」)로 같은 스킬을 부릅니다. 회사는 가상의 「예시회사」(GitHub 조직 <code>example-org</code>)이고, 지켜볼 저장소는 이 교재의 실습 저장소 notes-app(원격 없음)입니다. 화면의 글은 줄여서 실었습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</p>
 <ol class="steps">
 <li>
 <p><strong>템플릿을 받고 Claude Code를 엽니다.</strong> 사람이 입력하는 명령은 이 두 줄뿐입니다.</p>
@@ -261,7 +290,7 @@ launchd 라벨은 com.example.changeboard.trial 로. 파이썬은 맥 전체는 
 거기서 되살리거나 비울 수 있게. 스펙 · 설계 먼저 보고 싶어. 답은 한국어로 해 줘.
 </code></pre></div>
 
-<p>「스펙 · 설계 먼저 보고 싶어」라고 했으므로 계획 검토 요청으로 받았습니다(13장). Claude는 change 보드 감시를 실행하고, 원문과 해석을 담은 proposal · 스펙 delta(요구사항 4개 · 시나리오 9개) · design(ADR, Mermaid 그림 두 개)을 쓴 뒤 멈췄습니다. 수집기는 1분 안에 이 change를 보드에 올렸습니다.</p>
+<p>「스펙 · 설계 먼저 보고 싶어」라고 했으므로 계획 검토 요청으로 받았습니다(13장). Claude는 소프트웨어 공장 감시를 실행하고, 원문과 해석을 담은 proposal · 스펙 delta(요구사항 4개 · 시나리오 9개) · design(ADR, Mermaid 그림 두 개)을 쓴 뒤 멈췄습니다. 수집기는 1분 안에 이 change를 보드에 올렸습니다.</p>
 <div class="hl"><pre><span></span><code>⏺ 첫 요청을 change로 만들었습니다. 스펙과 설계를 먼저 보고 싶다고 하셔서 구현은 아직 하지 않았습니다.
   - change: /Users/Shared/ax-bootstrap-1207/work/notes-app-add-note-trash/openspec/changes/add-note-trash
   - 가지: feat/add-note-trash · 보드 key: notes/add-note-trash
@@ -462,9 +491,9 @@ CHANGEBOARD_CLIENT_ID=…apps.googleusercontent.com                   # 대시�
 <p>다음 <a href="evolution.html">1장</a>에서는 이렇게 세운 환경이 어떤 불편을 거쳐 지금의 모습이 되었는지 살펴봅니다. 환경을 하나씩 직접 만들어 보고 싶다면 <a href="instructions.html">2장</a>부터 따라 하면 됩니다.</p>
     </article>
     <nav class="pager"><a class="prev" href="index.html"><span>이전</span>시작하기</a><a class="next" href="evolution.html"><span>다음</span>일하는 방식이 자라 온 길</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 소프트웨어 공장을 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a></li><li><a href="#②-화면에서ui">② 화면에서(UI)</a></li><li><a href="#③-만들어진-것-읽기">③ 만들어진 것 읽기</a><ul><li><a href="#doctor-출력">doctor 출력</a></li><li><a href="#env">.env</a></li><li><a href="#reposjson-한-줄">repos.json 한 줄</a></li><li><a href="#launchd">launchd</a></li><li><a href="#시트">시트</a></li></ul></li><li><a href="#자주-겪는-함정">자주 겪는 함정</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#한-줄로-설치하기-설치-혹은-재시작">한 줄로 설치하기 — 설치 혹은 재시작</a></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a></li><li><a href="#②-화면에서ui">② 화면에서(UI)</a></li><li><a href="#③-만들어진-것-읽기">③ 만들어진 것 읽기</a><ul><li><a href="#doctor-출력">doctor 출력</a></li><li><a href="#env">.env</a></li><li><a href="#reposjson-한-줄">repos.json 한 줄</a></li><li><a href="#launchd">launchd</a></li><li><a href="#시트">시트</a></li></ul></li><li><a href="#자주-겪는-함정">자주 겪는 함정</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>첫 스킬 만들기 — AI 개발 자동화 환경 튜토리얼</title>
+<title>첫 스킬 만들기 — 유엔진 소프트웨어 공장 튜토리얼</title>
 <meta name="description" content="한 번 끝까지 해 본 일을 말 한마디로 스킬로 만듭니다. 실습에서는 2장 끝에서 휴지통 기능을 처리한 순서를 「이 저장소의 스킬로 만들어 줘」라고 말해 `feature-change` 스킬로 남기고, 새 세션에서 `/feature-change …`로 불러 같은 순서를 따르는지 확인합니다. `SKILL.md`의 머리말(이름과 설명)은 늘 보이고, 본문은 그 일을 할 때만 읽힙니다. 끝에서는 Claude가 만든 `SKILL.md`를 읽는 법과, 절차가 커졌을 때 다른 스킬을 부르는 지휘자 스킬로 나누는 법을 살펴봅니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/first-skill.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="첫 스킬 만들기 — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:title" content="첫 스킬 만들기 — 유엔진 소프트웨어 공장 튜토리얼">
 <meta property="og:description" content="한 번 끝까지 해 본 일을 말 한마디로 스킬로 만듭니다. 실습에서는 2장 끝에서 휴지통 기능을 처리한 순서를 「이 저장소의 스킬로 만들어 줘」라고 말해 `feature-change` 스킬로 남기고, 새 세션에서 `/feature-change …`로 불러 같은 순서를 따르는지 확인합니다. `SKILL.md`의 머리말(이름과 설명)은 늘 보이고, 본문은 그 일을 할 때만 읽힙니다. 끝에서는 Claude가 만든 `SKILL.md`를 읽는 법과, 절차가 커졌을 때 다른 스킬을 부르는 지휘자 스킬로 나누는 법을 살펴봅니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/first-skill.html">
 <meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
@@ -23,9 +23,9 @@
 <body>
 <header class="top">
   <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
+  <a class="brand" href="index.html"><span>유엔진 소프트웨어 공장 <em>튜토리얼</em></span></a>
   <div class="search">
-    <input id="q" type="search" placeholder="검색 (예: 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
+    <input id="q" type="search" placeholder="검색 (예: 소프트웨어 공장 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
     <div id="results" class="results" hidden></div>
   </div>
   <nav class="links">
@@ -37,7 +37,7 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>시작하기</a></li>
-<li><a href="bootstrap.html"><span class="n">·</span>유엔진 개발 시스템 한 번에 세우기</a></li>
+<li><a href="bootstrap.html"><span class="n">·</span>유엔진 소프트웨어 공장 한 번에 설치하기</a></li>
 <li><a href="evolution.html"><span class="n">01</span>일하는 방식이 자라 온 길</a></li>
 </ul>
 <div class="nav-part">1부 혼자 시작하기</div><ul>
@@ -56,8 +56,8 @@
 <li><a href="polish.html"><span class="n">10</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
 <li><a href="videos.html"><span class="n">11</span>영상 자동화: 구현 설명과 데모</a></li>
 </ul>
-<div class="nav-part">4부 change 보드로 묶기</div><ul>
-<li><a href="change-board.html"><span class="n">12</span>change 보드</a></li>
+<div class="nav-part">4부 소프트웨어 공장으로 묶기</div><ul>
+<li><a href="change-board.html"><span class="n">12</span>소프트웨어 공장</a></li>
 <li><a href="plan-review.html"><span class="n">13</span>새 요청 · 계획 검토 · 역할 승인</a></li>
 <li><a href="accept.html"><span class="n">14</span>검수 · Accept · 병합 · archive</a></li>
 <li><a href="recording-loop.html"><span class="n">15</span>녹화 한 편에서 운영까지</a></li>
@@ -226,7 +226,7 @@ SKILL.md 에는 그 스크립트를 부르는 한 줄만 남겨
 <td>요청을 change로 만들고, 끝나면 검수 요청 줄을 씁니다(<a href="request-change.html">4장</a> · <a href="accept.html">14장</a>)</td>
 </tr>
 <tr>
-<td>change 보드 수집기</td>
+<td>소프트웨어 공장 수집기</td>
 <td>언제나(1분마다)</td>
 <td>열린 change의 단계를 시트와 대시보드에 비춥니다(<a href="change-board.html">12장</a>)</td>
 </tr>
@@ -244,7 +244,7 @@ SKILL.md 에는 그 스크립트를 부르는 한 줄만 남겨
 </table>
 <p>change 도구와 수집기도 Claude에게 말로 만들게 한 도구입니다. 평소에는 Claude가 스킬의 절차에 따라 이 도구를 부릅니다.</p>
 <h2 id="②-화면에서">② 화면에서<a class="anchor" href="#②-화면에서" title="Permanent link">#</a></h2>
-<p>스킬은 입력창에 <code>/</code>를 치면 나오는 목록에서 볼 수 있습니다. 실습에서는 스킬을 만든 직후 화면에 <code>1 skill available</code>이 떴고, 새 세션에서 <code>/feature-change</code>를 치자 목록에 그 스킬이 description 첫머리(「이 저장소(notes-app)에 기능을 부탁받았을 때 따르는 순서. …」)와 함께 보였습니다. 대화 중에 새로 만든 스킬도 곧 인식됩니다. 보이지 않으면 <code>/reload-skills</code>를 칩니다. 스킬이 한 일을 change 보드에서 보는 방법은 <a href="change-board.html">12장</a>에서 다룹니다.</p>
+<p>스킬은 입력창에 <code>/</code>를 치면 나오는 목록에서 볼 수 있습니다. 실습에서는 스킬을 만든 직후 화면에 <code>1 skill available</code>이 떴고, 새 세션에서 <code>/feature-change</code>를 치자 목록에 그 스킬이 description 첫머리(「이 저장소(notes-app)에 기능을 부탁받았을 때 따르는 순서. …」)와 함께 보였습니다. 대화 중에 새로 만든 스킬도 곧 인식됩니다. 보이지 않으면 <code>/reload-skills</code>를 칩니다. 스킬이 한 일을 소프트웨어 공장에서 보는 방법은 <a href="change-board.html">12장</a>에서 다룹니다.</p>
 <h2 id="③-만들어진-것-읽기">③ 만들어진 것 읽기<a class="anchor" href="#③-만들어진-것-읽기" title="Permanent link">#</a></h2>
 <h3 id="skillmd"><code>SKILL.md</code><a class="anchor" href="#skillmd" title="Permanent link">#</a></h3>
 <p>2단계에서 Claude가 만든 <code>feature-change</code> 스킬입니다(줄임).</p>
@@ -485,7 +485,7 @@ ffmpeg<span class="w"> </span>-v<span class="w"> </span>error<span class="w"> </
 <p>다음 <a href="request-change.html">4장</a>에서는 요청 하나를 OpenSpec change 하나로 받는 방법을 살펴봅니다.</p>
     </article>
     <nav class="pager"><a class="prev" href="instructions.html"><span>이전</span>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리</a><a class="next" href="request-change.html"><span>다음</span>요청을 change로</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 소프트웨어 공장을 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
   <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a></li><li><a href="#우리-환경에서-실제로-만든-방식">우리 환경에서 실제로 만든 방식</a></li><li><a href="#②-화면에서">② 화면에서</a></li><li><a href="#③-만들어진-것-읽기">③ 만들어진 것 읽기</a><ul><li><a href="#skillmd">SKILL.md</a></li><li><a href="#세-단계로-읽힙니다">세 단계로 읽힙니다</a></li><li><a href="#스킬이-놓이는-곳">스킬이 놓이는 곳</a></li><li><a href="#scripts-일부-녹화-읽기">scripts/ 일부 — 녹화 읽기</a></li><li><a href="#스킬이-커지면-지휘자-스킬">스킬이 커지면: 지휘자 스킬</a></li></ul></li><li><a href="#언제-스킬로-만드나">언제 스킬로 만드나</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>

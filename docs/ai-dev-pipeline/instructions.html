@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리 — AI 개발 자동화 환경 튜토리얼</title>
+<title>지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리 — 유엔진 소프트웨어 공장 튜토리얼</title>
 <meta name="description" content="사람이 한 번 내린 지시를 다음 대화에서도 지키게 하는 장치 두 가지를 **채팅에서 말로** 만듭니다. 하나는 대화를 시작할 때마다 읽는 지시 파일 `CLAUDE.md`이고, 다른 하나는 규칙 하나를 파일 하나로 남기는 메모리입니다. `/init`으로 `CLAUDE.md`를 만들고, 「CLAUDE.md 에 넣어 줘」로 규칙을 더하고, 「기억해 둬」로 메모리를 남긴 뒤, 새 세션에서 그 규칙을 지키는지 확인합니다. 마지막으로 Claude가 만든 파일을 읽고 검토하는 법을 봅니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/instructions.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리 — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:title" content="지시를 한 번 말하면 계속 지키게: CLAUDE.md와 메모리 — 유엔진 소프트웨어 공장 튜토리얼">
 <meta property="og:description" content="사람이 한 번 내린 지시를 다음 대화에서도 지키게 하는 장치 두 가지를 **채팅에서 말로** 만듭니다. 하나는 대화를 시작할 때마다 읽는 지시 파일 `CLAUDE.md`이고, 다른 하나는 규칙 하나를 파일 하나로 남기는 메모리입니다. `/init`으로 `CLAUDE.md`를 만들고, 「CLAUDE.md 에 넣어 줘」로 규칙을 더하고, 「기억해 둬」로 메모리를 남긴 뒤, 새 세션에서 그 규칙을 지키는지 확인합니다. 마지막으로 Claude가 만든 파일을 읽고 검토하는 법을 봅니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/instructions.html">
 <meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
@@ -23,9 +23,9 @@
 <body>
 <header class="top">
   <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
+  <a class="brand" href="index.html"><span>유엔진 소프트웨어 공장 <em>튜토리얼</em></span></a>
   <div class="search">
-    <input id="q" type="search" placeholder="검색 (예: 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
+    <input id="q" type="search" placeholder="검색 (예: 소프트웨어 공장 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
     <div id="results" class="results" hidden></div>
   </div>
   <nav class="links">
@@ -37,7 +37,7 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>시작하기</a></li>
-<li><a href="bootstrap.html"><span class="n">·</span>유엔진 개발 시스템 한 번에 세우기</a></li>
+<li><a href="bootstrap.html"><span class="n">·</span>유엔진 소프트웨어 공장 한 번에 설치하기</a></li>
 <li><a href="evolution.html"><span class="n">01</span>일하는 방식이 자라 온 길</a></li>
 </ul>
 <div class="nav-part">1부 혼자 시작하기</div><ul>
@@ -56,8 +56,8 @@
 <li><a href="polish.html"><span class="n">10</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
 <li><a href="videos.html"><span class="n">11</span>영상 자동화: 구현 설명과 데모</a></li>
 </ul>
-<div class="nav-part">4부 change 보드로 묶기</div><ul>
-<li><a href="change-board.html"><span class="n">12</span>change 보드</a></li>
+<div class="nav-part">4부 소프트웨어 공장으로 묶기</div><ul>
+<li><a href="change-board.html"><span class="n">12</span>소프트웨어 공장</a></li>
 <li><a href="plan-review.html"><span class="n">13</span>새 요청 · 계획 검토 · 역할 승인</a></li>
 <li><a href="accept.html"><span class="n">14</span>검수 · Accept · 병합 · archive</a></li>
 <li><a href="recording-loop.html"><span class="n">15</span>녹화 한 편에서 운영까지</a></li>
@@ -580,7 +580,7 @@ metadata:
 <p>다음 <a href="first-skill.html">3장</a>에서는 방금 휴지통 기능을 처리한 순서를 말 한마디로 스킬로 만듭니다.</p>
     </article>
     <nav class="pager"><a class="prev" href="evolution.html"><span>이전</span>일하는 방식이 자라 온 길</a><a class="next" href="first-skill.html"><span>다음</span>첫 스킬 만들기</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 소프트웨어 공장을 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
   <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a></li><li><a href="#②-화면에서-memory">② 화면에서: /memory</a></li><li><a href="#우리-환경에서-실제로-더한-방식">우리 환경에서 실제로 더한 방식</a><ul><li><a href="#이-환경의-실제-규칙-몇-가지">이 환경의 실제 규칙 몇 가지</a></li></ul></li><li><a href="#③-만들어진-것-읽기">③ 만들어진 것 읽기</a><ul><li><a href="#claudemd가-놓이는-곳">CLAUDE.md가 놓이는 곳</a></li><li><a href="#init이-만든-claudemd">/init이 만든 CLAUDE.md</a></li><li><a href="#메모리-파일">메모리 파일</a></li><li><a href="#memorymd-한-줄">MEMORY.md 한 줄</a></li><li><a href="#type-세-가지">type 세 가지</a></li><li><a href="#메모리에-두는-것과-두지-않는-것">메모리에 두는 것과 두지 않는 것</a></li></ul></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>

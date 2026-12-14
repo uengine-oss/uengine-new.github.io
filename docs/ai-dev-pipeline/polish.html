@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기 — AI 개발 자동화 환경 튜토리얼</title>
+<title>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기 — 유엔진 소프트웨어 공장 튜토리얼</title>
 <meta name="description" content="change 문서(proposal · 스펙 delta · design.md · record.md) · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬게 합니다. 실습에서는 「다른 모델(haiku) 서브에이전트에게 한 번 다듬게 해. 기억해 둬」라는 한마디로 규칙을 만들었습니다. 그 뒤 새 세션에서도 Claude는 커밋 전에 haiku에게 다듬기를 맡겼고, 돌아온 문장을 다시 읽어 겹친 조사를 고쳤습니다. 유엔진 환경에서는 아예 다른 회사의 모델(Codex CLI)로 다듬고, 「」 인용 · 코드 · 숫자 · 마크다운 구조를 기계로 대조한 뒤 바뀐 문장을 직접 읽게 합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/polish.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기 — AI 개발 자동화 환경 튜토리얼">
+<meta property="og:title" content="한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기 — 유엔진 소프트웨어 공장 튜토리얼">
 <meta property="og:description" content="change 문서(proposal · 스펙 delta · design.md · record.md) · 결정 기록 · 튜토리얼 · 나레이션의 한국어를 글을 쓴 모델과 다른 모델로 다듬게 합니다. 실습에서는 「다른 모델(haiku) 서브에이전트에게 한 번 다듬게 해. 기억해 둬」라는 한마디로 규칙을 만들었습니다. 그 뒤 새 세션에서도 Claude는 커밋 전에 haiku에게 다듬기를 맡겼고, 돌아온 문장을 다시 읽어 겹친 조사를 고쳤습니다. 유엔진 환경에서는 아예 다른 회사의 모델(Codex CLI)로 다듬고, 「」 인용 · 코드 · 숫자 · 마크다운 구조를 기계로 대조한 뒤 바뀐 문장을 직접 읽게 합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/polish.html">
 <meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
@@ -23,9 +23,9 @@
 <body>
 <header class="top">
   <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><span>AI 개발 자동화 환경 <em>튜토리얼</em></span></a>
+  <a class="brand" href="index.html"><span>유엔진 소프트웨어 공장 <em>튜토리얼</em></span></a>
   <div class="search">
-    <input id="q" type="search" placeholder="검색 (예: 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
+    <input id="q" type="search" placeholder="검색 (예: 소프트웨어 공장 설치해 줘, 기억해 둬, 스킬로 만들어 줘, 오케스트레이터, 검수 대기, design.md)" autocomplete="off" aria-label="튜토리얼 검색">
     <div id="results" class="results" hidden></div>
   </div>
   <nav class="links">
@@ -37,7 +37,7 @@
 <div class="wrap">
   <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
 <li><a href="index.html"><span class="n">·</span>시작하기</a></li>
-<li><a href="bootstrap.html"><span class="n">·</span>유엔진 개발 시스템 한 번에 세우기</a></li>
+<li><a href="bootstrap.html"><span class="n">·</span>유엔진 소프트웨어 공장 한 번에 설치하기</a></li>
 <li><a href="evolution.html"><span class="n">01</span>일하는 방식이 자라 온 길</a></li>
 </ul>
 <div class="nav-part">1부 혼자 시작하기</div><ul>
@@ -56,8 +56,8 @@
 <li><a href="polish.html" class="on" aria-current="page"><span class="n">10</span>한국어 다듬기: 별도 모델로 윤문하고 기계로 대조하기</a></li>
 <li><a href="videos.html"><span class="n">11</span>영상 자동화: 구현 설명과 데모</a></li>
 </ul>
-<div class="nav-part">4부 change 보드로 묶기</div><ul>
-<li><a href="change-board.html"><span class="n">12</span>change 보드</a></li>
+<div class="nav-part">4부 소프트웨어 공장으로 묶기</div><ul>
+<li><a href="change-board.html"><span class="n">12</span>소프트웨어 공장</a></li>
 <li><a href="plan-review.html"><span class="n">13</span>새 요청 · 계획 검토 · 역할 승인</a></li>
 <li><a href="accept.html"><span class="n">14</span>검수 · Accept · 병합 · archive</a></li>
 <li><a href="recording-loop.html"><span class="n">15</span>녹화 한 편에서 운영까지</a></li>
@@ -84,7 +84,7 @@
 <p>두 번째 지적은 본문만 다듬고 짧은 문구를 빠뜨렸을 때 나왔습니다. 그래서 윤문할 때는 다음 항목을 모두 살펴봅니다.</p>
 <ul>
 <li>본문: change 문서(proposal의 Why · What Changes, 스펙 delta, design.md, record.md) · 튜토리얼 · 시험 카탈로그 절 · CHANGELOG · 결정 일지 · 영상 나레이션</li>
-<li>다듬지 않는 것: proposal 「요청」 절의 인용(받은 말 그대로), 표시 줄(<code>- 계획 검토: …</code> · <code>- 검수 요청 · …</code>), 「## 승인」 절의 승인 줄, change 보드의 단계 이름 · 처리 결과 글</li>
+<li>다듬지 않는 것: proposal 「요청」 절의 인용(받은 말 그대로), 표시 줄(<code>- 계획 검토: …</code> · <code>- 검수 요청 · …</code>), 「## 승인」 절의 승인 줄, 소프트웨어 공장의 단계 이름 · 처리 결과 글</li>
 <li>짧은 문구: 목록 카드의 요약, 검색 엔진용 설명, 단추 문구, 공유 카드나 그림 속의 글, 새 절의 제목</li>
 </ul>
 <p>윤문은 <strong>마지막에 한 번</strong> 합니다. 다듬은 뒤에 원고를 크게 고치면 다시 다듬어야 하기 때문입니다.</p>
@@ -320,7 +320,7 @@ Rules: only improve sentence wording/naturalness and fix typos. Do NOT change me
 <p>다음 <a href="videos.html">11장</a>에서는 기능마다 구현 설명 영상과 데모 영상을 만들게 합니다.</p>
     </article>
     <nav class="pager"><a class="prev" href="decisions.html"><span>이전</span>결정 기록: 사용자 말 그대로</a><a class="next" href="videos.html"><span>다음</span>영상 자동화: 구현 설명과 데모</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 change 보드를 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 소프트웨어 공장을 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 세우기」 장은 2026년 12월 7일 빈 폴더에서 이식 템플릿을 받아 같은 판으로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
   <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a></li><li><a href="#②-화면에서">② 화면에서</a></li><li><a href="#③-만들어진-것-읽기-claude가-만든-지시와-도구">③ 만들어진 것 읽기: Claude가 만든 지시와 도구</a><ul><li><a href="#claude가-haiku에게-넘긴-지시">Claude가 haiku에게 넘긴 지시</a></li><li><a href="#우리-환경의-지침">우리 환경의 지침</a></li><li><a href="#claude가-돌리는-명령">Claude가 돌리는 명령</a></li><li><a href="#기계-대조">기계 대조</a></li><li><a href="#바뀐-문장-직접-읽기">바뀐 문장 직접 읽기</a></li><li><a href="#나레이션은-한-가지가-더-있습니다">나레이션은 한 가지가 더 있습니다</a></li></ul></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
