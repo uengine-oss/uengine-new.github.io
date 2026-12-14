@@ -181,9 +181,9 @@ OK   ~/work/notes-app-add-trash-bin/openspec/changes/add-trash-bin/design.md#2 (
 </li>
 </ol>
 
-## 따라 하기 ② 화면에서 — change 보드의 문서 탭
+## 따라 하기 ② 화면에서 — 소프트웨어 공장의 문서 탭
 
-change 보드에서 카드를 열면 「문서」 탭에서 그 change의 proposal · 스펙 delta · design.md를 읽을 수 있습니다. design.md의 Mermaid 그림도 그려서 보여 줍니다. 계획 검토로 받은 change라면 문서마다 담당 역할을 맡은 사람이 이 화면에서 승인합니다([13장](plan-review.html)). 보드 자체는 [12장](change-board.html)에서 다룹니다.
+소프트웨어 공장에서 카드를 열면 「문서」 탭에서 그 change의 proposal · 스펙 delta · design.md를 읽을 수 있습니다. design.md의 Mermaid 그림도 그려서 보여 줍니다. 계획 검토로 받은 change라면 문서마다 담당 역할을 맡은 사람이 이 화면에서 승인합니다([13장](plan-review.html)). 보드 자체는 [12장](change-board.html)에서 다룹니다.
 
 ![문서 탭에서 design.md를 그린 모습 — Mermaid 구조 그림](img/cb-detail-design.webp)
 
@@ -399,7 +399,7 @@ sequenceDiagram
 - [x] 1.3 `npm test` 전체 통과
 ```
 
-일마다 「확인:」 조건이 붙어 있는지 봅니다. 체크 표시는 change 보드의 진행 막대가 됩니다(12장). 합치는 일처럼 중간에 생긴 일도 묶음으로 더해집니다. `add-note-tags`의 tasks.md에는 main을 합친 뒤 「5. 휴지통과 태그」 묶음이 더해졌습니다.
+일마다 「확인:」 조건이 붙어 있는지 봅니다. 체크 표시는 소프트웨어 공장의 진행 막대가 됩니다(12장). 합치는 일처럼 중간에 생긴 일도 묶음으로 더해집니다. `add-note-tags`의 tasks.md에는 main을 합친 뒤 「5. 휴지통과 태그」 묶음이 더해졌습니다.
 
 ### record.md
 
@@ -419,7 +419,7 @@ sequenceDiagram
 검수 요청: note-trash 구현 · 시험 · 스펙 정리를 마쳤습니다. 검수 부탁드립니다.
 ```
 
-record.md는 OpenSpec의 문서가 아니라 「요청은 change로 받아」 규칙에서 더한 파일입니다. 한 일 · 시험 수 · 검토 반영 · 검수 요청이 있는지 봅니다. 실습에서는 Claude가 마지막 줄의 꼴(`검수 요청: …`)을 정했습니다. 유엔진 환경에서는 검수 요청 도구가 `- 검수 요청 · <시각>` 줄을 쓰고, change 보드가 그 줄을 보고 「검수 대기」로 옮깁니다(14장).
+record.md는 OpenSpec의 문서가 아니라 「요청은 change로 받아」 규칙에서 더한 파일입니다. 한 일 · 시험 수 · 검토 반영 · 검수 요청이 있는지 봅니다. 실습에서는 Claude가 마지막 줄의 꼴(`검수 요청: …`)을 정했습니다. 유엔진 환경에서는 검수 요청 도구가 `- 검수 요청 · <시각>` 줄을 쓰고, 소프트웨어 공장이 그 줄을 보고 「검수 대기」로 옮깁니다(14장).
 
 ### archive 결과
 
@@ -446,7 +446,7 @@ archive가 만든 메인 스펙의 앞부분입니다.
 
 `add-note-tags`의 delta에는 처음부터 `## Purpose` 절이 있었습니다. 새 기능을 만드는 change라면 delta에 Purpose를 넣어 두게 하면 archive 때 이 함정을 피할 수 있습니다.
 
-명령을 직접 돌려도 됩니다(`openspec archive <이름> --yes`). 앞선 실습 회차에서 `MODIFIED`가 있던 change를 보관했을 때는 이렇게 출력됐습니다. 유엔진에서는 PO가 change 보드에서 Accept를 누르면 수집기가 이 일을 합니다(14장).
+명령을 직접 돌려도 됩니다(`openspec archive <이름> --yes`). 앞선 실습 회차에서 `MODIFIED`가 있던 change를 보관했을 때는 이렇게 출력됐습니다. 유엔진에서는 PO가 소프트웨어 공장에서 Accept를 누르면 수집기가 이 일을 합니다(14장).
 
 ```text
 $ openspec archive add-trash-bin --yes

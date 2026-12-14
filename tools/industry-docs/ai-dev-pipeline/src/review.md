@@ -177,7 +177,7 @@ gh pr diff 146 > /tmp/review-146.patch            # 또는 git format-patch orig
 
 ## 따라 하기 ② 화면에서
 
-검토만 다루는 화면은 따로 없습니다. 검토를 마친 change는 검수 요청을 거쳐 change 보드의 「검수 대기」에 올라가고, PO가 그 화면에서 Accept합니다([14장](accept.html)).
+검토만 다루는 화면은 따로 없습니다. 검토를 마친 change는 검수 요청을 거쳐 소프트웨어 공장의 「검수 대기」에 올라가고, PO가 그 화면에서 Accept합니다([14장](accept.html)).
 
 ## 따라 하기 ③ 만들어진 것 읽기 — 검토 보고의 모양
 

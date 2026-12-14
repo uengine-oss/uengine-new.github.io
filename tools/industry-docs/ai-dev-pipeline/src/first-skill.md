@@ -126,7 +126,7 @@ description에 실제로 쓰는 말이 들어 있으면 "쭉 다 해"라고만 �
 | `screen-review-ship` | 화면 녹화를 받았을 때 | 받아쓰기 → 지적 목록 → change → 다른 스킬을 불러 검수 요청까지([15장](recording-loop.html)) |
 | `tutorial-video-studio` | 튜토리얼 · 장별 영상을 만들 때 | 장 원고 → 화면 → 나레이션 → 유튜브 재생목록 |
 | change 도구(`new-change.sh` · `review-request.sh`) | 요청을 받을 때 · 일을 마칠 때 | 요청을 change로 만들고, 끝나면 검수 요청 줄을 씁니다([4장](request-change.html) · [14장](accept.html)) |
-| change 보드 수집기 | 언제나(1분마다) | 열린 change의 단계를 시트와 대시보드에 비춥니다([12장](change-board.html)) |
+| 소프트웨어 공장 수집기 | 언제나(1분마다) | 열린 change의 단계를 시트와 대시보드에 비춥니다([12장](change-board.html)) |
 | 운영 배포 스킬 | 운영에 반영할 때 | 앱 CI → GitOps 저장소 → 운영 확인 순서로 진행합니다 |
 | `video-cleanup` · `worktree-cleanup` | 정리할 때 | 7일이 지난 영상 원본을 드라이브로 옮기고, 끝난 작업 트리를 지웁니다 |
 
@@ -134,7 +134,7 @@ change 도구와 수집기도 Claude에게 말로 만들게 한 도구입니다.
 
 ## ② 화면에서
 
-스킬은 입력창에 `/`를 치면 나오는 목록에서 볼 수 있습니다. 실습에서는 스킬을 만든 직후 화면에 `1 skill available`이 떴고, 새 세션에서 `/feature-change`를 치자 목록에 그 스킬이 description 첫머리(「이 저장소(notes-app)에 기능을 부탁받았을 때 따르는 순서. …」)와 함께 보였습니다. 대화 중에 새로 만든 스킬도 곧 인식됩니다. 보이지 않으면 `/reload-skills`를 칩니다. 스킬이 한 일을 change 보드에서 보는 방법은 [12장](change-board.html)에서 다룹니다.
+스킬은 입력창에 `/`를 치면 나오는 목록에서 볼 수 있습니다. 실습에서는 스킬을 만든 직후 화면에 `1 skill available`이 떴고, 새 세션에서 `/feature-change`를 치자 목록에 그 스킬이 description 첫머리(「이 저장소(notes-app)에 기능을 부탁받았을 때 따르는 순서. …」)와 함께 보였습니다. 대화 중에 새로 만든 스킬도 곧 인식됩니다. 보이지 않으면 `/reload-skills`를 칩니다. 스킬이 한 일을 소프트웨어 공장에서 보는 방법은 [12장](change-board.html)에서 다룹니다.
 
 ## ③ 만들어진 것 읽기
 
