@@ -129,18 +129,16 @@ $('player').addEventListener('click', (e) => { if (e.target === $('player')) clo
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePlayer(); });
 
 // ───────────── sign-in ─────────────
+function privacyNotice() {
+  const text = $('privacyText');
+  text.replaceChildren(...Array.from(document.querySelectorAll('.consent p'), p => p.cloneNode(true)));
+  $('privacyDialog').showModal();
+}
+document.querySelectorAll('.privacyLink').forEach(btn => btn.onclick = privacyNotice);
 async function startFirebase() {
   const cfg = emuName ? { apiKey: 'demo-key', authDomain: 'demo-golf.firebaseapp.com', projectId: 'demo-golf',
     databaseURL: 'http://127.0.0.1:9000/?ns=demo-golf-default-rtdb', appId: 'demo' } : window.GOLF_FIREBASE;
-  if (!cfg) {
-    // Until sign-in is set up: only on this computer, or with the preview link (?preview) — gone once it is.
-    if (local || new URLSearchParams(location.search).has('preview')) {
-      $('authNote').textContent = '미리보기: 로그인 설정 전이라 로그인 없이 들어가요 (친구 방은 로그인 후)';
-      $('loginBtn').onclick = () => signedIn({ uid: 'local-' + Math.random().toString(36).slice(2, 8), displayName: '미리보기' });
-    }
-    else { $('loginBtn').disabled = true; $('authNote').textContent = '로그인 준비 중이에요. 조금만 기다려 주세요!'; }
-    return;
-  }
+  if (!cfg) throw new Error('로그인 설정을 확인해 주세요');
   const [{ initializeApp }, A, D] = await Promise.all([
     import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-database.js')]);
   const app = initializeApp(cfg);
@@ -152,6 +150,7 @@ async function startFirebase() {
   // then takes the friend into the room and opens the game (signedIn). Google sign-in cannot work inside 카카오톡's
   // own browser anyway (Google refuses web views), where an invitation is usually opened.
   const guest = async () => {
+    if (!invited || user) return;
     store('golfGuestName', ($('guestName').value || '').trim().slice(0, 8) || '친구');
     $('guestBtn').disabled = true;
     try { await A.signInAnonymously(auth); }
@@ -162,27 +161,57 @@ async function startFirebase() {
   if (emuName) {
     A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     D.connectDatabaseEmulator(db, '127.0.0.1', 9000);
-    A.onAuthStateChanged(auth, (u) => u ? signedIn(u) : signedOut());
-    $('loginBtn').onclick = () => A.signInWithCredential(auth, A.GoogleAuthProvider.credential(
-      JSON.stringify({ sub: 'emu-' + emuName, email: `${encodeURIComponent(emuName)}@example.com`, email_verified: true, name: emuName })))
-      .then((r) => r.user.displayName ? null : A.updateProfile(r.user, { displayName: emuName }).then(() => signedIn(auth.currentUser)))
-      .catch(showAuthError);
-    return;
   }
-  A.getRedirectResult(auth).catch((e) => showAuthError(e));
-  A.onAuthStateChanged(auth, (u) => u ? signedIn(u) : signedOut());
-  $('loginBtn').onclick = async () => {
-    const provider = new A.GoogleAuthProvider();
-    try { await A.signInWithPopup(auth, provider); }
-    catch (e) {
-      if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') await A.signInWithRedirect(auth, provider);
-      else showAuthError(e);
+  const login = $('loginBtn');
+  $('agree').onchange = () => { login.disabled = !$('agree').checked; };
+  login.disabled = !$('agree').checked;
+  A.onAuthStateChanged(auth, u => {
+    if (user && u?.uid !== user.uid) { location.reload(); return; }
+    if (!u) return signedOut();
+    if (u.isAnonymous) {
+      if (!invited && (!store('golfRoom') || store('golfRoomUser') !== u.uid)) return A.signOut(auth);
+      return signedIn(u);
     }
+    if (!WEB_FULL || !u.providerData.some(p => p.providerId === 'google.com')) return A.signOut(auth);
+    if (pendingConsent || store(consentKey(u.uid))) {
+      if (pendingConsent) store(consentKey(u.uid), pendingConsent);
+      pendingConsent = '';
+      signedIn(u);
+    } else {
+      // A session predating the notice cannot unlock the game.
+      A.signOut(auth);
+    }
+  });
+  login.onclick = async () => {
+    if (!$('agree').checked || !WEB_FULL || user) return;
+    pendingConsent = new Date().toISOString();
+    login.disabled = true;
+    $('authNote').textContent = '';
+    try {
+      if (emuName) await A.signInWithCredential(auth, A.GoogleAuthProvider.credential(
+        JSON.stringify({ sub: 'emu-' + emuName, email: emuName + '@example.com', email_verified: true, name: emuName })));
+      else await A.signInWithPopup(auth, new A.GoogleAuthProvider());
+    } catch (e) {
+      pendingConsent = '';
+      showAuthError(e);
+    } finally { login.disabled = !$('agree').checked; }
   };
-  $('logoutBtn').onclick = () => A.signOut(auth);
+  $('logoutBtn').onclick = async () => {
+    if (user) store(consentKey(user.uid), null);
+    leaveRoom();
+    await Promise.race([leaving, new Promise(r => setTimeout(r, 1500))]);
+    await A.signOut(auth);
+  };
 }
+let pendingConsent = '';
+const consentKey = uid => 'golfConsent:20261214:' + uid;
+const member = () => !!(WEB_FULL && user?.member && auth?.currentUser?.uid === user.uid);
 function showAuthError(e) {
   if (!e || e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+  if (['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code)) {
+    $('authNote').textContent = 'Chrome이나 Safari에서 열고 팝업을 허용한 뒤 다시 시도해 주세요.';
+    return;
+  }
   $('authNote').textContent = '로그인하지 못했어요 (' + (e.code || e.message) + ')';
 }
 
@@ -227,7 +256,10 @@ if (joinOnlyIdle) $('authCard').hidden = true;
 function signedIn(u) {
   // (a guest from an invitation: the name typed there)
   const name = u.isAnonymous ? store('golfGuestName') || '친구' : (u.displayName || '골퍼').split(' ')[0];
-  user = { uid: u.uid, name };
+  user = { uid: u.uid, name, member: !u.isAnonymous };
+  $('memberActions').hidden = !member();
+  document.querySelector('#roomCard .invite').hidden = !member();
+  $('logoutBtn').textContent = member() ? '로그아웃' : '게스트 나가기';
   $('userName').textContent = name;
   $('signedOut').hidden = true;
   $('signedIn').hidden = false;
@@ -239,10 +271,10 @@ function signedIn(u) {
     q.delete('from');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
   }
-  const want = linked || store('golfRoom');
+  const want = invited || (store('golfRoomUser') === user.uid ? store('golfRoom') : '');
   if (!ROOMS) { if (want) store('golfRoom', null); return; }
   // From an invitation: into the room, then straight into the game (where the room waits for its maker's start).
-  if (want && !room) joinRoom(want, !linked).then((ok) => { if (ok && linked) openGame(); });
+  if (want && !room) joinRoom(want, !linked).then((ok) => { if (ok && linked) openGame(); }).catch(() => note('방에 참가하지 못했어요. 초대 링크를 확인해 주세요.'));
 }
 // The address stays the page's own (user 2026-12-04: "웹주소가 자꾸 왜 바뀌나? 유지되어야"): the room is kept here.
 function store(k, v) {
@@ -256,7 +288,7 @@ function signedOut() {
   user = null;
   // An invitation: 「바로 참가」 first, Google below it.
   $('inviteJoin').hidden = !invited;
-  $('loginLead').textContent = invited ? '구글 계정으로 참가할 수도 있어요' : '구글 로그인 후 플레이할 수 있어요';
+  $('loginLead').textContent = invited ? '구글 계정으로 참가할 수도 있어요' : '구글로 로그인하고 바로 시작하거나 친구를 초대하세요';
   if (invited) {
     $('inviteCode').textContent = showCode(invited);
     if (!$('guestName').value) $('guestName').value = store('golfGuestName');
@@ -273,7 +305,12 @@ const rref = (path) => fb.ref(db, `rooms/${room.code}${path ? '/' + path : ''}`)
 // players: 2 for the game's 「1:1 대결」, 4 for 「3·4인 방」 and the page's own button (the maker can change it in the game).
 async function makeRoom(players) {
   const size = players >= 2 && players <= 4 ? players : 4;
-  if (!ROOMS || !WEB_FULL) return;   // 친구 방 off, or the web for invitations only (rooms are made in the app)
+  if (!ROOMS || !member() || room || making) return;
+  making = true;
+  try { await createRoom(size); } finally { making = false; }
+}
+let making = false;
+async function createRoom(size) {
   if (!db) return note('친구 방은 로그인 설정이 끝나면 열려요');
   // A new code every time (the same room again, 2026-12-04, came of a misunderstanding — and a code that never changes
   // never stops working for whoever once saw it).
@@ -293,7 +330,7 @@ async function makeRoom(players) {
 
 // quiet: back into the room this browser was in (a reload) — if that cannot be, nothing is said.
 async function joinRoom(code, quiet) {
-  if (!ROOMS) return;   // 친구 방 off
+  if (!ROOMS || !user || room || making || (!member() && code !== (invited || store('golfRoom')))) return;
   if (!db) return note('친구 방은 로그인 설정이 끝나면 열려요');
   code = cleanCode(code);
   const no = (t) => { if (quiet) store('golfRoom', null); else note(t); };
@@ -312,6 +349,7 @@ async function joinRoom(code, quiet) {
 
 function enterRoom(code) {
   room = { code, data: null, entered: Date.now() };
+  store('golfRoomUser', user.uid);
   store('golfRoom', code);
   const me = fb.ref(db, `rooms/${code}/players/${user.uid}`);
   fb.onDisconnect(me).update({ here: false, game: false });
@@ -328,6 +366,7 @@ function enterRoom(code) {
   $('kakaoBtn').textContent = '💬 카카오톡으로 초대';
   $('shareBtn').textContent = '🔗 링크 복사';
   $('inviteNote').textContent = '';
+  $('memberActions').hidden = true;
   $('roomCard').hidden = false;
   note('');
 }
@@ -339,6 +378,8 @@ function leaveRoom() {
   clearInterval(beat);
   room.unsub && room.unsub();
   room = null;
+  store('golfRoomUser', null);
+  $('memberActions').hidden = !member();
   store('golfRoom', null);
   $('roomCard').hidden = true;
 }
@@ -481,8 +522,10 @@ function toGame(msg) {
 }
 
 window.golfWeb = {
+  member,
   fromGame(json) {
     let m; try { m = JSON.parse(json); } catch { return; }
+    if (m.t === 'privacy') return privacyNotice();
     if (m.t === 'hello') {
       gameReady = true;
       myTut = m.tst || 0;   // (a newcomer: the tutorial first — not ready to start until it is done)
@@ -496,11 +539,11 @@ window.golfWeb = {
     }
     // The game's title screen (user 2026-12-08: 「1:1 대결」 · 「3·4인 방」 · 「코드로 참가」 · 「방 나가기」 · 「링크 복사」):
     // the page does the room, the game hears it as from the page's own buttons.
-    if (m.t === 'make') { if (!room && WEB_FULL) makeRoom(m.players); return; }
-    if (m.t === 'join') { if (!room && WEB_FULL) joinRoom(m.code); return; }
+    if (m.t === 'make') { if (!room && member()) makeRoom(m.players); return; }
+    if (m.t === 'join') { if (!room && member()) joinRoom(m.code); return; }
     // Out of the room: the web for invitations only goes back to its first page (the app's stores); else the game
     // stays open. The game's 나가기 (quit): back to the first page either way.
-    if (m.t === 'leave') { leaveRoom(); if (WEB_FULL) toGame({ t: 'left' }); else backToIntro(); return; }
+    if (m.t === 'leave') { leaveRoom(); if (member()) toGame({ t: 'left' }); else backToIntro(); return; }
     if (m.t === 'quit') { leaveRoom(); backToIntro(); return; }
     if (!room || !db) return;
     if (m.t === 'invite') { sendInvite(); return; }
@@ -559,7 +602,7 @@ async function backToIntro() {
 }
 
 function openGame() {
-  if (!user || gameOpen) return;
+  if (!user || making || gameOpen || (!member() && !room)) return;
   gameOpen = true;
   fadeMusic();
   closePlayer();   // no song over the game
@@ -593,7 +636,7 @@ function note(t) { $('roomNote').textContent = t; if (t && gameOpen) toGame({ t:
 if (emuName) window.golfTut = () => toGame({ t: 'test', name: 'tut' });
 if (emuName) window.golfTest = (holes, shots) => toGame({ t: 'test', name: 'on', holes: holes || 1, stroke: shots || 0 });
 
-$('soloBtn').onclick = () => { if (room) leaveRoom(); openGame(); };
+$('soloBtn').onclick = () => { if (member() && !room) openGame(); };
 $('makeRoomBtn').onclick = () => makeRoom();
 $('joinBtn').onclick = () => joinRoom($('joinCode').value);
 $('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom($('joinCode').value); });
@@ -602,10 +645,11 @@ $('leaveBtn').onclick = () => leaveRoom();
 // The invitation (user 2026-12-04: "멀티게임 친구 초대 카카오로 할 수 있게"): on a phone the share sheet, where
 // 카카오톡 is; on a computer the link is copied, to paste into a 카카오톡 chat. The page's og: tags make the card there.
 const inviteUrl = () => location.origin + location.pathname + '?room=' + room.code + '&from=' + encodeURIComponent(user.name);
-const inviteText = () => `${user.name}님이 「골프가 좋아」 친구 방에 초대했어요!\n링크를 누르면 설치 없이 바로 같이 쳐요 (앱: 첫 화면 › 친구와 › 코드로 참가 › ${showCode(room.code)})`;
+const inviteText = () => `${user.name}님이 「골프가 좋아」 친구 방에 초대했어요!\n링크를 누르면 설치 없이 바로 같이 쳐요 · 방 코드 ${showCode(room.code)}`;
 const touch = () => matchMedia('(pointer: coarse)').matches;
 // linkOnly: 「링크 복사」 — the link alone (카카오톡 makes its card from it); else the invitation with the link.
 async function copyInvite(btn, done, linkOnly) {
+  if (!room || !member()) return;
   try {
     await navigator.clipboard.writeText(linkOnly ? inviteUrl() : inviteText() + '\n' + inviteUrl());
     if (btn) btn.textContent = done;
@@ -616,9 +660,9 @@ async function copyInvite(btn, done, linkOnly) {
 }
 // The invitation: from the page's button, or the game's 「카톡 초대」 (in a room, where the page is behind the game).
 async function sendInvite() {
-  if (!room) return;
+  if (!room || !member()) return;
   if (navigator.share && touch()) {
-    try { await navigator.share({ title: '골프가 좋아 친구 방', text: inviteText(), url: inviteUrl() }); } catch { /* closed */ }
+    try { await navigator.share({ title: '골프가 좋아 친구 방', text: inviteText(), url: inviteUrl() }); } catch (e) { if (e.name !== 'AbortError') return copyInvite($('kakaoBtn'), '✓ 초대 글 복사됨'); }
     return;
   }
   copyInvite($('kakaoBtn'), '✓ 초대 글 복사됨');
@@ -626,4 +670,4 @@ async function sendInvite() {
 $('kakaoBtn').onclick = sendInvite;
 $('shareBtn').onclick = () => copyInvite($('shareBtn'), '✓ 링크 복사됨', true);
 
-if (!joinOnlyIdle) startFirebase();   // (nothing to join: no sign-in either)
+if (!joinOnlyIdle) startFirebase().catch(showAuthError);
