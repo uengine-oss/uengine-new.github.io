@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <script>
+    // Serve the same build at /golf while keeping legacy invitations and asset paths.
+    if (location.hostname === 'www.uengine.org') {
+      const base = document.createElement('base');
+      base.href = '/golf-d50bfi/';
+      document.head.appendChild(base);
+      if (location.pathname !== '/golf') {
+        history.replaceState(history.state, '', '/golf' + location.search + location.hash);
+      }
+    }
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1f6b3a">
+  <title>골프가 좋아</title>
+  <!-- The card a 카카오톡 chat shows for an invitation link. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="골프가 좋아">
+  <meta property="og:title" content="골프가 좋아 — 스와이프 3D 골프">
+  <meta property="og:description" content="스와이프 한 번으로 치는 3D 골프. 캐디, 사투리 동반자, 그리고 내기까지">
+  <meta property="og:image" content="https://www.uengine.org/golf-d50bfi/media/feature.jpg">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="500">
+  <link rel="icon" href="media/icon.png">
+  <link rel="stylesheet" href="style.css?v=member1">
+</head>
+<body>
+  <!-- The intro: what the game is, the title music, Google sign-in; then 혼자 / 친구 방. -->
+  <main id="intro">
+    <header class="hero">
+      <img class="icon" src="media/icon.png" alt="">
+      <h1>골프가 좋아</h1>
+      <p class="tag">스와이프 한 번으로 치는 3D 골프<br>캐디, 사투리 동반자, 그리고 내기까지</p>
+      <div class="row chips">
+        <button id="musicBtn" class="chip" type="button">♪ 음악 켜기</button>
+        <a class="chip" href="#songs">🎵 노래 듣기</a>
+      </div>
+    </header>
+
+    <section class="card" id="authCard">
+      <div id="signedOut">
+        <!-- An invitation link (?room=CODE): the friend plays here straight away, no install, no account. -->
+        <div id="inviteJoin" hidden>
+          <p class="from" id="inviteFrom" hidden></p>
+          <p class="small">친구 방 초대</p>
+          <p class="code" id="inviteCode"></p>
+          <input id="guestName" class="name" maxlength="8" placeholder="내 이름 (친구들에게 보여요)" autocomplete="nickname">
+          <p class="note">게스트는 익명 ID와 입력한 이름으로 이 방에만 참가합니다. <button type="button" class="link privacyLink">개인정보 처리 안내</button></p>
+          <button id="guestBtn" class="primary" type="button">⛳ 바로 참가 ▶</button>
+          <p class="note">설치도 로그인도 없이 이 화면에서 바로 같이 쳐요</p>
+          <p class="or web-full">또는</p>
+        </div>
+        <!-- (the web for invitations only — config.js GOLF_WEB_FULL — hides .web-full) -->
+        <p class="lead web-full" id="loginLead">구글로 로그인하고 바로 시작하거나 친구를 초대하세요</p>
+        <div class="consent web-full">
+          <p>로그인과 계정 식별을 위해 구글 계정의 이름, 이메일, 계정 ID, 프로필 사진(있는 경우)을 회원 탈퇴 또는 삭제 요청 처리 시까지 보관합니다.</p>
+          <details><summary>친구 대전 및 개인정보 처리 안내</summary>
+            <p>㈜유엔진솔루션즈는 Google LLC의 Firebase 인증(미국)으로 로그인 정보를 처리합니다. 동의한 계정의 식별자와 동의 시각, 안내 버전은 이 브라우저에 로그아웃하거나 사이트 데이터를 지울 때까지 저장됩니다.</p>
+            <p>친구 방에서는 대전 진행과 재접속을 위해 참가자 ID, 표시 이름, 캐릭터, 방 코드, 접속 상태·시각, 앱·웹 구분, 점수, 샷과 한마디를 Firebase 데이터베이스(싱가포르)에 전송합니다. 방 기록은 자동 삭제되지 않으며 삭제 요청 처리 시까지 보관합니다.</p>
+            <p>초대 링크에 표시 이름이 포함됩니다. 방 코드를 아는 참가자가 방 기록을 볼 수 있습니다. 이메일과 프로필 사진은 방에 공유하지 않습니다.</p>
+            <p>동의를 거부하면 구글 로그인, 그냥 시작, 방 만들기와 초대를 이용할 수 없습니다. 동의 철회·탈퇴·삭제 요청은 <a href="mailto:help@uengine.org">help@uengine.org</a>로 보내 주세요.</p>
+          </details>
+          <label><input type="checkbox" id="agree" autocomplete="off"> [필수] 회원정보 수집·이용에 동의합니다</label>
+        </div>
+        <button disabled id="loginBtn" class="primary google web-full" type="button"><span class="g">G</span> 구글 계정으로 로그인</button>
+        <p id="authNote" class="note"></p>
+      </div>
+      <div id="signedIn" hidden>
+        <p class="lead">반가워요, <b id="userName"></b>님!</p>
+        <div id="memberActions"><button id="soloBtn" class="primary web-full" type="button">⛳ 그냥 시작</button>
+        <div class="row rooms-only web-full">
+          <button id="makeRoomBtn" class="secondary" type="button">👥 친구 방 만들기</button>
+        </div>
+        <div class="row join rooms-only web-full">
+          <input id="joinCode" maxlength="300" placeholder="방 코드" autocomplete="off" autocapitalize="characters">
+          <button id="joinBtn" class="secondary" type="button">참가</button>
+        </div>
+        </div>
+        <p id="roomNote" class="note"></p>
+        <button type="button" class="link privacyLink">개인정보 처리 안내</button>
+        <button id="logoutBtn" class="link web-full" type="button">로그아웃</button>
+      </div>
+    </section>
+
+    <!-- The app: everything the web does not (solo rounds, lessons, practice, making a room). -->
+    <section hidden class="card getapp" id="getApp">
+      <h2>📱 앱으로 즐겨요</h2>
+      <p class="small">혼자 라운드 · 레슨 · 연습장 · 친구 방 만들기는 앱에서 할 수 있어요</p>
+      <a id="playLink" class="store play" href="#" target="_blank" rel="noopener">▶ Google Play에서 받기</a>
+      <a id="iosLink" class="store ios off" aria-disabled="true"> App Store · 준비 중</a>
+      <p class="note" id="getAppNote">친구에게 받은 초대 링크를 누르면 웹에서도 설치 없이 바로 같이 쳐요</p>
+    </section>
+
+    <section class="card" id="roomCard" hidden>
+      <p class="small">친구 방</p>
+      <p class="code" id="roomCode"></p>
+      <div class="row invite web-full">
+        <button id="kakaoBtn" class="kakao" type="button">💬 카카오톡으로 초대</button>
+        <button id="shareBtn" class="chip" type="button">🔗 링크 복사</button>
+      </div>
+      <p class="note" id="inviteNote"></p>
+      <p class="settings" id="roomSettings"></p>
+      <ol id="seatList" class="seats"></ol>
+      <p class="note" id="roomHelp">방장이 골프장·타당을 고르고, 모두 게임을 열면 다같이 시작해요</p>
+      <p class="note small">빈자리는 컴퓨터가 채워요. 친구에게 초대 링크를 보내세요.</p>
+      <button id="openGameBtn" class="primary" type="button">게임 열기 ▶</button>
+      <button id="leaveBtn" class="link" type="button">방 나가기</button>
+    </section>
+
+    <!-- The game's songs, from the YouTube channel 「골프가 좋아」: played here, one after another. -->
+    <section class="card songs" id="songs">
+      <h2>🎵 골프가 좋아 노래</h2>
+      <p class="small">게임 속 노래들이에요. 누르면 여기서 바로 나와요</p>
+      <div class="songlist" id="songList">
+        <button class="song" type="button" data-id="0MeA1lN8tP8" data-key="theme"><img src="media/songs/theme.jpg" alt="" loading="lazy"><b>골프가 좋아</b><span>트로트 주제가 · 2:30</span></button>
+        <button class="song" type="button" data-id="geqvurlee5I" data-key="m3"><img src="media/songs/m3.jpg" alt="" loading="lazy"><b>3미터의 이별</b><span>버디인 줄 알았던 보기 · 3:00</span></button>
+        <button class="song" type="button" data-id="3qeZPdj1To8" data-key="m3arr"><img src="media/songs/m3arr.jpg" alt="" loading="lazy"><b>3미터의 이별 (편곡)</b><span>발라드 다른 편곡 · 3:00</span></button>
+        <button class="song" type="button" data-id="lMUaNLMBNfk" data-key="birdie"><img src="media/songs/birdie.jpg" alt="" loading="lazy"><b>캐디님 덕분이에요</b><span>버디송 · 2:30</span></button>
+        <button class="song" type="button" data-id="HnASIKS87jg" data-key="bgg"><img src="media/songs/bgg.jpg" alt="" loading="lazy"><b>버디 버디 짠!</b><span>걸그룹 버디송 · 2:30</span></button>
+        <button class="song" type="button" data-id="FTk8RTHTJ4M" data-key="bgg2"><img src="media/songs/bgg2.jpg" alt="" loading="lazy"><b>버디 버디 짠! (다른 버전)</b><span>걸그룹 버디송 · 2:30</span></button>
+        <button class="song" type="button" data-id="E0wjxmDSpa4" data-key="eagle"><img src="media/songs/eagle.jpg" alt="" loading="lazy"><b>얼씨구 이글이야</b><span>이글송 · 민요 · 2:40</span></button>
+        <button class="song" type="button" data-id="X6wmB0CzQ7c" data-key="ace"><img src="media/songs/ace.jpg" alt="" loading="lazy"><b>홀인원 한턱 쏜다</b><span>홀인원송 · 2:30</span></button>
+        <button class="song" type="button" data-id="04YULeKOyN0" data-key="yangpa"><img src="media/songs/yangpa.jpg" alt="" loading="lazy"><b>양파는 매워</b><span>더블 파 했을 때 · 2:40</span></button>
+        <button class="song" type="button" data-id="OAiQOGemNB8" data-key="yb"><img src="media/songs/yb.jpg" alt="" loading="lazy"><b>양파 · 여덟 번의 스윙</b><span>더블 파 발라드 · 4:20</span></button>
+        <button class="song" type="button" data-id="kKNDH4Yn6Qo" data-key="yb2"><img src="media/songs/yb2.jpg" alt="" loading="lazy"><b>여덟 번의 스윙 (다른 버전)</b><span>더블 파 발라드 · 4:20</span></button>
+      </div>
+      <button id="playAllBtn" class="primary" type="button">▶ 전곡 이어 듣기</button>
+      <a class="link" id="channelLink" href="https://www.youtube.com/@golfgajoa" target="_blank" rel="noopener">유튜브 채널 「골프가 좋아」 가기 ↗</a>
+    </section>
+
+    <section class="shots" aria-label="게임 화면">
+      <img src="media/08-title.jpg" alt="타이틀">
+      <img src="media/01-tee-swipe-hint.jpg" alt="티샷">
+      <img src="media/lady.jpg" alt="예쁜 여자 골퍼">
+      <img src="media/02-live-distance.jpg" alt="비거리">
+      <img src="media/caddie.jpg" alt="캐디">
+      <img src="media/06-bunker-explosion.jpg" alt="벙커샷">
+      <img src="media/05-draw-sticks.jpg" alt="뽑기">
+      <img src="media/04-hole-in-one.jpg" alt="홀인원">
+    </section>
+
+    <section class="card features">
+      <h2>이런 게임이에요</h2>
+      <ul>
+        <li><b>스와이프 스윙</b> — 손가락으로 쓸어 올렸다 내리면 그대로 샷</li>
+        <li><b>골프장 네 곳</b> — 바다 CC · 산악 코스 · 솔숲 CC · 골프가 좋아 CC, 18홀 전략 코스</li>
+        <li><b>캐디</b> — 클럽 추천, 바람 읽기, 힌트, 버디 땐 노래까지</li>
+        <li><b>사투리 동반자</b> — 김부장 · 박사장 · 최프로가 옆에서 떠들어요</li>
+        <li><b>내기</b> — 스트로크(타당) · 4인 뽑기, 배판, 버디피</li>
+        <li class="rooms-only"><b>친구 방</b> — 웹에서 방을 만들어 카카오톡으로 초대하면, 친구는 링크로 설치 없이 바로 같이 쳐요 · 2·3·4인 스트로크 내기 (모두 아마추어 모드) · 친구가 OB 내면 바로 알려 줘요</li>
+        <li><b>연습 스윙 평가</b> — 연습 스윙을 끝까지 굴려 보고 떨어질 자리를 알려 줘요: 그린 위 · OB · 물 · 길어요 · 짧아요, 그리고 왜 그런지 (PGA/LPGA 프로 모드는 빼고)</li>
+        <li><b>노래</b> — 버디 · 이글 · 홀인원 · 양파(더블 파) 하면 그때마다 그 노래가 나와요 (아래 「골프가 좋아 노래」에서 다 들을 수 있어요)</li>
+      </ul>
+      <p class="note">설치 없이 폰에서는 손가락으로, PC에서는 마우스로 스윙하세요.</p>
+    </section>
+  </main>
+
+  <dialog id="privacyDialog" aria-labelledby="privacyHeading">
+    <h2 id="privacyHeading">웹 개인정보 처리 안내</h2>
+    <div id="privacyText"></div>
+    <form method="dialog"><button class="primary">닫기</button></form>
+  </dialog>
+
+  <!-- The song player: over the page, the video upright as it was made. -->
+  <div id="player" class="player" hidden>
+    <div class="pbox">
+      <div class="pframe"><div id="ytFrame"></div></div>
+      <p class="ptitle" id="playerTitle"></p>
+      <div class="row pbtns">
+        <button id="prevSong" class="chip" type="button">◀ 이전</button>
+        <button id="nextSong" class="chip" type="button">다음 ▶</button>
+        <a id="ytLink" class="chip" href="#" target="_blank" rel="noopener">유튜브 ↗</a>
+        <button id="closePlayer" class="chip" type="button">닫기 ✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- The game. -->
+  <div id="game" hidden>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading">
+      <img class="icon" src="media/icon.png" alt="">
+      <p>골프장 가는 중…</p>
+      <div class="bar"><div id="barFill"></div></div>
+      <p class="note" id="loadNote">처음엔 조금 걸려요 (약 110MB)</p>
+    </div>
+  </div>
+
+  <audio id="theme" src="media/theme.mp3" loop preload="auto"></audio>
+
+  <script>
+    // Unity fills these in (WebGLTemplates); golf-web.js loads the game with them after sign-in.
+    window.GOLF_UNITY = {
+      loaderUrl: "Build/WebGL.loader.js",
+      config: {
+        dataUrl: "Build/WebGL.data.unityweb",
+        frameworkUrl: "Build/WebGL.framework.js.unityweb",
+        codeUrl: "Build/WebGL.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "GolfPro",
+        productName: "골프가 좋아",
+        productVersion: "0.1.0",
+      }
+    };
+  </script>
+  <script src="config.js?v=member1"></script>
+  <script type="module" src="golf-web.js?v=member1"></script>
+</body>
+</html>
