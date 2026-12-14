@@ -265,6 +265,44 @@
 </tbody>
 </table>
 <p>모든 단계를 Claude Code에 말로 요청했습니다. 사람은 무엇을 지키고 무엇을 고칠지 정하고, Claude가 「확인하지 않았다」고 밝힌 부분을 다시 물었습니다. 또한 입력창에 표시된 그럴듯한 추천 문장을 그대로 받아들이지 않았습니다.</p>
+<h2 id="reuse-spec">스펙을 팀의 자산으로 관리하기<a class="anchor" href="#reuse-spec" title="Permanent link">#</a></h2>
+<p>다음 분기에 가격 계산을 다른 언어로 옮기거나 회원 혜택 안내를 개정한다면 어디서 시작할까요? <a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/openspec/specs/pricing-and-shipping/spec.md#L10-L21">등급 할인 명세 PRC-001</a>을 예로 들어 보겠습니다.</p>
+<h3 id="개발과-qa에서-같은-사례-쓰기">개발과 QA에서 같은 사례 쓰기<a class="anchor" href="#개발과-qa에서-같은-사례-쓰기" title="Permanent link">#</a></h3>
+<p><a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/unit/cases/discount.csv">공통 CSV</a>에서 골드 회원의 상품 합계가 12,999원이면 할인액은 380원이고, 13,000원이면 390원입니다. 이 두 행은 PHP와 Java에서 모두 확인했습니다. 이후 Rust의 테스트 함수나 Python의 pytest에서도 이 CSV를 읽어 새 구현이 같은 값을 내는지 확인할 수 있습니다.</p>
+<p>언어를 바꾸지 않아도 이 사례는 유용합니다. 예를 들어 쿠폰 기능을 수정할 때마다 두 행을 <strong>회귀 테스트</strong>로 실행하면 기존 절삭 규칙이 깨진 사실을 바로 알 수 있습니다. 이어서 <a href="https://github.com/uengine-oss/uengine-new.github.io/blob/main/tools/industry-docs/php-java-spec-migration/tests/features/pricing-and-shipping.feature#L3-L9">주문 시나리오</a>를 실행해 계산한 할인액이 주문에도 저장되는지 확인합니다.</p>
+<h3 id="제품-소개서와-마케팅-자료에-같은-근거-쓰기">제품 소개서와 마케팅 자료에 같은 근거 쓰기<a class="anchor" href="#제품-소개서와-마케팅-자료에-같은-근거-쓰기" title="Permanent link">#</a></h3>
+<p>업무 담당자가 현재 버전의 할인 정책을 확인했다면, 같은 규칙을 독자에 맞춰 다르게 설명할 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>용도</th>
+<th>문구 예시</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>제품 소개서</td>
+<td>회원 등급에 따라 상품 합계에 할인율을 자동 적용합니다. 골드 회원은 3%, VIP 회원은 5%입니다.</td>
+</tr>
+<tr>
+<td>고객용 홍보 자료</td>
+<td>골드 회원이 129,000원어치의 상품을 주문하면 등급 할인으로 3,870원을 절약합니다.</td>
+</tr>
+<tr>
+<td>마케팅 FAQ</td>
+<td><strong>12,999원의 3%인데 왜 380원인가요?</strong> 계산한 할인액 389.97원에서 10원 미만을 버리기 때문입니다.</td>
+</tr>
+</tbody>
+</table>
+<p>AI에 초안을 요청할 때도 근거와 독자를 함께 지정합니다.</p>
+<div class="hl"><pre><span></span><code>이번 출시 버전에서 승인된 PRC-001과 시나리오 PRC-001-S1을 읽어 줘.
+제품 소개서에 넣을 기능 설명 한 문장과 고객용 할인 예시 한 문장을 써 줘.
+검토용으로 각 문장 옆에 근거 ID를 적어 줘. 쿠폰 중복 적용처럼
+근거가 없는 내용은 문구에 넣지 말고 담당자에게 확인할 질문으로 남겨 줘.
+</code></pre></div>
+
+<h3 id="정책이-바뀌면-함께-갱신하기">정책이 바뀌면 함께 갱신하기<a class="anchor" href="#정책이-바뀌면-함께-갱신하기" title="Permanent link">#</a></h3>
+<p>예를 들어 골드 할인율을 바꾸기로 했다면 기획자가 적용일과 대상 회원을 명세에 기록하고, 개발자와 QA가 같은 변경에서 코드와 기대값을 갱신합니다. 마케팅 담당자는 AI에 <code>PRC-001</code>을 참조한 자료를 찾아 달라고 요청해 이전 할인율이 남은 문구를 검토합니다. <strong>출시 버전과 요구사항 ID</strong>를 함께 남기면 누구나 당시 안내의 근거와 지금 고칠 자료를 찾을 수 있습니다.</p>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <ol>
 <li>막혔던 점을 스킬에 넣을 때, 왜 요청에 직접 적어 주었나요?</li>
@@ -275,7 +313,7 @@
     <nav class="pager"><a class="prev" href="performance.html"><span>이전</span>성능: 같은 조건에서 측정하기</a><a class="next" href="troubleshooting.html"><span>다음</span>문제 해결: 실습에서 실제로 막힌 곳</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 가상 PHP 레거시를 사용한 로컬 실습입니다. 녹화 실습은 Claude Code에 말로 요청했고, 본문의 수치는 실제 실행 결과입니다. 줄 커버리지 100%는 지정한 범위의 줄을 모두 실행했다는 뜻이며 업무 요구사항의 완전성을 증명하지 않습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#1-절차를-스킬로-정리하기">1. 절차를 스킬로 정리하기</a><ul><li><a href="#claude가-한-일-1분-24초">Claude가 한 일 (1분 24초)</a></li><li><a href="#만들어진-스킬">만들어진 스킬</a></li><li><a href="#다음-요청-모르는-것은-알려-주고-커밋하기">다음 요청: 모르는 것은 알려 주고 커밋하기</a></li></ul></li><li><a href="#2-새-대화에서-스킬로-점검하기">2. 새 대화에서 스킬로 점검하기</a><ul><li><a href="#사람이-정할-것">사람이 정할 것</a></li></ul></li><li><a href="#정리-이-교재에서-남긴-것">정리: 이 교재에서 남긴 것</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#1-절차를-스킬로-정리하기">1. 절차를 스킬로 정리하기</a><ul><li><a href="#claude가-한-일-1분-24초">Claude가 한 일 (1분 24초)</a></li><li><a href="#만들어진-스킬">만들어진 스킬</a></li><li><a href="#다음-요청-모르는-것은-알려-주고-커밋하기">다음 요청: 모르는 것은 알려 주고 커밋하기</a></li></ul></li><li><a href="#2-새-대화에서-스킬로-점검하기">2. 새 대화에서 스킬로 점검하기</a><ul><li><a href="#사람이-정할-것">사람이 정할 것</a></li></ul></li><li><a href="#정리-이-교재에서-남긴-것">정리: 이 교재에서 남긴 것</a></li><li><a href="#reuse-spec">스펙을 팀의 자산으로 관리하기</a><ul><li><a href="#개발과-qa에서-같은-사례-쓰기">개발과 QA에서 같은 사례 쓰기</a></li><li><a href="#제품-소개서와-마케팅-자료에-같은-근거-쓰기">제품 소개서와 마케팅 자료에 같은 근거 쓰기</a></li><li><a href="#정책이-바뀌면-함께-갱신하기">정책이 바뀌면 함께 갱신하기</a></li></ul></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>
