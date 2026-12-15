@@ -2,6 +2,8 @@
 
 > 지금까지 만든 온톨로지 위에 업무 화면을 말로 만듭니다. 앱 빌더의 **코드 앱**은 에이전트가 질의를 먼저 시험한 뒤 화면 코드를 직접 작성합니다. 화면은 원천을 읽기만 하고, 쓰는 일은 8장의 액션(계획 → 사람 승인 → 실행)에 맡깁니다.
 
+실습 전 [시스템 등록](golden.html#systems)과 [액션 검증](actions.html)을 마치세요. 앱에서 사용할 [질문](materials/questions.txt)과 [커맨드](materials/commands.txt), [정원 관리 규정 제8조](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/docs/02-%EC%A0%95%EC%9B%90%EA%B4%80%EB%A6%AC%EA%B7%9C%EC%A0%95.pdf)을 함께 열어 두세요.
+
 ## 대시보드와 코드 앱
 
 홈의 **앱 빌더**를 엽니다. 왼쪽 **자원 트리**에는 6장에서 발행한 클래스 16개가 있고, 문장 안에서 `@` 로 참조할 수 있습니다.

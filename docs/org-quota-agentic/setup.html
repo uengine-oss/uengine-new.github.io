@@ -102,6 +102,23 @@
 <p>부대 이름(가람군단 · 새솔사단 · 푸른여단 …), 편제 · 정원 · 현원, 훈령 · 규정 · 지침, 사람 이름은 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다.</p>
 </div>
 <h2 id="따라-하기-①-실습-원천을-claude-code-로-받아-띄우기">따라 하기 ① — 실습 원천을 Claude Code 로 받아 띄우기<a class="anchor" href="#따라-하기-①-실습-원천을-claude-code-로-받아-띄우기" title="Permanent link">#</a></h2>
+<h3 id="lab-start">ZIP으로 직접 실행하기<a class="anchor" href="#lab-start" title="Permanent link">#</a></h3>
+<p><a href="materials/org-quota-lab.zip">실습 전체 ZIP</a>을 풀거나 <a href="https://github.com/uengine-oss/org-quota-lab">GitHub 저장소</a>를 복제하세요. 두 방법 중 하나만 선택합니다. Docker Desktop을 켜고 macOS 또는 WSL2 터미널에서 압축을 푼 상위 폴더로 이동하세요. Python 3.10 이상이 필요합니다.</p>
+<div class="hl"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>org-quota-lab
+bash<span class="w"> </span>tools/init-env.sh
+docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
+docker<span class="w"> </span>compose<span class="w"> </span>ps
+</code></pre></div>
+
+<p>세 DB가 모두 healthy가 되면 최초 설치 때만 <code>docker restart oql-oracle</code>을 실행합니다. Oracle이 다시 healthy가 된 뒤 아래 명령으로 확인하세요.</p>
+<div class="hl"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-tools.txt
+bash<span class="w"> </span>verify.sh
+</code></pre></div>
+
+<p><a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/tools/init-env.sh">초기 설정</a> · <a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/docker-compose.yml">컨테이너 구성</a> · <a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/verify.sh">점검 스크립트</a> · <a href="index.html#materials">실습 자료 목록</a></p>
+<h3 id="코딩-에이전트로-설치하기">코딩 에이전트로 설치하기<a class="anchor" href="#코딩-에이전트로-설치하기" title="Permanent link">#</a></h3>
+<p>위에서 직접 실행했다면 이 프롬프트는 건너뜁니다.</p>
 <p>빈 폴더(예: <code>~/oqt</code>)에서 터미널을 열고 <code>claude</code> 를 실행합니다. 처음 여는 폴더여서 「이 폴더를 믿느냐」고 물으면 <strong>Yes, I trust this folder</strong> 를 고릅니다. 그다음 이렇게 말합니다.</p>
 <div class="hl"><pre><span></span><code>https://github.com/uengine-oss/org-quota-lab 저장소를 받아서 실습 원천을 띄워 줘. 다 뜨면 점검까지 돌리고, 어떤 데이터베이스 · 업무 시스템 · MCP 가 어느 포트에서 돌고 있는지와 읽기 전용 계정을 표로 정리해 줘.
 </code></pre></div>
@@ -233,7 +250,7 @@
     <nav class="pager"><a class="prev" href="architecture.html"><span>이전</span>시나리오와 5계층 참조 아키텍처</a><a class="next" href="fabric.html"><span>다음</span>데이터 패브릭 — 세 DB 를 옮기지 않고 연결</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 12~13일 Ontological Studio 0.1.4와 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-준비하나">무엇을 준비하나</a></li><li><a href="#따라-하기-①-실습-원천을-claude-code-로-받아-띄우기">따라 하기 ① — 실습 원천을 Claude Code 로 받아 띄우기</a><ul><li><a href="#확인할-것-무엇이-어디서-도나">확인할 것 — 무엇이 어디서 도나</a></li></ul></li><li><a href="#따라-하기-②-ontological-studio-에-실습-프로젝트-만들기">따라 하기 ② — Ontological Studio 에 실습 프로젝트 만들기</a></li><li><a href="#따라-하기-③-process-gpt-준비">따라 하기 ③ — Process GPT 준비</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-준비하나">무엇을 준비하나</a></li><li><a href="#따라-하기-①-실습-원천을-claude-code-로-받아-띄우기">따라 하기 ① — 실습 원천을 Claude Code 로 받아 띄우기</a><ul><li><a href="#lab-start">ZIP으로 직접 실행하기</a></li><li><a href="#코딩-에이전트로-설치하기">코딩 에이전트로 설치하기</a></li><li><a href="#확인할-것-무엇이-어디서-도나">확인할 것 — 무엇이 어디서 도나</a></li></ul></li><li><a href="#따라-하기-②-ontological-studio-에-실습-프로젝트-만들기">따라 하기 ② — Ontological Studio 에 실습 프로젝트 만들기</a></li><li><a href="#따라-하기-③-process-gpt-준비">따라 하기 ③ — Process GPT 준비</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

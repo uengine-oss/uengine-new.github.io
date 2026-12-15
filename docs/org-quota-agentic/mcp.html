@@ -154,6 +154,8 @@
 <p>정원(Oracle) · 현원(MySQL) · 부대 계층(그래프) · 계획(그래프)이 한 질문 안에서 이어졌습니다. 질문에 「상급부대」라는 말이 없었는데도, 직접 연결된 계획이 없자 부대 계층을 따라 올라가 본 것은 6장에서 부대 사이의 관계를 그래프에 적재해 두었기 때문입니다.</p>
 <figure><a href="img/mcp-answer.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="ontology MCP 로 받은 답 — 쓴 도구와 순서" src="img/mcp-answer.webp" loading="lazy" decoding="async"></a><figcaption>ontology MCP 로 받은 답 — 쓴 도구와 순서</figcaption></figure>
 <h2 id="따라-하기-③-연계-mcp-를-직접-만들기">따라 하기 ③ — 연계 MCP 를 직접 만들기<a class="anchor" href="#따라-하기-③-연계-mcp-를-직접-만들기" title="Permanent link">#</a></h2>
+<p><a href="golden.html#systems">두 API의 OpenAPI 명세</a> · <a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/plan_svc/main.py">부대계획 API</a> · <a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/approval_svc/main.py">전자결재 API</a> · <a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/integration_mcp/server.py">연계 MCP</a> · <a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/tools/verify.py">검증 코드</a></p>
+<p>저장소의 참조 구현은 <code>http://127.0.0.1:18103/mcp</code>에서 실행됩니다. 아래 실습에서 직접 만드는 서버는 18113을 사용합니다. Studio에서 제공하는 조회용 온톨로지 MCP의 주소는 Studio 화면에서 별도로 복사합니다.</p>
 <p>실습 원천에는 이미 연계 MCP(<code>services/integration_mcp</code>, 18103)가 있지만, 업무 시스템의 OpenAPI 만 있으면 같은 도구를 말로 만들 수 있다는 것을 확인합니다.</p>
 <div class="hl"><pre><span></span><code>이번엔 도구를 만들자. 부대계획 시스템(http://127.0.0.1:18101/openapi.json)과 전자결재(http://127.0.0.1:18102/openapi.json)의 OpenAPI 를 읽고, AI 에이전트가 쓸 MCP 서버를 my-integration-mcp 폴더에 파이썬으로 만들어 줘. 도구 이름 · 설명은 한국어로 알기 쉽게. 결재 상신 도구는 정원 관리 규정 제8조 제2항(증감 인원 절댓값 합 10명 초과, 장교 정원 증가, 창설 · 해체)에 해당하면 책임자 승인 참조 없이는 서버 쪽에서 거절하고 escalate 로 알려 줘. 18113 포트로 띄워 도구 목록과 거절 시험까지 해 보고, 실습 원천에 들어 있는 연계 MCP(services/integration_mcp)와 무엇이 같고 다른지 비교해 줘. 시험 중 만든 계획은 철회해 원래대로 둬.
 </code></pre></div>
@@ -167,6 +169,14 @@
 <li>시험에서 만든 계획을 철회하고 결재를 회수한 뒤, 시험 전 상태와 비교했습니다.</li>
 </ol>
 <h2 id="산출물-읽기-시험-결과와-비교">산출물 읽기 — 시험 결과와 비교<a class="anchor" href="#산출물-읽기-시험-결과와-비교" title="Permanent link">#</a></h2>
+<p><a href="materials/my-integration-mcp.zip">10장 녹화에서 만든 서버 ZIP</a>에는 <code>server.py</code>와 <code>requirements.txt</code>가 들어 있습니다. 직접 만든 결과와 비교하거나, 2장의 샘플 시스템이 실행 중인 상태에서 압축을 풀고 아래처럼 실행하세요. 이미 18113 포트를 사용 중이라면 중복 실행하지 마세요.</p>
+<div class="hl"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>my-integration-mcp
+python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+.venv/bin/python<span class="w"> </span>server.py
+</code></pre></div>
+
+<p>클라이언트에 <code>http://127.0.0.1:18113/mcp</code>를 등록하고 도구 목록을 확인하세요.</p>
 <p><strong>도구 9개</strong> — 부대계획 5(목록 · 상세 · 초안 등록 · 검토 요청 · 철회) + 전자결재 4(상신 · 회수 · 문서 조회 · 목록). 이름은 영문 snake_case, 사람이 보는 제목과 설명은 한국어입니다(「일부 AI 클라이언트가 한글 도구 이름을 받지 않기 때문」이라고 밝혔습니다).</p>
 <table>
 <thead>

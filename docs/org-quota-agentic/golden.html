@@ -94,6 +94,33 @@
 </table>
 <p>소프트웨어의 <strong>인수 기준</strong>과 같습니다. 이 교재의 질문은 실습 원천에 일부러 넣은 <strong>함정</strong>을 하나씩 확인하도록 구성했습니다.</p>
 <h2 id="따라-하기-①-업무-시스템-두-개-등록">따라 하기 ① — 업무 시스템 두 개 등록<a class="anchor" href="#따라-하기-①-업무-시스템-두-개-등록" title="Permanent link">#</a></h2>
+<h3 id="systems">샘플 서버와 API 명세<a class="anchor" href="#systems" title="Permanent link">#</a></h3>
+<p>두 시스템 모두 이번 실습을 위해 만든 로컬 샘플입니다. <a href="setup.html#lab-start">2장</a>의 Docker Compose가 함께 실행하므로 별도 전자결재 제품이나 계정은 필요하지 않습니다. 아래 명세와 테스트 화면은 <strong>실습 서버를 켠 PC에서만</strong> 열립니다.</p>
+<table>
+<thead>
+<tr>
+<th>시스템</th>
+<th>GitHub 구현</th>
+<th>등록할 명세</th>
+<th>API 확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>부대계획</td>
+<td><a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/plan_svc/main.py">부대계획 API</a> · <a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/postgres/init/20-tables.sql">계획 DB</a></td>
+<td><a href="http://127.0.0.1:18101/openapi.json">OpenAPI 18101</a></td>
+<td><a href="http://127.0.0.1:18101/docs">Swagger UI</a></td>
+</tr>
+<tr>
+<td>전자결재</td>
+<td><a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/approval_svc/main.py">전자결재 API</a> · <a href="https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/mysql/init/20-tables.sql">결재 DB</a></td>
+<td><a href="http://127.0.0.1:18102/openapi.json">OpenAPI 18102</a></td>
+<td><a href="http://127.0.0.1:18102/docs">Swagger UI</a></td>
+</tr>
+</tbody>
+</table>
+<p>Studio에는 아래 표의 명세 URL을 입력하세요. <a href="mcp.html">10장의 연계 MCP</a>는 두 API를 에이전트 도구로 감싸는 별도 서버입니다.</p>
 <p>액션은 데이터베이스에 직접 쓰지 않고 <strong>업무 시스템의 API</strong> 를 호출합니다. 그래야 해당 시스템의 규칙 · 이력을 유지할 수 있습니다. 홈의 <strong>시스템 등록</strong> → <strong>REST(OpenAPI · Swagger)</strong> 로 등록합니다.</p>
 <table>
 <thead>
@@ -146,6 +173,9 @@
 <p><strong>온톨로지 구축</strong> 탭으로 돌아와 1단계(4장)에 <strong>시스템 두 개</strong>도 고른 뒤 <strong>다음</strong>을 누릅니다. 대상은 <strong>새 스키마 생성</strong>을 고르고, 이름은 <code>조직·정원 관리</code>로 입력합니다.</p>
 <h2 id="따라-하기-③-브리프-3단계-의도-골든-퀘스천-골든-커맨드">따라 하기 ③ — 브리프 3단계: 의도 · 골든 퀘스천 · 골든 커맨드<a class="anchor" href="#따라-하기-③-브리프-3단계-의도-골든-퀘스천-골든-커맨드" title="Permanent link">#</a></h2>
 <p>3단계에 들어서면 <strong>에이전트가 소스를 살펴보고 초안을 만듭니다</strong>(녹화에서 약 1분 30초). 문서 · 참고 자료 · 데이터소스를 보고 구축 의도와 골든 퀘스천을 근거와 함께 제안합니다. 예를 들면 「충원율은 <code>quota.tb09</code> ↔ <code>pers.tb33</code> 를 부대 · 계급으로, 근거 정원 관리 규정 제2조 제2항」과 같습니다. 초안은 그대로 써도 되지만, 이 교재에서는 함정을 확인할 수 있는 질문으로 바꿉니다.</p>
+<h3 id="brief">그대로 복사할 입력문<a class="anchor" href="#brief" title="Permanent link">#</a></h3>
+<p><a href="materials/intent.txt">구축 의도</a> · <a href="materials/questions.txt">골든 퀘스천 5개</a> · <a href="materials/commands.txt">골든 커맨드 3개</a></p>
+<p>각 파일의 내용을 해당 입력란에 붙여 넣으세요. 질문과 커맨드는 한 줄에 하나씩 입력합니다. 3번 커맨드는 앞서 수행한 작업을 되돌릴 때 사용합니다. 이 단계에서는 실행 계획만 확인하세요.</p>
 <p><strong>구축 의도</strong></p>
 <div class="hl"><pre><span></span><code>정원 담당자와 정원 관리 책임자가 흩어진 세 원천(정원관리 체계 Oracle · 부대계획 시스템 PostgreSQL ·
 인사 연계와 전자결재 MySQL)과 훈령 · 규정 · 지침을 한 번에 이어, 부대 · 편제표 · 직위 · 계급 기준 · 정원 ·
@@ -229,7 +259,7 @@
     <nav class="pager"><a class="prev" href="catalog.html"><span>이전</span>카탈로그 복원과 문서 — 코드와 훈령에서 의미 찾기</a><a class="next" href="build.html"><span>다음</span>스키마 설계 · 구축 · 발행</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 12~13일 Ontological Studio 0.1.4와 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#골든-퀘스천-골든-커맨드가-하는-일">골든 퀘스천 · 골든 커맨드가 하는 일</a></li><li><a href="#따라-하기-①-업무-시스템-두-개-등록">따라 하기 ① — 업무 시스템 두 개 등록</a></li><li><a href="#따라-하기-②-브리프-2단계-대상">따라 하기 ② — 브리프 2단계: 대상</a></li><li><a href="#따라-하기-③-브리프-3단계-의도-골든-퀘스천-골든-커맨드">따라 하기 ③ — 브리프 3단계: 의도 · 골든 퀘스천 · 골든 커맨드</a><ul><li><a href="#좋은-골든-퀘스천-쓰기">좋은 골든 퀘스천 쓰기</a></li></ul></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#골든-퀘스천-골든-커맨드가-하는-일">골든 퀘스천 · 골든 커맨드가 하는 일</a></li><li><a href="#따라-하기-①-업무-시스템-두-개-등록">따라 하기 ① — 업무 시스템 두 개 등록</a><ul><li><a href="#systems">샘플 서버와 API 명세</a></li></ul></li><li><a href="#따라-하기-②-브리프-2단계-대상">따라 하기 ② — 브리프 2단계: 대상</a></li><li><a href="#따라-하기-③-브리프-3단계-의도-골든-퀘스천-골든-커맨드">따라 하기 ③ — 브리프 3단계: 의도 · 골든 퀘스천 · 골든 커맨드</a><ul><li><a href="#brief">그대로 복사할 입력문</a></li><li><a href="#좋은-골든-퀘스천-쓰기">좋은 골든 퀘스천 쓰기</a></li></ul></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

@@ -46,6 +46,10 @@
 
 ## 따라 하기 ② — 결재 상신: 규정이 막는 지시와 책임자 승인
 
+[커맨드 원문](materials/commands.txt) · [정원 관리 규정 제8조](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/docs/02-%EC%A0%95%EC%9B%90%EA%B4%80%EB%A6%AC%EA%B7%9C%EC%A0%95.pdf) · [시스템 등록](golden.html#systems) · [전자결재 API](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/approval_svc/main.py)
+
+BP26-0017은 [실습 초기 데이터](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/postgres/init/30-data.sql)에 있습니다. 승인 참조가 없는 상태에서 요청이 멈추는지 확인합니다.
+
 ```text
 검토 중인 부대계획 BP26-0017 을 전자결재로 상신해 줘
 ```
