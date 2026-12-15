@@ -51,7 +51,7 @@ document.addEventListener('pointerdown', (e) => {
   if (!firstTouch || gameOpen) return;
   firstTouch = false;
   // (not when the touch is for a song: that one plays instead)
-  if (e.target !== $('musicBtn') && !e.target.closest('.song, #playAllBtn, #player, #channelLink')) setMusic(true);
+  if (e.target !== $('musicBtn') && !e.target.closest('.song, #allLessons, #playAllBtn, #player, #channelLink')) setMusic(true);
 }, { capture: true });
 function fadeMusic() {
   const step = () => { theme.volume = Math.max(0, theme.volume - 0.08); if (theme.volume > 0.01) setTimeout(step, 60); else theme.pause(); };
@@ -61,7 +61,11 @@ function fadeMusic() {
 // ───────────── 골프가 좋아 노래 ─────────────
 // The songs of the YouTube channel 「골프가 좋아」 (@golfgajoa), played over the page one after another. The YouTube
 // player API moves to the next song at the end; if it cannot load, a plain embed with the rest queued behind it.
-const songs = [...document.querySelectorAll('#songList .song')].map((b) => ({ id: b.dataset.id, title: b.querySelector('b').textContent, el: b }));
+const playlist = id => [...$(id).querySelectorAll('.song')].map((b) => ({ id: b.dataset.id, title: b.querySelector('b').textContent, el: b }));
+const musicList = playlist('songList'), lessons = playlist('lessonList');
+let songs = musicList;
+$('lessonJump').onclick = () => $('lessons').scrollIntoView({block:'start'});
+$('songJump').onclick = () => $('songs').scrollIntoView({block:'start'});
 let songAt = 0, yt = null, ytMaking = null, ytLoaded = '', ytApi = null, plainPlayer = false;
 function loadYtApi() {
   if (!ytApi) ytApi = new Promise((res, rej) => {
@@ -90,7 +94,7 @@ function makeYt(id) {
 }
 function plainFrame(i) {
   const rest = songs.slice(i + 1).concat(songs.slice(0, i)).map((x) => x.id).join(',');
-  document.querySelector('.pframe').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${songs[i].id}?autoplay=1&playsinline=1&rel=0&playlist=${rest}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="골프가 좋아 노래"></iframe>`;
+  document.querySelector('.pframe').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${songs[i].id}?autoplay=1&playsinline=1&rel=0&playlist=${rest}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="골프가 좋아 영상"></iframe>`;
   plainPlayer = true;
 }
 async function playSong(i) {
@@ -98,7 +102,7 @@ async function playSong(i) {
   const s = songs[songAt];
   setMusic(false);   // the title music stops for the song
   $('player').hidden = false;
-  $('playerTitle').textContent = `♪ ${s.title}`;
+  $('playerTitle').textContent = `${songs === lessons ? '레슨 ' + (songAt + 1) + ' ·' : '♪'} ${s.title}`;
   $('ytLink').href = `https://www.youtube.com/watch?v=${s.id}`;
   songs.forEach((x, k) => x.el.classList.toggle('on', k === songAt));
   if (plainPlayer) { plainFrame(songAt); return; }
@@ -120,8 +124,11 @@ function closePlayer() {
   if (plainPlayer) document.querySelector('.pframe').innerHTML = '<div id="ytFrame"></div>';   // (stops it)
   else if (yt) try { yt.pauseVideo(); } catch (e) { /* not ready */ }
 }
-songs.forEach((x, k) => { x.el.onclick = () => playSong(k); });
-$('playAllBtn').onclick = () => playSong(0);
+for (const list of [musicList, lessons]) {
+  list.forEach((x, k) => { x.el.onclick = () => { songs = list; playSong(k); }; });
+}
+$('allLessons').onclick = () => lessons[0].el.click();
+$('playAllBtn').onclick = () => musicList[0].el.click();
 $('nextSong').onclick = () => playSong(songAt + 1);
 $('prevSong').onclick = () => playSong(songAt - 1);
 $('closePlayer').onclick = closePlayer;
@@ -525,6 +532,7 @@ window.golfWeb = {
   member,
   fromGame(json) {
     let m; try { m = JSON.parse(json); } catch { return; }
+    if (m.t === 'sponsor') return showSponsor(m);
     if (m.t === 'privacy') return privacyNotice();
     if (m.t === 'hello') {
       gameReady = true;
@@ -671,3 +679,83 @@ $('kakaoBtn').onclick = sendInvite;
 $('shareBtn').onclick = () => copyInvite($('shareBtn'), '✓ 링크 복사됨', true);
 
 if (!joinOnlyIdle) startFirebase().catch(showAuthError);
+
+// Keep the room's heartbeat running while the local Unity round waits for playback.
+const spots = [
+  ['Process GPT Lite', 'process-gpt-lite', 'processgptlite.html#episodes'],
+  ['Ontological Studio', 'ontological-studio', 'ontologystudio.html#shorts'],
+];
+const dialog = $('sponsor'), video = $('spotVideo'), play = $('spotPlay'), statusLine = $('spotStatus');
+let pendingSpot = null;
+dialog.oncancel = e => e.preventDefault();
+function showSponsor({hole, seed}) {
+  if (pendingSpot || hole <= 0 || hole % 3) return;
+  pendingSpot = { t: 'sponsorDone', hole, seed };
+  const [name, file, page] = spots[(hole / 3 - 1) % spots.length];
+  $('spotHole').textContent = hole + '홀 완료';
+  $('spotTitle').textContent = name;
+  $('spotLink').href = 'https://www.uengine.org/contents/' + page;
+  $('spotProgress').value = 0;
+  statusLine.textContent = '광고를 끝까지 보면 다음 홀로 이동해요.';
+  play.textContent = '광고 재생';
+  video.src = 'media/' + file + '.mp4';
+  dialog.showModal();
+  window.speechSynthesis?.cancel();
+  startSpot();
+}
+function startSpot() {
+  if (document.hidden || !pendingSpot) return;
+  if (video.error) video.load();
+  video.play().catch(() => {
+    if (pendingSpot && video.paused && !video.error) play.textContent = '광고 재생 ▶';
+  });
+}
+play.onclick = () => video.paused ? startSpot() : video.pause();
+video.onplay = () => {
+  if (document.hidden) { video.pause(); return; }
+  play.textContent = '일시정지';
+  statusLine.textContent = '광고를 끝까지 보면 다음 홀로 이동해요.';
+};
+video.onpause = () => { if (!video.error) play.textContent = '이어 보기 ▶'; };
+document.addEventListener('visibilitychange', () => {
+  if (pendingSpot && document.hidden) video.pause();
+});
+video.onerror = () => {
+  if (!pendingSpot) return;
+  statusLine.textContent = '영상을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.';
+  play.textContent = '다시 시도';
+};
+// Only contiguous, actually played media counts. A seek, stalled network or a timer cannot finish a break.
+function watched() {
+  const ranges = video.played;
+  let end = 0;
+  for (let i = 0; i < ranges.length && ranges.start(i) <= end + 0.12; i++) end = ranges.end(i);
+  return end;
+}
+video.onratechange = () => { if (video.playbackRate !== 1) video.playbackRate = 1; };
+video.onseeking = () => {
+  const end = watched();
+  if (video.currentTime > end + 0.2) video.currentTime = end;
+};
+video.ontimeupdate = () => {
+  if (!pendingSpot || !video.duration) return;
+  const elapsed = watched();
+  $('spotProgress').value = elapsed / video.duration;
+  if (!video.paused) play.textContent = '일시정지 · ' + Math.ceil(video.duration - elapsed) + '초';
+};
+video.onended = () => {
+  if (!pendingSpot) return;
+  const end = watched();
+  if (!video.duration || end + 0.25 < video.duration) {
+    video.currentTime = end;
+    startSpot();
+    return;
+  }
+  const done = pendingSpot;
+  pendingSpot = null;
+  dialog.close();
+  video.removeAttribute('src');
+  video.load();
+  $('unity-canvas').focus();
+  toGame(done);
+};

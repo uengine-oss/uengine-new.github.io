@@ -26,7 +26,7 @@
   <meta property="og:image:width" content="1024">
   <meta property="og:image:height" content="500">
   <link rel="icon" href="media/icon.png">
-  <link rel="stylesheet" href="style.css?v=member1">
+  <link rel="stylesheet" href="style.css?v=round3v1">
 </head>
 <body>
   <!-- The intro: what the game is, the title music, Google sign-in; then 혼자 / 친구 방. -->
@@ -37,8 +37,10 @@
       <p class="tag">스와이프 한 번으로 치는 3D 골프<br>캐디, 사투리 동반자, 그리고 내기까지</p>
       <div class="row chips">
         <button id="musicBtn" class="chip" type="button">♪ 음악 켜기</button>
-        <a class="chip" href="#songs">🎵 노래 듣기</a>
+        <button class="chip" type="button" id="lessonJump">골프 튜토리얼</button>
+        <button class="chip" type="button" id="songJump">♫ 노래 듣기</button>
       </div>
+      <p class="breakInfo">웹에서는 3홀마다 광고 한 편을 보고 다음 홀로 이동해요.</p>
     </header>
 
     <section class="card" id="authCard">
@@ -111,6 +113,20 @@
       <button id="leaveBtn" class="link" type="button">방 나가기</button>
     </section>
 
+    <section class="card" id="lessons">
+      <h2>골프 튜토리얼</h2>
+      <p class="small">처음이라면 스와이프 스윙부터 따라 해 보세요.</p>
+      <div class="songlist" id="lessonList">
+        <button class="song" type="button" data-id="8BJxv0tuyoI"><img src="media/lesson1.jpg" alt="" loading="lazy"><b>스와이프 스윙</b><span>레슨 1 · 1:13</span></button>
+        <button class="song" type="button" data-id="fLbkeVWDppI"><img src="media/lesson2.jpg" alt="" loading="lazy"><b>어프로치</b><span>레슨 2 · 0:58</span></button>
+        <button class="song" type="button" data-id="XM7R3narYVw"><img src="media/lesson3.jpg" alt="" loading="lazy"><b>벙커샷</b><span>레슨 3 · 0:50</span></button>
+        <button class="song" type="button" data-id="lri9GlhHqig"><img src="media/lesson4.jpg" alt="" loading="lazy"><b>러프에서 치기</b><span>레슨 4 · 1:00</span></button>
+        <button class="song" type="button" data-id="n1L9YtPs3mY"><img src="media/lesson5.jpg" alt="" loading="lazy"><b>퍼팅</b><span>레슨 5 · 0:45</span></button>
+        <button class="song" type="button" data-id="RJfy2NRJB2k"><img src="media/lesson6.jpg" alt="" loading="lazy"><b>연습하기</b><span>레슨 6 · 1:10</span></button>
+      </div>
+      <button type="button" id="allLessons" class="secondary">▶ 1편부터 이어보기</button>
+    </section>
+
     <!-- The game's songs, from the YouTube channel 「골프가 좋아」: played here, one after another. -->
     <section class="card songs" id="songs">
       <h2>🎵 골프가 좋아 노래</h2>
@@ -179,6 +195,20 @@
     </div>
   </div>
 
+  <dialog id="sponsor" aria-labelledby="spotTitle">
+    <div class="spotBox">
+      <div class="spotHead"><span id="spotHole"></span><span>유엔진 광고</span></div>
+      <h2 id="spotTitle"></h2>
+      <video id="spotVideo" playsinline disablepictureinpicture disableremoteplayback preload="none"></video>
+      <progress id="spotProgress" value="0" max="1" aria-label="광고 진행률"></progress>
+      <div class="spotActions">
+        <button id="spotPlay" type="button">광고 재생</button>
+        <a id="spotLink" target="_blank" rel="noopener">제품 보기 ↗</a>
+      </div>
+      <p id="spotStatus" role="status"></p>
+    </div>
+  </dialog>
+
   <!-- The game. -->
   <div id="game" hidden>
     <canvas id="unity-canvas" tabindex="-1"></canvas>
@@ -207,7 +237,7 @@
       }
     };
   </script>
-  <script src="config.js?v=member1"></script>
-  <script type="module" src="golf-web.js?v=member1"></script>
+  <script src="config.js?v=round3v1"></script>
+  <script type="module" src="golf-web.js?v=round3v1"></script>
 </body>
 </html>
