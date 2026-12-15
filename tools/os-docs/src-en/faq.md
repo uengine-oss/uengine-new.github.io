@@ -16,6 +16,9 @@
 **Windows SmartScreen blocks the app.**
 : Click **More info › Run anyway**.
 
+**On Windows, startup ends in “BOOT FAILED” and `initdb.exe` or PostgreSQL does not run.**
+: The PC is missing the Microsoft Visual C++ Redistributable. The log shows `exit 3221225781` (a required DLL was not found) or a PostgreSQL start that times out after 60 seconds. Install the [Visual C++ 2015–2022 Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe), delete the `%APPDATA%\Ontological Studio\pgdata` folder if it exists, and start the app again.
+
 **Home shows “Agent setup needed”.**
 : Install Claude Code or Codex CLI and log in once in a terminal. Then choose it from the **Runtime › Agent** menu, or restart the app. To work without a CLI, add `OPENAI_API_KEY` to `studio.env` in **Settings**.
 
