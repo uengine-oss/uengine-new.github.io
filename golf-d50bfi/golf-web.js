@@ -309,9 +309,9 @@ function signedOut() {
 // ───────────── rooms ─────────────
 const rref = (path) => fb.ref(db, `rooms/${room.code}${path ? '/' + path : ''}`);
 
-// players: 2 for the game's 「1:1 대결」, 4 for 「3·4인 방」 and the page's own button (the maker can change it in the game).
+// Default new web rooms to a duel. Keep explicit group sizes and legacy rooms intact.
 async function makeRoom(players) {
-  const size = players >= 2 && players <= 4 ? players : 4;
+  const size = [2, 3, 4].includes(players) ? players : 2;
   if (!ROOMS || !member() || room || making) return;
   making = true;
   try { await createRoom(size); } finally { making = false; }
@@ -330,6 +330,7 @@ async function createRoom(size) {
         [`seats/${user.uid}`]: 's0', 'settings/players': size,
         [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady && !(myTut > 0), seen: fb.serverTimestamp(), app: 'web' },
       });
+      $('newRoomSize').value = '2';
       return enterRoom(code);
     } catch (e) { if (tries === 3) note('방을 만들지 못했어요 (' + (e.code || e.message) + ')'); }
   }
@@ -458,6 +459,9 @@ function roomChanged() {
   const seats = seatsOf(d);
   const mine = (d.seats || {})[user.uid];
   // The list (2인 · 3인: only the seats in play).
+  const duel = roomSize(d) === 2;
+  $('roomKind').textContent = duel ? '1:1 대결 방' : roomSize(d) + '인 친구 방';
+  $('roomTip').textContent = duel ? '친구 한 명과 둘이서 대결해요.' : '빈자리는 컴퓨터가 채워요. 친구에게 초대 링크를 보내세요.';
   const list = $('seatList');
   list.innerHTML = '';
   const playing = inPlay(seats, roomSize(d));
@@ -468,7 +472,7 @@ function roomChanged() {
     const state = !s.here ? ' · 나감' : s.ready ? ' · 준비됨' : s.tst > 0 ? ` · ${(s.tn || 4) === 5 ? '레슨' : '튜토리얼'} ${s.tst}/${s.tn || 4}` : ' · 게임 여는 중';
     const tag = !s.human ? '빈자리' : (s.seat === 0 ? '방장' : '') + ('s' + s.seat === mine ? ' (나)' : '') + (s.app ? ' · 앱' : '') + state;
     li.innerHTML = `<span class="n">${s.seat + 1}</span><span class="who"></span><span class="tag"></span>`;
-    li.querySelector('.who').textContent = s.name;
+    li.querySelector('.who').textContent = duel && !s.human ? '친구 기다리는 중' : s.name;
     li.querySelector('.tag').textContent = tag.trim();
     list.appendChild(li);
   });
@@ -481,7 +485,7 @@ function roomChanged() {
     : d.status === 'playing' ? '라운드 중이에요 · 게임을 열면 같이 쳐요'
     : seats.filter((s) => s.human).length < 2 ? '친구가 들어오면 방장이 시작할 수 있어요'
     : waiting.length ? `모두 게임을 열면 시작할 수 있어요 (기다리는 중: ${waiting.join(', ')})`
-    : isHost ? '모두 들어왔어요! 게임에서 다같이 시작을 누르세요' : '모두 들어왔어요! 방장이 시작하면 같이 출발해요';
+    : isHost ? (duel ? '친구가 들어왔어요! 게임에서 대결 시작을 누르세요' : '모두 들어왔어요! 게임에서 다같이 시작을 누르세요') : '모두 들어왔어요! 방장이 시작하면 같이 출발해요';
   // The game, if it is open.
   tellGameRoom();
 }
@@ -645,7 +649,7 @@ if (emuName) window.golfTut = () => toGame({ t: 'test', name: 'tut' });
 if (emuName) window.golfTest = (holes, shots) => toGame({ t: 'test', name: 'on', holes: holes || 1, stroke: shots || 0 });
 
 $('soloBtn').onclick = () => { if (member() && !room) openGame(); };
-$('makeRoomBtn').onclick = () => makeRoom();
+$('makeRoomBtn').onclick = () => makeRoom(Number($('newRoomSize').value));
 $('joinBtn').onclick = () => joinRoom($('joinCode').value);
 $('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinRoom($('joinCode').value); });
 $('openGameBtn').onclick = () => openGame();
@@ -653,7 +657,7 @@ $('leaveBtn').onclick = () => leaveRoom();
 // The invitation (user 2026-12-04: "멀티게임 친구 초대 카카오로 할 수 있게"): on a phone the share sheet, where
 // 카카오톡 is; on a computer the link is copied, to paste into a 카카오톡 chat. The page's og: tags make the card there.
 const inviteUrl = () => location.origin + location.pathname + '?room=' + room.code + '&from=' + encodeURIComponent(user.name);
-const inviteText = () => `${user.name}님이 「골프가 좋아」 친구 방에 초대했어요!\n링크를 누르면 설치 없이 바로 같이 쳐요 · 방 코드 ${showCode(room.code)}`;
+const inviteText = () => `${user.name}님이 「골프가 좋아」 ${roomSize(room.data) === 2 ? '1:1 대결' : '친구 방'}에 초대했어요!\n링크를 누르면 설치 없이 바로 같이 쳐요 · 방 코드 ${showCode(room.code)}`;
 const touch = () => matchMedia('(pointer: coarse)').matches;
 // linkOnly: 「링크 복사」 — the link alone (카카오톡 makes its card from it); else the invitation with the link.
 async function copyInvite(btn, done, linkOnly) {
