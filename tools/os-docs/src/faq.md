@@ -16,6 +16,9 @@
 **Windows에서 SmartScreen이 막습니다.**
 : 「추가 정보 › 실행」을 누릅니다.
 
+**Windows에서 시작 중 「BOOT FAILED」가 나오고 `initdb.exe`나 PostgreSQL이 실행되지 않습니다.**
+: 그 PC에 Microsoft Visual C++ 재배포 패키지가 없어서입니다. 로그에 `exit 3221225781`(필요한 DLL 없음)이나 「PostgreSQL: 60초 안에 준비되지 않았습니다」가 보이면 이 경우입니다. [Visual C++ 2015–2022 재배포 패키지(x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe)를 설치하고, `%APPDATA%\Ontological Studio\pgdata` 폴더가 있으면 지운 뒤 앱을 다시 실행하세요.
+
 **홈에 「에이전트 설정 필요」가 보입니다.**
 : Claude Code 또는 Codex CLI를 설치하고 터미널에서 한 번 로그인하세요. 그다음 메뉴 **런타임 › 에이전트**에서 고르거나 앱을 다시 켭니다. CLI 없이 쓰려면 「설정」에서 `studio.env`에 `OPENAI_API_KEY`를 넣습니다.
 
