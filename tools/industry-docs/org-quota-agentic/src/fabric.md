@@ -2,6 +2,8 @@
 
 > 정원관리 체계(Oracle), 부대계획 시스템(PostgreSQL), 인사 연계 · 전자결재(MySQL)의 스키마 아홉 개를 Ontological Studio 의 데이터 패브릭에 연결합니다. 행은 복사하지 않고, 질의할 때 원천에서 바로 읽습니다. 마지막으로 원천 행을 SQL 로 읽는 기능을 켭니다.
 
+[2장의 실습 서버](setup.html#lab-start)를 먼저 띄웁니다. 스키마와 초기 데이터는 [Oracle](https://github.com/uengine-oss/org-quota-lab/tree/3535b8c66567f25242e7ff09c222981235191551/oracle/init), [PostgreSQL](https://github.com/uengine-oss/org-quota-lab/tree/3535b8c66567f25242e7ff09c222981235191551/postgres/init), [MySQL](https://github.com/uengine-oss/org-quota-lab/tree/3535b8c66567f25242e7ff09c222981235191551/mysql/init)에서 확인하세요. 접속 계정과 포트는 [실습 저장소 안내](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/README.md)에 있습니다.
+
 ## 왜 옮기지 않나
 
 1장에서 본 것처럼, 원천을 한곳으로 옮겨 합치면 복제본 동기화 · 원본과의 불일치 · 저장 비용 · 보안 등급이 다른 데이터가 섞이는 문제가 생깁니다. **데이터 패브릭**은 원천을 제자리에 둔 채, 원천의 테이블을 **외부 테이블**로 들여와 하나의 창구에서 조회하게 합니다.

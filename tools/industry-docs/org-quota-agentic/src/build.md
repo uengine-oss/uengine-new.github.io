@@ -30,6 +30,10 @@
 
 ## 결과 읽기 — 골든 퀘스천 검증
 
+### 채점 자료 {#check-golden}
+
+[5장 입력문](golden.html#brief)으로 먼저 검증하세요. 1~4번은 [계산 SQL과 정답](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/answers/README.md) 및 [JSON 결과](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/answers/answer-key.json)과 비교합니다. **교재 5번**은 [정보장교 직위와 소령 배정](ask.html#position)입니다. 저장소 정답지의 Q5는 별도 엑셀 검증 문제입니다. 작업지는 [가람1사단](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/worksheets/%EA%B0%80%EB%9E%8C1%EC%82%AC%EB%8B%A8_%EC%A0%95%EC%9B%90%EC%A1%B0%EC%A0%95_%EC%86%8C%EC%9A%94%EC%A0%9C%EA%B8%B0_2026Q4.xlsx) · [다솜7사단](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/worksheets/%EB%8B%A4%EC%86%9C7%EC%82%AC%EB%8B%A8_%EC%A0%95%EC%9B%90%EC%A1%B0%EC%A0%95_%EC%86%8C%EC%9A%94%EC%A0%9C%EA%B8%B0_2026Q4.xlsx) · [새솔사단](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/worksheets/%EC%83%88%EC%86%94%EC%82%AC%EB%8B%A8_%EC%A0%95%EC%9B%90%EC%A1%B0%EC%A0%95_%EC%86%8C%EC%9A%94%EC%A0%9C%EA%B8%B0_2026Q4.xlsx)에서 받습니다.
+
 구축이 끝나면 맨 아래 **Golden Question 검수**에 질문마다 답 · 해결 방식 · 신뢰도가 붙습니다(녹화 결과).
 
 | # | 해결 방식 | 답 |

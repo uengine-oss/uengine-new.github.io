@@ -43,6 +43,26 @@
 - SQL 을 읽을 수 있으면 충분합니다. 그래프 데이터베이스 · Cypher · BPMN 은 몰라도 됩니다. 에이전트가 작성하면 여러분은 결과를 읽고 판단합니다.
 - 먼저 [Ontological Studio 튜토리얼](../ontological-studio/index.html)과 [Process GPT 튜토리얼](../process-gpt/index.html)의 1 ~ 2장을 훑어 두면 화면에 익숙해지는 데 도움이 됩니다.
 
+## 실습 자료 한 번에 받기 {#materials}
+
+[실습 전체 ZIP](materials/org-quota-lab.zip)을 풀면 DB 초기 데이터, 샘플 서버, 문서와 작업지가 들어 있습니다. 5장의 입력문은 `brief/`에 따로 모았습니다. [GitHub 원본](https://github.com/uengine-oss/org-quota-lab)은 실습 버전 `3535b8c`을 기준으로 했습니다.
+
+| 실습 순서 | 필요한 자료 |
+|---|---|
+| [2장 설치](setup.html#lab-start) | [Docker Compose](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/docker-compose.yml) · [실행 안내](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/README.md) |
+| [3장 데이터 패브릭](fabric.html) | [Oracle](https://github.com/uengine-oss/org-quota-lab/tree/3535b8c66567f25242e7ff09c222981235191551/oracle/init) · [PostgreSQL](https://github.com/uengine-oss/org-quota-lab/tree/3535b8c66567f25242e7ff09c222981235191551/postgres/init) · [MySQL](https://github.com/uengine-oss/org-quota-lab/tree/3535b8c66567f25242e7ff09c222981235191551/mysql/init) |
+| [4장 문서 업로드](catalog.html#documents) | [부대 편제 관리 훈령](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/docs/01-%EB%B6%80%EB%8C%80%ED%8E%B8%EC%A0%9C%EA%B4%80%EB%A6%AC%ED%9B%88%EB%A0%B9.pdf) · [정원 관리 규정](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/docs/02-%EC%A0%95%EC%9B%90%EA%B4%80%EB%A6%AC%EA%B7%9C%EC%A0%95.pdf) · [부대계획 업무 지침](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/docs/03-%EB%B6%80%EB%8C%80%EA%B3%84%ED%9A%8D%EC%97%85%EB%AC%B4%EC%A7%80%EC%B9%A8.pdf) · [원천 DDL과 코드 SQL](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/export/source-ddl-and-code.sql) |
+| [5장 시스템 등록](golden.html#systems) | [부대계획 API](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/plan_svc/main.py) · [전자결재 API](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/approval_svc/main.py) |
+| [5장 구축 입력](golden.html#brief) | [구축 의도](materials/intent.txt) · [골든 퀘스천 5개](materials/questions.txt) · [골든 커맨드 3개](materials/commands.txt) |
+| [6장 검증](build.html#check-golden) · [7장 질의](ask.html) | [질문 1~4의 정답과 SQL](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/answers/README.md) · [질문 5의 판정](ask.html#position) |
+| [8장 액션](actions.html) · [9장 앱](apps.html) | [정원 관리 규정 제8조](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/docs/02-%EC%A0%95%EC%9B%90%EA%B4%80%EB%A6%AC%EA%B7%9C%EC%A0%95.pdf) · [결재 테이블](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/mysql/init/20-tables.sql) |
+| [10장 MCP](mcp.html) | [연계 MCP](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/integration_mcp/server.py) · [점검 코드](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/tools/verify.py) |
+| 후속 업무 실습용 엑셀 | [가람1사단](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/worksheets/%EA%B0%80%EB%9E%8C1%EC%82%AC%EB%8B%A8_%EC%A0%95%EC%9B%90%EC%A1%B0%EC%A0%95_%EC%86%8C%EC%9A%94%EC%A0%9C%EA%B8%B0_2026Q4.xlsx) · [다솜7사단](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/worksheets/%EB%8B%A4%EC%86%9C7%EC%82%AC%EB%8B%A8_%EC%A0%95%EC%9B%90%EC%A1%B0%EC%A0%95_%EC%86%8C%EC%9A%94%EC%A0%9C%EA%B8%B0_2026Q4.xlsx) · [새솔사단](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/worksheets/%EC%83%88%EC%86%94%EC%82%AC%EB%8B%A8_%EC%A0%95%EC%9B%90%EC%A1%B0%EC%A0%95_%EC%86%8C%EC%9A%94%EC%A0%9C%EA%B8%B0_2026Q4.xlsx) |
+
+정답지는 검증할 때만 여세요. 온톨로지 구축 단계에는 PDF 3개와 SQL 파일만 올리고, 작업지와 정답지는 제외합니다.
+
+별도 녹화 자료는 [4장 SQL 분석 예시](materials/catalog-example.txt)와 [10장 직접 만든 MCP 서버 ZIP](materials/my-integration-mcp.zip)에서 받습니다.
+
 ## 준비물
 
 | 항목 | 내용 |

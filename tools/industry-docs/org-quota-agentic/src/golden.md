@@ -15,6 +15,17 @@
 
 ## 따라 하기 ① — 업무 시스템 두 개 등록
 
+### 샘플 서버와 API 명세 {#systems}
+
+두 시스템 모두 이번 실습을 위해 만든 로컬 샘플입니다. [2장](setup.html#lab-start)의 Docker Compose가 함께 실행하므로 별도 전자결재 제품이나 계정은 필요하지 않습니다. 아래 명세와 테스트 화면은 **실습 서버를 켠 PC에서만** 열립니다.
+
+| 시스템 | GitHub 구현 | 등록할 명세 | API 확인 |
+|---|---|---|---|
+| 부대계획 | [부대계획 API](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/plan_svc/main.py) · [계획 DB](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/postgres/init/20-tables.sql) | [OpenAPI 18101](http://127.0.0.1:18101/openapi.json) | [Swagger UI](http://127.0.0.1:18101/docs) |
+| 전자결재 | [전자결재 API](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/approval_svc/main.py) · [결재 DB](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/mysql/init/20-tables.sql) | [OpenAPI 18102](http://127.0.0.1:18102/openapi.json) | [Swagger UI](http://127.0.0.1:18102/docs) |
+
+Studio에는 아래 표의 명세 URL을 입력하세요. [10장의 연계 MCP](mcp.html)는 두 API를 에이전트 도구로 감싸는 별도 서버입니다.
+
 액션은 데이터베이스에 직접 쓰지 않고 **업무 시스템의 API** 를 호출합니다. 그래야 해당 시스템의 규칙 · 이력을 유지할 수 있습니다. 홈의 **시스템 등록** → **REST(OpenAPI · Swagger)** 로 등록합니다.
 
 | 단계 | 부대계획 시스템 | 전자결재(가상) |
@@ -41,6 +52,12 @@
 ## 따라 하기 ③ — 브리프 3단계: 의도 · 골든 퀘스천 · 골든 커맨드
 
 3단계에 들어서면 **에이전트가 소스를 살펴보고 초안을 만듭니다**(녹화에서 약 1분 30초). 문서 · 참고 자료 · 데이터소스를 보고 구축 의도와 골든 퀘스천을 근거와 함께 제안합니다. 예를 들면 「충원율은 `quota.tb09` ↔ `pers.tb33` 를 부대 · 계급으로, 근거 정원 관리 규정 제2조 제2항」과 같습니다. 초안은 그대로 써도 되지만, 이 교재에서는 함정을 확인할 수 있는 질문으로 바꿉니다.
+
+### 그대로 복사할 입력문 {#brief}
+
+[구축 의도](materials/intent.txt) · [골든 퀘스천 5개](materials/questions.txt) · [골든 커맨드 3개](materials/commands.txt)
+
+각 파일의 내용을 해당 입력란에 붙여 넣으세요. 질문과 커맨드는 한 줄에 하나씩 입력합니다. 3번 커맨드는 앞서 수행한 작업을 되돌릴 때 사용합니다. 이 단계에서는 실행 계획만 확인하세요.
 
 **구축 의도**
 

@@ -45,6 +45,10 @@ Oracle 의 정원과 MySQL 의 현원이 질문하는 순간 이어졌습니다.
 
 ## 따라 하기 ③ — 기준과 조항: 정보장교에 소령?
 
+### 질문 5의 근거 {#position}
+
+[부대 편제 관리 훈령 PDF](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/docs/01-%EB%B6%80%EB%8C%80%ED%8E%B8%EC%A0%9C%EA%B4%80%EB%A6%AC%ED%9B%88%EB%A0%B9.pdf) 제15조 제2항과 [편제 원천 데이터](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/oracle/init/30-data.sql)의 P231을 함께 확인합니다. [전체 질문](materials/questions.txt) · [6장 검증표](build.html#check-golden)
+
 ```text
 정보장교 직위에 소령을 배정할 수 있어? 근거 조항도 알려 줘.
 ```

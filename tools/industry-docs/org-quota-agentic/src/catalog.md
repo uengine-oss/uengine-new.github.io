@@ -56,7 +56,21 @@ QUOTA.TB09.C012 = pers.tb33.c012   -- 계급코드
 ![Claude Code 의 답 — 테이블을 잇는 단서와 「파일만으로는 확정할 수 없는 부분」](img/catalog-answer.webp)
 
 
+[녹화 때 나온 분석 예시](materials/catalog-example.txt)에서 부대코드와 계급코드를 함께 쓰는 이유와 SQL만으로 확정할 수 없는 부분을 확인하세요.
+
 ## 따라 하기 ② — 구축 브리프 1단계: 문서와 참고 자료
+
+### 업로드할 파일 {#documents}
+
+아래 세 문서는 교육용으로 작성한 가상 문서입니다. PDF가 브라우저에서 열리면 파일을 저장하세요. [실습 전체 ZIP](materials/org-quota-lab.zip)을 받았다면 `docs/`와 `export/`에 같은 파일이 있습니다.
+
+| 문서 | PDF 다운로드 | 원문 읽기 | 확인할 내용 |
+|---|---|---|---|
+| 부대 편제 관리 훈령 | [PDF](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/docs/01-%EB%B6%80%EB%8C%80%ED%8E%B8%EC%A0%9C%EA%B4%80%EB%A6%AC%ED%9B%88%EB%A0%B9.pdf) | [Markdown](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/docs/01-%EB%B6%80%EB%8C%80%ED%8E%B8%EC%A0%9C%EA%B4%80%EB%A6%AC%ED%9B%88%EB%A0%B9.md) | 제7조 부대 분류 · 제15조 직위별 계급 |
+| 정원 관리 규정 | [PDF](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/docs/02-%EC%A0%95%EC%9B%90%EA%B4%80%EB%A6%AC%EA%B7%9C%EC%A0%95.pdf) | [Markdown](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/docs/02-%EC%A0%95%EC%9B%90%EA%B4%80%EB%A6%AC%EA%B7%9C%EC%A0%95.md) | 제2조 비교 기준 · 제5조 충원율 · 제8조 책임자 승인 |
+| 부대계획 업무 지침 | [PDF](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/docs/03-%EB%B6%80%EB%8C%80%EA%B3%84%ED%9A%8D%EC%97%85%EB%AC%B4%EC%A7%80%EC%B9%A8.pdf) | [Markdown](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/docs/03-%EB%B6%80%EB%8C%80%EA%B3%84%ED%9A%8D%EC%97%85%EB%AC%B4%EC%A7%80%EC%B9%A8.md) | 제4절 정합성 검증 · 제5절 결재 상신 |
+
+**참고 자료** 칸에는 [원천 DDL과 코드 SQL](https://raw.githubusercontent.com/uengine-oss/org-quota-lab/3535b8c66567f25242e7ff09c222981235191551/export/source-ddl-and-code.sql)을 넣습니다. 직접 추출한 결과는 [추출 프로그램](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/tools/export_ddl.py)과 비교할 수 있습니다.
 
 Studio 홈의 **온톨로지 구축**을 엽니다. 첫 단계 「무엇을 근거로 온톨로지를 만들까요?」에 세 종류를 올립니다.
 

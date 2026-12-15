@@ -61,6 +61,10 @@ ontology MCP 로 알아봐 줘: 부대 전체 충원율이 90% 미만인 부대�
 
 ## 따라 하기 ③ — 연계 MCP 를 직접 만들기
 
+[두 API의 OpenAPI 명세](golden.html#systems) · [부대계획 API](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/plan_svc/main.py) · [전자결재 API](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/approval_svc/main.py) · [연계 MCP](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/services/integration_mcp/server.py) · [검증 코드](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/tools/verify.py)
+
+저장소의 참조 구현은 `http://127.0.0.1:18103/mcp`에서 실행됩니다. 아래 실습에서 직접 만드는 서버는 18113을 사용합니다. Studio에서 제공하는 조회용 온톨로지 MCP의 주소는 Studio 화면에서 별도로 복사합니다.
+
 실습 원천에는 이미 연계 MCP(`services/integration_mcp`, 18103)가 있지만, 업무 시스템의 OpenAPI 만 있으면 같은 도구를 말로 만들 수 있다는 것을 확인합니다.
 
 ```text
@@ -76,6 +80,17 @@ Claude 는 다음 작업을 수행했습니다(2분).
 5. 시험에서 만든 계획을 철회하고 결재를 회수한 뒤, 시험 전 상태와 비교했습니다.
 
 ## 산출물 읽기 — 시험 결과와 비교
+
+[10장 녹화에서 만든 서버 ZIP](materials/my-integration-mcp.zip)에는 `server.py`와 `requirements.txt`가 들어 있습니다. 직접 만든 결과와 비교하거나, 2장의 샘플 시스템이 실행 중인 상태에서 압축을 풀고 아래처럼 실행하세요. 이미 18113 포트를 사용 중이라면 중복 실행하지 마세요.
+
+```bash
+cd my-integration-mcp
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python server.py
+```
+
+클라이언트에 `http://127.0.0.1:18113/mcp`를 등록하고 도구 목록을 확인하세요.
 
 **도구 9개** — 부대계획 5(목록 · 상세 · 초안 등록 · 검토 요청 · 철회) + 전자결재 4(상신 · 회수 · 문서 조회 · 목록). 이름은 영문 snake_case, 사람이 보는 제목과 설명은 한국어입니다(「일부 AI 클라이언트가 한글 도구 이름을 받지 않기 때문」이라고 밝혔습니다).
 

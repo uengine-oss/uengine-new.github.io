@@ -17,6 +17,31 @@
 
 ## 따라 하기 ① — 실습 원천을 Claude Code 로 받아 띄우기
 
+### ZIP으로 직접 실행하기 {#lab-start}
+
+[실습 전체 ZIP](materials/org-quota-lab.zip)을 풀거나 [GitHub 저장소](https://github.com/uengine-oss/org-quota-lab)를 복제하세요. 두 방법 중 하나만 선택합니다. Docker Desktop을 켜고 macOS 또는 WSL2 터미널에서 압축을 푼 상위 폴더로 이동하세요. Python 3.10 이상이 필요합니다.
+
+```bash
+cd org-quota-lab
+bash tools/init-env.sh
+docker compose up -d
+docker compose ps
+```
+
+세 DB가 모두 healthy가 되면 최초 설치 때만 `docker restart oql-oracle`을 실행합니다. Oracle이 다시 healthy가 된 뒤 아래 명령으로 확인하세요.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-tools.txt
+bash verify.sh
+```
+
+[초기 설정](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/tools/init-env.sh) · [컨테이너 구성](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/docker-compose.yml) · [점검 스크립트](https://github.com/uengine-oss/org-quota-lab/blob/3535b8c66567f25242e7ff09c222981235191551/verify.sh) · [실습 자료 목록](index.html#materials)
+
+### 코딩 에이전트로 설치하기
+
+위에서 직접 실행했다면 이 프롬프트는 건너뜁니다.
+
 빈 폴더(예: `~/oqt`)에서 터미널을 열고 `claude` 를 실행합니다. 처음 여는 폴더여서 「이 폴더를 믿느냐」고 물으면 **Yes, I trust this folder** 를 고릅니다. 그다음 이렇게 말합니다.
 
 ```text
