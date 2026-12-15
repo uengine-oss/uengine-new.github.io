@@ -211,7 +211,7 @@ async function startFirebase() {
   };
 }
 let pendingConsent = '';
-const consentKey = uid => 'golfConsent:20261214:' + uid;
+const consentKey = uid => 'golfConsent:20261215-ads:' + uid;
 const member = () => !!(WEB_FULL && user?.member && auth?.currentUser?.uid === user.uid);
 function showAuthError(e) {
   if (!e || e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
@@ -682,16 +682,38 @@ if (!joinOnlyIdle) startFirebase().catch(showAuthError);
 
 // Keep the room's heartbeat running while the local Unity round waits for playback.
 const spots = [
-  ['Process GPT Lite', 'process-gpt-lite', 'processgptlite.html#episodes'],
-  ['Ontological Studio', 'ontological-studio', 'ontologystudio.html#shorts'],
+  ['Process GPT Lite', 'process-gpt-lite', 'processgptlite.html#episodes', 55002],
+  ['Ontological Studio', 'ontological-studio', 'ontologystudio.html#shorts', 54833],
 ];
 const dialog = $('sponsor'), video = $('spotVideo'), play = $('spotPlay'), statusLine = $('spotStatus');
-let pendingSpot = null;
+let pendingSpot = null, impression = null;
+
+// One push key per presentation, even on the same hole in a later round.
+// Firebase queues writes in order. A connectivity problem must not hold the player at the tee.
+function recordSpot(state, elapsed = watched()) {
+  if (!impression) return;
+  const v = impression;
+  const watchedMs = state === 'completed' ? v.durationMs :
+    Math.min(v.durationMs, Math.max(v.watchedMs, Math.floor(elapsed * 1000)));
+  if (state === v.state && (state !== 'playing' || watchedMs - v.watchedMs < 5000)) return;
+  v.state = state;
+  v.watchedMs = watchedMs;
+  const change = {state, watchedMs, updatedAt: fb.serverTimestamp()};
+  const op = state === 'shown'
+    ? fb.set(v.ref, {...change, ad: v.ad, hole: v.hole, durationMs: v.durationMs, shownAt: fb.serverTimestamp()})
+    : fb.update(v.ref, change);
+  op.catch(e => console.warn('광고 시청 기록 저장 실패', e.code));
+}
+window.addEventListener('pagehide', () => recordSpot('paused'));
 dialog.oncancel = e => e.preventDefault();
 function showSponsor({hole, seed}) {
   if (pendingSpot || hole <= 0 || hole % 3) return;
   pendingSpot = { t: 'sponsorDone', hole, seed };
-  const [name, file, page] = spots[(hole / 3 - 1) % spots.length];
+  const [name, file, page, durationMs] = spots[(hole / 3 - 1) % spots.length];
+  if (db && user && auth.currentUser?.uid === user.uid) {
+    impression = {ref: fb.push(fb.ref(db, 'adViews/' + user.uid)), ad: file, hole, durationMs, watchedMs: 0};
+    recordSpot('shown', 0);
+  }
   $('spotHole').textContent = hole + '홀 완료';
   $('spotTitle').textContent = name;
   $('spotLink').href = 'https://www.uengine.org/contents/' + page;
@@ -716,12 +738,19 @@ video.onplay = () => {
   play.textContent = '일시정지';
   statusLine.textContent = '광고를 끝까지 보면 다음 홀로 이동해요.';
 };
-video.onpause = () => { if (!video.error) play.textContent = '이어 보기 ▶'; };
+video.onplaying = () => recordSpot('playing');
+video.onpause = () => {
+  if (!video.error && !video.ended) { play.textContent = '이어 보기 ▶'; recordSpot('paused'); }
+};
 document.addEventListener('visibilitychange', () => {
-  if (pendingSpot && document.hidden) video.pause();
+  if (pendingSpot && document.hidden) {
+    video.pause();
+    if (!video.error && !video.ended) recordSpot('paused');
+  }
 });
 video.onerror = () => {
   if (!pendingSpot) return;
+  recordSpot('error');
   statusLine.textContent = '영상을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.';
   play.textContent = '다시 시도';
 };
@@ -740,6 +769,7 @@ video.onseeking = () => {
 video.ontimeupdate = () => {
   if (!pendingSpot || !video.duration) return;
   const elapsed = watched();
+  if (!video.paused && elapsed > 0) recordSpot('playing', elapsed);
   $('spotProgress').value = elapsed / video.duration;
   if (!video.paused) play.textContent = '일시정지 · ' + Math.ceil(video.duration - elapsed) + '초';
 };
@@ -751,6 +781,8 @@ video.onended = () => {
     startSpot();
     return;
   }
+  recordSpot('completed', end);
+  impression = null;
   const done = pendingSpot;
   pendingSpot = null;
   dialog.close();
