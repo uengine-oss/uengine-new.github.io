@@ -231,7 +231,7 @@ PLAYLIST_OVERRIDES = {
 
 # A Korean document with an English edition of the same document (site paths as they appear in hrefs).
 DOC_OVERRIDES = {
-    'docs/Robo-Architect-%EC%A0%9C%ED%92%88%EC%86%8C%EA%B0%9C%EC%84%9C-2026.10.pdf': 'docs/Robo-Architect-Brochure-2026.10.pdf',
+    'docs/Robo-Architect-%EC%A0%9C%ED%92%88%EC%86%8C%EA%B0%9C%EC%84%9C-2026.12.pdf': 'docs/Robo-Architect-Brochure-2026.10.pdf',
     'docs/ProcessGPT-%EC%A0%9C%ED%92%88%EC%86%8C%EA%B0%9C%EC%84%9C-2026.10.pdf': 'docs/ProcessGPT-Brochure-2026.10.pdf',
     'docs/ProcessGPT-제품소개서-2026.10.pdf': 'docs/ProcessGPT-Brochure-2026.10.pdf',
     'docs/uEngine-Cloud-product-brochure-2026.09.pdf': 'docs/uEngine-Cloud-Brochure-2026.10.pdf',
