@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시작하기 — 에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 튜토리얼</title>
+<meta name="description" content="실행 순서가 코드로 정해진 고정 그래프(LangGraph)에서 시작해, 모델이 실행 중에 스스로 계획하고 도구를 고르는 Deep Agent(deepagents), 현업 담당자가 문서 한 장으로 규칙을 바꾸는 SKILL.md 스킬까지 살펴봅니다. 모든 단계는 Claude Code에게 말로 요청합니다. 표의 숫자는 해당 실행에서 실제로 나온 값입니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/agent-orchestration/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="시작하기 — 에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 튜토리얼">
+<meta property="og:description" content="실행 순서가 코드로 정해진 고정 그래프(LangGraph)에서 시작해, 모델이 실행 중에 스스로 계획하고 도구를 고르는 Deep Agent(deepagents), 현업 담당자가 문서 한 장으로 규칙을 바꾸는 SKILL.md 스킬까지 살펴봅니다. 모든 단계는 Claude Code에게 말로 요청합니다. 표의 숫자는 해당 실행에서 실제로 나온 값입니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/agent-orchestration/">
+<meta property="og:image" content="https://www.uengine.org/docs/agent-orchestration/img/ao-hybrid.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: LangGraph, deepagents, write_todos, 내려놓기, 서브 에이전트, SKILL.md, interrupt, 토큰)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html" class="on" aria-current="page"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">실습</div><ul>
+<li><a href="fixed-graph.html"><span class="n">01</span>고정 그래프와 그 한계</a></li>
+<li><a href="deep-agent.html"><span class="n">02</span>Deep Agent와 계획</a></li>
+<li><a href="context.html"><span class="n">03</span>맥락 관리: 내려놓기와 서브 에이전트</a></li>
+<li><a href="skills.html"><span class="n">04</span>SKILL.md 스킬과 점진적 공개</a></li>
+<li><a href="hybrid.html"><span class="n">05</span>하이브리드 3층과 측정</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">시작하기<span class="chap"></span></div>
+    <h1>시작하기</h1>
+    <article>
+<blockquote>
+<p>실행 순서가 코드로 정해진 고정 그래프(LangGraph)에서 시작해, 모델이 실행 중에 스스로 계획하고 도구를 고르는 Deep Agent(deepagents), 현업 담당자가 문서 한 장으로 규칙을 바꾸는 SKILL.md 스킬까지 살펴봅니다. 모든 단계는 Claude Code에게 말로 요청합니다. 표의 숫자는 해당 실행에서 실제로 나온 값입니다.</p>
+</blockquote>
+<div class="admonition tip">
+<p class="admonition-title">실습 시작 파일</p>
+<p><a href="agent-orchestration-lab.zip">실습 시작 파일 내려받기</a>에는 가상 회사 「한빛전자」의 규정 PDF 5종(<code>data/</code>)과 이를 변환한 마크다운(<code>md/</code>), 하이브리드 검색 부품(<code>ragkit.py</code>), LLM 호출 도우미(<code>common.py</code>), 질문 모음(<code>questions.json</code>), 5장 측정 과제(<code>tasks.json</code>), <code>requirements.txt</code>가 들어 있습니다. <a href="../rag-impl/index.html">RAG 구현 실습</a>에서 만든 것과 같은 부품입니다. 해당 실습을 마쳤다면 이미 익숙한 구성입니다.</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p><a href="../rag-impl/index.html">RAG 구현 실습</a>에서는 「질문 → 검색 → 답」이라는 정해진 흐름을 만들었습니다. 이 교재가 따라가는 강의 자료(「에이전트 오케스트레이션의 패러다임 시프트」)의 주장은 이렇습니다.</p>
+<ol>
+<li>개발자가 미리 그린 흐름(고정 워크플로)은 설계자가 예상한 경우만 처리합니다. 예외 분기로 처리할 수 없는 문제가 생기면 막힙니다.</li>
+<li>그래서 <strong>실행할 때</strong> 모델이 흐름을 정하는 Deep Agent가 나왔습니다. 계획(할 일 목록), 맥락 내려놓기(가상 파일), 서브 에이전트라는 세 축으로 긴 작업을 처리합니다.</li>
+<li>업무 규칙은 코드가 아니라 <code>SKILL.md</code> 문서에 담아, 개발자가 아닌 현업 전문가가 수정할 수 있게 합니다.</li>
+<li>대신 토큰이 많이 들고 실행 과정을 추적하기 어렵습니다. 그래서 실제로는 바깥은 고정 그래프, 안은 Deep Agent, 규칙은 스킬로 <strong>층을 나눠</strong> 씁니다.</li>
+</ol>
+<p>세 프레임워크를 비교하면 다음과 같습니다. 핵심은 <strong>흐름을 누가, 언제 정하는가</strong>입니다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>LangChain</th>
+<th>LangGraph</th>
+<th>Deep Agent (deepagents)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>흐름을 정하는 것</td>
+<td>개발자가 이어 붙인 사슬(체인)</td>
+<td>개발자가 그린 그래프(노드 · 간선)</td>
+<td>실행 중의 모델</td>
+</tr>
+<tr>
+<td>정하는 시점</td>
+<td>코드를 쓸 때</td>
+<td>코드를 쓸 때</td>
+<td>실행할 때</td>
+</tr>
+<tr>
+<td>잘 맞는 일</td>
+<td>짧은 한 번짜리 처리</td>
+<td>분기 · 재시도 · 사람 승인이 정해진 업무</td>
+<td>단계를 미리 정하기 어려운 조사 · 문서 작업</td>
+</tr>
+<tr>
+<td>강점</td>
+<td>빨리 만듭니다</td>
+<td>예측하고 추적하기 쉽습니다</td>
+<td>처음 보는 일도 풀어 봅니다</td>
+</tr>
+<tr>
+<td>이 교재</td>
+<td>(RAG 실습에서 씀)</td>
+<td>1장 · 5장</td>
+<td>2~5장</td>
+</tr>
+</tbody>
+</table>
+<p>강의 자료가 말하는 Deep Agent의 세 축과 스킬, 이를 다루는 장은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>강의 자료의 축</th>
+<th>무엇인가</th>
+<th>장</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>계획</td>
+<td>모델이 <code>write_todos</code>로 할 일 목록을 만들고 지워 가며 일합니다</td>
+<td>2</td>
+</tr>
+<tr>
+<td>맥락 내려놓기(context offloading)</td>
+<td>큰 도구 결과를 대화에 두지 않고 가상 파일로 옮깁니다</td>
+<td>3</td>
+</tr>
+<tr>
+<td>서브 에이전트(sub-agent)</td>
+<td>조사 같은 일을 별도 에이전트에 맡기고 결과만 받습니다</td>
+<td>3</td>
+</tr>
+<tr>
+<td>스킬(SKILL.md)</td>
+<td>업무 절차를 폴더 하나에 담고, 필요할 때만 읽게 합니다</td>
+<td>4</td>
+</tr>
+<tr>
+<td>하이브리드</td>
+<td>고정 그래프 껍데기 + Deep Agent 코어 + 스킬</td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+<h2 id="준비물">준비물<a class="anchor" href="#준비물" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Claude Code</strong>와 계정(터미널 또는 VS Code).</li>
+<li><strong>Python 3.12</strong>와 <a href="https://docs.astral.sh/uv/">uv</a>. 1장의 첫 프롬프트에서 Claude Code가 가상환경을 만들고 패키지(deepagents, langgraph, langchain-openai 등)를 설치합니다.</li>
+<li><strong>LLM API 키</strong>. OpenAI 호환 API(OpenAI, 사내 게이트웨이, LiteLLM 등) 중 어느 것이든 쓸 수 있지만, <strong>도구 호출(function calling)을 지원하는 모델</strong>이어야 합니다. 실습 코드는 환경 변수 세 개(<code>LLM_BASE_URL</code>, <code>LLM_API_KEY</code>, <code>LLM_MODEL</code>)만 읽습니다.</li>
+<li>디스크 여유 공간과 첫 실행 시 인터넷 연결. 검색에 쓰는 임베딩 모델(BAAI/bge-m3, 약 2GB)은 키 없이 내 컴퓨터에서 실행되며, 처음 한 번 내려받습니다.</li>
+</ol>
+<p>Deep Agent는 한 과제를 처리할 때 LLM을 여러 번 호출합니다. 2장의 계획 과제 하나에 입력 토큰이 5만 개 넘게 들었습니다. 사용하는 API의 요금과 한도를 먼저 확인합니다.</p>
+<h2 id="실습-자료">실습 자료<a class="anchor" href="#실습-자료" title="Permanent link">#</a></h2>
+<p><a href="../rag-impl/index.html">RAG 구현 실습</a>과 같은 <strong>가상 회사 「한빛전자」의 규정 5종</strong>(휴가 · 출장비 · 복지 · 정보보안 · 재택근무)입니다. 출장비 규정에는 직급별 일비 · 숙박비 표가, 복지 규정에는 야근 저녁 식대 조항이 있어 <strong>두 규정에 걸친 질문</strong>을 만들 수 있습니다. 이 질문이 1장에서 고정 그래프를 시험하는 기준이 됩니다. 4 · 5장의 출장 정산서와 그 신청자(이민지 대리 등)도 모두 가상의 사례입니다.</p>
+<p><code>.env</code> 파일은 내려받은 파일 묶음에 들어 있지 않습니다. 키는 Claude에게 보여 주지 않고 <strong>직접</strong> 적습니다(1장 첫 단계).</p>
+<h2 id="이-교재의-진행-방식">이 교재의 진행 방식<a class="anchor" href="#이-교재의-진행-방식" title="Permanent link">#</a></h2>
+<ul>
+<li>장마다 <strong>Claude Code에 그대로 붙여 넣을 프롬프트</strong>를 먼저 보여 주고, 그다음 화면에 나온 결과, 마지막으로 Claude가 쓴 코드에서 핵심이 되는 몇 줄을 보여 줍니다. 명령어를 직접 입력할 필요는 없습니다.</li>
+<li>프롬프트는 녹화 때 실제로 넣은 문장 그대로입니다. 숫자와 표는 그 실행에서 얻은 값입니다. 모델이 쓰는 문장 · 호출 수 · 토큰은 실행할 때마다 달라질 수 있습니다.</li>
+<li>녹화 중에 Claude Code가 오류를 만나 스스로 고친 과정, 모델이 지시를 따르지 않은 부분도 「녹화에서 일어난 일」에 그대로 적었습니다. 실제로 만들 때 가장 도움이 되는 부분입니다.</li>
+<li>2 · 3 · 4장은 모두 <strong>1장 결과에서</strong> 시작하므로 실습 순서를 바꿔도 됩니다. 5장은 4장에서 만든 스킬을 씁니다.</li>
+</ul>
+<h2 id="차례">차례<a class="anchor" href="#차례" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>장</th>
+<th>제목</th>
+<th>강의 자료의 주제</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="fixed-graph.html">고정 그래프와 그 한계</a></td>
+<td>흐름 결정 시점, 정적 그래프의 딜레마</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="deep-agent.html">Deep Agent와 계획</a></td>
+<td>세 축, 할 일 목록으로 움직이는 실행</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="context.html">맥락 관리: 내려놓기와 서브 에이전트</a></td>
+<td>맥락 폭발, 가상 파일, 서브 에이전트 격리</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="skills.html">SKILL.md 스킬과 점진적 공개</a></td>
+<td>스킬 폴더 규격, 점진적 공개, 현업 주도</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="hybrid.html">하이브리드 3층과 측정</a></td>
+<td>비용 · 지연 비교, 3층 구조, 설계 철학</td>
+</tr>
+<tr>
+<td>부록</td>
+<td><a href="troubleshooting.html">문제 해결</a></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="강의-자료와-이-교재">강의 자료와 이 교재<a class="anchor" href="#강의-자료와-이-교재" title="Permanent link">#</a></h2>
+<p>강의 자료의 그림은 옮기지 않았고, 주장은 우리말로 풀어 썼습니다. 자료에 나온 수치(과제당 토큰 약 2,500 대 48,000, 평균 응답 7.6초 대 4.7초, 「20,000 토큰이 넘으면 파일로」 같은 기준값)는 그대로 가르치지 않고 <strong>같은 실습 폴더에서 다시 쟀습니다</strong>. 결과가 다르게 나온 곳은 장마다 「강의 자료의 주장 | 이 교재의 실측 | 판정」 표로 밝혔습니다. 예를 들어 우리 과제에서 Deep Agent의 토큰은 고정 그래프의 20배가 아니라 약 4.8배였고, 내려놓기 기준은 토큰이 아니라 글자 수 80,000자였습니다(3장 · 5장).</p>
+<p>녹화 전에 같은 버전(deepagents 0.7.53)으로 사전 시험(스파이크)을 따로 진행했습니다. 녹화 화면에 나오지 않은 수치를 쓸 때는 「사전 시험에서」라고 표시했습니다.</p>
+    </article>
+    <nav class="pager"><span></span><a class="next" href="fixed-graph.html"><span>다음</span>고정 그래프와 그 한계</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 17일 Claude Code 2.1.341(Sonnet 5.5)에 말로만 요청해, Python 3.12, deepagents 0.7.53, LangGraph 1.3.4, LangChain 1.7로 가상 회사 「한빛전자」의 규정 5종을 실제로 처리해 얻었습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이의 추론 모델이며, 모델이 쓰는 문장 · 호출 수 · 토큰 · 시간은 실행할 때마다 달라질 수 있습니다. 회사 · 사람 · 규정은 모두 가상입니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#준비물">준비물</a></li><li><a href="#실습-자료">실습 자료</a></li><li><a href="#이-교재의-진행-방식">이 교재의 진행 방식</a></li><li><a href="#차례">차례</a></li><li><a href="#강의-자료와-이-교재">강의 자료와 이 교재</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

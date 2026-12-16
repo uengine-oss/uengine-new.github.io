@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>첫 RAG 만들기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼</title>
-<meta name="description" content="PDF 다섯 개를 읽어(파싱) → 조각으로 자르고(청킹) → 숫자 벡터로 바꿔 Chroma에 넣고(임베딩) → 질문과 가까운 조각을 찾아(검색) → 그 조각만 근거로 모델이 답하게 합니다(생성). 프롬프트 다섯 개로 Claude Code에게 한 단계씩 시킵니다.">
+<meta name="description" content="PDF 다섯 개를 읽어(파싱) → 조각으로 자르고(청킹) → 숫자 벡터로 바꿔 Chroma에 넣고(임베딩) → 질문과 가까운 조각을 찾아(검색) → 그 조각만 근거로 모델이 답하게 합니다(생성). 프롬프트 여섯 개로 Claude Code에 한 단계씩 요청합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/rag-impl/first-rag.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="첫 RAG 만들기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼">
-<meta property="og:description" content="PDF 다섯 개를 읽어(파싱) → 조각으로 자르고(청킹) → 숫자 벡터로 바꿔 Chroma에 넣고(임베딩) → 질문과 가까운 조각을 찾아(검색) → 그 조각만 근거로 모델이 답하게 합니다(생성). 프롬프트 다섯 개로 Claude Code에게 한 단계씩 시킵니다.">
+<meta property="og:description" content="PDF 다섯 개를 읽어(파싱) → 조각으로 자르고(청킹) → 숫자 벡터로 바꿔 Chroma에 넣고(임베딩) → 질문과 가까운 조각을 찾아(검색) → 그 조각만 근거로 모델이 답하게 합니다(생성). 프롬프트 여섯 개로 Claude Code에 한 단계씩 요청합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/rag-impl/first-rag.html">
 <meta property="og:image" content="https://www.uengine.org/docs/rag-impl/img/rag-ch3-answer-sources.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -53,14 +53,15 @@
     <h1>첫 RAG 만들기</h1>
     <article>
 <blockquote>
-<p>PDF 다섯 개를 읽어(파싱) → 조각으로 자르고(청킹) → 숫자 벡터로 바꿔 Chroma에 넣고(임베딩) → 질문과 가까운 조각을 찾아(검색) → 그 조각만 근거로 모델이 답하게 합니다(생성). 프롬프트 다섯 개로 Claude Code에게 한 단계씩 시킵니다.</p>
+<p>PDF 다섯 개를 읽어(파싱) → 조각으로 자르고(청킹) → 숫자 벡터로 바꿔 Chroma에 넣고(임베딩) → 질문과 가까운 조각을 찾아(검색) → 그 조각만 근거로 모델이 답하게 합니다(생성). 프롬프트 여섯 개로 Claude Code에 한 단계씩 요청합니다.</p>
 </blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/pqeBD3mBH50" title="첫 RAG 만들기 — 영상 3:10" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <div class="admonition tip">
 <p class="admonition-title">이 장의 산출물</p>
-<p><code>ch1/</code> — <code>1_parse.py</code> · <code>2_chunk_index.py</code> · <code>3_search.py</code> · <code>4_rag.py</code>, 그리고 공용 <code>common.py</code></p>
+<p><code>common.py</code> · <code>.gitignore</code> · <code>data/*.pdf</code> · <code>pages.json</code>, 그리고 <code>ch1/</code> — <code>1_parse.py</code> · <code>2_chunk_index.py</code> · <code>3_search.py</code> · <code>4_rag.py</code></p>
 </div>
 <h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
-<p>RAG는 네 단계입니다. 한 번에 다 만들라고 하지 않고 <strong>한 단계씩 시키고 결과를 확인</strong>하는 것이 이 장의 요령입니다. 단계마다 눈으로 확인할 출력이 있어야 어디서 틀어졌는지 알 수 있습니다.</p>
+<p>RAG는 네 단계로 이루어집니다. 한 번에 모두 만들라고 요청하지 않고 <strong>한 단계씩 요청하고 결과를 확인</strong>하는 것이 이 장의 요령입니다. 단계마다 눈으로 확인할 출력이 있어야 어디서 틀어졌는지 알 수 있습니다.</p>
 <table>
 <thead>
 <tr>
@@ -94,120 +95,155 @@
 </table>
 <h2 id="따라-하기-①-준비">따라 하기 ① 준비<a class="anchor" href="#따라-하기-①-준비" title="Permanent link">#</a></h2>
 <ol class="steps">
-<li><strong>실습 폴더와 파이썬 환경을 만들게 합니다.</strong> 빈 폴더에서 Claude Code를 실행하고 요청합니다.
-
-
-<div class="hl"><pre><span></span><code>RAG 실습용 폴더 rag-lab 을 만들고, uv 로 파이썬 3.12 가상환경을 만든 뒤 chromadb, sentence-transformers, pypdf, langchain-text-splitters, openai 를 설치해 줘. LLM 은 OpenAI 호환 API 를 쓸 건데 LLM_BASE_URL, LLM_API_KEY, LLM_MODEL 세 환경 변수만 읽는 common.py 에 chat(prompt, system=None) 함수로 만들어 줘. 키는 .env 에 두고 git 에는 올리지 않게 .gitignore 도 만들어 줘.
+<li>
+<p><strong>빈 폴더 <code>rag-lab</code>을 만들고 <code>.env</code> 파일에 사용할 값을 적습니다.</strong> 메모장이나 VS Code로 <code>rag-lab/.env</code>를 만들어 세 줄을 적습니다. 키는 Claude에게 보여 주지 않고 직접 적습니다.</p>
+<div class="hl"><pre><span></span><code>LLM_BASE_URL=https://api.openai.com/v1
+LLM_API_KEY=sk-...
+LLM_MODEL=gpt-4.1-mini
 </code></pre></div>
 
-
+<p>사내 게이트웨이나 LiteLLM을 쓰면 그 주소와 모델 이름을 적습니다. 영상에서는 실습용 중계 주소를 썼습니다.</p>
 </li>
-<li><strong><code>.env</code>에 내 값을 적고 불러옵니다.</strong> 키는 Claude에게 보여 주지 말고 직접 적습니다.
-
-
-<div class="hl"><pre><span></span><code>cat<span class="w"> </span>&gt;<span class="w"> </span>.env<span class="w"> </span><span class="s">&lt;&lt;&#39;EOF&#39;</span>
-<span class="s">LLM_BASE_URL=https://api.openai.com/v1</span>
-<span class="s">LLM_API_KEY=sk-...</span>
-<span class="s">LLM_MODEL=gpt-4.1-mini</span>
-<span class="s">EOF</span>
-<span class="nb">set</span><span class="w"> </span>-a<span class="p">;</span><span class="w"> </span>.<span class="w"> </span>./.env<span class="p">;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
+<li>
+<p><strong><code>rag-lab</code> 폴더에서 Claude Code를 열고 환경 구성을 요청합니다.</strong></p>
+<div class="hl"><pre><span></span><code>이 폴더에서 RAG 실습을 시작할 거야. uv 로 파이썬 3.12 가상환경(.venv)을 만들고 chromadb, sentence-transformers, pypdf, langchain-text-splitters, openai, python-dotenv 를 설치해 줘. LLM 은 OpenAI 호환 API 를 쓸 거고, 값은 내가 .env 에 LLM_BASE_URL, LLM_API_KEY, LLM_MODEL 로 적어 두었어. 키가 들어 있으니 .env 내용은 화면에 출력하지 마. .env 를 읽어 chat(prompt, system=None) 함수를 주는 common.py 를 만들고, .env 가 git 에 올라가지 않게 .gitignore 도 만들어 줘. 마지막에 chat 으로 한 번 불러서 연결을 확인해 줘.
 </code></pre></div>
 
-
+<p>Claude는 <code>.env</code>의 값을 <code>&lt;hidden&gt;</code>으로 가린 채 키 이름만 확인하고, 가상환경을 만든 뒤 <code>common.py</code>와 <code>.gitignore</code>를 작성합니다. 마지막에 <code>chat("한 문장으로 인사해 줘.")</code>를 불러 「안녕하세요, 오늘도 좋은 하루 되세요!」 같은 답이 오면 연결된 것입니다.</p>
+<p><code>common.py</code>는 <code>python-dotenv</code>로 <code>.env</code>를 읽으므로, 이후 어떤 스크립트를 실행해도 환경 변수를 따로 불러올 필요가 없습니다.</p>
 </li>
-<li><strong>실습 PDF를 <code>data/</code>에 넣습니다.</strong> <a href="rag-impl-lab.zip">실습 코드</a>의 <code>data/*.pdf</code> 다섯 개를 복사합니다.</li>
+<li>
+<p><strong>실습 PDF를 받아 오게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>https://www.uengine.org/docs/rag-impl/rag-impl-lab.zip 을 내려받아서 그 안의 data 폴더에 있는 PDF 다섯 개만 이 폴더의 data/ 에 넣어 줘.
+</code></pre></div>
+
+<p>Claude는 압축을 임시 폴더에 풀고 PDF 다섯 개(휴가 · 출장비 · 복지 · 정보보안 · 재택근무)만 <code>data/</code>로 복사합니다. 묶음에 든 <code>common.py</code>처럼 이름이 같은 파일은 덮어쓰지 않았다고 알려 줍니다.</p>
+</li>
 </ol>
 <h2 id="따라-하기-②-한-단계씩-시키기">따라 하기 ② 한 단계씩 시키기<a class="anchor" href="#따라-하기-②-한-단계씩-시키기" title="Permanent link">#</a></h2>
 <ol class="steps">
-<li><strong>파싱 — 글자를 꺼내 봅니다.</strong>
-
-
-<div class="hl"><pre><span></span><code>data 폴더의 PDF 를 pypdf 로 읽어서 페이지마다 파일 이름, 쪽 번호, 글자 수, 첫 60자를 출력하고 pages.json 으로 저장하는 1_parse.py 를 만들어서 돌려 봐.
+<li>
+<p><strong>파싱 — 글자를 꺼내 봅니다.</strong></p>
+<div class="hl"><pre><span></span><code>data 폴더의 PDF 를 pypdf 로 읽어서 페이지마다 파일 이름, 쪽 번호, 글자 수, 첫 60자를 출력하고 pages.json 으로 저장하는 ch1/1_parse.py 를 만들어서 돌려 봐.
 </code></pre></div>
 
-
-
-
-<div class="hl"><pre><span></span><code>복지규정.pdf 1 540 자: 한빛전자 복지 규정 (가상) 제1조 (복지포인트) 전 직원에게 연 120만 포인트를 1월에 일괄 지급한다.
-재택근무규정.pdf 1 395 자: 한빛전자 재택근무 규정 (가상) 제1조 (대상) 입사 6개월이 지난 직원은 주 2일까지 재택근무를 신청할 수
-정보보안규정.pdf 1 429 자: 한빛전자 정보보안 규정 (가상) 제1조 (비밀번호) 비밀번호는 12자 이상으로 영문, 숫자, 특수문자를 섞어
-출장비규정.pdf 1 368 자: 한빛전자 출장비 규정 (가상) 제1조 (적용 범위) 편도 50킬로미터 이상의 업무 출장에 이 규정을 적용한다
-휴가규정.pdf 1 512 자: 한빛전자 휴가 규정 (가상) 제1조 (목적) 이 규정은 한빛전자 임직원의 휴가 종류와 신청 절차를 정한다.
-</code></pre></div>
-
-
-
-글자는 정상적으로 나옵니다. 표가 어떻게 나오는지는 2장에서 다시 봅니다.
+<p>Claude가 스크립트를 만들어 실행하고 결과를 표로 보여 줍니다.</p>
+<table>
+<thead>
+<tr>
+<th>파일</th>
+<th>쪽</th>
+<th>글자 수</th>
+<th>첫 60자</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>복지규정.pdf</td>
+<td>1</td>
+<td>540</td>
+<td>한빛전자 복지 규정 (가상) 제1조 (복지포인트) 전 직원에게 연 120만 포인트를 1월에 일괄 지급한다.</td>
+</tr>
+<tr>
+<td>재택근무규정.pdf</td>
+<td>1</td>
+<td>395</td>
+<td>한빛전자 재택근무 규정 (가상) 제1조 (대상) 입사 6개월이 지난 직원은 주 2일까지 재택근무를 신청할 수</td>
+</tr>
+<tr>
+<td>정보보안규정.pdf</td>
+<td>1</td>
+<td>429</td>
+<td>한빛전자 정보보안 규정 (가상) 제1조 (비밀번호) 비밀번호는 12자 이상으로 영문, 숫자, 특수문자를 섞어</td>
+</tr>
+<tr>
+<td>출장비규정.pdf</td>
+<td>1</td>
+<td>368</td>
+<td>한빛전자 출장비 규정 (가상) 제1조 (적용 범위) 편도 50킬로미터 이상의 업무 출장에 이 규정을 적용한다</td>
+</tr>
+<tr>
+<td>휴가규정.pdf</td>
+<td>1</td>
+<td>512</td>
+<td>한빛전자 휴가 규정 (가상) 제1조 (목적) 이 규정은 한빛전자 임직원의 휴가 종류와 신청 절차를 정한다.</td>
+</tr>
+</tbody>
+</table>
+<p><code>pages.json</code>은 쪽마다 <code>source</code>(파일 이름) · <code>page</code> · <code>chars</code> · <code>text</code>(본문 전체)를 담은 목록입니다. 영상에서 Claude는 다음 단계에서 쉽게 읽어 올 수 있도록 이 파일을 <code>ch1/</code>이 아니라 폴더 맨 위에 두었다고 밝혔습니다. 글자는 깨지지 않았습니다. 표가 어떻게 나오는지는 2장에서 다시 봅니다.</p>
 </li>
-<li><strong>청킹 · 저장 — 조각으로 잘라 Chroma에 넣습니다.</strong>
-
-
-<div class="hl"><pre><span></span><code>pages.json 을 읽어 langchain 의 RecursiveCharacterTextSplitter(300자, 겹침 50, 구분자는 &#39;\n제&#39;, 줄바꿈, &#39;. &#39;, 공백 순)로 자르고, 임베딩은 로컬 모델 BAAI/bge-m3 를 sentence-transformers 로 써서 chroma 폴더(PersistentClient)의 rules 컬렉션에 저장하는 2_chunk_index.py 를 만들어 돌려 줘. 각 조각의 메타데이터에 파일 이름과 쪽 번호를 넣어 줘.
+<li>
+<p><strong>청킹 · 저장 — 조각으로 잘라 Chroma에 넣습니다.</strong></p>
+<div class="hl"><pre><span></span><code>pages.json 을 읽어 langchain 의 RecursiveCharacterTextSplitter(300자, 겹침 50, 구분자는 &#39;\n제&#39;, 줄바꿈, &#39;. &#39;, 공백 순)로 자르고, 임베딩은 로컬 모델 BAAI/bge-m3 를 sentence-transformers 로 써서 chroma 폴더(PersistentClient)의 rules 컬렉션에 저장하는 ch1/2_chunk_index.py 를 만들어 돌려 줘. 각 조각의 메타데이터에 파일 이름과 쪽 번호를 넣어 줘.
 </code></pre></div>
 
-
-
-
-<div class="hl"><pre><span></span><code>청크 10 개 저장 / 컬렉션 크기 10
-</code></pre></div>
-
-
-
-처음 실행하면 모델(약 2GB)을 내려받느라 몇 분 걸립니다.
+<p>결과는 <strong>조각 10개</strong>(파일마다 2개, 길이 72~298자)입니다. 처음 실행하면 임베딩 모델(약 2GB)을 내려받느라 몇 분 걸립니다. 이 과정에서 Claude가 스스로 고친 점이 두 가지 있습니다.</p>
+<ul>
+<li>구분자 <code>\n제</code>로 자르면 구분자가 사라져 「제4조」가 「4조」가 됩니다. 그래서 <code>keep_separator="start"</code>로 구분자를 조각 앞에 남겼습니다.</li>
+<li>다시 실행해도 같은 조각이 중복 저장되지 않도록 실행할 때마다 <code>rules</code> 컬렉션을 지우고 새로 만듭니다.</li>
+</ul>
+<p>문서가 300자 안팎이라 이번에는 겹침 50자가 쓰이지 않았습니다. 문서가 길어지면 겹침이 작동합니다.</p>
 </li>
-<li><strong>검색 — 질문과 가까운 조각을 찾아봅니다.</strong>
-
-
-<div class="hl"><pre><span></span><code>명령줄 인자로 질문을 받아 rules 컬렉션에서 가장 가까운 3개를 거리와 함께 출력하는 3_search.py 를 만들어 줘.
+<li>
+<p><strong>검색 — 질문과 가까운 조각을 찾아봅니다.</strong></p>
+<div class="hl"><pre><span></span><code>명령줄 인자로 질문을 받아 rules 컬렉션에서 가장 가까운 3개를 거리와 함께 출력하는 ch1/3_search.py 를 만들고, 「부장이 해외 출장 가면 숙박비는 얼마까지?」와 「자녀가 결혼하면 휴가 며칠이야?」 두 질문으로 돌려서 결과를 보여 줘.
 </code></pre></div>
 
-
-
-
-<div class="hl"><pre><span></span><code>python<span class="w"> </span>3_search.py<span class="w"> </span><span class="s2">&quot;부장이 해외 출장 가면 숙박비는 얼마까지?&quot;</span>
-</code></pre></div>
-
-
-
-
-<div class="hl"><pre><span></span><code>[출장비규정.pdf p1 거리 0.366] 한빛전자 출장비 규정 (가상) 제1조 (적용 범위) 편도 50킬로미터 이상의 업무 출장에 이 규정을 적용한다. 제2조 (직급별 일비·숙박비) 직급 일비(원) …
-[복지규정.pdf p1 거리 0.528] 제4조 (경조금) 결혼 시 본인 50만 원, 자녀 30만 원을 지급한다. …
-[재택근무규정.pdf p1 거리 0.531] 제4조 (장비 지원) 재택근무 지원금으로 월 5만 원의 통신비를 지급한다. …
-</code></pre></div>
-
-
-
-거리가 작을수록 가깝습니다. 첫 조각에 정답(출장비 표)이 들어 있습니다. 반면 「자녀 결혼하면 휴가 며칠이야?」를 찾으면 1위가 경조휴가 표가 있는 조각이 <strong>아니라</strong> 휴가 규정의 앞부분(제1~2조)으로 나옵니다. 이런 어긋남을 2장에서 줄입니다.
+<table>
+<thead>
+<tr>
+<th>질문</th>
+<th>1위</th>
+<th>2위</th>
+<th>3위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>부장이 해외 출장 가면 숙박비는 얼마까지?</td>
+<td>출장비규정 1쪽(제1~3조) <strong>0.366</strong></td>
+<td>복지규정(제4~6조) 0.528</td>
+<td>재택근무규정(제4~5조) 0.531</td>
+</tr>
+<tr>
+<td>자녀가 결혼하면 휴가 며칠이야?</td>
+<td>휴가규정 1쪽(제1~3조) <strong>0.444</strong></td>
+<td>휴가규정(제4~5조) 0.504</td>
+<td>복지규정(제4~6조) 0.504</td>
+</tr>
+</tbody>
+</table>
+<p>여기서 거리는 코사인 거리이며, 값이 작을수록 가깝습니다. 두 질문 모두 1위 조각에 정답(출장비 표의 「부장 이상 해외 280달러」, 경조휴가 표의 「결혼 / 자녀 / 1일」)이 들어 있습니다. 2 · 3위는 거리 0.5 안팎으로, 관련성이 낮은 조각입니다. 조각이 10개뿐이라 3개를 가져오면 관련 없는 조각도 함께 올라옵니다.</p>
 </li>
-<li><strong>생성 — 찾은 조각만 근거로 답하게 합니다.</strong>
-
-
-<div class="hl"><pre><span></span><code>3_search 의 검색을 함수로 만들고, 상위 4개 조각을 [자료]로 넣어 LLM 에게 묻는 4_rag.py 를 만들어 줘. 시스템 프롬프트는 「자료만 근거로 한국어로 답하고, 자료에 없으면 &#39;자료에 없습니다&#39;라고 하고, 답 끝에 출처를 (파일 p쪽)으로 적어라」로 해 줘.
+<li>
+<p><strong>생성 — 찾은 조각만 근거로 답하게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>3_search 의 검색을 함수로 만들고, 상위 4개 조각을 [자료]로 넣어 LLM 에게 묻는 ch1/4_rag.py 를 만들어 줘. 시스템 프롬프트는 「자료만 근거로 한국어로 답하고, 자료에 없으면 &#39;자료에 없습니다&#39;라고 하고, 답 끝에 출처를 (파일 p쪽)으로 적어라」로 해 줘. 그리고 「부장이 해외 출장 가면 숙박비는 얼마까지 돼?」, 「자녀가 결혼하면 휴가는 며칠이야?」, 「회사 주차장은 어디야?」 세 질문으로 돌려서 답을 보여 줘.
 </code></pre></div>
 
-
-
-
-<div class="hl"><pre><span></span><code>python<span class="w"> </span>4_rag.py<span class="w"> </span><span class="s2">&quot;부장이 해외 출장 가면 숙박비는 얼마까지 돼?&quot;</span>
-python<span class="w"> </span>4_rag.py<span class="w"> </span><span class="s2">&quot;자녀가 결혼하면 휴가는 며칠이야?&quot;</span>
-python<span class="w"> </span>4_rag.py<span class="w"> </span><span class="s2">&quot;회사 주차장은 어디야?&quot;</span>
-</code></pre></div>
-
-
-
-
-<div class="hl"><pre><span></span><code>부장이 해외 출장 갈 경우 숙박비는 **280달러**까지 인정됩니다.
-(출장비규정.pdf p1)
-
-자녀가 결혼하면 경조휴가로 **1일**입니다.
-(휴가규정.pdf p1)
-
-자료에 없습니다 (휴가규정.pdf p1, 출장비규정.pdf p1, 정보보안규정.pdf p1, 재택근무규정.pdf p1)
-</code></pre></div>
-
-
-
-세 번째 답이 중요합니다. 문서에 없는 내용을 묻자 답을 지어내지 않고 「자료에 없습니다」라고 답했습니다. 근거를 문서로 제한하는 것이 RAG의 핵심입니다.
+<table>
+<thead>
+<tr>
+<th>질문</th>
+<th>답</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>부장이 해외 출장 가면 숙박비는 얼마까지 돼?</td>
+<td>부장 이상은 해외 출장 시 숙박비 상한이 280달러까지 인정됩니다. (출장비규정.pdf p1)</td>
+</tr>
+<tr>
+<td>자녀가 결혼하면 휴가는 며칠이야?</td>
+<td>자녀가 결혼하면 경조휴가로 1일입니다. (휴가규정.pdf p1)</td>
+</tr>
+<tr>
+<td>회사 주차장은 어디야?</td>
+<td>자료에 없습니다. (휴가규정.pdf p1, 출장비규정.pdf p1, 정보보안규정.pdf p1, 재택근무규정.pdf p1)</td>
+</tr>
+</tbody>
+</table>
+<p>세 번째 답이 중요합니다. 문서에 없는 내용을 묻자 지어내지 않고 「자료에 없습니다」라고 답했습니다. 근거를 문서로 제한하는 것이 RAG의 핵심입니다. Claude는 이 답에도 출처 네 개가 붙은 점을 짚고, 근거가 없으면 출처를 빼도록 프롬프트에 한 줄을 더하자고 제안했습니다. 원하면 「근거 없으면 출처 빼도록 프롬프트 고쳐 줘」라고 이어서 말합니다.</p>
+<p><code>3_search.py</code>의 검색 기능은 <code>search(question, k=3)</code> 함수로 정리되어, 조각마다 <code>text</code> · <code>source</code> · <code>page</code> · <code>distance</code>를 돌려줍니다. 파일 이름이 숫자로 시작해 <code>import</code>로 불러올 수 없으므로, <code>4_rag.py</code>는 <code>importlib</code>로 경로를 지정해 불러옵니다.</p>
 </li>
 </ol>
 <div class="admonition note">
@@ -216,21 +252,22 @@ python<span class="w"> </span>4_rag.py<span class="w"> </span><span class="s2">&
 </div>
 <div class="admonition note">
 <p class="admonition-title">오픈소스 RAG 앱도 같은 구조입니다</p>
-<p>Open WebUI 같은 오픈소스 RAG 앱을 내려받아 키만 넣고 띄워도 업로드 · 검색 · 답변이 됩니다. 이 교재에서는 실행하지 않았습니다. 내부가 위 네 단계(파싱 → 청킹 → 임베딩 → 검색)와 같다는 것을 알고 보면 설정 화면의 「청크 크기」 「Top K」 같은 항목이 무엇을 바꾸는지 이해됩니다.</p>
+<p>Open WebUI 같은 오픈소스 RAG 앱을 내려받아 키만 넣고 띄워도 업로드 · 검색 · 답변이 됩니다. 이 교재에서는 실행하지 않았습니다. 내부 구조가 위 네 단계(파싱 → 청킹 → 임베딩 → 검색)와 같다는 것을 알면 설정 화면의 「청크 크기」 「Top K」 같은 항목이 무엇을 바꾸는지 이해됩니다.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">막히면</p>
 <ul>
-<li><strong><code>ModuleNotFoundError</code></strong> — 가상환경이 켜져 있는지 확인합니다. <code>uv run python 3_search.py …</code>로 실행하면 가상환경을 알아서 씁니다.</li>
-<li><strong>첫 실행이 멈춘 것처럼 보임</strong> — 임베딩 모델을 내려받는 중입니다. 터미널에 <code>Loading weights</code>가 보이면 기다립니다.</li>
-<li><strong><code>KeyError: 'LLM_BASE_URL'</code></strong> — <code>.env</code>를 불러오지 않았습니다. <code>set -a; . ./.env; set +a</code>를 다시 실행합니다.</li>
+<li><strong><code>ModuleNotFoundError</code></strong> — 가상환경 밖의 파이썬으로 실행했습니다. Claude에게 「.venv 의 파이썬으로 다시 돌려 줘」라고 말합니다.</li>
+<li><strong>첫 실행이 멈춘 것처럼 보임</strong> — 임베딩 모델을 내려받는 중입니다. 화면에 <code>Loading weights</code>가 보이면 기다립니다.</li>
+<li><strong><code>KeyError: 'LLM_BASE_URL'</code></strong> — <code>.env</code>가 없거나 이름이 다릅니다. <code>rag-lab/.env</code>에 세 줄이 있는지 직접 열어 확인합니다(Claude에게 내용을 보여 달라고 하지 않습니다).</li>
+<li><strong>zip을 받지 못함(404)</strong> — 주소를 다시 확인합니다. 받을 수 없는 환경이면 <a href="rag-impl-lab.zip">실습 코드</a>를 직접 내려받아 <code>data/</code>에 PDF를 넣고 「data 에 PDF 넣어 뒀어」라고 알려 줍니다.</li>
 <li>더 많은 항목은 <a href="troubleshooting.html">문제 해결</a>에 있습니다.</li>
 </ul>
 </div>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <details class="answer">
 <summary>검색 결과 1위가 정답 조항이 아니어도 답이 맞을 수 있는 이유는 무엇이고, 그래도 개선해야 하는 이유는 무엇인가요?</summary>
-<p>이 실습은 상위 4개 조각을 모두 모델에게 줍니다. 정답 조각이 2~4위에 있으면 모델이 찾아 씁니다. 그러나 조각을 더 많이 줄수록 비용이 늘고, 관련 없는 내용이 섞이면 틀린 답이 나올 위험이 커지며, 문서가 수천 쪽이 되면 정답 조각이 4위 밖으로 밀립니다. 그래서 정답을 <strong>위로</strong> 올리는 일이 필요합니다.</p>
+<p>이 실습에서는 상위 4개 조각을 모두 모델에게 줍니다. 정답 조각이 2~4위에 있으면 모델이 찾아 씁니다. 그러나 조각을 더 많이 줄수록 비용이 늘고, 관련 없는 내용이 섞이면 틀린 답이 나올 위험도 커집니다. 문서가 수천 쪽이 되면 정답 조각이 4위 밖으로 밀립니다. 그래서 정답을 <strong>위로</strong> 올리는 일이 필요합니다.</p>
 </details>
 <details class="answer">
 <summary>「회사 주차장은 어디야?」에 「자료에 없습니다」가 나온 것은 어느 단계가 한 일인가요?</summary>
