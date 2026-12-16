@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시작하기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼</title>
+<meta name="description" content="사내 규정 PDF 다섯 개로 Claude Code에게 말로 시켜 가며 RAG를 처음부터 만듭니다. PDF 파싱 → 청킹 → 벡터 검색 → 답변까지 한 번에 돌려 봅니다. 검색 품질을 올리고(하이브리드 · 리랭커 · 쿼리 확장), 파일을 올려 질문하는 웹 서비스로 묶습니다. 그런 뒤 RAGAS로 점수를 재고, 마지막으로 에이전트와 MCP로 확장합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/rag-impl/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="시작하기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼">
+<meta property="og:description" content="사내 규정 PDF 다섯 개로 Claude Code에게 말로 시켜 가며 RAG를 처음부터 만듭니다. PDF 파싱 → 청킹 → 벡터 검색 → 답변까지 한 번에 돌려 봅니다. 검색 품질을 올리고(하이브리드 · 리랭커 · 쿼리 확장), 파일을 올려 질문하는 웹 서비스로 묶습니다. 그런 뒤 RAGAS로 점수를 재고, 마지막으로 에이전트와 MCP로 확장합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/rag-impl/">
+<meta property="og:image" content="https://www.uengine.org/docs/rag-impl/img/rag-ch3-answer-sources.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>RAG 구현 실습 · 파싱에서 에이전트까지 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: Docling, BM25, 리랭커, RRF, SSE, RAGAS, MCP, tool calling)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html" class="on" aria-current="page"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">실습</div><ul>
+<li><a href="first-rag.html"><span class="n">01</span>첫 RAG 만들기</a></li>
+<li><a href="better-search.html"><span class="n">02</span>검색 품질 올리기</a></li>
+<li><a href="service.html"><span class="n">03</span>웹 서비스로 묶기</a></li>
+<li><a href="ragas.html"><span class="n">04</span>RAGAS로 재고 고치기</a></li>
+<li><a href="agentic.html"><span class="n">05</span>에이전트와 MCP로 넓히기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">시작하기<span class="chap"></span></div>
+    <h1>시작하기</h1>
+    <article>
+<blockquote>
+<p>사내 규정 PDF 다섯 개로 Claude Code에게 말로 시켜 가며 RAG를 처음부터 만듭니다. PDF 파싱 → 청킹 → 벡터 검색 → 답변까지 한 번에 돌려 봅니다. 검색 품질을 올리고(하이브리드 · 리랭커 · 쿼리 확장), 파일을 올려 질문하는 웹 서비스로 묶습니다. 그런 뒤 RAGAS로 점수를 재고, 마지막으로 에이전트와 MCP로 확장합니다.</p>
+</blockquote>
+<div class="admonition tip">
+<p class="admonition-title">실습 산출물</p>
+<p>장마다 만든 코드는 <a href="rag-impl-lab.zip">실습 코드 내려받기</a>에 들어 있습니다(<code>ch1</code>~<code>ch5</code> 폴더, 실습용 가상 규정 PDF 5종 포함). 직접 만들어 보고 막히면 같은 이름의 파일과 비교하세요.</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>RAG(Retrieval-Augmented Generation)는 모델이 외운 지식 대신 <strong>내 문서에서 찾은 내용</strong>을 근거로 답하게 하는 방법입니다. 데모는 반나절이면 나오지만, 실제로 쓰려면 다음 질문에 답할 수 있어야 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>질문</th>
+<th>이 교재의 답</th>
+<th>장</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>문서를 어떻게 읽고 어떻게 자르는가</td>
+<td>파싱 → 청킹 → 임베딩 → 벡터 DB 전체 흐름을 직접 만듭니다</td>
+<td>1</td>
+</tr>
+<tr>
+<td>엉뚱한 조항이 걸리면</td>
+<td>BM25 하이브리드, 리랭커, 쿼리 확장을 같은 질문 20개로 견줍니다</td>
+<td>2</td>
+</tr>
+<tr>
+<td>사용자에게 어떻게 보여 주는가</td>
+<td>업로드 · 스트리밍 · 대화 기억 · 출처가 있는 웹 서비스</td>
+<td>3</td>
+</tr>
+<tr>
+<td>나아졌는지 어떻게 아는가</td>
+<td>RAGAS 네 지표로 확인합니다</td>
+<td>4</td>
+</tr>
+<tr>
+<td>한 번 검색으로 안 풀리면</td>
+<td>도구 호출 에이전트, MCP 서버, LangGraph 되짚기</td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+<h2 id="준비물">준비물<a class="anchor" href="#준비물" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Claude Code</strong>와 계정(터미널 또는 VS Code).</li>
+<li><strong>Python 3.11 이상</strong>과 <a href="https://docs.astral.sh/uv/">uv</a>. 시스템 Python이 3.9처럼 오래되었다면 <code>uv venv --python 3.12</code>가 새 Python을 받아 줍니다.</li>
+<li><strong>LLM API 키</strong>. OpenAI 호환 API(OpenAI, 사내 게이트웨이, LiteLLM 등) 중 어느 것이든 쓸 수 있습니다. 실습 코드는 환경 변수 세 개(<code>LLM_BASE_URL</code>, <code>LLM_API_KEY</code>, <code>LLM_MODEL</code>)만 읽습니다.</li>
+<li>디스크 5GB 안팎(임베딩 · 리랭커 모델 내려받기)과 첫 실행 때 필요한 인터넷 연결.</li>
+</ol>
+<p>임베딩은 키가 필요 없도록 <strong>내 컴퓨터에서 돌아가는 모델</strong>(BAAI/bge-m3)을 씁니다. 채팅 모델만 API로 부릅니다.</p>
+<h2 id="실습-자료">실습 자료<a class="anchor" href="#실습-자료" title="Permanent link">#</a></h2>
+<p>사내 규정을 흉내 낸 <strong>가상 회사 「한빛전자」의 PDF 5종</strong>(휴가 · 출장비 · 복지 · 정보보안 · 재택근무)입니다. 숫자와 규칙은 모두 지어낸 것이며, 표(경조휴가 일수, 직급별 숙박비)가 들어 있어 파싱 방식에 따른 차이가 드러납니다. 질문 20개와 사람이 적은 참고 답도 함께 있습니다.</p>
+<h2 id="이-교재의-진행-방식">이 교재의 진행 방식<a class="anchor" href="#이-교재의-진행-방식" title="Permanent link">#</a></h2>
+<ul>
+<li>장마다 <strong>Claude Code에 붙여 넣을 프롬프트</strong>를 먼저 보여 주고, 그 뒤에 결과와 화면을 보여 줍니다.</li>
+<li>모델이 쓰는 코드와 문장은 실행할 때마다 달라질 수 있습니다. 숫자와 출력은 이 교재를 쓸 때 실제로 실행해 얻은 값입니다.</li>
+<li>이 교재에서 <strong>실행하지 않은 것</strong>은 실행하지 않았다고 밝혔습니다(5장의 배포 · 관측 도구 소개).</li>
+</ul>
+<h2 id="차례">차례<a class="anchor" href="#차례" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>장</th>
+<th>제목</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="first-rag.html">첫 RAG 만들기</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="better-search.html">검색 품질 올리기</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="service.html">웹 서비스로 묶기</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="ragas.html">RAGAS로 재고 고치기</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="agentic.html">에이전트와 MCP로 넓히기</a></td>
+</tr>
+<tr>
+<td>부록</td>
+<td><a href="troubleshooting.html">문제 해결</a></td>
+</tr>
+</tbody>
+</table>
+    </article>
+    <nav class="pager"><span></span><a class="next" href="first-rag.html"><span>다음</span>첫 RAG 만들기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 16일 Python 3.12, Chroma 1.5, Docling, BAAI/bge-m3(임베딩), BAAI/bge-reranker-v2-m3, RAGAS 0.4.4, LangGraph, mcp 1.30으로 가상 회사 「한빛전자」의 규정 PDF 5종을 실제로 처리해 얻었습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이의 추론 모델이며, 모델이 쓰는 문장과 점수는 실행할 때마다 달라질 수 있습니다. 회사와 규정 내용은 모두 가상입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#준비물">준비물</a></li><li><a href="#실습-자료">실습 자료</a></li><li><a href="#이-교재의-진행-방식">이 교재의 진행 방식</a></li><li><a href="#차례">차례</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

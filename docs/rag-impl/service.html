@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>웹 서비스로 묶기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼</title>
+<meta name="description" content="1~2장의 부품을 FastAPI 백엔드와 Vue 화면으로 묶습니다. 파일을 올릴 때마다 그 파일만의 Chroma 컬렉션을 만들고, 질문하면 쿼리 확장 → 검색 → 답변 순으로 처리해 답을 글자 단위로 보여 줍니다(SSE). 이전 대화를 기억하고, 답 아래에 출처를 보여 줍니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/rag-impl/service.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="웹 서비스로 묶기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼">
+<meta property="og:description" content="1~2장의 부품을 FastAPI 백엔드와 Vue 화면으로 묶습니다. 파일을 올릴 때마다 그 파일만의 Chroma 컬렉션을 만들고, 질문하면 쿼리 확장 → 검색 → 답변 순으로 처리해 답을 글자 단위로 보여 줍니다(SSE). 이전 대화를 기억하고, 답 아래에 출처를 보여 줍니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/rag-impl/service.html">
+<meta property="og:image" content="https://www.uengine.org/docs/rag-impl/img/rag-ch3-answer-sources.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>RAG 구현 실습 · 파싱에서 에이전트까지 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: Docling, BM25, 리랭커, RRF, SSE, RAGAS, MCP, tool calling)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">실습</div><ul>
+<li><a href="first-rag.html"><span class="n">01</span>첫 RAG 만들기</a></li>
+<li><a href="better-search.html"><span class="n">02</span>검색 품질 올리기</a></li>
+<li><a href="service.html" class="on" aria-current="page"><span class="n">03</span>웹 서비스로 묶기</a></li>
+<li><a href="ragas.html"><span class="n">04</span>RAGAS로 재고 고치기</a></li>
+<li><a href="agentic.html"><span class="n">05</span>에이전트와 MCP로 넓히기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">실습<span class="chap">3</span></div>
+    <h1>웹 서비스로 묶기</h1>
+    <article>
+<blockquote>
+<p>1~2장의 부품을 FastAPI 백엔드와 Vue 화면으로 묶습니다. 파일을 올릴 때마다 그 파일만의 Chroma 컬렉션을 만들고, 질문하면 쿼리 확장 → 검색 → 답변 순으로 처리해 답을 글자 단위로 보여 줍니다(SSE). 이전 대화를 기억하고, 답 아래에 출처를 보여 줍니다.</p>
+</blockquote>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>ch3/</code> — <code>backend/app/{main,parser,rag_chain,database}.py</code>, <code>backend/requirements.txt</code>, <code>frontend/index.html</code>(Vue 3 한 파일)</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>1~2장에서 만든 것은 터미널에서 실행하는 스크립트였습니다. 사용자가 쓰려면 ① 파일을 올리고 ② 처리가 끝날 때까지 상태를 보며 ③ 질문하고 ④ 답이 흘러나오는 것을 보며 ⑤ 근거를 확인할 수 있어야 합니다. 구조는 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>파일</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parser.py</code></td>
+<td>Docling으로 읽고 <code>##</code> 제목 단위로 자릅니다(긴 조각은 다시 나눔)</td>
+</tr>
+<tr>
+<td><code>database.py</code></td>
+<td>업로드마다 독립된 Chroma 컬렉션을 만들고 지웁니다</td>
+</tr>
+<tr>
+<td><code>rag_chain.py</code></td>
+<td>꼬리 질문 풀기 → 쿼리 확장 → 검색 → 스트리밍 답변, 대화 기억</td>
+</tr>
+<tr>
+<td><code>main.py</code></td>
+<td><code>/api/upload</code> · <code>/api/chat</code>(SSE) · <code>/api/collections</code></td>
+</tr>
+<tr>
+<td><code>frontend/index.html</code></td>
+<td>업로드 영역, 채팅, 마크다운 답변, 출처 접기</td>
+</tr>
+</tbody>
+</table>
+<h2 id="따라-하기-①-명세로-시키기">따라 하기 ① 명세로 시키기<a class="anchor" href="#따라-하기-①-명세로-시키기" title="Permanent link">#</a></h2>
+<p>한 번에 크게 시킬 때는 <strong>요구사항을 항목별로 정리해서</strong> 줍니다. 말로 늘어놓은 요청을 그대로 주면 빠지는 항목이 생깁니다.</p>
+<ol class="steps">
+<li><strong>명세를 한 번에 줍니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>ch3 폴더에 통합 RAG 서비스를 만들어 줘. 구조는 backend/(FastAPI), frontend/(Vue 3, 빌드 없이 index.html 한 파일).
+
+[백엔드]
+- POST /api/upload: 파일을 받아 Docling 으로 파싱하고 &#39;##&#39; 제목 단위로 자른 뒤(긴 조각은 900자로 다시 나눔), 업로드마다 새 Chroma 컬렉션을 만들어 저장. 임베딩은 BAAI/bge-m3.
+- POST /api/chat: 질문을 ① 이전 대화를 보고 혼자 읽어도 뜻이 통하는 질문으로 고치고 ② 다른 표현 2개로 확장해 검색하고 ③ 찾은 조각만 근거로 마크다운 답변을 SSE 로 흘려 보내. 이벤트는 queries, sources, token, done 네 가지.
+- 대화 기억: 최근 4턴은 그대로, 그 이전은 세 줄 요약으로 압축해 넣어 줘.
+- GET /api/collections, DELETE /api/collections/{id}.
+- 답변 문장 끝에 근거 번호 [1] 을 붙이게 하고, 자료에 없으면 없다고 답하게 해.
+
+[프론트엔드]
+- 파일 끌어놓기/선택 영역과 처리 중 표시(경과 초), 컬렉션 목록, 채팅창, 답변은 마크다운으로(DOMPurify 로 소독), 답 아래에 접을 수 있는 출처 목록, 스트리밍으로 글자가 나오는 대로 표시.
+- 라이브러리는 CDN 이 아니라 frontend/vendor/ 에 내려받아 둬.
+
+[검증]
+- 휴가규정.pdf 를 올려 「아내가 출산하면 휴가는 며칠이야?」 다음에 「그럼 본인 결혼은?」을 물어서 꼬리 질문이 이어지는지 curl 과 Playwright 로 확인해 줘.
+</code></pre></div>
+
+
+
+LLM을 호출할 때는 <code>common.py</code>에서와 같은 환경 변수 세 개를 읽습니다.
+</li>
+<li><strong>서버를 띄웁니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>backend/requirements.txt<span class="w">   </span><span class="c1"># uv pip install -r … 도 됩니다</span>
+<span class="nb">set</span><span class="w"> </span>-a<span class="p">;</span><span class="w"> </span>.<span class="w"> </span>../.env<span class="p">;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
+uvicorn<span class="w"> </span>app.main:app<span class="w"> </span>--app-dir<span class="w"> </span>backend<span class="w"> </span>--port<span class="w"> </span><span class="m">8790</span>
+</code></pre></div>
+
+
+
+브라우저에서 <code>http://localhost:8790</code>을 엽니다. 포트가 이미 쓰이고 있으면 다른 번호를 씁니다.
+</li>
+</ol>
+<h2 id="따라-하기-②-화면에서-확인">따라 하기 ② 화면에서 확인<a class="anchor" href="#따라-하기-②-화면에서-확인" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>문서를 올립니다.</strong> 왼쪽 영역에 <code>휴가규정.pdf</code>를 끌어다 놓으면 「파싱하고 색인하는 중」 표시가 나오고, 끝나면 컬렉션 목록에 파일 이름과 청크 수가 나타납니다.
+
+<figure><a href="img/rag-ch3-uploaded.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="문서를 올리면 컬렉션 목록에 나타난다" src="img/rag-ch3-uploaded.webp" loading="lazy" decoding="async"></a><figcaption>문서를 올리면 컬렉션 목록에 나타난다</figcaption></figure>
+</li>
+<li><strong>질문하고 꼬리 질문을 합니다.</strong> 「아내가 출산하면 휴가는 며칠이야?」 다음에 「그럼 본인 결혼은?」을 묻습니다. 두 번째 질문에는 「출산」이 없지만 앞 대화를 보고 질문을 고쳐 검색합니다. 검색어(확장된 질문)가 답 위에 작게 보입니다.
+
+<figure><a href="img/rag-ch3-answer-sources.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="꼬리 질문에도 이어서 답하고, 출처를 펼쳐 보인다" src="img/rag-ch3-answer-sources.webp" loading="lazy" decoding="async"></a><figcaption>꼬리 질문에도 이어서 답하고, 출처를 펼쳐 보인다</figcaption></figure>
+</li>
+<li><strong>API로 직접 확인합니다.</strong> 화면 없이 <code>curl</code>로도 같은 흐름을 확인할 수 있습니다. 출장비규정.pdf를 올려 둔 컬렉션에 두 번 물은 결과입니다.
+
+
+<div class="hl"><pre><span></span><code>질문: 부장이 해외 출장 가면 숙박비는 얼마까지 돼?
+검색어: [&#39;부장이 해외 출장 가면 숙박비는 얼마까지 돼?&#39;, &#39;부장의 해외 출장 시 숙박비 상한액은 얼마인가요?&#39;, &#39;해외 출장을 가는 부장의 숙박비 지원 한도는 어떻게 되나요?&#39;]
+출처: [&#39;제2조 (직급별 일비·숙박비)&#39;, &#39;제3조 (교통비)&#39;, &#39;제4조 (정산)&#39;, &#39;제1조 (적용 범위)&#39;]
+부장 이상은 해외 숙박비 상한이 280달러입니다 [1].
+
+질문: 그럼 과장은?
+검색어: [&#39;과장의 해외 출장 숙박비 상한은 얼마입니까?&#39;, &#39;과장 직급의 해외 출장 시 숙박비 상한액이 얼마인가요?&#39;, …]
+과장의 해외 출장 숙박비 상한은 200달러입니다 [1].
+</code></pre></div>
+
+
+
+「그럼 과장은?」은 그 자체만으로는 뜻을 알 수 없는 질문입니다. 대화를 보고 「과장의 해외 출장 숙박비 상한은 얼마입니까?」로 풀어 쓴 뒤 검색했음을 검색어에서 확인할 수 있습니다.
+</li>
+</ol>
+<h2 id="설계-판단-세-가지">설계 판단 세 가지<a class="anchor" href="#설계-판단-세-가지" title="Permanent link">#</a></h2>
+<p><strong>1) 대화 기억 방식.</strong> 세 가지를 견줍니다.</p>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>장점</th>
+<th>단점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>전부 쌓기</td>
+<td>구현이 단순, 정보 손실 없음</td>
+<td>길어질수록 비용 · 지연이 늘고 한도를 넘습니다</td>
+</tr>
+<tr>
+<td>최근 N턴 + 이전은 요약 (이 실습)</td>
+<td>길이가 일정하고 앞 맥락이 남습니다</td>
+<td>요약을 위한 호출이 한 번 더 필요합니다</td>
+</tr>
+<tr>
+<td>프레임워크 메모리(LangChain Memory 등)</td>
+<td>이미 만들어진 기능을 씁니다</td>
+<td>내부 동작이 숨겨져 디버깅이 어렵습니다</td>
+</tr>
+</tbody>
+</table>
+<p><strong>2) 스트리밍.</strong> 답이 다 만들어질 때까지 기다리게 하지 않고, SSE로 <code>token</code> 이벤트를 흘리면 첫 글자가 나오기까지만 기다립니다. 추론 모델은 생각하는 동안 글자가 없으므로 「검색어」 이벤트를 먼저 보내 화면이 멈춘 것처럼 보이지 않게 했습니다.</p>
+<p><strong>3) 컬렉션을 업로드마다 따로.</strong> 문서끼리 검색 결과가 섞이지 않고 문서 삭제가 컬렉션 삭제 하나로 끝납니다. 이 실습은 대화 기록을 서버 메모리에 두었습니다. 서버가 여러 대이거나 서버를 다시 시작해도 기록이 남아야 하면 DB에 저장해야 하고, 사용자별로 컬렉션을 나누는 인증도 필요합니다. 운영에서는 문서 처리처럼 오래 걸리는 일을 별도 작업 서버로 빼는 것이 일반적입니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>RuntimeError: Form data requires "python-multipart"</code></strong> — 파일 업로드에 필요한 패키지입니다. <code>pip install python-multipart</code>(requirements.txt에 이미 있음).</li>
+<li><strong>화면이 안 열리고 <code>Not Found</code></strong> — 이미 그 포트를 다른 프로그램이 쓰고 있습니다. <code>lsof -i :8790</code>으로 확인하고 다른 포트로 띄웁니다. 내가 띄우지 않은 프로그램은 끄지 마세요.</li>
+<li><strong>답이 한참 뒤에 한꺼번에 나옴</strong> — 프록시나 서버가 응답을 모아서 보내고 있습니다. nginx는 <code>proxy_buffering off</code>가 필요합니다.</li>
+<li><strong>첫 질문이 느림</strong> — 임베딩 모델을 처음 메모리에 올리는 데 시간이 걸립니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>「그럼 과장은?」을 그대로 검색하면 무슨 일이 생기나요?</summary>
+<p>질문에 주제(해외 숙박비)가 없어 엉뚱한 조각이 걸리거나, 「과장」만 있는 다른 규정이 걸립니다. 꼬리 질문을 앞 대화를 보고 <strong>독립된 질문으로 고쳐 쓰는 단계</strong>를 검색 앞에 두는 이유입니다.</p>
+</details>
+<details class="answer">
+<summary>출처를 답과 함께 보여 주는 것이 왜 중요한가요?</summary>
+<p>사용자가 모델의 답을 믿어도 되는지 <strong>원문으로 확인</strong>할 수 있게 하기 위해서입니다. 조항이 바뀌었거나 모델이 잘못 읽었을 때 사람이 발견할 수 있습니다. 답 문장 끝의 [1]이 출처 목록의 번호와 짝이 되게 했습니다.</p>
+</details>
+<details class="answer">
+<summary>사용자가 100명이 되면 이 실습 코드에서 가장 먼저 바꿀 곳은 어디인가요?</summary>
+<p>대화 기록(서버 메모리 딕셔너리)과 문서 처리입니다. 기록은 DB나 Redis에 두고 사용자별로 나눠야 하고, 업로드 시 Docling 파싱으로 요청 처리가 오래 걸리므로 큐와 작업 서버로 분리합니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="better-search.html"><span>이전</span>검색 품질 올리기</a><a class="next" href="ragas.html"><span>다음</span>RAGAS로 재고 고치기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 16일 Python 3.12, Chroma 1.5, Docling, BAAI/bge-m3(임베딩), BAAI/bge-reranker-v2-m3, RAGAS 0.4.4, LangGraph, mcp 1.30으로 가상 회사 「한빛전자」의 규정 PDF 5종을 실제로 처리해 얻었습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이의 추론 모델이며, 모델이 쓰는 문장과 점수는 실행할 때마다 달라질 수 있습니다. 회사와 규정 내용은 모두 가상입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-명세로-시키기">따라 하기 ① 명세로 시키기</a></li><li><a href="#따라-하기-②-화면에서-확인">따라 하기 ② 화면에서 확인</a></li><li><a href="#설계-판단-세-가지">설계 판단 세 가지</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAGAS로 재고 고치기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼</title>
+<meta name="description" content="「나아진 것 같다」를 「0.67에서 0.84로 올랐다」로 바꿉니다. RAGAS의 네 지표(충실도 · 답변 관련성 · 문맥 정밀도 · 문맥 재현율)로 20문항을 채점하고, 점수가 낮은 문항을 열어 원인이 검색에 있는지 생성에 있는지 가려 프롬프트를 고친 뒤 다시 잽니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/rag-impl/ragas.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="RAGAS로 재고 고치기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼">
+<meta property="og:description" content="「나아진 것 같다」를 「0.67에서 0.84로 올랐다」로 바꿉니다. RAGAS의 네 지표(충실도 · 답변 관련성 · 문맥 정밀도 · 문맥 재현율)로 20문항을 채점하고, 점수가 낮은 문항을 열어 원인이 검색에 있는지 생성에 있는지 가려 프롬프트를 고친 뒤 다시 잽니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/rag-impl/ragas.html">
+<meta property="og:image" content="https://www.uengine.org/docs/rag-impl/img/rag-ch3-answer-sources.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>RAG 구현 실습 · 파싱에서 에이전트까지 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: Docling, BM25, 리랭커, RRF, SSE, RAGAS, MCP, tool calling)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">실습</div><ul>
+<li><a href="first-rag.html"><span class="n">01</span>첫 RAG 만들기</a></li>
+<li><a href="better-search.html"><span class="n">02</span>검색 품질 올리기</a></li>
+<li><a href="service.html"><span class="n">03</span>웹 서비스로 묶기</a></li>
+<li><a href="ragas.html" class="on" aria-current="page"><span class="n">04</span>RAGAS로 재고 고치기</a></li>
+<li><a href="agentic.html"><span class="n">05</span>에이전트와 MCP로 넓히기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">실습<span class="chap">4</span></div>
+    <h1>RAGAS로 재고 고치기</h1>
+    <article>
+<blockquote>
+<p>「나아진 것 같다」를 「0.67에서 0.84로 올랐다」로 바꿉니다. RAGAS의 네 지표(충실도 · 답변 관련성 · 문맥 정밀도 · 문맥 재현율)로 20문항을 채점하고, 점수가 낮은 문항을 열어 원인이 검색에 있는지 생성에 있는지 가려 프롬프트를 고친 뒤 다시 잽니다.</p>
+</blockquote>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>ch4/</code> — <code>eval_set.json</code>(질문 20개 + 사람이 적은 참고 답) · <code>rag_under_test.py</code>(채점 대상 RAG) · <code>run_ragas.py</code> · <code>result_*.csv</code>(문항별 점수)</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>2장에서는 「정답 낱말이 든 조각이 상위에 오는가」만 쟀습니다. 사용자가 보는 것은 <strong>답</strong>입니다. RAGAS에서는 모델이 채점자가 되어 검색과 답을 나눠 평가합니다.</p>
+<table>
+<thead>
+<tr>
+<th>지표</th>
+<th>묻는 것</th>
+<th>낮으면 의심할 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>문맥 재현율(context recall)</td>
+<td>참고 답에 필요한 내용이 찾아온 조각에 <strong>있는가</strong></td>
+<td>검색 (놓침)</td>
+</tr>
+<tr>
+<td>문맥 정밀도(context precision)</td>
+<td>찾아온 조각 중 쓸모 있는 것이 <strong>위에</strong> 있는가</td>
+<td>검색 (순서 · 잡음)</td>
+</tr>
+<tr>
+<td>충실도(faithfulness)</td>
+<td>답의 주장이 찾아온 조각으로 <strong>뒷받침되는가</strong></td>
+<td>생성 (지어냄)</td>
+</tr>
+<tr>
+<td>답변 관련성(answer relevancy)</td>
+<td>답이 질문에 <strong>맞는 말</strong>인가</td>
+<td>생성 (동문서답 · 너무 짧음)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="따라-하기">따라 하기<a class="anchor" href="#따라-하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>평가 세트에 참고 답을 붙입니다.</strong> 질문마다 사람이 정답 한 문장을 적습니다(<code>eval_set.json</code>). 모델이 채점하더라도 기준은 사람이 정합니다.
+
+
+<div class="hl"><pre><span></span><code><span class="p">{</span><span class="nt">&quot;q&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;과장이 해외 출장을 가면 숙박비 상한은 얼마인가요?&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;reference&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;과장·차장의 해외 숙박비 상한은 200달러이다.&quot;</span><span class="p">}</span>
+</code></pre></div>
+
+
+</li>
+<li><strong>채점 스크립트를 만들게 합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>ch4/run_ragas.py 를 만들어 줘. eval_set.json 의 질문마다 ragkit 의 검색(벡터만 / 하이브리드+리랭커 중 인자로 선택, 상위 3개)과 LLM 답변을 만들고, ragas 0.4 로 Faithfulness · AnswerRelevancy · ContextPrecision · ContextRecall 을 채점해서 문항별 점수를 result_&lt;방식&gt;.csv 로 저장하고 평균을 출력해 줘. 채점 LLM 은 LLM_* 환경 변수의 모델, 임베딩은 로컬 bge-m3 로.
+</code></pre></div>
+
+
+
+먼저 3문항으로 시험하고, 잘 실행되면 전체를 백그라운드로 돌립니다(질문 20개 × 4지표 ≈ 5분).
+
+
+<div class="hl"><pre><span></span><code>python<span class="w"> </span>ch4/run_ragas.py<span class="w"> </span>hybrid_rerank<span class="w"> </span><span class="m">3</span><span class="w">     </span><span class="c1"># 시험</span>
+python<span class="w"> </span>ch4/run_ragas.py<span class="w"> </span>vector<span class="w">              </span><span class="c1"># 전체</span>
+python<span class="w"> </span>ch4/run_ragas.py<span class="w"> </span>hybrid_rerank
+</code></pre></div>
+
+
+</li>
+<li><strong>두 검색 방식을 견줍니다.</strong>
+
+| 검색 방식 | 충실도 | 답변 관련성 | 문맥 정밀도 | 문맥 재현율 |
+|---|---|---|---|---|
+| 벡터만 | 0.906 | 0.683 | 0.925 | 0.950 |
+| 하이브리드 + 리랭커 | 0.875 | 0.666 | 0.925 | 0.950 |
+
+2장에서 리랭커가 적중률을 가장 크게 올렸는데, 여기서는 <strong>거의 같습니다</strong>. 질문 20개 · 문서 5개에서는 둘 다 정답 조각을 상위 3개 안에 가져오기 때문입니다(재현율 0.95 동일). 0.03 안팎의 차이는 채점 모델의 점수가 흔들리는 범위 안에 있으므로 개선되거나 나빠졌다고 보지 않습니다.
+</li>
+<li><strong>점수가 낮은 문항을 열어 봅니다.</strong> 평균만으로는 드러나지 않는 것이 많습니다. CSV를 점수 순으로 정렬해 가장 낮은 문항을 읽습니다.
+
+| 질문 | 답 | 답변 관련성 | 재현율 |
+|---|---|---|---|
+| 장모님 상 당했을 때 쉴 수 있나요 | 자료에 없습니다. | 0.00 | 0.0 |
+| 자녀가 결혼하면 휴가를 며칠 받을 수 있나요? | 1일입니다. | 0.51 | 1.0 |
+| 사원이 부산 출장 가서 호텔비 얼마까지 쓸 수 있어? | 80,000원까지 쓸 수 있습니다. | 0.53 | 1.0 |
+| 35세 미만이면 건강검진은 몇 년마다 받나요? | 2년마다 | 0.59 | 1.0 |
+
+낮은 점수의 이유가 서로 다릅니다.
+
+- <strong>「장모님 상…」</strong> — 재현율이 0이고 답이 「자료에 없습니다」입니다. 그런데 찾아온 조각(문맥)을 열어 보면 <strong>1위가 정답 표</strong>(「사망 · 배우자·부모·자녀 · 5일」)입니다. 검색은 성공했습니다. 모델도, 채점 모델도 「장모님 = 배우자의 부모」라는 관계를 파악하지 못했습니다. 재현율 0은 「검색이 놓쳤다」가 아니라 「문맥에서 참고 답이 도출되지 않는다고 채점되었다」는 뜻입니다. <strong>지표만 보고 원인을 단정하지 말고 문맥을 열어 봐야</strong> 하는 이유입니다.
+- <strong>나머지 셋</strong> — 재현율은 1이고 답은 맞지만 답변 관련성이 낮습니다. 「1일입니다.」처럼 <strong>너무 짧은 답</strong>은 답에서 거꾸로 만든 질문이 원래 질문과 멀어져 점수가 깎입니다. 이것은 생성 단계의 문제이며 프롬프트로 고칩니다.
+</li>
+<li><strong>생성 프롬프트만 고치고 다시 잽니다.</strong> 검색은 그대로 두고 답변 지시만 바꿨습니다.
+
+
+<div class="hl"><pre><span></span><code>(전) 자료만 근거로 한국어로 간결하게 답하세요. 자료에 없으면 &#39;자료에 없습니다&#39;라고 답하세요.
+
+(후) 자료만 근거로 한국어로 답하세요. 질문에 쓰인 말과 자료의 말이 다를 수 있습니다(예: 통근버스비는 교통비, 모니터는 장비). 그럴 때는 뜻을 풀어서 자료와 연결하세요. 답은 질문을 반복하는 완전한 한 문장으로 쓰고, 자료에 정말 없을 때만 &#39;자료에 없습니다&#39;라고 하세요.
+</code></pre></div>
+
+
+
+예시를 평가 세트의 질문에서 가져오지 않았다는 점이 중요합니다. 평가 문항을 프롬프트에 넣으면 점수만 오르고 실력은 오르지 않습니다.
+
+| | 충실도 | 답변 관련성 | 문맥 정밀도 | 문맥 재현율 |
+|---|---|---|---|---|
+| 하이브리드 + 리랭커 (전) | 0.875 | 0.666 | 0.925 | 0.950 |
+| 하이브리드 + 리랭커, 프롬프트 수정 (후) | 0.867 | <strong>0.836</strong> | 0.925 | 0.950 |
+
+답변 관련성이 0.67에서 0.84로 올랐습니다. 「1일입니다.」가 「자녀가 결혼하면 1일의 경조휴가를 받을 수 있습니다.」가 되면서 0.51이 0.86이 되었습니다. 검색 지표(정밀도 · 재현율)는 검색을 바꾸지 않았으니 그대로입니다. 지표가 <strong>원인에 맞는 곳에서만</strong> 움직였습니다.
+</li>
+<li><strong>고쳐지지 않은 것도 확인합니다.</strong> 「장모님 상…」은 프롬프트에 「뜻을 풀어서 연결하라」를 넣었는데도 「장모님 상 당했을 때 쉴 수 있는지는 자료에 없습니다.」로 남았습니다(재현율도 0). 이 문항은 프롬프트 한 줄로 안 풀립니다. 질문을 규정 용어로 바꿔 쓰는 쿼리 확장을 생성 앞에 넣거나, 더 강한 모델로 바꾸는 것이 다음으로 시도할 방법입니다. 고친 뒤에는 같은 세트로 다시 재야 합니다. 충실도가 0인 문항(「35세 미만…」 「KTX 특실…」)도 남았습니다. 「35세 미만이면 건강검진은 2년마다 받습니다.」는 사실에 맞는 답인데 채점 모델이 근거로 인정하지 못한 경우입니다. <strong>채점 모델도 틀립니다.</strong> 점수가 낮은 문항은 사람이 한 번 읽어 채점이 맞는지 확인하세요.
+</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">점수를 읽을 때</p>
+<ul>
+<li>20문항에서 한 문항은 0.05입니다. 작은 평가 세트의 점수 차이는 대부분 잡음입니다. 질문은 최소 수십 개, 가능하면 실제 사용자 질문으로 늘립니다.</li>
+<li>같은 입력도 실행할 때마다 점수가 조금 다릅니다. 변경 전후는 <strong>같은 세트 · 같은 채점 모델</strong>로 재세요.</li>
+<li>평균이 아니라 <strong>점수가 낮은 문항</strong>이 고칠 곳을 알려 줍니다.</li>
+</ul>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>LLM returned 1 generations instead of requested 3. Proceeding with 1 generations.</code></strong> — 모델 서버가 한 번에 여러 후보를 생성하는 기능을 지원하지 않는다는 경고입니다. 무시해도 점수는 나옵니다.</li>
+<li><strong>너무 느림</strong> — 지표마다 모델을 여러 번 부릅니다. 3문항으로 먼저 시험하고 전체는 백그라운드로 돌립니다.</li>
+<li><strong><code>from ragas.metrics import …</code> 경고(Deprecation)</strong> — 0.4에서 지표 클래스 위치가 바뀌는 중이라는 경고입니다. 동작에는 영향이 없습니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>답변 프롬프트를 고쳤는데 문맥 재현율이 그대로입니다. 이상한가요?</summary>
+<p>정상입니다. 재현율은 <strong>찾아온 조각</strong>에 필요한 내용이 있는지를 보는 지표입니다. 검색 결과가 같으면 답변 프롬프트를 바꿔도 재현율은 달라지지 않습니다. 그래서 지표가 움직이는 곳이 원인을 알려 줍니다. 다만 채점도 모델이 하므로, 재현율이 0인데 문맥을 열어 보면 정답이 있는 「장모님」 사례처럼 지표가 틀릴 수도 있습니다.</p>
+</details>
+<details class="answer">
+<summary>평가 문항을 프롬프트의 예시로 넣어 점수를 올리면 왜 문제인가요?</summary>
+<p>그 문항만 풀 수 있고, 비슷하지만 다른 질문에 대한 답은 그대로입니다. 점수는 오르는데 실제 품질은 오르지 않아, 개선했다고 착각하게 됩니다. 프롬프트에는 평가 세트 밖의 예시를 쓰고, 평가 세트는 건드리지 않습니다.</p>
+</details>
+<details class="answer">
+<summary>충실도 0.0인 답이 사실로는 맞습니다. 점수를 믿어도 되나요?</summary>
+<p>그대로 믿으면 안 됩니다. 채점도 모델이 하므로 틀릴 수 있습니다. 점수가 낮은 문항은 사람이 열어 읽고, 채점이 틀렸다면 그 사실을 기록해 두며, 평균의 작은 변화에 흔들리지 않습니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="service.html"><span>이전</span>웹 서비스로 묶기</a><a class="next" href="agentic.html"><span>다음</span>에이전트와 MCP로 넓히기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 16일 Python 3.12, Chroma 1.5, Docling, BAAI/bge-m3(임베딩), BAAI/bge-reranker-v2-m3, RAGAS 0.4.4, LangGraph, mcp 1.30으로 가상 회사 「한빛전자」의 규정 PDF 5종을 실제로 처리해 얻었습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이의 추론 모델이며, 모델이 쓰는 문장과 점수는 실행할 때마다 달라질 수 있습니다. 회사와 규정 내용은 모두 가상입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기">따라 하기</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
