@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>골든 퀘스천 다섯 개로 그래프 검증하기 — 국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB 튜토리얼</title>
-<meta name="description" content="먼저 Claude Code에 자연어로 묻고, 실행한 쿼리를 읽은 뒤 예상 결과와 대조합니다. 결과가 같아도 근거와 집계 기준이 다르면 다시 확인합니다.">
+<meta name="description" content="먼저 Claude Code에 자연어로 묻고, Claude가 실행한 쿼리를 읽은 뒤 예상 결과와 대조합니다. 결과가 같아도 근거와 집계 기준이 다르면 다시 확인합니다. `/ontology-answer`는 읽기 전용이라 그래프를 바꾸지 않습니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/org-quota-claude/ask.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="골든 퀘스천 다섯 개로 그래프 검증하기 — 국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB 튜토리얼">
-<meta property="og:description" content="먼저 Claude Code에 자연어로 묻고, 실행한 쿼리를 읽은 뒤 예상 결과와 대조합니다. 결과가 같아도 근거와 집계 기준이 다르면 다시 확인합니다.">
+<meta property="og:description" content="먼저 Claude Code에 자연어로 묻고, Claude가 실행한 쿼리를 읽은 뒤 예상 결과와 대조합니다. 결과가 같아도 근거와 집계 기준이 다르면 다시 확인합니다. `/ontology-answer`는 읽기 전용이라 그래프를 바꾸지 않습니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/org-quota-claude/ask.html">
 <meta property="og:image" content="https://www.uengine.org/docs/org-quota-claude/img/quota.png">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -40,7 +40,7 @@
 <li><a href="setup.html"><span class="n">01</span>두 서비스를 띄우고 원천 확인하기</a></li>
 </ul>
 <div class="nav-part">온톨로지 구축</div><ul>
-<li><a href="build.html"><span class="n">02</span>골든 퀘스천과 골든 커맨드로 설계하기</a></li>
+<li><a href="build.html"><span class="n">02</span>골든 퀘스천과 골든 커맨드로 설계하고 구축하기</a></li>
 </ul>
 <div class="nav-part">검증과 실행</div><ul>
 <li><a href="ask.html" class="on" aria-current="page"><span class="n">03</span>골든 퀘스천 다섯 개로 그래프 검증하기</a></li>
@@ -51,14 +51,17 @@
     <h1>골든 퀘스천 다섯 개로 그래프 검증하기</h1>
     <article>
 <blockquote>
-<p>먼저 Claude Code에 자연어로 묻고, 실행한 쿼리를 읽은 뒤 예상 결과와 대조합니다. 결과가 같아도 근거와 집계 기준이 다르면 다시 확인합니다.</p>
+<p>먼저 Claude Code에 자연어로 묻고, Claude가 실행한 쿼리를 읽은 뒤 예상 결과와 대조합니다. 결과가 같아도 근거와 집계 기준이 다르면 다시 확인합니다. <code>/ontology-answer</code>는 읽기 전용이라 그래프를 바꾸지 않습니다.</p>
 </blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/oKJvEw344AQ" title="골든 퀘스천 다섯 개로 그래프 검증하기 — 영상 4:31" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<p><code>/ontology-answer</code>는 매번 같은 순서로 작업합니다. neo4j의 <code>get-schema</code>로 레이블과 방향을 확인하고, 필요한 Rule의 원문을 읽고, 질문을 Cypher로 직접 변환해 실행한 뒤, 결과와 기준일·제외 조건, 근거 조항, 실행한 Cypher를 차례로 보여 줍니다. 저장소의 정답 파일(<code>questions/</code>)은 답을 만드는 데 쓰지 않고, 마지막에 대조하는 용도로만 씁니다.</p>
 <h2 id="질문-1-보병부대는-몇-개인가요">질문 1. 보병부대는 몇 개인가요?<a class="anchor" href="#질문-1-보병부대는-몇-개인가요" title="Permanent link">#</a></h2>
 <div class="hl"><pre><span></span><code>/ontology-answer 육군 전 부대 중 보병부대는 총 몇 개인가? 부대 편제 관리
 훈령 제7조 본문을 먼저 읽고 포함·제외 조건과 집계 쿼리를 보여 줘.
 </code></pre></div>
 
-<p><strong>30개</strong>입니다. 기계화보병을 포함하고 본부와 직할대, 비활성 코드를 제외합니다. 제7조의 원문은 아래와 같이 읽습니다.</p>
+<p><strong>30개</strong>입니다. 기계화보병을 포함하고 본부와 직할대, 비활성 코드를 제외합니다. 녹화에서 Claude는 24초 만에 답하며 제외 사례를 들었습니다. A1102 수색대대는 병과가 보병이지만 직할대여서 제외하고, A1131은 보병 대대지만 비활성이어서 제외합니다. 범위가 육군이므로 해병대 보병 부대는 세지 않았습니다. 집계된 30개 부대는 모두 Rule 01-7에 연결되어 있습니다.</p>
+<figure><a href="img/ask-q1.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="질문 1 — 포함·제외 조건과 집계 쿼리" src="img/ask-q1.webp" loading="lazy" decoding="async"></a><figcaption>질문 1 — 포함·제외 조건과 집계 쿼리</figcaption></figure>
 <div class="hl"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">:</span><span class="n">Rule</span><span class="w"> </span><span class="p">{</span><span class="n">id</span><span class="p">:</span><span class="s">&#39;01-7&#39;</span><span class="p">})</span><span class="w"> </span><span class="k">RETURN</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">source</span><span class="p">,</span><span class="n">a</span><span class="p">.</span><span class="n">body</span>
 </code></pre></div>
 
@@ -67,7 +70,8 @@
 각각 표시해 줘. 정원 관리 규정 제2조와 제5조를 적용하고 분자와 분모도 적어 줘.
 </code></pre></div>
 
-<p>2026-11-30 기준 <strong>90% 미만 5개 중 80% 미만 2개</strong>입니다. 하늬사단 41연대 1대대는 132 ÷ 174 = 75.9%, 푸른여단 전차대대는 85 ÷ 108 = 78.7%입니다. 두 집단을 더하면 중복됩니다.</p>
+<p>2026-11-30 기준 <strong>90% 미만 5개 중 80% 미만 2개</strong>입니다. 하늬사단 41연대 1대대는 132 ÷ 174 = 75.9%, 푸른여단 전차대대는 85 ÷ 108 = 78.7%입니다. 두 집단을 더하면 중복됩니다. Claude는 경계를 확인하며 90% 바로 위인 부대(A0002는 109 ÷ 118 = 92.4%)가 대상에서 빠졌음을 직접 보여 주었습니다. 이 질문은 공군도 포함하므로 육군으로 한정하지 않고 80개 부대를 모두 확인합니다.</p>
+<figure><a href="img/ask-q2.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="질문 2 — 분자와 분모, 경계 확인" src="img/ask-q2.webp" loading="lazy" decoding="async"></a><figcaption>질문 2 — 분자와 분모, 경계 확인</figcaption></figure>
 <div class="hl"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">:</span><span class="n">Staff</span><span class="p">)</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">max</span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="n">day</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">latest</span>
 <span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">u</span><span class="p">:</span><span class="n">Unit</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS_QUOTA</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">q</span><span class="p">:</span><span class="n">Quota</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">GRADE</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">g</span><span class="p">:</span><span class="n">Rank</span><span class="p">)</span>
 <span class="k">OPTIONAL</span><span class="w"> </span><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">u</span><span class="p">)</span><span class="o">-[</span><span class="p">:</span><span class="n">HAS_STAFF</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">v</span><span class="p">:</span><span class="n">Staff</span><span class="w"> </span><span class="p">{</span><span class="n">day</span><span class="p">:</span><span class="n">latest</span><span class="p">})</span><span class="o">-[</span><span class="p">:</span><span class="n">GRADE</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">g</span><span class="p">)</span>
@@ -77,9 +81,9 @@
 <span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">rate</span>
 </code></pre></div>
 
-<p>같은 g를 두 번 쓰는 이유를 설명해 보세요. 현원이 없는 계급도 분모에 남겨야 하므로 OPTIONAL MATCH로 연결합니다. 표시용 반올림은 판정이 끝난 뒤에 합니다.</p>
+<p>같은 g를 두 번 쓰는 이유를 Claude에게 물어보세요. 현원이 없는 계급도 분모에 남겨야 하므로 OPTIONAL MATCH로 연결합니다. 표시용 반올림은 판정이 끝난 뒤에 합니다.</p>
 <h2 id="질문-35-직접-물어보세요">질문 3~5. 직접 물어보세요<a class="anchor" href="#질문-35-직접-물어보세요" title="Permanent link">#</a></h2>
-<p>아래 문장을 한 줄씩 실행합니다.</p>
+<p>한 줄씩 실행합니다.</p>
 <div class="hl"><pre><span></span><code>/ontology-answer 편제 심의로 계급 기준이 상향된 직위, 심의 번호와 근거는?
 /ontology-answer 2027년 시행 예정 개편 계획의 정원 증감과 연간 소요 예산은?
 /ontology-answer 정보장교에 소령을 배정할 수 있는가? 대위와 비교하고 조항을 제시해 줘.
@@ -97,28 +101,52 @@
 <tr>
 <td>3</td>
 <td>편심-2026-007 작전과장, 013 작전장교·행정보급관, 021 군의관</td>
-<td>훈령 제15조 제3항. 021의 통신과장은 하향이다. 같은 심의 번호로 묶어 일괄 판정하면 틀린다.</td>
+<td>훈령 제15조 제3항. 021의 통신과장은 하향입니다. 같은 심의 번호로 묶어 일괄 판정하면 틀립니다.</td>
 </tr>
 <tr>
 <td>4</td>
 <td>BP26-0014·0017·0019, 순증 17명, 증감 절댓값 합 51명, 연간 1,389.7백만원</td>
-<td>철회된 BP26-0009 제외. 계급별 증감에 연간 단가 cost10을 곱한 합계를 10으로 나눈다. 월할 계산은 하지 않는다.</td>
+<td>철회된 BP26-0009는 제외합니다. 계급별 증감에 연간 단가 cost10을 곱한 합계를 10으로 나눕니다. 월할 계산은 하지 않습니다.</td>
 </tr>
 <tr>
 <td>5</td>
-<td>P231은 중위~대위다. 소령 불가, 대위 가능</td>
-<td>훈령 제15조 제2항. priority가 작은 쪽이 상위다.</td>
+<td>P231은 중위~대위입니다. 소령은 불가하고 대위는 가능합니다.</td>
+<td>훈령 제15조 제2항. priority가 작은 쪽이 상위입니다.</td>
 </tr>
 </tbody>
 </table>
-<p>이 예제의 심의 이력은 직위당 한 번입니다. 여러 번 개정된 자료로 확장할 때는 각 심의 직전과 직후의 범위를 함께 저장해야 합니다.</p>
-<h2 id="정답을-자동-대조하기">정답을 자동 대조하기<a class="anchor" href="#정답을-자동-대조하기" title="Permanent link">#</a></h2>
-<p>터미널에서 <code>uv run lab.py verify</code>를 실행합니다. <a href="https://github.com/uengine-oss/ontological-studio-skills/blob/main/data/questions.txt">질문 원문</a> 순서대로 <a href="https://github.com/uengine-oss/ontological-studio-skills/tree/main/questions">참조 Cypher와 JSON</a>을 대조합니다. 이 검사는 고정 쿼리를 공식 MCP로 실행합니다. Claude가 작성한 쿼리는 별도로 비교하세요.</p>
+<p>질문 5에서 Claude는 같은 직군의 정보과장(P230)은 소령이 가능하다는 <strong>반례</strong>도 직접 찾아 보여 주었습니다. 같은 계급이라도 직위의 범위에 따라 답이 달라지므로 계급 이름만으로 판단하지 않았습니다. 소령을 꼭 배정해야 한다면 제15조 제3항에 따라 편제 심의로 계급 기준을 올리고 개정 이력에 근거를 남겨야 합니다. 이 예제의 심의 이력은 직위당 한 번입니다. 여러 번 개정된 자료로 확장할 때는 각 심의 직전과 직후의 범위를 함께 저장해야 합니다.</p>
+<figure><a href="img/ask-q5.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="질문 5 — 소령 불가, 대위 가능, 반례 정보과장" src="img/ask-q5.webp" loading="lazy" decoding="async"></a><figcaption>질문 5 — 소령 불가, 대위 가능, 반례 정보과장</figcaption></figure>
+<h2 id="정답을-말로-대조합니다">정답을 말로 대조합니다<a class="anchor" href="#정답을-말로-대조합니다" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>저장소의 정답 대조(verify)를 돌려서, 방금 네가 답한 다섯 개와 기대값이 같은지
+표로 비교해 줘. 다르면 어느 기준 때문인지도.
+</code></pre></div>
+
+<figure><a href="img/ask-verify.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="다섯 문항 대조표" src="img/ask-verify.webp" loading="lazy" decoding="async"></a><figcaption>다섯 문항 대조표</figcaption></figure>
+<p>Claude가 저장소의 검증을 실행하고(질문 원문 순서대로 <a href="https://github.com/uengine-oss/ontological-studio-skills/tree/main/questions">참조 Cypher와 JSON</a>을 공식 MCP로 대조) 자신의 답과 기대값을 한 표로 비교합니다. 다섯 문항이 모두 일치했습니다. Claude는 한계도 짚었습니다. 질문 4의 “정원 증감”에 순증감 +17명만 답했지만 기대값에는 절댓값 합 51명도 있어, 두 지표를 모두 적는 편이 더 정확했습니다. 질문의 단어가 모호할 때는 지표를 둘 다 요구하세요. 이 검사는 고정 쿼리를 실행하므로 Claude가 작성한 쿼리는 별도로 비교해야 합니다.</p>
+<h2 id="막히면">막히면<a class="anchor" href="#막히면" title="Permanent link">#</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>context deadline exceeded</code>로 neo4j에 연결하지 못함</strong>: Neo4j 컨테이너가 멈춘 경우가 많습니다. Claude에게 “두 서비스가 떠 있는지 확인하고 멈췄으면 시작해 줘”라고 한 뒤 <code>/mcp</code>로 neo4j가 연결 상태인지 봅니다. 다른 프로젝트의 컨테이너를 멈추지 않도록 주의합니다.</li>
+<li><strong>Claude가 근거 없이 숫자를 답한다</strong>: “쿼리를 실행한 결과가 아니면 답하지 마”라고 못 박습니다. 스킬은 연결 실패 시 추측하지 않고 멈추도록 되어 있습니다.</li>
+<li><strong>수치가 다름</strong>: 기준일(최신일 한 번), 계급 순서(priority는 작을수록 상위), 철회·비활성 제외, 복합 키(부대+계급) 순서로 점검하게 합니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>Q1. 충원율을 부대코드 하나만으로 조인하면 어떤 문제가 생기나요? (정답 보기)</summary>
+<p>정원 2행과 현원 2행이 4쌍으로 곱해져 값이 부풀려집니다. 부대와 계급을 함께 맞춰야 2쌍이 됩니다. 현원은 기준일도 하나로 골라야 합니다.</p>
+</details>
+<details class="answer">
+<summary>Q2. 질문 3에서 편심-2026-021을 하나의 “상향 건”으로 묶으면 왜 틀리나요?</summary>
+<p>같은 심의 번호 안에 군의관(상향)과 통신과장(하향)이 함께 들어 있습니다. 직위별 상하한을 priority로 비교하고 하향은 제외합니다.</p>
+</details>
     </article>
-    <nav class="pager"><a class="prev" href="build.html"><span>이전</span>골든 퀘스천과 골든 커맨드로 설계하기</a><a class="next" href="act.html"><span>다음</span>골든 커맨드로 초안을 등록하고 취소하기</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 교육용 가상 데이터와 가상 규정을 사용합니다. 외부 전자결재 전송은 포함하지 않습니다.</footer>
+    <nav class="pager"><a class="prev" href="build.html"><span>이전</span>골든 퀘스천과 골든 커맨드로 설계하고 구축하기</a><a class="next" href="act.html"><span>다음</span>골든 커맨드로 초안을 등록하고 취소하기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 16일 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대와 관계가 없습니다. 외부 전자결재 전송은 포함하지 않습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#질문-1-보병부대는-몇-개인가요">질문 1. 보병부대는 몇 개인가요?</a></li><li><a href="#질문-2-어느-부대가-보고-대상인가요">질문 2. 어느 부대가 보고 대상인가요?</a></li><li><a href="#질문-35-직접-물어보세요">질문 3~5. 직접 물어보세요</a></li><li><a href="#정답을-자동-대조하기">정답을 자동 대조하기</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#질문-1-보병부대는-몇-개인가요">질문 1. 보병부대는 몇 개인가요?</a></li><li><a href="#질문-2-어느-부대가-보고-대상인가요">질문 2. 어느 부대가 보고 대상인가요?</a></li><li><a href="#질문-35-직접-물어보세요">질문 3~5. 직접 물어보세요</a></li><li><a href="#정답을-말로-대조합니다">정답을 말로 대조합니다</a></li><li><a href="#막히면">막히면</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

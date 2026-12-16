@@ -98,7 +98,7 @@ PRODUCTS = {
                 foot="이 교재의 화면과 수치는 2026년 12월 13일 Claude Code 2.1.341(만들기는 Opus 5.5, 에이전트 창은 Sonnet 5.5)로 실제로 실행해 얻었습니다. 회사 · 고객 · 사람 이름과 금액, 회의 녹음(합성 음성)은 모두 교육용으로 지어낸 것입니다. 모델이 쓰는 문장과 걸리는 시간은 실행할 때마다 달라질 수 있습니다.",
                 chapters=[("index", "시작하기"), ("build", "만들기"), ("anatomy", "만들기"), ("setup", "쓰기"), ("extend", "확장")]),
     "org-quota-claude": dict(name="국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB", page="axschool.html", pagelabel="AX School", og="quota.png", search="검색 (예: 골든 커맨드, 충원율, MCP)",
-                foot="교육용 가상 데이터와 가상 규정을 사용합니다. 외부 전자결재 전송은 포함하지 않습니다.",
+                foot="이 교재의 화면과 수치는 2026년 12월 16일 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대와 관계가 없습니다. 외부 전자결재 전송은 포함하지 않습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.",
                 chapters=[("index", "시작하기"), ("setup", "시작하기"), ("build", "온톨로지 구축"), ("ask", "검증과 실행"), ("act", "검증과 실행")]),
     "org-quota-agentic": dict(name="조직·정원 관리 AI 실습 · Ontological Studio × Process GPT", page="axschool.html", pagelabel="AX School", og="layers.webp", search="검색 (예: 충원율, 제8조, 골든 퀘스천, 가상 클래스, MCP)",
                 foot="이 교재의 화면과 수치는 2026년 12월 12~13일 Ontological Studio 0.1.4와 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대 · 사업과 관계가 없습니다. 모델이 쓰는 문장과 결과는 실행할 때마다 달라질 수 있습니다.",
