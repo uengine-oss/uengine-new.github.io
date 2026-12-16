@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>골든 퀘스천과 골든 커맨드로 설계하기 — 국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB 튜토리얼</title>
+<meta name="description" content="반복해서 정확히 답해야 하는 질문을 골든 퀘스천으로, 실행 전후를 검증할 업무 요청을 골든 커맨드로 정합니다. 둘을 함께 보면 조회에 필요한 관계와 변경 시 지켜야 할 조건이 드러납니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/org-quota-claude/build.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="골든 퀘스천과 골든 커맨드로 설계하기 — 국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB 튜토리얼">
+<meta property="og:description" content="반복해서 정확히 답해야 하는 질문을 골든 퀘스천으로, 실행 전후를 검증할 업무 요청을 골든 커맨드로 정합니다. 둘을 함께 보면 조회에 필요한 관계와 변경 시 지켜야 할 조건이 드러납니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/org-quota-claude/build.html">
+<meta property="og:image" content="https://www.uengine.org/docs/org-quota-claude/img/quota.png">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 골든 커맨드, 충원율, MCP)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>Claude Code로 국방정원관리체계 온톨로지 만들기</a></li>
+<li><a href="setup.html"><span class="n">01</span>두 서비스를 띄우고 원천 확인하기</a></li>
+</ul>
+<div class="nav-part">온톨로지 구축</div><ul>
+<li><a href="build.html" class="on" aria-current="page"><span class="n">02</span>골든 퀘스천과 골든 커맨드로 설계하기</a></li>
+</ul>
+<div class="nav-part">검증과 실행</div><ul>
+<li><a href="ask.html"><span class="n">03</span>골든 퀘스천 다섯 개로 그래프 검증하기</a></li>
+<li><a href="act.html"><span class="n">04</span>골든 커맨드로 초안을 등록하고 취소하기</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">온톨로지 구축<span class="chap">2</span></div>
+    <h1>골든 퀘스천과 골든 커맨드로 설계하기</h1>
+    <article>
+<blockquote>
+<p>반복해서 정확히 답해야 하는 질문을 골든 퀘스천으로, 실행 전후를 검증할 업무 요청을 골든 커맨드로 정합니다. 둘을 함께 보면 조회에 필요한 관계와 변경 시 지켜야 할 조건이 드러납니다.</p>
+</blockquote>
+<h2 id="설계-회의부터-시작합니다">설계 회의부터 시작합니다<a class="anchor" href="#설계-회의부터-시작합니다" title="Permanent link">#</a></h2>
+<p>Claude Code에서 아래 문장을 입력합니다. <a href="https://github.com/uengine-oss/ontological-studio-skills/blob/main/data/intent.txt">업무 의도</a>의 Oracle, PostgreSQL, MySQL은 원래 시스템 설명입니다. 이번에는 각 원천의 필요한 열만 가상 CSV로 가져왔습니다.</p>
+<div class="hl"><pre><span></span><code>/ontology-brief-draft data의 질문 5개와 명령 3개를 읽어 줘. 정원과 현원을
+부대코드 하나로 연결하면 어떤 문제가 생길까? 승인 책임자와 취소할 수 있는
+대상까지 표로 정리하고 아직 적재하지 마.
+</code></pre></div>
+
+<p>예를 들어 정원 2행과 현원 2행을 부대 하나로만 묶으면 4쌍이 생깁니다. 계급까지 맞춰야 두 쌍이 됩니다. 현원에는 날짜가 하나 더 있으므로 기준일도 골라야 합니다.</p>
+<h2 id="문서에서-규칙을-찾습니다">문서에서 규칙을 찾습니다<a class="anchor" href="#문서에서-규칙을-찾습니다" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>문서 원본</th>
+<th>읽을 부분</th>
+<th>설계에 남길 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/uengine-oss/ontological-studio-skills/blob/main/data/01-부대편제관리훈령.md">부대 편제 관리 훈령</a></td>
+<td>제7·12·15조</td>
+<td>분류 예외, 계획 근거, 계급 상하한</td>
+</tr>
+<tr>
+<td><a href="https://github.com/uengine-oss/ontological-studio-skills/blob/main/data/02-정원관리규정.md">정원 관리 규정</a></td>
+<td>제2·5·8조</td>
+<td>복합 키, 최신일, 승인 경계</td>
+</tr>
+<tr>
+<td><a href="https://github.com/uengine-oss/ontological-studio-skills/blob/main/data/03-부대계획업무지침.md">부대계획 업무 지침</a></td>
+<td>4·5절</td>
+<td>작업지 검증, 상신 전 검토</td>
+</tr>
+</tbody>
+</table>
+<p>문서 번호와 조 번호를 합쳐 Rule 키를 만듭니다. 예를 들어 02-8은 정원 관리 규정 제8조입니다. lab.py가 제목을 기준으로 본문을 나눕니다. 조항을 적용하는 조건식은 사람이 검토할 수 있게 Cypher 파일에 따로 적었습니다.</p>
+<div class="hl"><pre><span></span><code>Unit ─CURRENT→ Roster ─INCLUDES→ Position ←CHANGED─ Review
+Unit ─HAS_QUOTA→ Quota ─GRADE→ Rank ←GRADE─ Staff ←HAS_STAFF─ Unit
+Plan ─FOR_UNIT→ Unit       Plan ─CHANGE {delta}→ Rank
+Plan ─GOVERNED_BY→ Rule    Draft ─REQUESTS→ Position
+</code></pre></div>
+
+<h2 id="claude와-구축하고-직접-확인합니다">Claude와 구축하고 직접 확인합니다<a class="anchor" href="#claude와-구축하고-직접-확인합니다" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>/ontology-build 이 스냅샷의 설계를 승인합니다. build 폴더의 매핑과 위 키를
+비교하고 로컬 실습 DB에 적재해 줘. A1110에서 현행 편제표를 거쳐
+통신부사관과 의무부사관까지 실제로 탐색해 줘.
+</code></pre></div>
+
+<p><a href="https://github.com/uengine-oss/ontological-studio-skills/tree/main/build">적재 쿼리</a>는 MindsDB에서 조회한 행을 $rows로 받습니다. 실행기를 직접 돌리려면 별도 터미널에서 <code>uv run lab.py build</code>를 실행합니다. 이 명령은 전용 Neo4j 드라이버로 유일성 제약을 만들고 데이터 적재를 한 트랜잭션으로 묶습니다. 같은 스냅샷을 다시 넣으면 동일한 업무 키를 찾습니다.</p>
+<p>다음 쿼리를 read-cypher로 실행해 보세요.</p>
+<div class="hl"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(:</span><span class="n">Unit</span><span class="w"> </span><span class="p">{</span><span class="n">id</span><span class="p">:</span><span class="s">&#39;A1110&#39;</span><span class="p">})</span><span class="o">-[</span><span class="p">:</span><span class="n">CURRENT</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="o">-[</span><span class="n">x</span><span class="p">:</span><span class="n">INCLUDES</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="o">[</span><span class="s">&#39;P410&#39;</span><span class="p">,</span><span class="s">&#39;P412&#39;</span><span class="o">]</span>
+<span class="k">RETURN</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">id</span><span class="p">,</span><span class="n">p</span><span class="p">.</span><span class="n">pname</span><span class="p">,</span><span class="n">x</span><span class="p">.</span><span class="n">slots</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span>
+</code></pre></div>
+
+<p>TE10039에서 통신부사관 2자리, 의무부사관 2자리가 나옵니다. 이 값은 편제표의 직위 수입니다. 앞에서 확인한 계급별 정원 11명과 9명은 그 부대의 같은 계급 전체를 센 값입니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="setup.html"><span>이전</span>두 서비스를 띄우고 원천 확인하기</a><a class="next" href="ask.html"><span>다음</span>골든 퀘스천 다섯 개로 그래프 검증하기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 교육용 가상 데이터와 가상 규정을 사용합니다. 외부 전자결재 전송은 포함하지 않습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#설계-회의부터-시작합니다">설계 회의부터 시작합니다</a></li><li><a href="#문서에서-규칙을-찾습니다">문서에서 규칙을 찾습니다</a></li><li><a href="#claude와-구축하고-직접-확인합니다">Claude와 구축하고 직접 확인합니다</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
