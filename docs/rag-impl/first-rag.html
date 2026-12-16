@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>첫 RAG 만들기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼</title>
+<meta name="description" content="PDF 다섯 개를 읽어(파싱) → 조각으로 자르고(청킹) → 숫자 벡터로 바꿔 Chroma에 넣고(임베딩) → 질문과 가까운 조각을 찾아(검색) → 그 조각만 근거로 모델이 답하게 합니다(생성). 프롬프트 다섯 개로 Claude Code에게 한 단계씩 시킵니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/rag-impl/first-rag.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="첫 RAG 만들기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼">
+<meta property="og:description" content="PDF 다섯 개를 읽어(파싱) → 조각으로 자르고(청킹) → 숫자 벡터로 바꿔 Chroma에 넣고(임베딩) → 질문과 가까운 조각을 찾아(검색) → 그 조각만 근거로 모델이 답하게 합니다(생성). 프롬프트 다섯 개로 Claude Code에게 한 단계씩 시킵니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/rag-impl/first-rag.html">
+<meta property="og:image" content="https://www.uengine.org/docs/rag-impl/img/rag-ch3-answer-sources.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>RAG 구현 실습 · 파싱에서 에이전트까지 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: Docling, BM25, 리랭커, RRF, SSE, RAGAS, MCP, tool calling)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">실습</div><ul>
+<li><a href="first-rag.html" class="on" aria-current="page"><span class="n">01</span>첫 RAG 만들기</a></li>
+<li><a href="better-search.html"><span class="n">02</span>검색 품질 올리기</a></li>
+<li><a href="service.html"><span class="n">03</span>웹 서비스로 묶기</a></li>
+<li><a href="ragas.html"><span class="n">04</span>RAGAS로 재고 고치기</a></li>
+<li><a href="agentic.html"><span class="n">05</span>에이전트와 MCP로 넓히기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">실습<span class="chap">1</span></div>
+    <h1>첫 RAG 만들기</h1>
+    <article>
+<blockquote>
+<p>PDF 다섯 개를 읽어(파싱) → 조각으로 자르고(청킹) → 숫자 벡터로 바꿔 Chroma에 넣고(임베딩) → 질문과 가까운 조각을 찾아(검색) → 그 조각만 근거로 모델이 답하게 합니다(생성). 프롬프트 다섯 개로 Claude Code에게 한 단계씩 시킵니다.</p>
+</blockquote>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>ch1/</code> — <code>1_parse.py</code> · <code>2_chunk_index.py</code> · <code>3_search.py</code> · <code>4_rag.py</code>, 그리고 공용 <code>common.py</code></p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>RAG는 네 단계입니다. 한 번에 다 만들라고 하지 않고 <strong>한 단계씩 시키고 결과를 확인</strong>하는 것이 이 장의 요령입니다. 단계마다 눈으로 확인할 출력이 있어야 어디서 틀어졌는지 알 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>하는 일</th>
+<th>확인할 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>파싱</td>
+<td>PDF에서 글자를 꺼냅니다</td>
+<td>글자가 깨지지 않았는가, 표는 어떻게 나오는가</td>
+</tr>
+<tr>
+<td>청킹</td>
+<td>검색 단위로 자릅니다</td>
+<td>조각이 너무 길거나 너무 잘게 잘리지 않았는가</td>
+</tr>
+<tr>
+<td>임베딩 · 저장</td>
+<td>조각을 벡터로 바꿔 Chroma에 넣습니다</td>
+<td>개수가 맞는가</td>
+</tr>
+<tr>
+<td>검색 · 생성</td>
+<td>가까운 조각을 찾아 모델에게 근거로 줍니다</td>
+<td>정답 조각이 위에 오는가, 근거 없는 질문에 모른다고 하는가</td>
+</tr>
+</tbody>
+</table>
+<h2 id="따라-하기-①-준비">따라 하기 ① 준비<a class="anchor" href="#따라-하기-①-준비" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>실습 폴더와 파이썬 환경을 만들게 합니다.</strong> 빈 폴더에서 Claude Code를 실행하고 요청합니다.
+
+
+<div class="hl"><pre><span></span><code>RAG 실습용 폴더 rag-lab 을 만들고, uv 로 파이썬 3.12 가상환경을 만든 뒤 chromadb, sentence-transformers, pypdf, langchain-text-splitters, openai 를 설치해 줘. LLM 은 OpenAI 호환 API 를 쓸 건데 LLM_BASE_URL, LLM_API_KEY, LLM_MODEL 세 환경 변수만 읽는 common.py 에 chat(prompt, system=None) 함수로 만들어 줘. 키는 .env 에 두고 git 에는 올리지 않게 .gitignore 도 만들어 줘.
+</code></pre></div>
+
+
+</li>
+<li><strong><code>.env</code>에 내 값을 적고 불러옵니다.</strong> 키는 Claude에게 보여 주지 말고 직접 적습니다.
+
+
+<div class="hl"><pre><span></span><code>cat<span class="w"> </span>&gt;<span class="w"> </span>.env<span class="w"> </span><span class="s">&lt;&lt;&#39;EOF&#39;</span>
+<span class="s">LLM_BASE_URL=https://api.openai.com/v1</span>
+<span class="s">LLM_API_KEY=sk-...</span>
+<span class="s">LLM_MODEL=gpt-4.1-mini</span>
+<span class="s">EOF</span>
+<span class="nb">set</span><span class="w"> </span>-a<span class="p">;</span><span class="w"> </span>.<span class="w"> </span>./.env<span class="p">;</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>+a
+</code></pre></div>
+
+
+</li>
+<li><strong>실습 PDF를 <code>data/</code>에 넣습니다.</strong> <a href="rag-impl-lab.zip">실습 코드</a>의 <code>data/*.pdf</code> 다섯 개를 복사합니다.</li>
+</ol>
+<h2 id="따라-하기-②-한-단계씩-시키기">따라 하기 ② 한 단계씩 시키기<a class="anchor" href="#따라-하기-②-한-단계씩-시키기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>파싱 — 글자를 꺼내 봅니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>data 폴더의 PDF 를 pypdf 로 읽어서 페이지마다 파일 이름, 쪽 번호, 글자 수, 첫 60자를 출력하고 pages.json 으로 저장하는 1_parse.py 를 만들어서 돌려 봐.
+</code></pre></div>
+
+
+
+
+<div class="hl"><pre><span></span><code>복지규정.pdf 1 540 자: 한빛전자 복지 규정 (가상) 제1조 (복지포인트) 전 직원에게 연 120만 포인트를 1월에 일괄 지급한다.
+재택근무규정.pdf 1 395 자: 한빛전자 재택근무 규정 (가상) 제1조 (대상) 입사 6개월이 지난 직원은 주 2일까지 재택근무를 신청할 수
+정보보안규정.pdf 1 429 자: 한빛전자 정보보안 규정 (가상) 제1조 (비밀번호) 비밀번호는 12자 이상으로 영문, 숫자, 특수문자를 섞어
+출장비규정.pdf 1 368 자: 한빛전자 출장비 규정 (가상) 제1조 (적용 범위) 편도 50킬로미터 이상의 업무 출장에 이 규정을 적용한다
+휴가규정.pdf 1 512 자: 한빛전자 휴가 규정 (가상) 제1조 (목적) 이 규정은 한빛전자 임직원의 휴가 종류와 신청 절차를 정한다.
+</code></pre></div>
+
+
+
+글자는 정상적으로 나옵니다. 표가 어떻게 나오는지는 2장에서 다시 봅니다.
+</li>
+<li><strong>청킹 · 저장 — 조각으로 잘라 Chroma에 넣습니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>pages.json 을 읽어 langchain 의 RecursiveCharacterTextSplitter(300자, 겹침 50, 구분자는 &#39;\n제&#39;, 줄바꿈, &#39;. &#39;, 공백 순)로 자르고, 임베딩은 로컬 모델 BAAI/bge-m3 를 sentence-transformers 로 써서 chroma 폴더(PersistentClient)의 rules 컬렉션에 저장하는 2_chunk_index.py 를 만들어 돌려 줘. 각 조각의 메타데이터에 파일 이름과 쪽 번호를 넣어 줘.
+</code></pre></div>
+
+
+
+
+<div class="hl"><pre><span></span><code>청크 10 개 저장 / 컬렉션 크기 10
+</code></pre></div>
+
+
+
+처음 실행하면 모델(약 2GB)을 내려받느라 몇 분 걸립니다.
+</li>
+<li><strong>검색 — 질문과 가까운 조각을 찾아봅니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>명령줄 인자로 질문을 받아 rules 컬렉션에서 가장 가까운 3개를 거리와 함께 출력하는 3_search.py 를 만들어 줘.
+</code></pre></div>
+
+
+
+
+<div class="hl"><pre><span></span><code>python<span class="w"> </span>3_search.py<span class="w"> </span><span class="s2">&quot;부장이 해외 출장 가면 숙박비는 얼마까지?&quot;</span>
+</code></pre></div>
+
+
+
+
+<div class="hl"><pre><span></span><code>[출장비규정.pdf p1 거리 0.366] 한빛전자 출장비 규정 (가상) 제1조 (적용 범위) 편도 50킬로미터 이상의 업무 출장에 이 규정을 적용한다. 제2조 (직급별 일비·숙박비) 직급 일비(원) …
+[복지규정.pdf p1 거리 0.528] 제4조 (경조금) 결혼 시 본인 50만 원, 자녀 30만 원을 지급한다. …
+[재택근무규정.pdf p1 거리 0.531] 제4조 (장비 지원) 재택근무 지원금으로 월 5만 원의 통신비를 지급한다. …
+</code></pre></div>
+
+
+
+거리가 작을수록 가깝습니다. 첫 조각에 정답(출장비 표)이 들어 있습니다. 반면 「자녀 결혼하면 휴가 며칠이야?」를 찾으면 1위가 경조휴가 표가 있는 조각이 <strong>아니라</strong> 휴가 규정의 앞부분(제1~2조)으로 나옵니다. 이런 어긋남을 2장에서 줄입니다.
+</li>
+<li><strong>생성 — 찾은 조각만 근거로 답하게 합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>3_search 의 검색을 함수로 만들고, 상위 4개 조각을 [자료]로 넣어 LLM 에게 묻는 4_rag.py 를 만들어 줘. 시스템 프롬프트는 「자료만 근거로 한국어로 답하고, 자료에 없으면 &#39;자료에 없습니다&#39;라고 하고, 답 끝에 출처를 (파일 p쪽)으로 적어라」로 해 줘.
+</code></pre></div>
+
+
+
+
+<div class="hl"><pre><span></span><code>python<span class="w"> </span>4_rag.py<span class="w"> </span><span class="s2">&quot;부장이 해외 출장 가면 숙박비는 얼마까지 돼?&quot;</span>
+python<span class="w"> </span>4_rag.py<span class="w"> </span><span class="s2">&quot;자녀가 결혼하면 휴가는 며칠이야?&quot;</span>
+python<span class="w"> </span>4_rag.py<span class="w"> </span><span class="s2">&quot;회사 주차장은 어디야?&quot;</span>
+</code></pre></div>
+
+
+
+
+<div class="hl"><pre><span></span><code>부장이 해외 출장 갈 경우 숙박비는 **280달러**까지 인정됩니다.
+(출장비규정.pdf p1)
+
+자녀가 결혼하면 경조휴가로 **1일**입니다.
+(휴가규정.pdf p1)
+
+자료에 없습니다 (휴가규정.pdf p1, 출장비규정.pdf p1, 정보보안규정.pdf p1, 재택근무규정.pdf p1)
+</code></pre></div>
+
+
+
+세 번째 답이 중요합니다. 문서에 없는 내용을 묻자 답을 지어내지 않고 「자료에 없습니다」라고 답했습니다. 근거를 문서로 제한하는 것이 RAG의 핵심입니다.
+</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">프롬프트는 길게 한 번보다 짧게 여러 번</p>
+<p>처음부터 「파싱하고 자르고 저장하고 검색하고 답하는 시스템을 다 만들어 줘」라고 하면 결과는 나오지만 어느 단계가 약한지 알 수 없습니다. 위처럼 단계마다 출력을 확인하면 2장에서 <strong>어디를 고칠지</strong>가 보입니다. Claude Code가 작업하는 동안 다음 요청을 미리 말해 두어도 됩니다(작업이 쌓입니다).</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">오픈소스 RAG 앱도 같은 구조입니다</p>
+<p>Open WebUI 같은 오픈소스 RAG 앱을 내려받아 키만 넣고 띄워도 업로드 · 검색 · 답변이 됩니다. 이 교재에서는 실행하지 않았습니다. 내부가 위 네 단계(파싱 → 청킹 → 임베딩 → 검색)와 같다는 것을 알고 보면 설정 화면의 「청크 크기」 「Top K」 같은 항목이 무엇을 바꾸는지 이해됩니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>ModuleNotFoundError</code></strong> — 가상환경이 켜져 있는지 확인합니다. <code>uv run python 3_search.py …</code>로 실행하면 가상환경을 알아서 씁니다.</li>
+<li><strong>첫 실행이 멈춘 것처럼 보임</strong> — 임베딩 모델을 내려받는 중입니다. 터미널에 <code>Loading weights</code>가 보이면 기다립니다.</li>
+<li><strong><code>KeyError: 'LLM_BASE_URL'</code></strong> — <code>.env</code>를 불러오지 않았습니다. <code>set -a; . ./.env; set +a</code>를 다시 실행합니다.</li>
+<li>더 많은 항목은 <a href="troubleshooting.html">문제 해결</a>에 있습니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>검색 결과 1위가 정답 조항이 아니어도 답이 맞을 수 있는 이유는 무엇이고, 그래도 개선해야 하는 이유는 무엇인가요?</summary>
+<p>이 실습은 상위 4개 조각을 모두 모델에게 줍니다. 정답 조각이 2~4위에 있으면 모델이 찾아 씁니다. 그러나 조각을 더 많이 줄수록 비용이 늘고, 관련 없는 내용이 섞이면 틀린 답이 나올 위험이 커지며, 문서가 수천 쪽이 되면 정답 조각이 4위 밖으로 밀립니다. 그래서 정답을 <strong>위로</strong> 올리는 일이 필요합니다.</p>
+</details>
+<details class="answer">
+<summary>「회사 주차장은 어디야?」에 「자료에 없습니다」가 나온 것은 어느 단계가 한 일인가요?</summary>
+<p>생성 단계의 시스템 프롬프트입니다. 검색은 문서에 없는 질문에도 항상 <strong>가장 가까운 조각</strong>을 돌려줍니다(거리가 크더라도). 모른다고 답하게 하는 것은 「자료만 근거로, 없으면 없다고」라는 지시입니다.</p>
+</details>
+<details class="answer">
+<summary>청크 크기를 30자로 줄이면 무엇이 문제인가요?</summary>
+<p>한 조항이 여러 조각으로 쪼개져 정답에 필요한 숫자(예: 「부장 이상」과 「280」)가 서로 다른 조각에 들어갈 수 있습니다. 너무 크면 한 조각에 여러 주제가 섞여 검색이 부정확해집니다. 문서 구조(조항, 제목)에 맞춰 자르는 방법은 2장에서 다룹니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="index.html"><span>이전</span>시작하기</a><a class="next" href="better-search.html"><span>다음</span>검색 품질 올리기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 16일 Python 3.12, Chroma 1.5, Docling, BAAI/bge-m3(임베딩), BAAI/bge-reranker-v2-m3, RAGAS 0.4.4, LangGraph, mcp 1.30으로 가상 회사 「한빛전자」의 규정 PDF 5종을 실제로 처리해 얻었습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이의 추론 모델이며, 모델이 쓰는 문장과 점수는 실행할 때마다 달라질 수 있습니다. 회사와 규정 내용은 모두 가상입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-준비">따라 하기 ① 준비</a></li><li><a href="#따라-하기-②-한-단계씩-시키기">따라 하기 ② 한 단계씩 시키기</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

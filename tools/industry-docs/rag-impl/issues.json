@@ -1,0 +1,101 @@
+[
+ {
+  "id": "py39",
+  "장": 1,
+  "단계": "설치",
+  "증상": "시스템 python3 가 3.9 라 최신 패키지를 쓸 수 없음",
+  "원인": "시스템 Python 이 오래됨",
+  "조치": "uv venv --python 3.12 .venv",
+  "확인": "확인(venv 로 chromadb·langchain·docling·ragas 임포트 성공)",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "embed-502",
+  "장": 1,
+  "단계": "연결",
+  "증상": "POST {base}/embeddings → 502 Bad Gateway (nginx)",
+  "원인": "사내 게이트웨이가 임베딩 엔드포인트를 열지 않음",
+  "조치": "임베딩은 로컬 BAAI/bge-m3(sentence-transformers)로",
+  "확인": "확인",
+  "범위": "우리 환경에서만",
+  "제품결함": false
+ },
+ {
+  "id": "multipart",
+  "장": 3,
+  "단계": "서버 기동",
+  "증상": "RuntimeError: Form data requires \"python-multipart\" to be installed.",
+  "원인": "FastAPI 파일 업로드 의존 패키지 누락",
+  "조치": "pip install python-multipart",
+  "확인": "확인(설치 후 업로드 성공)",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "port-busy",
+  "장": 3,
+  "단계": "서버 기동",
+  "증상": "uvicorn 이 뜨지 않았는데 http://localhost:8765/ 가 Not Found",
+  "원인": "그 포트를 이미 다른 프로그램이 사용 중(내가 띄운 것 아님)",
+  "조치": "다른 포트(8790)로 띄움. 남의 프로세스는 끄지 않음",
+  "확인": "확인",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "mcp2",
+  "장": 5,
+  "단계": "MCP",
+  "증상": "ModuleNotFoundError: No module named 'mcp.server.fastmcp' ... This is mcp 2.x, where FastMCP was renamed to MCPServer",
+  "원인": "pip 가 mcp 2.x 를 설치 — API 이름 변경",
+  "조치": "pip install \"mcp<2\" (1.30 에서 확인)",
+  "확인": "확인",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "mcp-closed",
+  "장": 5,
+  "단계": "MCP",
+  "증상": "mcp.shared.exceptions.MCPError: Connection closed (클라이언트)",
+  "원인": "서버가 임포트 오류로 시작 직후 종료, 클라이언트에는 원인이 안 보임",
+  "조치": "서버를 직접 실행해 오류 확인",
+  "확인": "확인",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "ragas-gen",
+  "장": 4,
+  "단계": "평가",
+  "증상": "LLM returned 1 generations instead of requested 3. Proceeding with 1 generations.",
+  "원인": "모델 서버가 n>1 생성을 지원하지 않음",
+  "조치": "무시 가능(점수는 계산됨)",
+  "확인": "확인(점수 산출됨)",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "reasoning-delay",
+  "장": 3,
+  "단계": "스트리밍",
+  "증상": "첫 글자가 늦게 나옴(delta.content 전에 reasoning_content)",
+  "원인": "추론 모델의 사고 시간",
+  "조치": "검색어 이벤트를 먼저 보냄",
+  "확인": "확인",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "hf-download",
+  "장": 1,
+  "단계": "설치",
+  "증상": "Loading weights / unauthenticated requests to the HF Hub 경고, 첫 실행 지연",
+  "원인": "모델 최초 내려받기",
+  "조치": "기다림, HF_TOKEN 설정 시 빨라짐",
+  "확인": "확인 못 함(HF_TOKEN 효과는 시험하지 않음)",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ }
+]

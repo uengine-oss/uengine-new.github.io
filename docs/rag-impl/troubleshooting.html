@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문제 해결 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼</title>
+<meta name="description" content="이 교재를 만들면서 실제로 막혔던 부분과 해결 방법을 단계별로 모았습니다. 오류 문구는 검색할 수 있도록 그대로 적었습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/rag-impl/troubleshooting.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="문제 해결 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼">
+<meta property="og:description" content="이 교재를 만들면서 실제로 막혔던 부분과 해결 방법을 단계별로 모았습니다. 오류 문구는 검색할 수 있도록 그대로 적었습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/rag-impl/troubleshooting.html">
+<meta property="og:image" content="https://www.uengine.org/docs/rag-impl/img/rag-ch3-answer-sources.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>RAG 구현 실습 · 파싱에서 에이전트까지 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: Docling, BM25, 리랭커, RRF, SSE, RAGAS, MCP, tool calling)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">실습</div><ul>
+<li><a href="first-rag.html"><span class="n">01</span>첫 RAG 만들기</a></li>
+<li><a href="better-search.html"><span class="n">02</span>검색 품질 올리기</a></li>
+<li><a href="service.html"><span class="n">03</span>웹 서비스로 묶기</a></li>
+<li><a href="ragas.html"><span class="n">04</span>RAGAS로 재고 고치기</a></li>
+<li><a href="agentic.html"><span class="n">05</span>에이전트와 MCP로 넓히기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html" class="on" aria-current="page"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">부록<span class="chap"></span></div>
+    <h1>문제 해결</h1>
+    <article>
+<blockquote>
+<p>이 교재를 만들면서 실제로 막혔던 부분과 해결 방법을 단계별로 모았습니다. 오류 문구는 검색할 수 있도록 그대로 적었습니다.</p>
+</blockquote>
+<h2 id="설치-실행">설치 · 실행<a class="anchor" href="#설치-실행" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>시스템 <code>python3 --version</code>이 3.9</td>
+<td>최신 패키지(Docling, LangGraph, RAGAS)가 3.10~3.11 이상을 요구하는 경우가 많습니다</td>
+<td><code>uv venv --python 3.12 .venv</code>로 새로 받아 씁니다. 이후 <code>uv pip install --python .venv/bin/python …</code></td>
+</tr>
+<tr>
+<td>첫 실행이 한참 멈춘 것처럼 보임, <code>Loading weights</code>·<code>unauthenticated requests to the HF Hub</code> 경고</td>
+<td>임베딩(bge-m3)·리랭커 모델을 처음 내려받는 중(각 약 2GB). 경고는 무시해도 됩니다</td>
+<td>기다립니다. 자주 내려받는다면 <code>HF_TOKEN</code>을 설정해 속도를 높일 수 있습니다. 사내망이면 프록시나 미러가 필요할 수 있습니다</td>
+</tr>
+<tr>
+<td>Docling 변환이 오래 걸림</td>
+<td>첫 실행에 모델을 받고, 쪽 수에 비례해 오래 걸립니다</td>
+<td>변환한 마크다운을 저장해 두고 다시 씁니다</td>
+</tr>
+<tr>
+<td><code>KeyError: 'LLM_BASE_URL'</code></td>
+<td>환경 변수를 불러오지 않음</td>
+<td><code>set -a; . ./.env; set +a</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="연결-모델">연결 · 모델<a class="anchor" href="#연결-모델" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>임베딩 API가 <code>502 Bad Gateway</code></td>
+<td>사내 게이트웨이가 채팅(<code>/chat/completions</code>)만 열고 <code>/embeddings</code>는 열지 않았습니다(우리 환경)</td>
+<td>이 교재처럼 임베딩은 로컬 모델(sentence-transformers)로 합니다</td>
+</tr>
+<tr>
+<td>첫 글자가 한참 뒤에 나옴</td>
+<td>추론 모델은 답하기 전에 먼저 생각합니다(<code>reasoning_content</code>). 스트림의 <code>delta.content</code>는 그 뒤에 옵니다</td>
+<td>화면에 「검색어」 이벤트를 먼저 보여 줍니다(3장). 빠른 응답이 중요하면 추론이 없는 모델을 씁니다</td>
+</tr>
+<tr>
+<td>401 <code>Incorrect API key</code></td>
+<td>키 만료 또는 오타</td>
+<td><code>curl -H "Authorization: Bearer $LLM_API_KEY" $LLM_BASE_URL/models</code>로 먼저 확인합니다(키를 화면에 출력하지 않습니다)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="구축-서비스3장">구축 · 서비스(3장)<a class="anchor" href="#구축-서비스3장" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RuntimeError: Form data requires "python-multipart" to be installed.</code></td>
+<td>FastAPI의 파일 업로드가 이 패키지를 씁니다</td>
+<td><code>pip install python-multipart</code></td>
+</tr>
+<tr>
+<td>서버를 띄웠는데 브라우저에 <code>Not Found</code></td>
+<td>그 포트를 이미 다른 프로그램이 쓰고 있어 서버가 뜨지 못했습니다</td>
+<td><code>lsof -i :&lt;포트&gt;</code>로 확인하고 다른 포트로 띄웁니다. 내가 띄우지 않은 프로그램은 끄지 않습니다</td>
+</tr>
+<tr>
+<td>답이 한꺼번에 나옴</td>
+<td>프록시가 응답을 모아서 보냅니다</td>
+<td>nginx는 <code>proxy_buffering off</code></td>
+</tr>
+<tr>
+<td>서버를 다시 켜면 대화 기록이 사라짐</td>
+<td>이 실습에서는 대화 기록을 서버 메모리에 둡니다</td>
+<td>운영에서는 DB나 Redis에 저장합니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="평가4장">평가(4장)<a class="anchor" href="#평가4장" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LLM returned 1 generations instead of requested 3. Proceeding with 1 generations.</code></td>
+<td>모델 서버가 한 번에 여러 후보를 생성하는 기능(<code>n=3</code>)을 지원하지 않습니다</td>
+<td>무시해도 됩니다. 점수는 1개 후보로 계산됩니다(분산이 조금 커질 수 있음)</td>
+</tr>
+<tr>
+<td>평가가 몹시 느림(질문 20개 × 4지표 ≈ 5분)</td>
+<td>지표마다 LLM을 여러 번 부르고, 추론 모델은 한 번 호출할 때마다 오래 걸립니다</td>
+<td>먼저 <code>limit</code>으로 3개만 돌려 확인하고, 전체는 백그라운드로 돌립니다</td>
+</tr>
+<tr>
+<td><code>answer_relevancy</code>가 유독 낮음</td>
+<td>짧은 답(「1일입니다.」)에서 되짚은 질문이 원래 질문과 멀어집니다</td>
+<td>질문을 반복하는 한 문장으로 답을 쓰게 합니다(4장)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="에이전트-mcp5장">에이전트 · MCP(5장)<a class="anchor" href="#에이전트-mcp5장" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ModuleNotFoundError: No module named 'mcp.server.fastmcp'</code></td>
+<td><code>mcp</code> 2.x는 <code>FastMCP</code>를 <code>MCPServer</code>로 이름을 바꿨습니다</td>
+<td><code>pip install "mcp&lt;2"</code>로 1.x를 쓰거나, 2.x 안내에 따라 <code>MCPServer</code>로 고칩니다</td>
+</tr>
+<tr>
+<td>클라이언트가 <code>MCPError: Connection closed</code></td>
+<td>서버 프로세스가 시작 직후 종료되었습니다(위 오류 등). 클라이언트에는 서버의 오류 문구가 보이지 않습니다</td>
+<td>서버를 터미널에서 직접 <code>python 2_mcp_server.py</code>로 실행해 오류를 확인합니다</td>
+</tr>
+<tr>
+<td>도구 호출이 일어나지 않음</td>
+<td>모델이 function calling을 지원하지 않음</td>
+<td>지원하는 모델로 바꿉니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="예외-상황">예외 상황<a class="anchor" href="#예외-상황" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>네트워크 · 프록시</strong>: 모델 내려받기와 API 호출이 프록시를 거치면 <code>HTTPS_PROXY</code>와 <code>HF_ENDPOINT</code>를 설정합니다.</li>
+<li><strong>API 키 만료 · 한도</strong>: 평가(4장)는 호출이 수백 번이므로 한도와 요금을 먼저 확인합니다.</li>
+<li><strong>메모리 · 디스크</strong>: 임베딩 + 리랭커 + Docling을 함께 올리면 메모리를 많이 씁니다(8GB 이하 환경은 시험하지 않았으므로 부족하면 더 작은 모델로 바꿉니다). 모델 파일만 5GB 안팎입니다.</li>
+<li><strong>칩 · OS</strong>: 이 교재는 Apple Silicon Mac에서 실행했고 Windows·Linux는 시험하지 않았습니다. Windows에서는 경로 구분자와 <code>set -a</code>(bash 전용) 대신 환경 변수를 직접 설정합니다.</li>
+<li><strong>한글</strong>: PDF에 글꼴이 포함되지 않았거나 스캔본(그림)이면 글자가 나오지 않습니다. 스캔본은 OCR 단계가 필요합니다(이 교재에서는 다루지 않음).</li>
+</ul>
+<h2 id="알려진-제약">알려진 제약<a class="anchor" href="#알려진-제약" title="Permanent link">#</a></h2>
+<ul>
+<li>실습 문서는 짧고 깨끗한 가상 문서 5개입니다. 하이브리드 · 리랭커의 효과는 문서가 많고 지저분할 때 달라질 수 있습니다.</li>
+<li>RAGAS 점수는 모델이 채점하므로 같은 입력도 실행할 때마다 조금 달라집니다. 작은 차이는 개선으로 보지 마세요.</li>
+<li>Open WebUI, Deepagents, 쿠버네티스 배포, LiteLLM, LangSmith는 이 교재에서 실행하지 않았습니다.</li>
+</ul>
+<h2 id="이-교재를-찍은-환경">이 교재를 찍은 환경<a class="anchor" href="#이-교재를-찍은-환경" title="Permanent link">#</a></h2>
+<p>공식 설치법과 다르게 진행한 점이 있습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이(추론 모델)를 썼습니다. 이 게이트웨이에는 임베딩 API가 없어 임베딩에는 로컬 모델을 썼습니다. 화면은 헤드리스 Chromium(Playwright)으로 찍었습니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="agentic.html"><span>이전</span>에이전트와 MCP로 넓히기</a><span></span></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 16일 Python 3.12, Chroma 1.5, Docling, BAAI/bge-m3(임베딩), BAAI/bge-reranker-v2-m3, RAGAS 0.4.4, LangGraph, mcp 1.30으로 가상 회사 「한빛전자」의 규정 PDF 5종을 실제로 처리해 얻었습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이의 추론 모델이며, 모델이 쓰는 문장과 점수는 실행할 때마다 달라질 수 있습니다. 회사와 규정 내용은 모두 가상입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#설치-실행">설치 · 실행</a></li><li><a href="#연결-모델">연결 · 모델</a></li><li><a href="#구축-서비스3장">구축 · 서비스(3장)</a></li><li><a href="#평가4장">평가(4장)</a></li><li><a href="#에이전트-mcp5장">에이전트 · MCP(5장)</a></li><li><a href="#예외-상황">예외 상황</a></li><li><a href="#알려진-제약">알려진 제약</a></li><li><a href="#이-교재를-찍은-환경">이 교재를 찍은 환경</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

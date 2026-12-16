@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검색 품질 올리기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼</title>
+<meta name="description" content="1장의 RAG는 정답 조각이 1위가 아닐 때가 있었습니다. 표의 구조까지 읽는 Docling, 조항 단위 청킹, 키워드(BM25)와 의미(벡터)를 합치는 하이브리드, 리랭커, 쿼리 확장을 **같은 질문 20개**로 견주어 무엇이 실제로 효과가 있는지 숫자로 봅니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/rag-impl/better-search.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="검색 품질 올리기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼">
+<meta property="og:description" content="1장의 RAG는 정답 조각이 1위가 아닐 때가 있었습니다. 표의 구조까지 읽는 Docling, 조항 단위 청킹, 키워드(BM25)와 의미(벡터)를 합치는 하이브리드, 리랭커, 쿼리 확장을 **같은 질문 20개**로 견주어 무엇이 실제로 효과가 있는지 숫자로 봅니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/rag-impl/better-search.html">
+<meta property="og:image" content="https://www.uengine.org/docs/rag-impl/img/rag-ch3-answer-sources.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>RAG 구현 실습 · 파싱에서 에이전트까지 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: Docling, BM25, 리랭커, RRF, SSE, RAGAS, MCP, tool calling)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">실습</div><ul>
+<li><a href="first-rag.html"><span class="n">01</span>첫 RAG 만들기</a></li>
+<li><a href="better-search.html" class="on" aria-current="page"><span class="n">02</span>검색 품질 올리기</a></li>
+<li><a href="service.html"><span class="n">03</span>웹 서비스로 묶기</a></li>
+<li><a href="ragas.html"><span class="n">04</span>RAGAS로 재고 고치기</a></li>
+<li><a href="agentic.html"><span class="n">05</span>에이전트와 MCP로 넓히기</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">실습<span class="chap">2</span></div>
+    <h1>검색 품질 올리기</h1>
+    <article>
+<blockquote>
+<p>1장의 RAG는 정답 조각이 1위가 아닐 때가 있었습니다. 표의 구조까지 읽는 Docling, 조항 단위 청킹, 키워드(BM25)와 의미(벡터)를 합치는 하이브리드, 리랭커, 쿼리 확장을 <strong>같은 질문 20개</strong>로 견주어 무엇이 실제로 효과가 있는지 숫자로 봅니다.</p>
+</blockquote>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>ragkit.py</code>(검색 부품) · <code>ch2/1_docling.py</code> · <code>ch2/2_compare.py</code> · <code>questions.json</code>(질문 20개와 정답 근거) · <code>md/</code>(Docling이 만든 마크다운)</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>검색이 틀리면 모델이 아무리 좋아도 답이 틀립니다. 개선 방법은 많지만 <strong>효과를 재지 않고 다 넣으면</strong> 느려지기만 합니다. 이 장에서는 방법을 하나씩 더하면서 같은 20문항에서 정답 조각이 상위에 오는지(적중률)를 잽니다.</p>
+<table>
+<thead>
+<tr>
+<th>방법</th>
+<th>고치려는 문제</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docling 파싱 · 조항 단위 청킹</td>
+<td>표가 풀어져 열 이름이 사라지거나 조항 중간에서 잘립니다</td>
+</tr>
+<tr>
+<td>BM25(키워드)</td>
+<td>「KTX」 「VPN」 같은 정확한 낱말은 의미 검색이 놓치기도 합니다</td>
+</tr>
+<tr>
+<td>하이브리드(RRF)</td>
+<td>키워드 검색과 의미 검색의 두 순위를 합칩니다</td>
+</tr>
+<tr>
+<td>리랭커</td>
+<td>후보를 질문과 <strong>함께</strong> 읽고 다시 순위를 매깁니다</td>
+</tr>
+<tr>
+<td>쿼리 확장</td>
+<td>「애 낳은 아내」처럼 규정에 없는 말투를 규정 용어로 바꿔 검색합니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="따라-하기-①-표를-제대로-읽기">따라 하기 ① 표를 제대로 읽기<a class="anchor" href="#따라-하기-①-표를-제대로-읽기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>두 파서를 견주게 합니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>data/출장비규정.pdf 를 pypdf 와 Docling(docling 패키지의 DocumentConverter)으로 각각 읽어서 표 부분을 나란히 출력하는 ch2/1_docling.py 를 만들어 줘. Docling 결과는 마크다운으로 내보내 저장해.
+</code></pre></div>
+
+
+
+
+<div class="hl"><pre><span></span><code>python<span class="w"> </span>ch2/1_docling.py
+</code></pre></div>
+
+
+
+pypdf는 표를 줄 단위로 풀어 <strong>열 이름이 사라집니다</strong>.
+
+
+<div class="hl"><pre><span></span><code>0 100,000 200
+부장 이상 50,000 130,000 280
+</code></pre></div>
+
+
+
+Docling은 표를 표로 읽습니다.
+
+
+<div class="hl"><pre><span></span><code>## 제2조 (직급별 일비·숙박비)
+
+| 직급    |   일비(원) |   국내 숙박비 상한(원) |   해외 숙박비 상한(달러) |
+|-------|---------|----------------|-----------------|
+| 사원·대리 |  30,000 |         80,000 |             150 |
+| 과장·차장 |  40,000 |        100,000 |             200 |
+| 부장 이상 |  50,000 |        130,000 |             280 |
+</code></pre></div>
+
+
+
+「280」이 <strong>해외 숙박비 상한(달러)</strong>이고 「부장 이상」의 값이라는 것을 모델이 읽을 수 있습니다. 제목(<code>## 제N조</code>)이 남아 있으니 그 제목을 기준으로 자를 수 있습니다.
+</li>
+<li><strong>조항 단위로 자르고 검색 부품을 한 파일로 모읍니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>Docling 마크다운(md/ 폴더)을 &#39;## &#39; 제목 단위로 자르고, chroma 에 저장한 뒤 ① 벡터 검색 ② BM25 키워드 검색(한글은 두 글자씩 끊어서) ③ 두 순위를 RRF 로 합치는 하이브리드 ④ BAAI/bge-reranker-v2-m3 CrossEncoder 리랭크 ⑤ LLM 으로 질문을 다른 표현 3개로 바꾸는 쿼리 확장 함수를 가진 ragkit.py 를 만들어 줘.
+</code></pre></div>
+
+
+
+완성본은 <a href="rag-impl-lab.zip">실습 코드</a>의 <code>ragkit.py</code>입니다. 하이브리드의 핵심은 아래 몇 줄입니다.
+
+
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">hybrid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">rrf_k</span><span class="o">=</span><span class="mi">60</span><span class="p">):</span>
+    <span class="n">score</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">ranked</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vector</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">keyword</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="mi">10</span><span class="p">)):</span>
+        <span class="k">for</span> <span class="n">r</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ranked</span><span class="p">):</span>
+            <span class="n">score</span><span class="p">[</span><span class="n">c</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]]</span> <span class="o">=</span> <span class="n">score</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">],</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="n">rrf_k</span> <span class="o">+</span> <span class="n">r</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="o">...</span>
+</code></pre></div>
+
+
+
+RRF(Reciprocal Rank Fusion)는 점수 대신 <strong>순위</strong>를 더하므로, 단위가 다른 두 검색의 점수를 맞출 필요가 없습니다.
+</li>
+</ol>
+<h2 id="따라-하기-②-같은-질문으로-견주기">따라 하기 ② 같은 질문으로 견주기<a class="anchor" href="#따라-하기-②-같은-질문으로-견주기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>질문 20개와 정답 근거를 준비합니다.</strong> <code>questions.json</code>의 각 항목에는 질문 · 정답이 들어 있는 파일 · 정답 조각에 반드시 있어야 할 낱말이 있습니다. 일부러 규정 말투가 아닌 질문(「장모님 상 당했을 때」 「애 낳은 아내 곁에」 「ChatGPT에 고객 정보를」)을 섞었습니다.
+
+
+<div class="hl"><pre><span></span><code><span class="p">{</span><span class="nt">&quot;q&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;애 낳은 아내 곁에 있으려면?&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;want&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;휴가규정.pdf&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;10일&quot;</span><span class="p">}</span>
+</code></pre></div>
+
+
+</li>
+<li><strong>다섯 가지 방법을 돌립니다.</strong>
+
+
+<div class="hl"><pre><span></span><code>questions.json 의 질문마다 ① 벡터만 ② BM25만 ③ 하이브리드 ④ 하이브리드+리랭커 ⑤ 쿼리 확장+하이브리드+리랭커로 검색해서, 상위 1개 / 상위 3개 안에 want 파일의 key 낱말이 든 조각이 있는 질문 수와 틀린 질문을 출력하는 ch2/2_compare.py 를 만들어 줘.
+</code></pre></div>
+
+
+
+
+<div class="hl"><pre><span></span><code>python<span class="w"> </span>ch2/2_compare.py
+</code></pre></div>
+
+
+
+| 방법 | 상위 1개 안에 정답 | 상위 3개 안에 정답 |
+|---|---|---|
+| 벡터만 | 18 / 20 | 19 / 20 |
+| BM25만 | 16 / 20 | 17 / 20 |
+| 하이브리드(RRF) | 17 / 20 | 18 / 20 |
+| 하이브리드 + 리랭커 | 19 / 20 | <strong>20 / 20</strong> |
+| 쿼리 확장 + 하이브리드 + 리랭커 | 19 / 20 | <strong>20 / 20</strong> |
+
+틀린 질문(상위 1개 기준)은 다음과 같습니다.
+
+- 벡터만: 「ChatGPT에 고객 정보를…」 「애 낳은 아내 곁에…」
+- BM25만: 「연차가 남았는데 다음 해에…」 「장모님 상…」 「사원이 부산 출장…」 「애 낳은 아내…」
+- 하이브리드 + 리랭커: 「애 낳은 아내 곁에…」 하나
+</li>
+</ol>
+<h2 id="결과를-어떻게-읽을까">결과를 어떻게 읽을까<a class="anchor" href="#결과를-어떻게-읽을까" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>하이브리드가 벡터 검색만 쓸 때보다 적중률이 낮았습니다</strong>(상위 1개 17 대 18). 하이브리드가 늘 낫다는 보장은 없습니다. 이 문서들은 짧고 깨끗해서 의미 검색만으로 충분했고, 키워드 검색(BM25)이 더 약했기(16) 때문에 합칠 때 순위가 흔들린 것으로 보입니다(원인까지 따로 검증하지는 않았습니다). 내 데이터에서 <strong>재 보기 전에는</strong> 모릅니다.</li>
+<li><strong>리랭커가 적중률을 가장 크게 올렸습니다</strong>(상위 3개 20/20). 검색은 질문과 조각을 따로 벡터로 만들어 견주지만, 리랭커는 둘을 한꺼번에 읽어 점수를 매깁니다. 정확하지만 느리므로 후보 8개 정도에만 씁니다.</li>
+<li><strong>쿼리 확장은 이 문항들에서는 적중률을 더 올리지 못했습니다</strong>(리랭커까지 쓰면 이미 20/20). 검색할 때 LLM을 한 번 더 부르는 비용이 들므로, 말투가 규정과 크게 다른 질문이 많을 때만 쓸 가치가 있습니다.</li>
+<li>마지막까지 남은 「애 낳은 아내 곁에 있으려면?」은 규정의 「출산」 「배우자」 「휴가」와 낱말이 하나도 겹치지 않는 질문이었습니다.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">결과는 내 데이터에서 다시 재야 합니다</p>
+<p>위 숫자는 문서 5개, 질문 20개로 한 작은 실험의 결과입니다. 문서가 수천 쪽이거나 영어이거나 표가 많으면 순서가 바뀔 수 있습니다. 방법을 고를 때는 이 장의 순서를 따릅니다(<strong>질문 세트를 만들고, 방법을 하나씩 더하며, 같은 세트로 잽니다</strong>). 4장에서는 이렇게 재는 일을 RAGAS로 자동화합니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>CrossEncoder</code> 모델을 내려받다가 멈춤</strong> — 처음 한 번 약 2GB를 받습니다. 사내망이면 <code>HF_ENDPOINT</code> 미러나 프록시 설정이 필요할 수 있습니다.</li>
+<li><strong>BM25가 한글을 못 찾음</strong> — 공백 기준으로 자르면 「휴가를」과 「휴가」가 다른 낱말입니다. 위 코드처럼 두 글자씩 끊거나 형태소 분석기를 씁니다.</li>
+<li><strong>Docling이 느림</strong> — 첫 실행에 모델을 받고, 쪽이 많으면 오래 걸립니다. 변환 결과(마크다운)를 저장해 두고 다시 쓰세요.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>하이브리드 검색의 적중률이 벡터 검색만 쓸 때보다 낮게 나왔습니다. 하이브리드를 쓰지 말아야 하나요?</summary>
+<p>그렇지 않습니다. 이 데이터에서는 의미 검색이 이미 강했고 한글 키워드 검색이 약해서 그런 결과가 나온 것입니다. 제품 코드, 법조문 번호, 고유명사처럼 <strong>정확한 낱말</strong>이 중요한 문서에서는 키워드 검색이 의미 검색이 놓친 것을 잡습니다. 내 질문 세트로 재 보고 결정합니다.</p>
+</details>
+<details class="answer">
+<summary>리랭커를 처음부터 전체 조각에 쓰지 않고 후보 8개에만 쓰는 이유는 무엇인가요?</summary>
+<p>리랭커는 질문과 조각의 쌍마다 모델을 한 번씩 돌립니다. 조각이 10만 개이면 질문 하나에 10만 번을 돌려야 합니다. 그래서 비용이 적게 드는 검색(벡터 · BM25)으로 후보를 추리고, 비용이 많이 드는 리랭커로 그 후보의 순서만 다듬습니다.</p>
+</details>
+<details class="answer">
+<summary>「적중률」을 정답 파일과 낱말(key)로만 재는 방식의 약점은 무엇인가요?</summary>
+<p>정답이 들어 있는 조각의 낱말이 우연히 다른 조각에도 있으면 그 조각도 맞은 것으로 셉니다. 반대로 같은 뜻을 다른 낱말로 적은 조각은 놓칩니다. 그래서 4장에서는 사람이 적은 참고 답과 모델 채점(RAGAS)을 함께 씁니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="first-rag.html"><span>이전</span>첫 RAG 만들기</a><a class="next" href="service.html"><span>다음</span>웹 서비스로 묶기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 16일 Python 3.12, Chroma 1.5, Docling, BAAI/bge-m3(임베딩), BAAI/bge-reranker-v2-m3, RAGAS 0.4.4, LangGraph, mcp 1.30으로 가상 회사 「한빛전자」의 규정 PDF 5종을 실제로 처리해 얻었습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이의 추론 모델이며, 모델이 쓰는 문장과 점수는 실행할 때마다 달라질 수 있습니다. 회사와 규정 내용은 모두 가상입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-표를-제대로-읽기">따라 하기 ① 표를 제대로 읽기</a></li><li><a href="#따라-하기-②-같은-질문으로-견주기">따라 하기 ② 같은 질문으로 견주기</a></li><li><a href="#결과를-어떻게-읽을까">결과를 어떻게 읽을까</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
