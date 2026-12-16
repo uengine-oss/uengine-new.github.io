@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문제 해결 — 에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 튜토리얼</title>
+<meta name="description" content="이 교재를 녹화하면서 실제로 막혔던 부분과 해결 방법을 단계별로 모았습니다. 오류 문구는 검색할 수 있도록 그대로 적었습니다. 녹화가 아니라 사전 시험(스파이크)에서 확인한 것은 「사전 시험」이라고 표시했습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/agent-orchestration/troubleshooting.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="문제 해결 — 에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 튜토리얼">
+<meta property="og:description" content="이 교재를 녹화하면서 실제로 막혔던 부분과 해결 방법을 단계별로 모았습니다. 오류 문구는 검색할 수 있도록 그대로 적었습니다. 녹화가 아니라 사전 시험(스파이크)에서 확인한 것은 「사전 시험」이라고 표시했습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/agent-orchestration/troubleshooting.html">
+<meta property="og:image" content="https://www.uengine.org/docs/agent-orchestration/img/ao-hybrid.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: LangGraph, deepagents, write_todos, 내려놓기, 서브 에이전트, SKILL.md, interrupt, 토큰)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">실습</div><ul>
+<li><a href="fixed-graph.html"><span class="n">01</span>고정 그래프와 그 한계</a></li>
+<li><a href="deep-agent.html"><span class="n">02</span>Deep Agent와 계획</a></li>
+<li><a href="context.html"><span class="n">03</span>맥락 관리: 내려놓기와 서브 에이전트</a></li>
+<li><a href="skills.html"><span class="n">04</span>SKILL.md 스킬과 점진적 공개</a></li>
+<li><a href="hybrid.html"><span class="n">05</span>하이브리드 3층과 측정</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html" class="on" aria-current="page"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">부록<span class="chap"></span></div>
+    <h1>문제 해결</h1>
+    <article>
+<blockquote>
+<p>이 교재를 녹화하면서 실제로 막혔던 부분과 해결 방법을 단계별로 모았습니다. 오류 문구는 검색할 수 있도록 그대로 적었습니다. 녹화가 아니라 사전 시험(스파이크)에서 확인한 것은 「사전 시험」이라고 표시했습니다.</p>
+</blockquote>
+<h2 id="설치-실행">설치 · 실행<a class="anchor" href="#설치-실행" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>시스템 파이썬이 오래됨</td>
+<td>최신 패키지가 오래된 파이썬을 지원하지 않는 경우가 많습니다. 이 교재는 3.12로 실행했습니다</td>
+<td>1장 첫 프롬프트처럼 「uv 로 파이썬 3.12 가상환경(.venv)을 만들어」라고 시킵니다</td>
+</tr>
+<tr>
+<td>첫 검색이 한참 멈춘 것처럼 보임, <code>Loading weights</code> · <code>You are sending unauthenticated requests to the HF Hub</code></td>
+<td>임베딩 모델(bge-m3)을 처음 내려받아 메모리에 올리는 중입니다. 경고는 무시해도 됩니다</td>
+<td>기다립니다. 사전 시험에서는 모델을 올리는 데 10~90초가 걸렸습니다</td>
+</tr>
+<tr>
+<td><code>ModuleNotFoundError</code></td>
+<td>가상환경 밖의 파이썬으로 실행했습니다</td>
+<td>「.venv 의 파이썬으로 다시 돌려 줘」</td>
+</tr>
+<tr>
+<td>Claude 화면에 <code>command not found: timeout</code>, <code>sed: … undefined label</code></td>
+<td>macOS에는 <code>timeout</code> 명령이 없고 <code>sed -i</code>의 쓰는 법이 리눅스와 다릅니다(2 · 4 · 5장 녹화)</td>
+<td>학습자가 할 일은 없습니다. 녹화에서는 Claude가 다른 방법으로 바꿔 다시 실행했습니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="연결-모델">연결 · 모델<a class="anchor" href="#연결-모델" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KeyError: 'LLM_BASE_URL'</code></td>
+<td><code>.env</code>가 없거나 이름이 다릅니다</td>
+<td>실습 폴더 맨 위의 <code>.env</code>에 세 줄이 있는지 직접 열어 확인합니다. Claude에게 내용을 보여 달라고 하지 않습니다</td>
+</tr>
+<tr>
+<td>도구를 붙였는데 <code>tool_calls</code>가 비고 글로만 답함</td>
+<td>모델이나 게이트웨이가 도구 호출(function calling)을 지원하지 않습니다</td>
+<td>도구 호출을 지원하는 모델로 바꿉니다. 이 교재의 모든 장이 도구 호출을 씁니다</td>
+</tr>
+<tr>
+<td>구조화 출력(<code>with_structured_output</code>)이 <code>OutputParserException … Field required</code></td>
+<td><code>json_mode</code> 방식은 모델이 형식을 무시하고 아무 JSON이나 낼 수 있습니다(사전 시험)</td>
+<td><code>method="function_calling"</code>을 씁니다. 5장 녹화의 <code>create_deep_agent(response_format=Review)</code>는 세 건 모두 네 필드로 정상 출력했습니다</td>
+</tr>
+<tr>
+<td>실행이 끝나지 않고 CPU 0%로 멈춰 있음</td>
+<td>LLM 응답을 기다리며 멈췄습니다. 5장 녹화에서 ③ 검토가 20분 가까이 응답이 없었습니다(원인은 확인 못 함)</td>
+<td>「LLM 호출에 timeout 90초와 재시도 2회를 넣고, 내가 띄운 프로세스만 끄고 다시 돌려 줘」. 녹화에서는 <code>get_llm(timeout=90, max_retries=2)</code>로 고친 뒤 끝까지 갔습니다</td>
+</tr>
+<tr>
+<td>토큰 합계에 추론 토큰이 없음</td>
+<td>LangChain의 <code>usage_metadata</code>에는 추론 모델의 생각 토큰(<code>reasoning_tokens</code>)이 따로 잡히지 않습니다(사전 시험)</td>
+<td>정확한 비용은 게이트웨이 · 중계기의 사용량 기록으로 셉니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="고정-그래프1장">고정 그래프(1장)<a class="anchor" href="#고정-그래프1장" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>두 규정에 걸친 질문에 절반만 답함(「찾은 규정에는 없습니다」)</td>
+<td>분류가 라벨 하나만 고르고, 검색은 그 문서에서 한 번뿐이며, 되돌아가는 간선이 없습니다</td>
+<td>이 장의 학습 목표입니다. 2장의 Deep Agent로 같은 질문을 풀어 봅니다</td>
+</tr>
+<tr>
+<td>행위 요청(「신청서를 올려 줘」)이 규정 설명으로 빠짐</td>
+<td>분류 프롬프트에 그런 경우를 미리 적지 않았습니다(사전 시험)</td>
+<td>분류 기준에 「행위를 요청하면 기타」를 적습니다. 상상하지 못한 유형은 여전히 남습니다</td>
+</tr>
+<tr>
+<td>모든 질문에 「찾은 규정에는 없습니다」, 입력 토큰이 아주 적음(5장 첫 측정에서 10건 모두 오답, 입력 294토큰)</td>
+<td>한글 파일 이름의 유니코드 형식이 다릅니다. <code>md/</code> 파일 이름이 macOS 방식(NFD)인데 코드 속 문서 이름은 NFC라서 「그 문서 안에서만 찾기」가 늘 빈 결과를 냅니다</td>
+<td>「문서 이름을 비교하기 전에 NFC 로 맞추게 tools.py 를 고쳐 줘」. 5장 녹화에서 Claude가 <code>policy_search</code>에 한 줄을 더해 고쳤습니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="deep-agent23장">Deep Agent(2~3장)<a class="anchor" href="#deep-agent23장" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Could not connect to tenant</code>, 서브 에이전트 · 병렬 호출 때 첫 검색에서 오류</td>
+<td>모델이 검색 도구를 동시에 여러 번 부르거나 서브 에이전트 둘이 동시에 떠서 Chroma 색인을 동시에 만들었습니다(2 · 3 · 4장 녹화 모두)</td>
+<td>「에이전트를 만들기 전에 색인을 한 번 미리 만들어 두게 고쳐 줘」. 근본 해결은 <code>tools.py</code>의 <code>_get_index</code>에 락(lock)을 거는 것입니다(3장에서 Claude가 제안, 녹화에서는 적용하지 않음)</td>
+</tr>
+<tr>
+<td>색인이 이상함(검색 중 <code>KeyError</code> 등)</td>
+<td>검색 색인(<code>chroma/</code>)이 지금 <code>md/</code>와 맞지 않습니다</td>
+<td>「chroma 폴더를 지우고 md/ 에서 다시 만들게 해 줘」. 녹화에서 이 오류가 난 사정은 아래 「이 교재를 찍은 환경」에 있습니다</td>
+</tr>
+<tr>
+<td>내려놓기가 일어나지 않음</td>
+<td>도구 결과가 80,000자를 넘지 않았습니다. 문턱은 토큰이 아니라 글자 수로 판정합니다</td>
+<td>결과를 더 크게 하거나 <code>tool_token_limit_before_evict</code>를 낮춥니다. 사전 시험에서 76,294자 결과는 내려놓지 않았습니다</td>
+</tr>
+<tr>
+<td>대조군에서 내려놓기가 꺼지지 않음</td>
+<td>기본 파일 미들웨어가 그대로 붙어 있습니다</td>
+<td><code>middleware=[FilesystemMiddleware(tool_token_limit_before_evict=None)]</code>로 갈아 끼웁니다(3장 녹화)</td>
+</tr>
+<tr>
+<td>서브 에이전트의 답에 검색 원문이 섞여 메인이 무거워짐</td>
+<td>서브 에이전트는 자기 마지막 답을 그대로 메인에 돌려줍니다</td>
+<td>서브 에이전트 지시문에 「원문을 붙여넣지 말고 조건 · 수치만 조항 번호와 함께」처럼 돌려줄 형식을 적습니다(3장 녹화의 설정)</td>
+</tr>
+<tr>
+<td>첫 요청의 시스템 프롬프트가 0자</td>
+<td>deepagents 0.7.53은 <code>system_prompt</code>를 주지 않으면 시스템 메시지를 보내지 않습니다</td>
+<td>오류가 아닙니다. 필요한 지시는 <code>system_prompt=</code>로 직접 줍니다</td>
+</tr>
+<tr>
+<td>도구 목록에 <code>write_todos</code>가 없음</td>
+<td>0.7.53은 할 일 목록 도구를 기본으로 넣지 않습니다</td>
+<td><code>middleware=[TodoListMiddleware()]</code></td>
+</tr>
+<tr>
+<td>계획을 세우지 않거나 단계마다 표시하지 않음</td>
+<td>할 일 목록은 쓸 수 있는 도구일 뿐 강제가 아닙니다. 2장 녹화에서는 완료 표시가 끝에 몰렸고, 사전 시험의 짧은 과제 10번에서는 한 번도 부르지 않았습니다</td>
+<td>꼭 밟아야 하는 단계는 그래프(코드)로 둡니다(5장)</td>
+</tr>
+<tr>
+<td>묻지 않은 도구 8개가 매 요청에 실림</td>
+<td>파일 도구 7개와 <code>task</code>가 기본으로 붙습니다</td>
+<td>비용에 포함해 계산합니다. 사전 시험에서 도구 하나만 준 첫 요청이 10,920자였습니다</td>
+</tr>
+<tr>
+<td>열린 과제의 답이 실행마다, 사람마다 다름</td>
+<td>「현금성 복지」처럼 정의가 없는 말을 모델이 해석했습니다(2장 녹화 6,020,000원, 사전 시험 3,600,000원)</td>
+<td>정의를 과제에 적거나 스킬 문서에 업무 규칙으로 둡니다(4장)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="스킬4장">스킬(4장)<a class="anchor" href="#스킬4장" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>스킬이 첫 요청에 보이지 않음</td>
+<td><code>skills=</code> 경로는 디스크 경로가 아니라 <code>backend</code> 기준 경로입니다</td>
+<td><code>FilesystemBackend(root_dir=실습 폴더, virtual_mode=True)</code>와 <code>skills=["/skills/"]</code>를 함께 씁니다</td>
+</tr>
+<tr>
+<td>스킬 묶음 이름이 「Skills Skills」</td>
+<td>경로만 주면 경로에서 표시 이름을 만듭니다(사전 시험)</td>
+<td><code>("/skills/", "재무팀")</code>처럼 이름을 함께 줍니다</td>
+</tr>
+<tr>
+<td>본문이 첫 요청에 없음</td>
+<td>점진적 공개입니다. 모델이 <code>read_file</code>로 읽어야 들어옵니다</td>
+<td>정상입니다. 4장 녹화에서는 2번째 호출부터 들어왔습니다</td>
+</tr>
+<tr>
+<td>모델이 정산서에 없는 사실을 가정함(KTX 좌석 등급)</td>
+<td>규칙에 그 경우가 없습니다</td>
+<td><code>SKILL.md</code> 판정 규칙에 「좌석 등급이 없으면 보완 요청」을 더합니다</td>
+</tr>
+<tr>
+<td><code>SKILL.md</code>를 고쳤는데 스크립트는 옛 기준</td>
+<td>같은 규칙이 <code>scripts/allowance.py</code>에도 들어 있었습니다(4장 녹화, 500,000 그대로)</td>
+<td>규칙은 <code>SKILL.md</code> 한 곳에 두고 스크립트는 기준을 인자로 받게 합니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="하이브리드-측정5장">하이브리드 · 측정(5장)<a class="anchor" href="#하이브리드-측정5장" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>interrupt</code> 뒤에 재개되지 않음</td>
+<td>멈춘 자리를 기억할 체크포인터가 없거나, 재개할 때 다른 <code>thread_id</code>를 넘겼습니다</td>
+<td><code>compile(checkpointer=InMemorySaver())</code>로 컴파일하고 같은 <code>thread_id</code>로 <code>Command(resume=...)</code>를 넘깁니다</td>
+</tr>
+<tr>
+<td>보완 요청 · 부서장 반려 길이 맞게 동작하는지 모름</td>
+<td>녹화의 세 건은 모두 영수증이 있고 승인으로 재개해 그 길을 지나지 않았습니다</td>
+<td>영수증이 빠진 건, 반려로 재개하는 건을 따로 만들어 돌려 봅니다(이 교재에서는 하지 않음)</td>
+</tr>
+<tr>
+<td>측정 시간에 임베딩 적재가 섞임</td>
+<td>첫 검색 때 임베딩 모델을 올립니다</td>
+<td>재기 전에 색인을 한 번 열어 두고 그 시간은 뺍니다(5장 녹화의 <code>warm_up</code>)</td>
+</tr>
+<tr>
+<td>비슷한 방식끼리 1초 안팎 차이</td>
+<td>방식당 10건뿐이고 추론 모델의 생각 길이가 실행마다 다릅니다. 사전 시험에서는 같은 과제를 고정 그래프로 두 번 돌려 12.3초와 27.9초가 나왔습니다</td>
+<td>5장의 4.4 ~ 4.9초 차이는 오차로 봅니다. 결론을 내려면 실행 횟수를 늘립니다</td>
+</tr>
+<tr>
+<td>강의 자료의 토큰 · 지연 수치와 다름</td>
+<td>과제 길이, 기본 도구 수, 추론 모델의 출력 토큰에 따라 달라집니다</td>
+<td>자기 과제로 다시 잽니다. 5장이 그 방법입니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="예외-상황">예외 상황<a class="anchor" href="#예외-상황" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>네트워크 · 프록시</strong>: 임베딩 모델 내려받기와 API 호출에 프록시를 사용하면 <code>HTTPS_PROXY</code>와 <code>HF_ENDPOINT</code>를 설정합니다.</li>
+<li><strong>API 키 한도 · 요금</strong>: Deep Agent는 과제 하나를 처리할 때 LLM을 여러 번 호출합니다. 2장의 안내서 과제는 한 번에 입력 토큰 50,279개를 썼습니다. 5장 측정은 과제 5개를 방식 4개로 두 번씩 돌리므로 한도를 먼저 확인합니다.</li>
+<li><strong>한글 파일 이름(NFC · NFD)</strong>: 같은 「출장비규정」도 유니코드로는 두 가지 방식(완성형 NFC, 풀어 쓴 NFD)으로 적힐 수 있습니다. macOS에서는 압축을 푸는 방법 · 복사 방법에 따라 파일 이름이 NFD가 되기도 합니다. 녹화에서도 1장 폴더는 NFC, 5장 폴더는 NFD였습니다. 코드에서 파일 이름과 문자열을 비교할 때는 양쪽을 NFC로 맞춥니다. 검색 색인이 이상하면 「chroma 폴더를 지우고 md/ 에서 다시 만들게 해 줘」라고 말합니다.</li>
+<li><strong>칩 · OS</strong>: 이 교재는 Apple Silicon Mac에서 실행했고 Windows · Linux는 시험하지 않았습니다.</li>
+</ul>
+<h2 id="알려진-제약">알려진 제약<a class="anchor" href="#알려진-제약" title="Permanent link">#</a></h2>
+<p>사전 시험(스파이크)에서 deepagents 0.7.53의 소스를 읽고 돌려 보며 확인한 것입니다. 버전이 바뀌면 동작도 달라질 수 있습니다.</p>
+<ol>
+<li><code>write_todos</code>는 기본 도구가 아니고, 넣어도 짧은 작업에는 쓰지 않습니다(측정 10번 중 0번).</li>
+<li>기본 시스템 프롬프트가 없습니다. 지시는 직접 줍니다.</li>
+<li>셸 실행 도구(<code>execute</code>)는 실행을 지원하는 백엔드에서만 모델에게 주어집니다. 스킬의 <code>scripts/</code>가 저절로 실행되지 않습니다.</li>
+<li>큰 도구 결과를 파일로 내려놓는 기준(<code>tool_token_limit_before_evict=20000</code>)은 실제 토큰이 아니라 <strong>글자 수 80,000</strong>(4 × 20,000)으로 판정합니다. 한국어 · 숫자는 글자당 토큰이 많아 더 늦게 내려놓습니다. 내려놓은 결과는 줄 단위로 읽습니다(3장).</li>
+<li>추론 토큰은 LangChain 사용량에 잡히지 않아 게이트웨이 · 중계기 기록으로 셉니다.</li>
+<li>구조화 출력은 <code>json_mode</code>가 실패해 <code>function_calling</code>을 씁니다.</li>
+<li>서브 에이전트는 <code>tools=</code>를 지정해도 파일 도구를 항상 함께 받습니다.</li>
+<li>스킬 경로만 주면 표시 이름이 「Skills Skills」가 됩니다.</li>
+<li>같은 입력도 실행마다 계획 · 호출 수 · 시간이 다릅니다.</li>
+<li>임베딩 모델 적재에 10~90초가 걸립니다. 시간을 잴 때는 미리 올려 둡니다.</li>
+</ol>
+<p>이 교재에서 시험하지 않은 항목은 다음과 같습니다: 긴 대화 요약(Summarization), <code>AGENTS.md</code>를 에이전트가 스스로 고치는 기능, 영수증이 빠진 정산서로 <code>references/</code>를 읽게 하는 경우, 하이브리드의 보완 요청 · 부서장 반려 길, 사람이 화면에서 결재하는 경우(녹화에서는 코드가 승인을 넣음), <code>_get_index</code>의 락, Windows · Linux.</p>
+<h2 id="이-교재를-찍은-환경">이 교재를 찍은 환경<a class="anchor" href="#이-교재를-찍은-환경" title="Permanent link">#</a></h2>
+<p>공식 설치 방법과 다르게 진행한 부분이 있습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이(추론 모델)를 썼습니다. 영상에 키와 게이트웨이 주소가 나오지 않도록 이 PC 안의 실습용 중계 주소(<code>http://127.0.0.1:4517/v1</code>, 모델 이름 <code>lab-model</code>)를 <code>.env</code>에 적었습니다. 임베딩은 로컬 모델(BAAI/bge-m3)을 썼습니다. Claude Code는 2.1.341 버전을 auto 모드로 썼고, Claude Code의 모델은 Sonnet 5.5였습니다. 각 장은 앞 장의 결과를 복사한 새 폴더에서 Claude Code 세션을 새로 열어 녹화했습니다(2 · 3 · 4장은 1장 결과에서, 5장은 4장 결과에서).</p>
+<p><strong>녹화에만 있는 색인 오류.</strong> 폴더를 복사할 때 다른 곳에서 만든 검색 색인(<code>chroma/</code>)이 함께 들어가, 2 · 4장 영상에는 Claude가 <code>KeyError</code>를 해결하는 장면이 나옵니다. 학습자가 받는 시작 파일에는 <code>chroma/</code>가 없으므로 처음부터 따라 하면 이 오류는 보통 나지 않습니다.</p>
+<ul>
+<li><strong>4장</strong>: 검색이 <code>출장비규정.pdf-3</code> 항목을 찾지 못했습니다. Claude가 세어 보니 색인에는 항목이 50개, <code>md/</code>에서 나온 조각은 25개였고, 같은 이름이 <strong>한글 유니코드 정규화 방식만 다른 두 벌로</strong>(NFC 25개 · NFD 25개) 들어 있었습니다. macOS의 파일 이름(NFD)으로 만든 조각 이름과, 다른 곳에서 NFC로 만든 색인 이름이 겉보기에는 같지만 컴퓨터가 인식하기에는 다른 글자이기 때문입니다. Claude는 검색 함수가 인식하지 못하는 항목을 건너뛰도록 <code>ragkit.py</code>를 한 줄 고쳤고, 색인은 지우지 않은 채 「정리하려면 <code>chroma/</code>를 지우고 다시 만들면 된다」고 알렸습니다.</li>
+<li><strong>2장</strong>: 같은 증상(색인 50개 · 조각 25개)을 Claude는 「청크 분할이 바뀐 뒤 남은 옛 항목」으로 설명하고, <code>Index.build</code>가 지금 조각에 없는 항목을 지우도록 두 줄을 더했습니다. 그런데 화면에 나온 「남은 항목」 이름(<code>복지규정.pdf-2</code> 등)이 지금 조각 이름과 똑같았으므로, 원인은 4장과 같은 NFC · NFD 중복으로 보입니다. 두 줄 수정은 어느 경우든 남은 항목을 지우므로 결과는 같았습니다.</li>
+</ul>
+<p>폴더를 다른 컴퓨터로 옮기거나 압축을 다시 풀었다면 <code>chroma/</code>는 옮기지 말고 새로 만드는 편이 안전합니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="hybrid.html"><span>이전</span>하이브리드 3층과 측정</a><span></span></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 17일 Claude Code 2.1.341(Sonnet 5.5)에 말로만 요청해, Python 3.12, deepagents 0.7.53, LangGraph 1.3.4, LangChain 1.7로 가상 회사 「한빛전자」의 규정 5종을 실제로 처리해 얻었습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이의 추론 모델이며, 모델이 쓰는 문장 · 호출 수 · 토큰 · 시간은 실행할 때마다 달라질 수 있습니다. 회사 · 사람 · 규정은 모두 가상입니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#설치-실행">설치 · 실행</a></li><li><a href="#연결-모델">연결 · 모델</a></li><li><a href="#고정-그래프1장">고정 그래프(1장)</a></li><li><a href="#deep-agent23장">Deep Agent(2~3장)</a></li><li><a href="#스킬4장">스킬(4장)</a></li><li><a href="#하이브리드-측정5장">하이브리드 · 측정(5장)</a></li><li><a href="#예외-상황">예외 상황</a></li><li><a href="#알려진-제약">알려진 제약</a></li><li><a href="#이-교재를-찍은-환경">이 교재를 찍은 환경</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

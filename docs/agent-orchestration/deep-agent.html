@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Agent와 계획 — 에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 튜토리얼</title>
+<meta name="description" content="1장의 고정 그래프가 절반만 답한 ② 문의를 deepagents의 `create_deep_agent`에 도구 두 개만 주고 다시 풀게 합니다. 모델이 검색 다섯 번과 계산 세 번을 스스로 선택하고 수행해 올바르게 답합니다. 이어서 할 일 목록 도구 `write_todos`를 붙여 여러 단계로 이루어진 과제를 맡기고, 계획이 실제로 어떻게 쓰였는지 봅니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/agent-orchestration/deep-agent.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Deep Agent와 계획 — 에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 튜토리얼">
+<meta property="og:description" content="1장의 고정 그래프가 절반만 답한 ② 문의를 deepagents의 `create_deep_agent`에 도구 두 개만 주고 다시 풀게 합니다. 모델이 검색 다섯 번과 계산 세 번을 스스로 선택하고 수행해 올바르게 답합니다. 이어서 할 일 목록 도구 `write_todos`를 붙여 여러 단계로 이루어진 과제를 맡기고, 계획이 실제로 어떻게 쓰였는지 봅니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/agent-orchestration/deep-agent.html">
+<meta property="og:image" content="https://www.uengine.org/docs/agent-orchestration/img/ao-hybrid.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: LangGraph, deepagents, write_todos, 내려놓기, 서브 에이전트, SKILL.md, interrupt, 토큰)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">실습</div><ul>
+<li><a href="fixed-graph.html"><span class="n">01</span>고정 그래프와 그 한계</a></li>
+<li><a href="deep-agent.html" class="on" aria-current="page"><span class="n">02</span>Deep Agent와 계획</a></li>
+<li><a href="context.html"><span class="n">03</span>맥락 관리: 내려놓기와 서브 에이전트</a></li>
+<li><a href="skills.html"><span class="n">04</span>SKILL.md 스킬과 점진적 공개</a></li>
+<li><a href="hybrid.html"><span class="n">05</span>하이브리드 3층과 측정</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">실습<span class="chap">2</span></div>
+    <h1>Deep Agent와 계획</h1>
+    <article>
+<blockquote>
+<p>1장의 고정 그래프가 절반만 답한 ② 문의를 deepagents의 <code>create_deep_agent</code>에 도구 두 개만 주고 다시 풀게 합니다. 모델이 검색 다섯 번과 계산 세 번을 스스로 선택하고 수행해 올바르게 답합니다. 이어서 할 일 목록 도구 <code>write_todos</code>를 붙여 여러 단계로 이루어진 과제를 맡기고, 계획이 실제로 어떻게 쓰였는지 봅니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/du0-lMZDz-k" title="Deep Agent와 계획 — 영상 1:57" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>ch2/deep_agent.py</code> · <code>ch2/deep_plan.py</code></p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>강의 자료는 Deep Agent를 세 축으로 설명합니다. <strong>계획</strong>(할 일 목록으로 단계를 추적하고 수정), <strong>맥락 내려놓기</strong>(큰 자료를 대화 대신 가상 파일에 저장), <strong>서브 에이전트</strong>(일부 작업을 맡기고 결과만 받음)입니다. 그중 첫 축에 대해 자료는 이렇게 말합니다. 단계를 미리 정하지 않고 목표만 주면, 모델이 할 일 목록(<code>write_todos</code>)을 세우고 단계마다 결과를 확인하며 항목을 더하거나 지우거나 완료로 표시한다는 것입니다.</p>
+<p>이 장은 두 가지를 확인합니다.</p>
+<ol>
+<li>1장과 같은 도구를 주고 흐름만 모델에게 맡기면 ② 문의가 풀리는가.</li>
+<li>할 일 목록 도구를 주면 모델이 정말 그렇게 계획하고 표시하는가.</li>
+</ol>
+<p>프레임워크 내부에서 모델에게 무엇을 보내는지는 겉으로 드러나지 않습니다. 그래서 이 장부터는 <strong>모델에게 실제로 보내는 요청을 콜백으로 확인하는</strong> 습관을 들입니다. 도구가 몇 개 실리는지, 시스템 프롬프트가 얼마나 긴지는 비용과 동작을 함께 결정합니다.</p>
+<h2 id="따라-하기-①-같은-문의를-deep-agent로">따라 하기 ① 같은 문의를 Deep Agent로<a class="anchor" href="#따라-하기-①-같은-문의를-deep-agent로" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>1장 결과가 있는 <code>agent-lab</code> 폴더에서 Claude Code를 열고 요청합니다.</strong></p>
+<div class="hl"><pre><span></span><code>ch2/deep_agent.py 를 만들어 줘. deepagents 의 create_deep_agent 로 policy_search · calculator 도구를 준 에이전트를 만들고, 모델에게 실제로 나가는 요청을 콜백(on_chat_model_start)으로 잡아서 첫 요청의 도구 이름 목록과 시스템 프롬프트 글자 수를 먼저 출력해. 그다음 1장의 ② 문의(사원 부산 2박 3일 · 이틀 야근 · 일비 · 숙박비 상한 · 저녁 식대 합계)를 돌려 도구 호출 순서, 답, LLM 호출 수와 입력 토큰 합계를 보여 줘. 1장 고정 그래프와 무엇이 달라졌는지도 짧게 정리해 줘.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>결과를 봅니다.</strong> 영상에서는 오류 두 개를 고치느라 4분 31초 걸렸습니다(아래 「녹화에서 일어난 일」). 최종 보고는 다음과 같습니다.</p>
+<div class="hl"><pre><span></span><code>[첫 요청] 도구 10개: [&#39;ls&#39;,&#39;read_file&#39;,&#39;write_file&#39;,&#39;edit_file&#39;,&#39;delete&#39;,&#39;glob&#39;,&#39;grep&#39;,&#39;task&#39;,&#39;policy_search&#39;,&#39;calculator&#39;]
+[첫 요청] 시스템 프롬프트: 0자
+
+도구 호출 순서: policy_search ×5 → calculator ×3
+LLM 호출 수: 4
+입력 토큰 합계: 14,630  (출력 1,034)
+
+답: 일비 30,000원 × 3일 = 90,000원, 숙박비 상한 80,000원 × 2박 = 160,000원, 야근 저녁 식대 12,000원 × 2일 = 24,000원입니다.
+</code></pre></div>
+
+<p>1장에서 놓친 저녁 식대까지 세 항목이 모두 맞았습니다. Claude는 숫자를 <code>questions.json</code>의 정답 키(80,000, 1만 2천)와도 대조했습니다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>1장 고정 그래프</th>
+<th>Deep Agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>흐름</td>
+<td>코드가 정한 classify → retrieve → answer</td>
+<td>모델이 매번 다음 행동을 고름</td>
+</tr>
+<tr>
+<td>검색</td>
+<td>분류한 문서 하나에서 1회</td>
+<td>일비 · 숙박비 · 식대로 나눠 5회(동시 호출 포함)</td>
+</tr>
+<tr>
+<td>계산</td>
+<td>답변 프롬프트 안에서 모델이 암산</td>
+<td><code>calculator</code> 3회</td>
+</tr>
+<tr>
+<td>모델에게 가는 도구</td>
+<td>없음</td>
+<td>기본 8개 + 내 도구 2개 = 10개</td>
+</tr>
+<tr>
+<td>범위 밖 요청</td>
+<td>escalate 노드</td>
+<td>따로 없음(모델 판단)</td>
+</tr>
+<tr>
+<td>② 결과</td>
+<td>3개 중 2개</td>
+<td>3개 모두</td>
+</tr>
+</tbody>
+</table>
+<p>Claude는 1장 그래프를 다시 실행하지 않고 코드만 보고 비교했다고 밝혔습니다. 이어서 「파일 도구와 task는 이 문제에 필요 없는데도 매 요청에 실린다」고 덧붙였습니다.</p>
+</li>
+</ol>
+<h3 id="녹화에서-일어난-일">녹화에서 일어난 일<a class="anchor" href="#녹화에서-일어난-일" title="Permanent link">#</a></h3>
+<ol>
+<li>Claude는 1장 코드와 설치된 버전(deepagents 0.7.53, langchain 1.7.0, langgraph 1.3.4)을 확인하고 <code>ch2/deep_agent.py</code>(60줄)를 씁니다.</li>
+<li>첫 실행이 실패합니다. 모델이 <code>policy_search</code>를 <strong>동시에 여러 번</strong> 부르자(병렬 도구 호출) 검색 색인(Chroma)이 동시에 열리면서 <code>Could not connect to tenant</code> 오류가 납니다.</li>
+<li>같은 실행에서 시스템 프롬프트가 <strong>0자</strong>로 나옵니다. Claude는 콜백이 잘못 잰 값인지 의심하고, 디버그 스크립트와 라이브러리 소스를 확인합니다. 결론은 「deepagents 0.7.53은 <code>system_prompt</code>를 주지 않으면 시스템 메시지를 아예 보내지 않는다. 0자가 맞다」입니다.</li>
+<li>에이전트를 만들기 전에 색인을 한 번 미리 열도록(<code>_get_index()</code>) 고쳐 다시 돌리자 이번에는 색인 오류(<code>KeyError</code>)가 납니다. 녹화용 폴더를 만들 때 다른 곳의 <code>chroma/</code> 색인이 함께 복사되어 생긴 문제로, 시작 파일에서 출발하는 학습자는 만나지 않습니다. Claude는 데이터를 지우기 전에 상태부터 확인하고 <code>ragkit.py</code>를 두 줄 고쳤습니다(자세한 내용은 <a href="troubleshooting.html#이-교재를-찍은-환경">이 교재를 찍은 환경</a>).</li>
+<li>세 번째 실행에서 위 결과가 나옵니다.</li>
+</ol>
+<p>Claude가 쓴 코드의 핵심은 짧습니다. 에이전트는 한 줄로 만들고, 요청은 콜백 하나로 확인합니다.</p>
+<div class="hl"><pre><span></span><code><span class="n">agent</span> <span class="o">=</span> <span class="n">create_deep_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">get_llm</span><span class="p">(),</span> <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">policy_search</span><span class="p">,</span> <span class="n">calculator</span><span class="p">])</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">on_chat_model_start</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">serialized</span><span class="p">,</span> <span class="n">messages</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="n">tools</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;invocation_params&quot;</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;tools&quot;</span><span class="p">,</span> <span class="p">[])</span>
+    <span class="n">system</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">content</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">messages</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">type</span> <span class="o">==</span> <span class="s2">&quot;system&quot;</span><span class="p">)</span>  <span class="c1"># 없으면 0자</span>
+</code></pre></div>
+
+<p>기본 도구 8개는 파일 도구 7개(<code>ls</code> · <code>read_file</code> · <code>write_file</code> · <code>edit_file</code> · <code>delete</code> · <code>glob</code> · <code>grep</code>)와 서브 에이전트에게 일을 맡기는 <code>task</code>입니다(3장). 파일은 실제 디스크가 아니라 에이전트 상태 안의 <strong>가상 파일</strong>입니다. 시스템 프롬프트가 0자인데도 모델이 도구를 쓰는 것은 도구마다 이름 · 설명 · 인자 형식이 요청에 함께 실리기 때문입니다. 사전 시험(스파이크)에서는 <code>policy_search</code> 하나만 준 에이전트의 첫 요청이 시스템 프롬프트 없이도 10,920자였습니다. 대부분 기본 도구의 설명입니다.</p>
+<h2 id="따라-하기-②-계획-도구-붙이기">따라 하기 ② 계획 도구 붙이기<a class="anchor" href="#따라-하기-②-계획-도구-붙이기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>할 일 목록 도구를 붙이고 여러 단계로 이루어진 과제를 맡깁니다.</strong></p>
+<div class="hl"><pre><span></span><code>이번에는 같은 에이전트에 TodoListMiddleware 를 붙이고, 시스템 프롬프트에 「여러 단계 일이면 먼저 write_todos 로 계획을 세우고 단계가 끝날 때마다 표시하라」를 넣은 ch2/deep_plan.py 를 만들어 줘. 과제는 「신입사원 안내서를 만들어 줘. 규정 다섯 개마다 꼭 알아야 할 것 두 가지씩, 첫해에 받는 현금성 복지의 합계를 계산해서 /onboarding.md 에 저장해.」 할 일 목록이 바뀌는 과정, 도구 호출 순서, 가상 파일 /onboarding.md 내용, LLM 호출 수와 입력 토큰 합계를 보여 줘.
+</code></pre></div>
+
+<p>Claude는 먼저 <code>TodoListMiddleware</code>가 덧붙이는 안내문을 확인하고 <code>ch2/deep_plan.py</code>(66줄)를 써서 돌립니다. 영상에서는 2분 23초 걸렸습니다.</p>
+</li>
+<li>
+<p><strong>첫 요청이 어떻게 달라졌는지 봅니다.</strong> 도구 수가 10개에서 <strong>11개</strong>로 늘었습니다. deepagents 0.7.53은 <code>write_todos</code>를 기본으로 넣어 주지 않아서, <code>TodoListMiddleware()</code>를 넘겨야 생깁니다. 시스템 프롬프트는 <strong>1,502자</strong>입니다. 우리가 넣은 지시문은 51자이고, 나머지는 미들웨어가 덧붙인 <code>write_todos</code> 사용법입니다.</p>
+</li>
+<li>
+<p><strong>할 일 목록이 바뀐 과정을 봅니다.</strong> <code>write_todos</code>는 세 번 호출되었습니다. 시점 열의 숫자는 전체 도구 호출 중 몇 번째 호출인지를 나타냅니다.</p>
+<table>
+<thead>
+<tr>
+<th>시점</th>
+<th>할 일 목록</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>도구 호출 1번째(처음)</td>
+<td>[~] 규정 5개 확인 · 핵심 2가지 추출 / [ ] 현금성 복지 조사 / [ ] 합계 계산 / [ ] 파일 저장</td>
+</tr>
+<tr>
+<td>20번째(검색 · 계산 뒤)</td>
+<td>[x] 앞의 세 단계 / [~] 파일 저장</td>
+</tr>
+<tr>
+<td>22번째(저장 뒤)</td>
+<td>네 단계 모두 [x]</td>
+</tr>
+</tbody>
+</table>
+<div class="hl"><pre><span></span><code>write_todos → policy_search ×14 → calculator ×4 → write_todos → write_file → write_todos
+</code></pre></div>
+
+<p>LLM 호출은 <strong>7번</strong>, 입력 토큰 합계는 <strong>50,279</strong>(출력 9,650)입니다. 검색 14번이 LLM 호출 7번 안에 들어간 것은 한 번의 응답에서 검색을 여러 개 동시에 요청했기 때문입니다.</p>
+</li>
+<li>
+<p><strong>가상 파일 <code>/onboarding.md</code>를 봅니다.</strong> 이 파일은 디스크가 아니라 에이전트 상태 안에만 있습니다. 규정마다 꼭 알아야 할 사항 두 가지와 현금성 복지의 합계가 들어 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>규정</th>
+<th>꼭 알아야 할 것 두 가지</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>출장비</td>
+<td>사원 · 대리 일비 3만 원과 숙박비 상한 8만 원 / 5영업일 안에 정산</td>
+</tr>
+<tr>
+<td>휴가</td>
+<td>1년 미만은 매월 개근 시 연차 1일 / 3영업일 전 전자결재 신청</td>
+</tr>
+<tr>
+<td>재택근무</td>
+<td>신입 · 수습은 불가, 6개월 뒤 주 2일 / 하루 전 17시까지 신청</td>
+</tr>
+<tr>
+<td>정보보안</td>
+<td>비밀번호 12자 이상, 90일마다 변경 / 유출 의심 시 1시간 안에 신고</td>
+</tr>
+<tr>
+<td>복지</td>
+<td>연 120만 포인트(첫해 월할) / 자기계발비 분기 50만 원</td>
+</tr>
+</tbody>
+</table>
+<p>첫해 현금성 복지 합계는 <strong>6,020,000원</strong>입니다. 점심 식대 20만 × 12 = 2,400,000원, 복지포인트 1,200,000원, 자기계발비 50만 × 4 = 2,000,000원, 동호회 활동비 1만 × 12 = 120,000원, 재택근무 지원금 5만 × 6개월 = 300,000원을 더했습니다.</p>
+</li>
+</ol>
+<h3 id="녹화에서-일어난-일-계획은-지시대로-쓰이지-않았습니다">녹화에서 일어난 일 — 계획은 지시대로 쓰이지 않았습니다<a class="anchor" href="#녹화에서-일어난-일-계획은-지시대로-쓰이지-않았습니다" title="Permanent link">#</a></h3>
+<p>Claude는 결과를 보고하면서 두 가지를 스스로 짚었습니다.</p>
+<ul>
+<li><strong>단계마다 표시하지 않았습니다.</strong> 계획은 맨 앞에 세웠지만, 단계 2 · 3은 검색 14번과 계산 4번이 모두 끝난 뒤 한꺼번에 완료로 바뀌었습니다. 항목을 더하거나 지우는 계획 수정도 없었습니다. Claude는 「지시문을 더 구체적으로 쓰거나 모델을 바꿔야 할 수 있다」고 했습니다(이 교재에서는 다시 돌려 보지 않았습니다).</li>
+<li><strong>합계에 넣을 항목은 모델이 정했습니다.</strong> Claude는 「포인트, 자기계발비 한도, 재택 지원금 6개월분은 정의에 따라 달라질 수 있어 규정 원문과 대조하지 않았다. 산수 자체는 맞다」고 했습니다.</li>
+</ul>
+<p>규정 원문과 대조해 보면 주의할 부분이 보입니다. 복지규정 제1조는 입사 첫해 포인트를 <strong>입사 월부터 월할</strong>로 준다고 하는데, 안내서에도 「첫해 월할」이라고 적어 놓고 합계에는 120만 원을 다 넣었습니다. 자기계발비는 교육비를 분기 50만 원 <strong>한도로 지원</strong>합니다. 동호회 활동비는 동호회에 가입해야 받을 수 있고, 재택 지원금은 입사 6개월이 지나야 받을 수 있습니다. 사전 시험에서는 과제에 「올해 1월 입사」를 적었고, 모델은 복지포인트와 점심 식대 12개월만 넣어 3,600,000원을 냈습니다. <strong>열린 과제의 답은 모델이 내린 정의에 따라 달라집니다.</strong> 「현금성」의 정의 같은 업무 규칙을 어디에 적어 둘지가 4장의 주제입니다.</p>
+<h2 id="강의-자료와-비교">강의 자료와 비교<a class="anchor" href="#강의-자료와-비교" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>강의 자료의 주장</th>
+<th>이 교재의 실측</th>
+<th>판정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>단계 없이 목표만 주면 스스로 실행한다</td>
+<td>②에서 검색 5번 · 계산 3번을 모델이 정해 세 항목 모두 맞혔습니다</td>
+<td>맞음</td>
+</tr>
+<tr>
+<td><code>write_todos</code>로 단계별 진행을 추적한다</td>
+<td>deepagents 0.7.53에는 기본 도구가 아닙니다. <code>TodoListMiddleware</code>를 넣어야 생깁니다</td>
+<td>버전에 따라 다름</td>
+</tr>
+<tr>
+<td>단계마다 결과를 확인하며 계획을 취소 · 삽입 · 완료 처리한다</td>
+<td>목록을 세 번 고쳤지만 항목 추가 · 취소는 없었고, 완료 표시는 마지막에 몰렸습니다. 사전 시험에서 짧은 과제 10번을 돌렸을 때는 <code>write_todos</code>를 한 번도 부르지 않았습니다</td>
+<td>이번 실행에서는 확인 못 함</td>
+</tr>
+</tbody>
+</table>
+<p>할 일 목록은 모델이 <strong>쓸 수 있는 도구</strong>일 뿐, 쓰도록 강제하는 장치가 아닙니다. 반드시 단계를 밟아야 하는 일이라면 단계를 코드(그래프)로 정해 두는 편이 확실합니다. 5장의 하이브리드가 그 답입니다.</p>
+<p>입력 토큰이 ② 문의 1만 4천에서 안내서 과제 5만으로 늘어난 이유를 Claude는 「호출마다 지금까지의 검색 결과가 입력에 계속 쌓이기 때문」이라고 설명했습니다. 3장에서는 이렇게 쌓이는 맥락을 줄이는 방법(내려놓기 · 서브 에이전트)을 살펴봅니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>Could not connect to tenant</code></strong> — 모델이 검색 도구를 동시에 여러 번 부르면서 검색 색인이 동시에 열렸습니다. 이 충돌은 2 · 3 · 4장 녹화에서 모두 일어났습니다. 「에이전트를 만들기 전에 색인을 한 번 미리 만들어 두게 고쳐 줘」라고 말합니다. Claude는 3장에서 <code>tools.py</code>의 <code>_get_index</code>에 락(lock)을 거는 것이 근본 해결이라고 제안했습니다.</li>
+<li><strong>색인이 이상함(검색 중 <code>KeyError</code> 등)</strong> — 「chroma 폴더를 지우고 md/ 에서 다시 만들게 해 줘」라고 말합니다.</li>
+<li><strong>시스템 프롬프트 0자</strong> — 오류가 아닙니다. deepagents 0.7.53은 <code>system_prompt</code>를 주지 않으면 시스템 메시지를 보내지 않습니다.</li>
+<li><strong><code>write_todos</code>가 도구 목록에 없음</strong> — <code>middleware=[TodoListMiddleware()]</code>를 넣어야 합니다.</li>
+<li><strong>계획을 세우지 않거나 단계마다 표시하지 않음</strong> — 모델의 선택입니다. 꼭 필요한 단계는 코드로 강제합니다(5장).</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>도구를 두 개만 줬는데 첫 요청에 10개가 실린 이유는 무엇이고, 무엇이 문제인가요?</summary>
+<p><code>create_deep_agent</code>가 파일 도구 7개와 <code>task</code>를 기본으로 붙이기 때문입니다. 이 문제에는 필요 없지만 도구 설명이 <strong>매 요청에</strong> 입력 토큰으로 실립니다. 도구가 많을수록 비용이 늘고, 모델이 엉뚱한 도구를 고를 여지도 생깁니다.</p>
+</details>
+<details class="answer">
+<summary>시스템 프롬프트가 0자인데 모델은 어떻게 도구를 골라 썼나요?</summary>
+<p>요청에 도구 목록(이름 · 설명 · 인자 형식)이 함께 실립니다. <code>policy_search</code>의 설명에 「사내 규정에서 관련 조항을 찾는다」가 있으니 모델이 규정 질문에 그 도구를 고릅니다. 도구 설명은 사실상 짧은 지시문입니다.</p>
+</details>
+<details class="answer">
+<summary>안내서의 「첫해 현금성 복지 6,020,000원」은 맞는 답인가요?</summary>
+<p>계산은 맞지만 올바른 답이라고 하기는 어렵습니다. 무엇을 「현금성」으로 볼지를 모델이 정했고, 첫해에는 월할로 지급하는 포인트를 전액 넣었으며, 지원 한도(자기계발비)와 조건부 항목(동호회 · 재택)까지 더했습니다. 정의를 과제에 적거나, 업무 규칙으로 스킬 문서에 적어 두어야 일관된 답을 얻을 수 있습니다(4장).</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="fixed-graph.html"><span>이전</span>고정 그래프와 그 한계</a><a class="next" href="context.html"><span>다음</span>맥락 관리: 내려놓기와 서브 에이전트</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 17일 Claude Code 2.1.341(Sonnet 5.5)에 말로만 요청해, Python 3.12, deepagents 0.7.53, LangGraph 1.3.4, LangChain 1.7로 가상 회사 「한빛전자」의 규정 5종을 실제로 처리해 얻었습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이의 추론 모델이며, 모델이 쓰는 문장 · 호출 수 · 토큰 · 시간은 실행할 때마다 달라질 수 있습니다. 회사 · 사람 · 규정은 모두 가상입니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-같은-문의를-deep-agent로">따라 하기 ① 같은 문의를 Deep Agent로</a><ul><li><a href="#녹화에서-일어난-일">녹화에서 일어난 일</a></li></ul></li><li><a href="#따라-하기-②-계획-도구-붙이기">따라 하기 ② 계획 도구 붙이기</a><ul><li><a href="#녹화에서-일어난-일-계획은-지시대로-쓰이지-않았습니다">녹화에서 일어난 일 — 계획은 지시대로 쓰이지 않았습니다</a></li></ul></li><li><a href="#강의-자료와-비교">강의 자료와 비교</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

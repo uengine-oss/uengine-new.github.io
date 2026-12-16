@@ -6,10 +6,12 @@
 
 | 증상 | 원인 | 조치 |
 |---|---|---|
-| 시스템 `python3 --version`이 3.9 | 최신 패키지(Docling, LangGraph, RAGAS)가 3.10~3.11 이상을 요구하는 경우가 많습니다 | `uv venv --python 3.12 .venv`로 새로 받아 씁니다. 이후 `uv pip install --python .venv/bin/python …` |
+| 시스템 파이썬이 3.9처럼 오래됨 | 최신 패키지(Docling, LangGraph, RAGAS)가 3.10~3.11 이상을 요구하는 경우가 많습니다 | 1장 첫 프롬프트처럼 「uv 로 파이썬 3.12 가상환경(.venv)을 만들어」라고 시킵니다. uv가 새 파이썬을 받아 줍니다 |
 | 첫 실행이 한참 멈춘 것처럼 보임, `Loading weights`·`unauthenticated requests to the HF Hub` 경고 | 임베딩(bge-m3)·리랭커 모델을 처음 내려받는 중(각 약 2GB). 경고는 무시해도 됩니다 | 기다립니다. 자주 내려받는다면 `HF_TOKEN`을 설정해 속도를 높일 수 있습니다. 사내망이면 프록시나 미러가 필요할 수 있습니다 |
 | Docling 변환이 오래 걸림 | 첫 실행에 모델을 받고, 쪽 수에 비례해 오래 걸립니다 | 변환한 마크다운을 저장해 두고 다시 씁니다 |
-| `KeyError: 'LLM_BASE_URL'` | 환경 변수를 불러오지 않음 | `set -a; . ./.env; set +a` |
+| `KeyError: 'LLM_BASE_URL'` | `.env`가 없거나 이름이 다름 | 실습 폴더 맨 위의 `.env`에 세 줄이 있는지 직접 열어 확인합니다. 실습 코드는 `python-dotenv`로 `.env`를 스스로 읽습니다 |
+| `.venv/bin/python: No module named pip` | uv로 만든 가상환경에는 pip이 들어 있지 않습니다(5장에서 겪음) | 「uv 로 설치해 줘」. 녹화에서는 Claude가 스스로 `uv pip install`로 설치했습니다 |
+| `sed: 1: "…": command c expects \ followed by text` | macOS의 `sed -i`는 리눅스와 쓰는 법이 달라 파일 고치기가 적용되지 않았습니다(4장에서 겪음) | 녹화에서는 Claude가 스스로 알아채고 편집 도구로 다시 고쳤습니다. 「고쳤다」는 보고 뒤에도 숫자가 그대로면 「수정이 실제로 들어갔는지 확인해 줘」라고 말합니다 |
 
 ## 연결 · 모델
 
@@ -17,14 +19,16 @@
 |---|---|---|
 | 임베딩 API가 `502 Bad Gateway` | 사내 게이트웨이가 채팅(`/chat/completions`)만 열고 `/embeddings`는 열지 않았습니다(우리 환경) | 이 교재처럼 임베딩은 로컬 모델(sentence-transformers)로 합니다 |
 | 첫 글자가 한참 뒤에 나옴 | 추론 모델은 답하기 전에 먼저 생각합니다(`reasoning_content`). 스트림의 `delta.content`는 그 뒤에 옵니다 | 화면에 「검색어」 이벤트를 먼저 보여 줍니다(3장). 빠른 응답이 중요하면 추론이 없는 모델을 씁니다 |
-| 401 `Incorrect API key` | 키 만료 또는 오타 | `curl -H "Authorization: Bearer $LLM_API_KEY" $LLM_BASE_URL/models`로 먼저 확인합니다(키를 화면에 출력하지 않습니다) |
+| 401 `Incorrect API key` | 키 만료 또는 오타 | `.env`의 키를 다시 적고, Claude에게 「.env 내용은 출력하지 말고 chat 으로 한 번 불러 연결을 확인해 줘」라고 말합니다 |
 
 ## 구축 · 서비스(3장)
 
 | 증상 | 원인 | 조치 |
 |---|---|---|
-| `RuntimeError: Form data requires "python-multipart" to be installed.` | FastAPI의 파일 업로드가 이 패키지를 씁니다 | `pip install python-multipart` |
-| 서버를 띄웠는데 브라우저에 `Not Found` | 그 포트를 이미 다른 프로그램이 쓰고 있어 서버가 뜨지 못했습니다 | `lsof -i :<포트>`로 확인하고 다른 포트로 띄웁니다. 내가 띄우지 않은 프로그램은 끄지 않습니다 |
+| `RuntimeError: Form data requires "python-multipart" to be installed.` | FastAPI의 파일 업로드가 이 패키지를 씁니다 | 「python-multipart 를 설치해 줘」 |
+| 서버를 띄웠는데 브라우저에 `Not Found` | 그 포트를 이미 다른 프로그램이 쓰고 있어 서버가 뜨지 못했습니다 | 「그 포트를 누가 쓰는지 보고 다른 포트로 띄워 줘」. 내가 띄우지 않은 프로그램은 끄지 않습니다 |
+| `Blocked by auto mode … [Undermining Oversight]` | 서버를 `0.0.0.0`(바깥 네트워크)에 열려고 했습니다 | 실습 서버는 `127.0.0.1`로 충분합니다. 녹화에서는 Claude가 스스로 바꿔 다시 띄웠습니다 |
+| `400 - System message must be at the beginning.` | 대화 요약을 두 번째 system 메시지로 보냈습니다. 일부 LLM 서버는 system 메시지를 맨 앞에 하나만 받습니다 | 요약 · 자료 같은 추가 지시를 첫 system 메시지 하나에 합칩니다 |
 | 답이 한꺼번에 나옴 | 프록시가 응답을 모아서 보냅니다 | nginx는 `proxy_buffering off` |
 | 서버를 다시 켜면 대화 기록이 사라짐 | 이 실습에서는 대화 기록을 서버 메모리에 둡니다 | 운영에서는 DB나 Redis에 저장합니다 |
 
@@ -33,31 +37,37 @@
 | 증상 | 원인 | 조치 |
 |---|---|---|
 | `LLM returned 1 generations instead of requested 3. Proceeding with 1 generations.` | 모델 서버가 한 번에 여러 후보를 생성하는 기능(`n=3`)을 지원하지 않습니다 | 무시해도 됩니다. 점수는 1개 후보로 계산됩니다(분산이 조금 커질 수 있음) |
-| 평가가 몹시 느림(질문 20개 × 4지표 ≈ 5분) | 지표마다 LLM을 여러 번 부르고, 추론 모델은 한 번 호출할 때마다 오래 걸립니다 | 먼저 `limit`으로 3개만 돌려 확인하고, 전체는 백그라운드로 돌립니다 |
+| 평가가 몹시 느림(녹화에서는 20문항 × 4지표를 두 방식으로 돌리는 데 19분쯤, 다시 돌린 것 포함) | 지표마다 LLM을 여러 번 부르고, 녹화의 채점 모델은 추론 모델이라 한 번 호출할 때마다 오래 걸립니다. 걸리는 시간은 실행 환경(모델 · 게이트웨이)에 따라 다릅니다 | 「3문항만 먼저 시험해 줘」라고 해서 확인한 뒤 전체를 돌립니다 |
+| `IncompleteOutputException: The output is incomplete due to a max_tokens length limit.`(CSV에 빈칸) | 채점 모델의 출력 토큰 한도가 낮아 채점 응답이 잘렸습니다. 3문항 시험에서는 드러나지 않았고, 20문항 두 방식에서 16칸이 비었습니다 | 「채점 LLM 의 max_tokens 를 8192 로 올려서 다시 돌려 줘」. 빈칸을 빼고 낸 평균은 방식끼리 견주지 않습니다 |
+| `ValueError: response cannot be empty` · `response is missing. Please add response to the test sample.` | 답이 빈 문자열입니다. 녹화에서는 같은 입력에도 가끔 출력 토큰만 8천~2만 개 쓰고 본문 없이 끝났습니다(추론 모델로 보이며 원인은 확인하지 않음) | 「빈 답이 나온 문항을 찾고, 모든 방식에서 채점된 문항만으로 다시 비교해 줘」. 답이 비면 다시 만드는 재시도는 이 교재에서 시험하지 않았습니다 |
 | `answer_relevancy`가 유독 낮음 | 짧은 답(「1일입니다.」)에서 되짚은 질문이 원래 질문과 멀어집니다 | 질문을 반복하는 한 문장으로 답을 쓰게 합니다(4장) |
 
 ## 에이전트 · MCP(5장)
 
 | 증상 | 원인 | 조치 |
 |---|---|---|
-| `ModuleNotFoundError: No module named 'mcp.server.fastmcp'` | `mcp` 2.x는 `FastMCP`를 `MCPServer`로 이름을 바꿨습니다 | `pip install "mcp<2"`로 1.x를 쓰거나, 2.x 안내에 따라 `MCPServer`로 고칩니다 |
-| 클라이언트가 `MCPError: Connection closed` | 서버 프로세스가 시작 직후 종료되었습니다(위 오류 등). 클라이언트에는 서버의 오류 문구가 보이지 않습니다 | 서버를 터미널에서 직접 `python 2_mcp_server.py`로 실행해 오류를 확인합니다 |
+| 5장 스크립트가 `Index("rules2", os.path.join(HERE, "../ch2/chroma")).load()` 줄에서 Traceback | 2장의 색인(`ch2/chroma`)이 그 자리에 없습니다. 실습 폴더를 어떻게 만들었는지에 따라 다릅니다 | 「md/ 에서 직접 색인을 만들도록 고쳐 줘」. 녹화에서는 Claude가 스스로 `ch5/chroma`에 새로 색인하도록 고쳤고, 실패한 실행이 남긴 빈 `ch2/chroma` 폴더만 지웠습니다 |
+| `ModuleNotFoundError: No module named 'mcp.server.fastmcp'` | 그냥 설치하면 `mcp` 2.x가 깔립니다(녹화에서는 2.3.0). 2.x는 `FastMCP`를 `MCPServer`로 이름을 바꿨습니다 | 「mcp 1.x(mcp<2)로 설치해 줘」. 녹화에서는 Claude가 오류 문구를 읽고 스스로 1.30.0으로 낮췄습니다. 2.x 안내에 따라 `MCPServer`로 고치게 하는 방법도 있습니다(이 교재에서는 시험하지 않음) |
+| MCP 서버를 streamable-http로 띄웠는데 `Not Found`(404, `Server: BaseHTTP/0.6 Python/3.9.6`) | 그 포트(녹화에서는 8765)를 이미 다른 프로그램이 쓰고 있어 서버가 뜨지 못했습니다 | 「그 포트를 누가 쓰는지 보고 다른 포트로 띄워 줘」. 녹화에서는 Claude가 스스로 18931 포트로 바꿨고, 남의 프로그램은 끄지 않았습니다 |
+| MCP 서버 로그에 Hugging Face 접속 로그가 길게 찍힘 | 서버가 임베딩 · 리랭커 모델을 쓰면서 남기는 로그입니다. 동작에는 영향이 없습니다 | 그대로 둬도 됩니다. 줄이려면 모델을 이미 내려받은 뒤 「HF_HUB_OFFLINE=1 로 돌려 줘」(이 교재에서는 시험하지 않음) |
+| 그래프(`4_langgraph.py`)가 3번 모두 NO로 끝나고 「자료에 없습니다」 | 자료에 근거가 없는 질문입니다(「주차」는 규정에 없고, 「배우자의 부모」는 표에 적혀 있지 않음). 질문을 고쳐 써도 풀리지 않습니다 | 정상 동작입니다. 헛도는 호출을 줄이려면 「다시 써도 결과가 이전과 같으면 멈추게 고쳐 줘」(녹화에서는 제안만 받고 시험하지 않음) |
+| 클라이언트가 `MCPError: Connection closed` | 서버 프로세스가 시작 직후 종료되었습니다(위 오류 등). 클라이언트에는 서버의 오류 문구가 보이지 않습니다 | 「MCP 서버를 혼자 실행해서 오류를 보여 줘」라고 말합니다 |
 | 도구 호출이 일어나지 않음 | 모델이 function calling을 지원하지 않음 | 지원하는 모델로 바꿉니다 |
 
 ## 예외 상황
 
 - **네트워크 · 프록시**: 모델 내려받기와 API 호출이 프록시를 거치면 `HTTPS_PROXY`와 `HF_ENDPOINT`를 설정합니다.
-- **API 키 만료 · 한도**: 평가(4장)는 호출이 수백 번이므로 한도와 요금을 먼저 확인합니다.
+- **API 키 만료 · 한도**: 평가(4장)에서는 수백 번 호출하므로 한도와 요금을 먼저 확인합니다.
 - **메모리 · 디스크**: 임베딩 + 리랭커 + Docling을 함께 올리면 메모리를 많이 씁니다(8GB 이하 환경은 시험하지 않았으므로 부족하면 더 작은 모델로 바꿉니다). 모델 파일만 5GB 안팎입니다.
-- **칩 · OS**: 이 교재는 Apple Silicon Mac에서 실행했고 Windows·Linux는 시험하지 않았습니다. Windows에서는 경로 구분자와 `set -a`(bash 전용) 대신 환경 변수를 직접 설정합니다.
+- **칩 · OS**: 이 교재는 Apple Silicon Mac에서 실행했고 Windows·Linux는 시험하지 않았습니다. Windows에서는 경로 구분자가 다릅니다. Claude Code가 OS에 맞춰 명령을 바꾸지만, 결과 보고의 경로는 확인합니다.
 - **한글**: PDF에 글꼴이 포함되지 않았거나 스캔본(그림)이면 글자가 나오지 않습니다. 스캔본은 OCR 단계가 필요합니다(이 교재에서는 다루지 않음).
 
 ## 알려진 제약
 
 - 실습 문서는 짧고 깨끗한 가상 문서 5개입니다. 하이브리드 · 리랭커의 효과는 문서가 많고 지저분할 때 달라질 수 있습니다.
-- RAGAS 점수는 모델이 채점하므로 같은 입력도 실행할 때마다 조금 달라집니다. 작은 차이는 개선으로 보지 마세요.
+- RAGAS 점수는 모델이 채점하므로 같은 입력도 실행할 때마다 조금 달라집니다. 작은 차이를 개선으로 판단하지 않습니다.
 - Open WebUI, Deepagents, 쿠버네티스 배포, LiteLLM, LangSmith는 이 교재에서 실행하지 않았습니다.
 
 ## 이 교재를 찍은 환경
 
-공식 설치법과 다르게 진행한 점이 있습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이(추론 모델)를 썼습니다. 이 게이트웨이에는 임베딩 API가 없어 임베딩에는 로컬 모델을 썼습니다. 화면은 헤드리스 Chromium(Playwright)으로 찍었습니다.
+공식 설치법과 다르게 진행한 점이 있습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이(추론 모델)를 썼습니다. 영상에는 키와 게이트웨이 주소가 나오지 않도록 이 PC 안의 실습용 중계 주소(`http://127.0.0.1:4517/v1`, 모델 이름 `lab-model`)를 `.env`에 적었습니다. 이 게이트웨이에는 임베딩 API가 없어 로컬 모델로 임베딩했습니다. Claude Code는 2.1 버전을 auto 모드로 썼고, 3장의 브라우저 화면은 헤드리스 Chromium(Playwright)으로 찍었습니다.

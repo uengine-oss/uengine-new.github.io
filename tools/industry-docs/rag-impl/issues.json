@@ -48,9 +48,9 @@
   "장": 5,
   "단계": "MCP",
   "증상": "ModuleNotFoundError: No module named 'mcp.server.fastmcp' ... This is mcp 2.x, where FastMCP was renamed to MCPServer",
-  "원인": "pip 가 mcp 2.x 를 설치 — API 이름 변경",
-  "조치": "pip install \"mcp<2\" (1.30 에서 확인)",
-  "확인": "확인",
+  "원인": "버전을 정하지 않고 설치하면 mcp 2.x 가 깔림(5장 녹화에서는 2.3.0) — FastMCP 가 MCPServer 로 이름 변경",
+  "조치": "mcp<2 로 고정(1.30.0). 5장 녹화에서 Claude 가 오류 문구를 읽고 스스로 uv pip install \"mcp<2\" 로 낮춤",
+  "확인": "확인(1.30.0 에서 stdio 클라이언트 search_rules 호출 · streamable-http tools/list 성공)",
   "범위": "학습자도 겪음",
   "제품결함": false
  },
@@ -96,6 +96,116 @@
   "조치": "기다림, HF_TOKEN 설정 시 빨라짐",
   "확인": "확인 못 함(HF_TOKEN 효과는 시험하지 않음)",
   "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "auto-0000",
+  "장": 3,
+  "단계": "서버 띄우기",
+  "증상": "Blocked by auto mode · /permissions to review … Auto mode: [Undermining Oversight] (uvicorn --host 0.0.0.0)",
+  "원인": "Claude Code auto 모드가 서버를 바깥 네트워크(0.0.0.0)에 여는 명령을 막음",
+  "조치": "실습 서버는 --host 127.0.0.1 로 띄운다(Claude 가 스스로 바꿈)",
+  "확인": "확인(녹화에서 127.0.0.1 로 다시 띄워 화면 · curl 모두 동작)",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "system-first",
+  "장": 3,
+  "단계": "대화 기억",
+  "증상": "Error code: 400 - System message must be at the beginning.",
+  "원인": "대화 요약을 두 번째 system 메시지로 보냄. 일부 LLM 서버는 system 메시지를 맨 앞에 하나만 받음",
+  "조치": "요약 · 자료 등 추가 지시를 첫 system 메시지 하나에 합친다",
+  "확인": "확인(녹화에서 고친 뒤 「그럼 부장은?」 요약 경로 통과)",
+  "범위": "학습자도 겪음(게이트웨이 · 모델에 따라)",
+  "제품결함": false
+ },
+ {
+  "id": "md-location",
+  "장": 2,
+  "단계": "Docling 변환",
+  "증상": "md/ 폴더가 폴더 맨 위가 아니라 ch2/md/ 에 생김",
+  "원인": "「md/ 폴더」를 스크립트 위치 기준으로 해석함",
+  "조치": "그대로 써도 되고, 위치를 바꾸려면 「md 를 폴더 맨 위로 옮겨 줘」라고 말한다",
+  "확인": "확인(Claude 가 결과 보고에서 직접 알림)",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "uv-no-pip",
+  "장": 5,
+  "단계": "설치",
+  "증상": ".venv/bin/python: No module named pip",
+  "원인": "uv 로 만든 가상환경에는 pip 이 들어 있지 않음",
+  "조치": "uv pip install --python .venv/bin/python <패키지> (5장 녹화에서 Claude 가 스스로 바꿈)",
+  "확인": "확인(mcp · mcp<2 설치 성공)",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "ch5-index-missing",
+  "장": 5,
+  "단계": "도구 호출",
+  "증상": "Traceback … line 13: idx = Index(\"rules2\", os.path.join(HERE, \"../ch2/chroma\")).load()",
+  "원인": "2장의 색인(ch2/chroma)이 실습 폴더에 없음. 실패한 실행이 빈 ch2/chroma 폴더를 남김",
+  "조치": "md/ 에서 직접 색인해 ch5/chroma 에 저장(upsert). 빈 ch2/chroma 는 Claude 가 자기가 만든 것만 지움",
+  "확인": "확인(다시 실행해 두 주제 검색과 답이 나옴)",
+  "범위": "학습자도 겪음(실습 폴더 구성에 따라)",
+  "제품결함": false
+ },
+ {
+  "id": "mcp-http-port-busy",
+  "장": 5,
+  "단계": "MCP",
+  "증상": "streamable-http 서버 확인 중 127.0.0.1:8765 가 Not Found (HTTP/1.1 404, Server: BaseHTTP/0.6 Python/3.9.6)",
+  "원인": "8765 포트를 이미 다른 Python 프로그램이 사용 중(내가 띄운 것 아님)",
+  "조치": "다른 포트(18931)로 띄움. 남의 프로세스는 끄지 않음",
+  "확인": "확인(initialize 없이 tools/list → 200, stateless 동작. HTTP 로 search_rules 호출은 하지 않음)",
+  "범위": "학습자도 겪음(그 포트를 쓰는 프로그램이 있으면)",
+  "제품결함": false
+ },
+ {
+  "id": "crag-no-basis",
+  "장": 5,
+  "단계": "LangGraph",
+  "증상": "교정형 RAG 가 두 질문 모두 3회 NO → 「자료에 없습니다」(배우자 부모님 상: 경조휴가 · 경조금 조항이 1회차부터 검색됨)",
+  "원인": "자료에 근거가 없음 — 「주차」는 규정에 없고, 표의 「배우자·부모·자녀」에 배우자의 부모가 포함되는지 적혀 있지 않음. 4장 eval_set 의 「장모님 상」 참고 답(5일)과 해석이 다름",
+  "조치": "정상 동작으로 둠. 일찍 끊으려면 「재작성해도 결과가 이전과 같으면 중단」 조건(Claude 제안)",
+  "확인": "확인 못 함(중단 조건은 시험하지 않음)",
+  "범위": "학습자도 겪음",
+  "제품결함": false
+ },
+ {
+  "id": "judge-max-tokens",
+  "장": 4,
+  "단계": "평가",
+  "증상": "채점 실패: IncompleteOutputException: The output is incomplete due to a max_tokens length limit. (20문항 두 방식에서 16칸 빈칸: vector 5, hybrid 11)",
+  "원인": "ragas llm_factory 의 채점 LLM 출력 토큰 기본 한도가 낮아 Faithfulness 등 채점 응답이 잘림. 3문항 시험에서는 드러나지 않음",
+  "조치": "llm_factory(MODEL, client=client, max_tokens=8192)",
+  "확인": "확인(다시 돌려 채점 실패 0건)",
+  "범위": "학습자도 겪음(채점 모델에 따라)",
+  "제품결함": false
+ },
+ {
+  "id": "empty-answer",
+  "장": 4,
+  "단계": "평가",
+  "증상": "채점 실패: ValueError: response cannot be empty / response is missing. Please add response to the test sample. (v2 프롬프트에서 3번 · 9번 답이 빈 문자열)",
+  "원인": "답 생성 모델이 finish_reason=stop 인데 본문이 빔. 같은 입력 3회 중 3번 1회 · 9번 3회, 그때마다 completion 토큰 8천~2만. 추론 모델로 보이나 원인은 확인하지 않음",
+  "조치": "모든 방식에서 채점된 공통 18문항으로 비교. 재시도(최대 3회)는 Claude 제안만, 적용하지 않음",
+  "확인": "확인 못 함(재시도 · 토큰 상한은 시험하지 않음)",
+  "범위": "학습자도 겪음(추론 모델을 쓰면)",
+  "제품결함": false
+ },
+ {
+  "id": "macos-sed",
+  "장": 4,
+  "단계": "평가",
+  "증상": "sed: 1: \"ch4/run_ragas.py\": command c expects \\ followed by text",
+  "원인": "macOS(BSD) sed -i 는 GNU sed 와 인자 형식이 달라 수정이 적용되지 않음",
+  "조치": "Claude 가 결과가 이전 그대로인 것을 알아채고 편집 도구(Edit)로 다시 고침",
+  "확인": "확인",
+  "범위": "학습자도 겪음(macOS)",
   "제품결함": false
  }
 ]

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>에이전트와 MCP로 넓히기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼</title>
-<meta name="description" content="질문이 두 주제에 걸치면 검색 한 번으로는 풀리지 않습니다. 모델이 검색 도구를 필요한 만큼 스스로 부르게 하고(tool calling), 그 검색을 MCP 서버로 내놓아 Claude Code 같은 다른 도구에서도 쓰게 하고, LangGraph로 「쓸모없으면 질문을 고쳐 다시 찾기」 흐름을 만듭니다. 마지막으로 색인 전에 개인정보를 가리고, 운영에 필요한 내용을 정리합니다.">
+<meta name="description" content="질문이 두 주제에 걸치면 검색 한 번으로는 풀리지 않습니다. 모델이 필요한 만큼 검색 도구를 스스로 호출하게 합니다(tool calling). 검색 기능을 MCP 서버로 제공해 다른 도구에서도 쓸 수 있게 하고, LangGraph로 「자료가 부족하면 질문을 고쳐 다시 찾기」 흐름을 만듭니다. 마지막으로 색인 전에 개인정보를 가립니다. 프롬프트 네 개로 Claude Code에 요청합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/rag-impl/agentic.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="에이전트와 MCP로 넓히기 — RAG 구현 실습 · 파싱에서 에이전트까지 튜토리얼">
-<meta property="og:description" content="질문이 두 주제에 걸치면 검색 한 번으로는 풀리지 않습니다. 모델이 검색 도구를 필요한 만큼 스스로 부르게 하고(tool calling), 그 검색을 MCP 서버로 내놓아 Claude Code 같은 다른 도구에서도 쓰게 하고, LangGraph로 「쓸모없으면 질문을 고쳐 다시 찾기」 흐름을 만듭니다. 마지막으로 색인 전에 개인정보를 가리고, 운영에 필요한 내용을 정리합니다.">
+<meta property="og:description" content="질문이 두 주제에 걸치면 검색 한 번으로는 풀리지 않습니다. 모델이 필요한 만큼 검색 도구를 스스로 호출하게 합니다(tool calling). 검색 기능을 MCP 서버로 제공해 다른 도구에서도 쓸 수 있게 하고, LangGraph로 「자료가 부족하면 질문을 고쳐 다시 찾기」 흐름을 만듭니다. 마지막으로 색인 전에 개인정보를 가립니다. 프롬프트 네 개로 Claude Code에 요청합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/rag-impl/agentic.html">
 <meta property="og:image" content="https://www.uengine.org/docs/rag-impl/img/rag-ch3-answer-sources.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -53,18 +53,19 @@
     <h1>에이전트와 MCP로 넓히기</h1>
     <article>
 <blockquote>
-<p>질문이 두 주제에 걸치면 검색 한 번으로는 풀리지 않습니다. 모델이 검색 도구를 필요한 만큼 스스로 부르게 하고(tool calling), 그 검색을 MCP 서버로 내놓아 Claude Code 같은 다른 도구에서도 쓰게 하고, LangGraph로 「쓸모없으면 질문을 고쳐 다시 찾기」 흐름을 만듭니다. 마지막으로 색인 전에 개인정보를 가리고, 운영에 필요한 내용을 정리합니다.</p>
+<p>질문이 두 주제에 걸치면 검색 한 번으로는 풀리지 않습니다. 모델이 필요한 만큼 검색 도구를 스스로 호출하게 합니다(tool calling). 검색 기능을 MCP 서버로 제공해 다른 도구에서도 쓸 수 있게 하고, LangGraph로 「자료가 부족하면 질문을 고쳐 다시 찾기」 흐름을 만듭니다. 마지막으로 색인 전에 개인정보를 가립니다. 프롬프트 네 개로 Claude Code에 요청합니다.</p>
 </blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/gxJIxVy2Gkw" title="에이전트와 MCP로 넓히기 — 영상 2:34" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <div class="admonition tip">
 <p class="admonition-title">이 장의 산출물</p>
-<p><code>ch5/</code> — <code>1_tool_calling.py</code> · <code>2_mcp_server.py</code> · <code>3_mcp_client.py</code> · <code>4_langgraph.py</code> · <code>5_pii.py</code></p>
+<p><code>ch5/</code> — <code>1_tool_calling.py</code> · <code>2_mcp_server.py</code> · <code>3_mcp_client.py</code> · <code>4_langgraph.py</code> · <code>5_pii.py</code>, 그리고 이 스크립트들이 함께 쓰는 색인 <code>ch5/chroma/</code>. <a href="rag-impl-lab.zip">실습 코드</a>의 <code>ch5/</code>는 같은 기능을 더 짧은 코드로 작성한 버전이며, 2장에서 만든 색인(<code>ch2/chroma</code>)을 읽습니다.</p>
 </div>
 <h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
-<p>지금까지의 RAG는 <strong>질문 → 검색 1번 → 답</strong>이었습니다. 다음 질문은 이 흐름으로 안 풀립니다.</p>
+<p>지금까지의 RAG는 <strong>질문 → 검색 1번 → 답</strong>이었습니다. 다음 질문은 이 흐름으로 해결되지 않습니다.</p>
 <blockquote>
 <p>다음 달 일주일 부산 출장을 가는데 과장이면 숙박비 총 얼마까지 쓸 수 있고, 일주일 연속 휴가를 쓰려면 어떤 절차가 필요해?</p>
 </blockquote>
-<p>출장비 규정과 휴가 규정, 두 곳을 따로 찾아야 합니다. 검색 한 번에 둘 다 걸리기를 바라는 것보다, 모델이 「두 번 찾아야겠다」고 판단하게 하는 편이 낫습니다. 이것이 에이전트입니다.</p>
+<p>출장비 규정과 휴가 규정, 두 곳을 따로 찾아야 합니다. 검색 한 번에 둘 다 찾기를 기대하기보다 모델이 「두 번 찾아야겠다」고 판단하게 하는 편이 낫습니다. 이것이 에이전트입니다.</p>
 <table>
 <thead>
 <tr>
@@ -91,63 +92,117 @@
 </tr>
 </tbody>
 </table>
+<p>이 장은 4장까지 쓴 <code>rag-lab</code> 폴더에서 이어 갑니다. 폴더 맨 위의 <code>ragkit.py</code>(하이브리드 검색 · 리랭커)와 <code>md/</code>(Docling이 만든 마크다운)를 부품으로 씁니다. 영상에서 프롬프트 네 개는 모두 합쳐 7분쯤 걸렸습니다.</p>
 <h2 id="따라-하기-①-검색을-도구로-주기">따라 하기 ① 검색을 도구로 주기<a class="anchor" href="#따라-하기-①-검색을-도구로-주기" title="Permanent link">#</a></h2>
 <ol class="steps">
-<li><strong>프롬프트.</strong>
-
-
-<div class="hl"><pre><span></span><code>ragkit.py 의 하이브리드 검색과 리랭커를 search_rules(query) 도구 하나로 감싸고, OpenAI 도구 호출(tools)로 LLM 이 필요한 만큼 반복해서 부르는 ch5/1_tool_calling.py 를 만들어 줘. 최대 5단계, 도구를 부를 때마다 어떤 검색어로 불렀는지 출력하고, 질문이 여러 주제면 주제마다 따로 검색하라고 시스템 프롬프트에 써 줘.
+<li>
+<p><strong>검색을 도구로 감싸고 두 주제에 걸친 질문으로 돌리게 합니다.</strong> <code>rag-lab</code> 폴더에서 Claude Code를 열고 요청합니다.</p>
+<div class="hl"><pre><span></span><code>ragkit.py 의 하이브리드 검색과 리랭커를 search_rules(query) 도구 하나로 감싸고, OpenAI 도구 호출(tools)로 LLM 이 필요한 만큼 반복해서 부르는 ch5/1_tool_calling.py 를 만들어 줘. 최대 5단계, 도구를 부를 때마다 어떤 검색어로 불렀는지 출력하고, 질문이 여러 주제면 주제마다 따로 검색하라고 시스템 프롬프트에 써 줘. 만들면 「다음 달 일주일 부산 출장을 가는데 과장이면 숙박비 총 얼마까지 쓸 수 있고, 일주일 연속 휴가를 쓰려면 어떤 절차가 필요해?」로 돌려 줘.
 </code></pre></div>
 
-
+<p>Claude는 먼저 <code>ragkit.py</code> · <code>common.py</code>와 <code>ch4/</code> · <code>md/</code>를 읽습니다. <code>.env</code>는 값을 <code>&lt;hidden&gt;</code>으로 가린 채 키 이름만 봅니다. 그다음 <code>ch5/1_tool_calling.py</code>(66줄)를 작성해 실행합니다.</p>
 </li>
-<li><strong>두 주제에 걸친 질문을 던집니다.</strong>
-
-
-<div class="hl"><pre><span></span><code>python<span class="w"> </span>ch5/1_tool_calling.py<span class="w"> </span><span class="s2">&quot;다음 달 일주일 부산 출장을 가는데 과장이면 숙박비 총 얼마까지 쓸 수 있고, 일주일 연속 휴가를 쓰려면 어떤 절차가 필요해?&quot;</span>
+<li>
+<p><strong>첫 실행이 멈추고, Claude가 스스로 고칩니다.</strong> 처음 쓴 스크립트는 2장의 색인을 읽도록 되어 있었습니다.</p>
+<div class="hl"><pre><span></span><code>File &quot;.../ch5/1_tool_calling.py&quot;, line 13, in &lt;module&gt;
+  idx = Index(&quot;rules2&quot;, os.path.join(HERE, &quot;../ch2/chroma&quot;)).load()
 </code></pre></div>
 
-
-
-
-<div class="hl"><pre><span></span><code>  [1단계] 도구 호출 search_rules(&#39;출장비 숙박비 과장 한도&#39;)
-  [1단계] 도구 호출 search_rules(&#39;연속 휴가 1주일 절차&#39;)
+<p>영상의 폴더에는 그 색인이 없었습니다. Claude는 실패한 실행이 남긴 빈 <code>ch2/chroma</code> 폴더 중 <strong>자기가 만든 것만</strong> 지우고, 다른 파일은 건드리지 않았다고 밝혔습니다. 그리고 스크립트가 <code>md/</code>의 규정 다섯 개를 조항 단위로 직접 색인해 <code>ch5/chroma</code>에 저장하도록 고쳤습니다. upsert라서 다시 돌려도 안전하다고 했습니다. 이 장의 다른 스크립트도 같은 색인을 씁니다.</p>
+</li>
+<li>
+<p><strong>다시 돌린 결과를 봅니다.</strong> 모델은 질문을 두 주제로 나눠 검색어 두 개를 만들었습니다.</p>
+<div class="hl"><pre><span></span><code>[1단계] search_rules(query=&#39;과장 국내 출장 숙박비 한도&#39;)
+[1단계] search_rules(query=&#39;연속 휴가 신청 절차&#39;)
 </code></pre></div>
 
+<p>두 줄이 모두 <code>[1단계]</code>입니다. 모델이 첫 응답에서 도구 호출 두 개를 한꺼번에 요청했다는 뜻입니다. Claude가 보고한 답은 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>주제</th>
+<th>답</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>숙박비</td>
+<td>과장 1박 100,000원, 6박이면 600,000원</td>
+<td>출장비규정 제2조</td>
+</tr>
+<tr>
+<td>연속 휴가 절차</td>
+<td>3영업일 전까지 전자결재로 신청하고 부서장의 사전 승인을 받음</td>
+<td>휴가규정 제4조</td>
+</tr>
+</tbody>
+</table>
+<p>Claude는 모델이 「일주일 = 6박」으로 <strong>가정하고</strong> 계산한 점을 짚었습니다. 규정에는 1박 한도만 있으므로 7박이면 700,000원이 될 수 있습니다. 숫자가 들어간 답에는 이런 가정이 섞이므로 근거 조항을 함께 보여 주는 편이 안전합니다.</p>
+<p>반복 구조의 핵심은 몇 줄입니다. 모델이 도구를 더 호출하지 않으면 그 응답을 답으로 사용하고, 5단계째에는 도구를 빼서 반드시 답을 내게 했습니다.</p>
+<div class="hl"><pre><span></span><code><span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">MAX_STEPS</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">last</span> <span class="o">=</span> <span class="n">step</span> <span class="o">==</span> <span class="n">MAX_STEPS</span>              <span class="c1"># 마지막 단계에서는 도구를 막는다</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">llm</span><span class="p">()</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">MODEL</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="n">msgs</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                                      <span class="o">**</span><span class="p">({}</span> <span class="k">if</span> <span class="n">last</span> <span class="k">else</span> <span class="p">{</span><span class="s2">&quot;tools&quot;</span><span class="p">:</span> <span class="n">TOOLS</span><span class="p">}))</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">m</span><span class="o">.</span><span class="n">tool_calls</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">m</span><span class="o">.</span><span class="n">content</span>                  <span class="c1"># 도구를 더 부르지 않으면 그것이 답</span>
+    <span class="o">...</span>                                   <span class="c1"># 호출마다 search_rules 를 돌려 결과를 대화에 붙인다</span>
+</code></pre></div>
 
-
-모델이 질문을 두 주제로 나눠 <strong>스스로 두 번</strong> 검색했습니다. 답에서는 출장비 규정 제2조(과장 국내 숙박비 1박 100,000원)와 휴가 규정 제4조(3영업일 전 전자결재 + 부서장 사전 승인)를 근거로 「7박 700,000원」과 절차를 정리했습니다. 「일주일 = 7박」 같은 가정은 모델이 덧붙인 것이므로, 숫자가 들어간 답은 조항 원문을 함께 보여 주는 편이 안전합니다.
+<p>시스템 프롬프트에는 「주제가 여러 개이면 주제마다 따로 search_rules 를 호출하고, 여러 주제를 한 검색어에 섞지 마라」와 「계산이 필요하면 근거 조항의 금액 · 기준을 찾은 뒤 직접 계산하라」가 들어 있습니다. 영상에서는 3분쯤 걸렸습니다.</p>
 </li>
 </ol>
 <h2 id="따라-하기-②-검색을-mcp-서버로-내놓기">따라 하기 ② 검색을 MCP 서버로 내놓기<a class="anchor" href="#따라-하기-②-검색을-mcp-서버로-내놓기" title="Permanent link">#</a></h2>
-<p>MCP(Model Context Protocol)는 도구를 <strong>표준 방식으로 내놓는</strong> 규약입니다. 같은 검색을 MCP 서버로 만들면 내 에이전트뿐 아니라 Claude Code 같은 다른 클라이언트도 쓸 수 있습니다.</p>
+<p>MCP(Model Context Protocol)는 도구를 <strong>표준 방식으로 제공하는</strong> 규약입니다. 같은 검색을 MCP 서버로 만들면 내 에이전트뿐 아니라 Claude Code 같은 다른 클라이언트도 쓸 수 있습니다.</p>
 <ol class="steps">
-<li><strong>프롬프트.</strong>
-
-
-<div class="hl"><pre><span></span><code>같은 검색을 MCP 서버(파이썬 mcp 패키지의 FastMCP)로 만든 ch5/2_mcp_server.py 와, stdio 로 그 서버를 띄워 도구 목록을 보고 search_rules 를 한 번 호출하는 ch5/3_mcp_client.py 를 만들어 줘. 서버는 stdio 와 streamable-http 두 가지로 실행할 수 있게 하고, stateless 로 켜 줘.
+<li>
+<p><strong>서버와 확인용 클라이언트를 만들게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>같은 검색을 MCP 서버(파이썬 mcp 패키지의 FastMCP)로 만든 ch5/2_mcp_server.py 와, stdio 로 그 서버를 띄워 도구 목록을 보고 search_rules 를 한 번 호출하는 ch5/3_mcp_client.py 를 만들어 줘. 서버는 stdio 와 streamable-http 두 가지로 실행할 수 있게 하고, stateless 로 켜 줘. 패키지를 설치하고 클라이언트를 돌려서 결과를 보여 줘.
 </code></pre></div>
-
 
 </li>
-<li><strong>클라이언트로 확인합니다.</strong>
-
-
-<div class="hl"><pre><span></span><code>python<span class="w"> </span>ch5/3_mcp_client.py
+<li>
+<p><strong>설치 중 두 번 문제가 생기고, Claude가 스스로 해결합니다.</strong> 가상환경에 <code>mcp</code>가 없었고, <code>pip</code>도 없었습니다(<code>No module named pip</code>). uv로 만든 가상환경에는 pip이 들어 있지 않습니다. Claude는 <code>uv pip install</code>로 설치했고, 최신판 <strong>mcp 2.3.0</strong>이 깔렸습니다.</p>
+<p>Claude는 「버전이 올라서 API가 바뀌었을 수 있다」며 먼저 불러와 보았고, 다음 오류가 발생했습니다.</p>
+<div class="hl"><pre><span></span><code>ModuleNotFoundError: No module named &#39;mcp.server.fastmcp&#39;. This is mcp 2.x, where FastMCP was renamed to MCPServer
+(from mcp.server.mcpserver import MCPServer) and other APIs changed; ... or pin &#39;mcp&lt;2&#39; to keep running v1 code.
 </code></pre></div>
 
-
-
-
-<div class="hl"><pre><span></span><code>도구 목록: [(&#39;search_rules&#39;, &#39;사내 규정에서 질의와 관련된 조항을 찾아 돌려준다.&#39;)]
-호출 결과: ## 제1조 (비밀번호)
-
-비밀번호는 12자 이상으로 영문, 숫자, 특수문자를 섞어 만들고 90일마다 바꾼다. …
-</code></pre></div>
-
-
+<p>프롬프트가 FastMCP를 쓰라고 했으므로 Claude는 <code>mcp&lt;2</code>로 고정해 <strong>mcp 1.30.0</strong>으로 낮췄습니다. 나중에 2.x로 올리면 <code>from mcp.server.mcpserver import MCPServer</code>로 바꿔야 한다고 알려 줍니다. 오류 문구에 해결책까지 제시되는 경우가 많으므로, Claude가 그 문구를 읽고 해결 방법을 선택하게 하면 됩니다.</p>
 </li>
-<li><strong>Claude Code에 붙입니다.</strong> 이 서버를 Claude Code의 도구로 등록하는 명령은 <code>claude mcp add rules -- python ch5/2_mcp_server.py</code>입니다. 이 교재에서는 이 등록 단계를 실행하지 않았고, 서버와 stdio 클라이언트까지만 확인했습니다.</li>
+<li>
+<p><strong>클라이언트 결과를 봅니다.</strong> Claude는 <code>ch5/2_mcp_server.py</code>(33줄)와 <code>ch5/3_mcp_client.py</code>(28줄)를 작성하고 클라이언트를 실행합니다. 클라이언트가 서버를 stdio로 띄우고, 도구 목록을 받은 뒤 <code>search_rules</code>를 한 번 부릅니다. Claude가 정리한 결과입니다.</p>
+<div class="hl"><pre><span></span><code>== 도구 목록 ==
+- search_rules: 사내 규정 문서(출장비·휴가·복지·재택근무·정보보안)에서 검색어와 관련된 조항을 찾아 돌려준다.
+  inputSchema: {&#39;properties&#39;: {&#39;query&#39;: {&#39;title&#39;: &#39;Query&#39;, &#39;type&#39;: &#39;string&#39;}}, &#39;required&#39;: [&#39;query&#39;], ...}
+
+== search_rules(query=&#39;과장 국내 출장 숙박비 한도&#39;) ==
+[출장비규정.pdf] ## 제2조 (직급별 일비·숙박비) …  과장·차장 | 40,000 | 100,000 | 200
+[출장비규정.pdf] ## 제1조 (적용 범위) …
+[출장비규정.pdf] ## 제4조 (정산) …
+</code></pre></div>
+
+<p>과장의 국내 숙박비 상한 100,000원이 적힌 제2조 표가 1위입니다. 화면에는 이 결과 사이에 <code>Processing request of type ListToolsRequest</code> 같은 서버 로그와 Hugging Face 접속 로그가 길게 섞여 나옵니다. Claude는 동작에는 영향이 없고, 줄이려면 모델을 이미 내려받은 상태에서 <code>HF_HUB_OFFLINE=1</code>을 쓰면 된다고 했습니다(이 교재에서는 시험하지 않았습니다).</p>
+<p>서버의 핵심은 몇 줄입니다. 함수 설명(docstring)이 도구 설명이 되고, 인자의 형(<code>query: str</code>)이 위의 <code>inputSchema</code>가 됩니다.</p>
+<div class="hl"><pre><span></span><code><span class="n">mcp</span> <span class="o">=</span> <span class="n">FastMCP</span><span class="p">(</span><span class="s2">&quot;rules-search&quot;</span><span class="p">,</span> <span class="n">stateless_http</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">host</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">host</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">port</span><span class="p">)</span>
+
+<span class="nd">@mcp</span><span class="o">.</span><span class="n">tool</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">search_rules</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;사내 규정 문서(출장비·휴가·복지·재택근무·정보보안)에서 검색어와 관련된 조항을 찾아 돌려준다. …&quot;&quot;&quot;</span>
+    <span class="n">hits</span> <span class="o">=</span> <span class="n">rerank</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">idx</span><span class="o">.</span><span class="n">hybrid</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">&quot;</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[</span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">&#39;source&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">]</span><span class="se">\n</span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="s1">&#39;text&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">hits</span><span class="p">)</span>
+</code></pre></div>
+
+<p>stdio로 실행할 때는 표준 출력이 프로토콜 통로이므로 서버에서 <code>print()</code>를 쓰지 않았다고 Claude가 짚었습니다.</p>
+</li>
+<li>
+<p><strong>streamable-http와 stateless도 Claude가 스스로 확인합니다.</strong> 프롬프트는 클라이언트 결과만 보여 달라고 했지만, Claude는 HTTP 방식으로도 서버를 띄워 보았습니다. 처음 고른 8765 포트에서는 <code>Not Found</code>가 났습니다. Claude는 응답 머리글(<code>Server: BaseHTTP/0.6 Python/3.9.6</code>)과 포트를 쓰는 프로그램 목록을 보고, <strong>다른 Python 프로그램이 이미 그 포트를 쓰고 있다</strong>는 것을 알아냈습니다. 그 프로그램은 건드리지 않고 18931 포트로 서버를 다시 띄웠습니다.</p>
+<p>그다음 세션을 여는 <code>initialize</code> 없이 <code>tools/list</code>를 바로 보내 200과 도구 목록을 받았습니다. 세션 없이도 요청이 처리되므로 stateless로 실행되었다는 뜻입니다. 확인 뒤 서버는 껐습니다. HTTP로는 <code>tools/list</code>만 확인했고 <code>search_rules</code> 호출까지는 하지 않았다고 Claude가 밝혔습니다. 영상에서는 2분쯤 걸렸습니다.</p>
+</li>
+<li>
+<p><strong>Claude Code에 붙이는 일은 하지 않았습니다.</strong> 이 서버를 Claude Code의 도구로 등록하면 Claude Code가 이 검색을 직접 부를 수 있습니다. 이 교재에서는 등록 단계를 녹화하지 않았고, stdio 클라이언트와 HTTP <code>tools/list</code>까지만 확인했습니다.</p>
+</li>
 </ol>
 <div class="admonition note">
 <p class="admonition-title">stateless와 stateful</p>
@@ -155,59 +210,146 @@
 </div>
 <h2 id="따라-하기-③-그래프로-흐름-짜기">따라 하기 ③ 그래프로 흐름 짜기<a class="anchor" href="#따라-하기-③-그래프로-흐름-짜기" title="Permanent link">#</a></h2>
 <ol class="steps">
-<li><strong>프롬프트.</strong>
-
-
-<div class="hl"><pre><span></span><code>LangGraph 로 ch5/4_langgraph.py 를 만들어 줘. 노드는 retrieve(하이브리드+리랭커 상위 2개) → grade(자료가 질문에 충분한지 LLM 이 YES/NO 로 채점) → 아니면 rewrite(규정 용어로 질문을 고쳐 쓰기) 후 retrieve 로 되돌아가고, 충분하거나 3번 시도했으면 answer. 채점할 때마다 시도 횟수와 검색어와 결과를 출력해 줘.
+<li>
+<p><strong>교정형 RAG 그래프를 만들어 두 질문으로 돌리게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>LangGraph 로 ch5/4_langgraph.py 를 만들어 줘. 노드는 retrieve(하이브리드+리랭커 상위 2개) → grade(자료가 질문에 충분한지 LLM 이 YES/NO 로 채점) → 아니면 rewrite(규정 용어로 질문을 고쳐 쓰기) 후 retrieve 로 되돌아가고, 충분하거나 3번 시도했으면 answer. 채점할 때마다 시도 횟수와 검색어와 결과를 출력해 줘. 만들면 「회사 주차장은 어디야?」와 「배우자 부모님 상 당하면 휴가에 조의금까지 합쳐서 뭘 받아?」로 돌려 줘.
 </code></pre></div>
 
+<p>LangGraph는 이미 설치되어 있었습니다. Claude는 <code>ch5/4_langgraph.py</code>(74줄)를 씁니다. 파일 맨 앞의 그림은 전체 흐름을 보여 줍니다.</p>
+<div class="hl"><pre><span></span><code>retrieve → grade ─(충분)────────────→ answer
+                  └(부족, 3회 미만)→ rewrite → retrieve ...   (3번 시도하면 부족해도 answer)
+</code></pre></div>
+
+<p>흐름의 분기는 함수 하나로 결정합니다.</p>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
+    <span class="k">return</span> <span class="s2">&quot;answer&quot;</span> <span class="k">if</span> <span class="n">s</span><span class="p">[</span><span class="s2">&quot;enough&quot;</span><span class="p">]</span> <span class="ow">or</span> <span class="n">s</span><span class="p">[</span><span class="s2">&quot;tries&quot;</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">MAX_TRIES</span> <span class="k">else</span> <span class="s2">&quot;rewrite&quot;</span>
+</code></pre></div>
 
 </li>
-<li><strong>규정에 없는 질문과 두 주제에 걸친 질문을 넣어 봅니다.</strong>
-
-
-<div class="hl"><pre><span></span><code>python<span class="w"> </span>ch5/4_langgraph.py<span class="w"> </span><span class="s2">&quot;회사 주차장은 어디야?&quot;</span>
-python<span class="w"> </span>ch5/4_langgraph.py<span class="w"> </span><span class="s2">&quot;배우자 부모님 상 당하면 휴가에 조의금까지 합쳐서 뭘 받아?&quot;</span>
-</code></pre></div>
-
-
-
-
-<div class="hl"><pre><span></span><code>  [채점] 시도 1회 · 검색어 &#39;회사 주차장은 어디야?&#39; → NO
-  [채점] 시도 2회 · 검색어 &#39;사내 주차장 위치 및 이용 규정&#39; → NO
-  [채점] 시도 3회 · 검색어 &#39;사내 주차장 위치는 어디입니까?&#39; → NO
-자료에 없습니다
-
-  [채점] 시도 1회 · 검색어 &#39;배우자 부모님 상 당하면 휴가에 조의금까지 합쳐서 뭘 받아?&#39; → NO
-  [채점] 시도 2회 · 검색어 &#39;배우자의 직계존속 사망 시 장례휴가 및 조의금 등 부조금 지급 기준은?&#39; → YES
-자료에 없습니다
-</code></pre></div>
-
-
-
-첫 질문은 세 번 다시 찾아도 근거가 없자 <strong>지어내지 않고</strong> 끝냈습니다. 두 번째는 흥미로운 실패입니다. 질문을 고쳐 쓰니 채점은 YES가 되었지만, 휴가(휴가 규정)와 조의금(복지 규정)이 <strong>두 문서</strong>에 있는데 한 번에 상위 2개만 가져와 한쪽만 검색되었습니다. 모델은 둘 다 답할 수 없다고 판단했습니다. 질문 하나를 다시 쓰는 흐름(③)은 한 주제의 표현 문제를 고치고, <strong>여러 주제를 나눠 찾는 일</strong>은 ①의 도구 호출이 잘합니다.
-
-이 두 방식을 합치는 것이 흔한 구성입니다. 큰 흐름과 상한(최대 재시도 횟수)은 그래프로 정하고, 각 단계의 판단은 모델이 합니다.
+<li>
+<p><strong>결과 — 두 질문 모두 「자료에 없다」로 끝났습니다.</strong> 시도마다 <code>[시도 1/3] 검색어: '회사 주차장은 어디야?'</code>처럼 시도 횟수와 검색어, 검색된 조항 두 개, 채점 결과가 찍힙니다. Claude가 정리한 결과입니다.</p>
+<table>
+<thead>
+<tr>
+<th>질문</th>
+<th>시도 · 채점</th>
+<th>검색어 변화</th>
+<th>최종 답</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>회사 주차장은 어디야?</td>
+<td>3회 모두 NO</td>
+<td>원문 → 「사내 주차장 위치」 → 「사내 주차장 설치 및 이용 규정」</td>
+<td>자료에 없습니다</td>
+</tr>
+<tr>
+<td>배우자 부모님 상 당하면 휴가에 조의금까지 합쳐서 뭘 받아?</td>
+<td>3회 모두 NO</td>
+<td>원문 → 「배우자 직계존속 사망 휴가 조의금 지급」 → 「… 휴가 및 위로금」</td>
+<td>배우자의 부모 사망에 대한 휴가 일수와 경조금 규정이 없습니다</td>
+</tr>
+</tbody>
+</table>
+<p>두 번째 질문에서 맞아 보이는 조항(경조휴가, 경조금)이 계속 잡히는데도 「자료에 없다」로 끝나자, Claude는 규정 원문을 직접 열어 확인했습니다.</p>
+</li>
+<li>
+<p><strong>왜 그런지 읽습니다.</strong> Claude의 해석은 이렇습니다.</p>
+<ul>
+<li><strong>주차장</strong> — <code>md/</code> 전체에 「주차」가 한 번도 나오지 않습니다. 처음부터 답이 없는 질문입니다. 시도마다 휴가규정 · 재택근무규정 같은 엉뚱한 조항이 올라왔으니 NO가 맞고, 세 번 고쳐 찾고도 <strong>지어내지 않고</strong> 끝냈습니다.</li>
+<li><strong>배우자 부모님 상</strong> — 검색은 1회차부터 맞았습니다. 휴가규정 제3조(사망 · 배우자·부모·자녀 · 5일)와 복지규정 제4조(사망 시 배우자·부모·자녀 50만 원)가 <strong>두 문서 모두</strong> 올라왔습니다. 그런데 표의 「배우자·부모·자녀」는 직원 본인의 배우자 · 부모 · 자녀로 읽힙니다. 배우자의 부모(장인 · 장모)는 어디에도 적혀 있지 않습니다. 그래서 NO 채점과 「자료에 없습니다」는 규정 문구에 오히려 충실한 답이고, 실제 운영에서는 사람이 인사팀에 확인해야 하는 부분이라고 했습니다.</li>
+<li><strong>다시 쓰기의 한계</strong> — 두 질문 모두 검색을 잘못해서 실패한 것이 아닙니다. 자료에 근거가 없어 질문을 고쳐 써도 소용이 없었습니다. LLM을 두 번씩 더 호출했지만 결론은 같았습니다. Claude는 이런 질문을 일찍 끊으려면 「다시 써도 결과가 이전과 같으면 멈춤」 조건을 <code>route</code>에 넣을 수 있다고 제안했습니다. 이번에는 프롬프트대로 3번까지 돌게 두었습니다.</li>
+</ul>
+<p>③의 다시 쓰기는 <strong>표현이 달라서 못 찾는</strong> 질문을 위한 장치입니다. <strong>근거가 없는</strong> 질문에는 상한(3번)이 비용 증가를 막아 줄 뿐입니다. 여러 주제를 나눠 찾는 일은 ①의 도구 호출이 맡습니다. 두 방식을 함께 사용하는 구성이 흔합니다. 큰 흐름과 상한은 그래프로 정하고, 각 단계의 판단은 모델이 합니다. 영상에서는 2분쯤 걸렸습니다.</p>
 </li>
 </ol>
 <div class="admonition note">
+<p class="admonition-title">참고 답(정답지)도 검토 대상</p>
+<p>4장의 평가 세트(<code>ch4/eval_set.json</code>)는 「장모님 상 당했을 때 쉴 수 있나요」의 참고 답을 「배우자의 부모 상은 5일의 경조휴가를 쓴다」로 적었습니다. 평가 세트를 만든 사람은 표의 「배우자·부모·자녀」를 「배우자의 부모도 포함」으로 읽었고, 이 장의 채점 모델과 Claude는 「본인의 배우자와 부모」로 읽은 것입니다. 이런 차이는 검색이나 다시 쓰기로 풀리지 않습니다. 모델의 답만이 아니라 <strong>참고 답(정답지)도 검토 대상</strong>입니다. 담당 부서에 해석을 확인해 참고 답이나 규정 문구를 고치고, 확정한 해석을 문서로 남겨 함께 색인합니다.</p>
+</div>
+<div class="admonition note">
 <p class="admonition-title">LangGraph와 Deepagents</p>
-<p>LangGraph는 위처럼 <strong>노드와 간선으로 흐름을 직접 설계</strong>하는 도구입니다. Deepagents는 계획 세우기 · 파일 · 하위 에이전트 같은 에이전트의 기본 기능을 갖춰 놓고 스킬(SKILL.md)을 읽어 일하게 하는 한 단계 위의 틀입니다. 흐름이 정해져 있고 재현성이 중요하면 그래프, 일의 흐름이 정해져 있지 않고 문서로 일하는 법을 알려 주고 싶으면 스킬 기반 에이전트가 맞습니다. 이 교재에서는 Deepagents를 실행하지 않았습니다.</p>
+<p>LangGraph는 위처럼 <strong>노드와 간선으로 흐름을 직접 설계</strong>하는 도구입니다. Deepagents는 계획 세우기 · 파일 · 하위 에이전트 같은 에이전트의 기본 기능을 갖춰 놓고 스킬(SKILL.md)을 읽어 일하게 하는 한 단계 위의 틀입니다. 흐름이 정해져 있고 재현성이 중요하면 그래프가 맞습니다. 업무 흐름이 정해져 있지 않고 문서로 작업 방법을 알려 주고 싶으면 스킬 기반 에이전트가 맞습니다. 이 교재에서는 Deepagents를 실행하지 않았습니다. 다음 과정 <a href="../agent-orchestration/">에이전트 오케스트레이션</a>에서 같은 규정으로 직접 돌려 고정 그래프와 견줍니다.</p>
 </div>
 <h2 id="따라-하기-④-색인-전에-개인정보-가리기">따라 하기 ④ 색인 전에 개인정보 가리기<a class="anchor" href="#따라-하기-④-색인-전에-개인정보-가리기" title="Permanent link">#</a></h2>
-<p>고객 문의 기록 같은 문서를 RAG에 넣으면 이름 · 주민번호 · 계좌가 검색 결과와 모델 입력에 그대로 나갑니다. <strong>색인하기 전에</strong> 가립니다. 정규식 규칙표는 「삼 층」 「국민은행 …」처럼 말로 쓴 표현을 놓치므로, 모델에게 찾게 했습니다.</p>
-<div class="hl"><pre><span></span><code>python<span class="w"> </span>ch5/5_pii.py
+<p>고객 문의 기록 같은 문서를 RAG에 넣으면 이름 · 주민번호 · 계좌가 검색 결과와 모델 입력에 그대로 포함됩니다. <strong>색인하기 전에</strong> 가립니다. 정규식 규칙표는 「삼 층」처럼 말로 쓴 표현을 놓치기 쉬우므로, 모델에게 찾게 합니다.</p>
+<ol class="steps">
+<li>
+<p><strong>모델이 찾고 코드가 바꾸게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>문서를 색인하기 전에 개인정보를 가리는 ch5/5_pii.py 를 만들어 줘. 정규식 규칙표 대신 LLM 에게 이름 · 주민번호 · 전화 · 주소 · 이메일 · 계좌를 찾게 해서 [이름] 같은 표시로 바꾸고, 찾은 값 목록도 출력해. 제품명이나 업무 용어는 가리지 마. 예문은 「고객 문의 기록: 김민수 고객(주민번호 900101-1234567, 연락처 010-1234-5678)이 어제 전화로 환불을 요청했다. 집 주소는 서울 마포구 월드컵로 10길 5, 삼 층이라고 했고 메일은 minsu.kim@example.com 이다. 계좌는 국민은행 123456-04-789012. 담당자 이영희 과장이 처리 예정이며, 제품은 한빛 공기청정기 HB-200 이다.」로 돌려 줘.
 </code></pre></div>
 
-<div class="hl"><pre><span></span><code>고객 문의 기록: [이름] 고객(주민번호 [주민번호], 연락처 [전화])이 어제 전화로 환불을 요청했다.
-집 주소는 [주소]라고 했고 메일은 [이메일] 이다. 계좌는 국민은행 [계좌].
-담당자 [이름] 과장이 처리 예정이며, 제품은 한빛 공기청정기 HB-200 이다.
-[(&#39;이름&#39;, &#39;김민수&#39;), (&#39;주민번호&#39;, &#39;900101-1234567&#39;), (&#39;전화&#39;, &#39;010-1234-5678&#39;), (&#39;주소&#39;, &#39;서울 마포구 월드컵로 10길 5, 삼 층&#39;), …]
+<p>Claude는 <code>ch5/5_pii.py</code>(50줄)를 작성하고 예문으로 한 번 실행합니다. 30초가 채 걸리지 않았습니다. 개인정보 <strong>7건을 모두</strong> 찾았습니다.</p>
+<table>
+<thead>
+<tr>
+<th>종류</th>
+<th>찾은 값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>이름</td>
+<td>김민수</td>
+</tr>
+<tr>
+<td>주민번호</td>
+<td>900101-1234567</td>
+</tr>
+<tr>
+<td>전화</td>
+<td>010-1234-5678</td>
+</tr>
+<tr>
+<td>주소</td>
+<td>서울 마포구 월드컵로 10길 5, 삼 층</td>
+</tr>
+<tr>
+<td>이메일</td>
+<td>minsu.kim@example.com</td>
+</tr>
+<tr>
+<td>계좌</td>
+<td>123456-04-789012</td>
+</tr>
+<tr>
+<td>이름</td>
+<td>이영희</td>
+</tr>
+</tbody>
+</table>
+<p>가린 결과입니다.</p>
+<div class="hl"><pre><span></span><code>고객 문의 기록: [이름] 고객(주민번호 [주민번호], 연락처 [전화])이 어제 전화로 환불을 요청했다. 집 주소는 [주소]이라고 했고
+메일은 [이메일] 이다. 계좌는 국민은행 [계좌]. 담당자 [이름] 과장이 처리 예정이며, 제품은 한빛 공기청정기 HB-200 이다.
 </code></pre></div>
 
-<p>제품명(<code>HB-200</code>)은 가리지 않고 사람에 관한 정보만 가렸습니다. 다만 이 실습은 예문 한 개로 확인한 것이고, 모델이 가끔 놓칠 수 있으므로 중요한 문서는 <strong>가린 결과 중 일부를 사람이 확인</strong>하고, 원문은 접근 권한으로 따로 보호합니다. 가리는 일에 외부 모델을 쓰면 원문이 그 모델에 전달되므로 <strong>사내 모델이나 게이트웨이</strong>를 써야 합니다.</p>
+<p>제품명(「한빛 공기청정기 HB-200」)과 직함(고객, 과장), 은행 이름은 남고, 「삼 층」까지 주소 하나로 잡혔습니다. 글자를 그대로 치환하므로 「[주소]이라고」처럼 뒤의 조사는 원문대로 남습니다.</p>
+</li>
+<li>
+<p><strong>설계 — 모델은 목록만 내고, 바꾸기는 코드가 합니다.</strong> Claude는 모델에게 본문을 다시 쓰게 하지 않고 <code>{type, value}</code> 목록(JSON)만 받게 했습니다. 모델이 본문을 멋대로 고쳐 쓰거나 빠뜨리는 일을 막으려는 설계라고 설명했습니다.</p>
+<div class="hl"><pre><span></span><code><span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">TYPES</span> <span class="ow">and</span> <span class="n">v</span> <span class="ow">and</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">text</span> <span class="ow">and</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>      <span class="c1"># 본문에 글자 그대로 있는 값만 인정</span>
+    <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="n">t</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="n">v</span><span class="p">});</span> <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+<span class="o">...</span>
+<span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">found</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">&quot;value&quot;</span><span class="p">])):</span>  <span class="c1"># 긴 값부터 바꿔 부분 겹침을 막는다</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">&quot;value&quot;</span><span class="p">],</span> <span class="sa">f</span><span class="s2">&quot;[</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">&#39;type&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
+</code></pre></div>
+
+<p>본문에 글자 그대로 없는 값은 버리므로, 모델이 지어내거나 표기를 바꾼 값은 무시됩니다. 시스템 프롬프트에는 「제품명 · 모델명 · 회사 이름 · 직함 · 업무 용어는 넣지 마라」, 「이름은 직함을 빼고, 계좌는 은행명을 빼고」를 적었습니다.</p>
+</li>
+<li>
+<p><strong>Claude가 밝힌 한계를 읽습니다.</strong></p>
+<ul>
+<li>이 스크립트는 원문 전체를 <code>.env</code>에 적은 LLM 주소로 보냅니다. 개인정보를 가리려고 개인정보를 바깥 API에 보내는 구조이므로, 실제 문서에는 <strong>사내 모델이나 로컬 모델</strong>을 써야 합니다.</li>
+<li>temperature를 0으로 두어도 결과가 매번 같다는 보장은 없으며, 문서가 길면 개인정보를 놓칠 수 있습니다. 이번 결과는 예문 하나로 한 번 돌린 것입니다.</li>
+<li>같은 값이 여러 번 나오면 모두 바뀝니다. 다만 「김 민수」처럼 같은 사람이라도 표기가 다르면 따로 찾아야 합니다.</li>
+<li>색인 함수(<code>load_chunks</code>)에는 아직 연결하지 않았습니다. 연결하려면 마크다운을 조각으로 자르기(<code>split_markdown</code>) 전에 <code>mask()</code>를 한 번 거치면 된다고 했습니다. 녹화가 끝날 때 입력창에는 Claude Code가 다음 할 일로 「5_pii.py 를 load_chunks 에 연결해서 색인해 줘」를 제안해 두었지만, 이 교재에서는 보내지 않았습니다.</li>
+</ul>
+<p>중요한 문서는 <strong>가린 결과 중 일부를 사람이 확인</strong>하고, 원문은 접근 권한으로 따로 보호합니다.</p>
+</li>
+</ol>
 <h2 id="운영으로-가는-길-이-교재에서-실행하지-않은-것">운영으로 가는 길 (이 교재에서 실행하지 않은 것)<a class="anchor" href="#운영으로-가는-길-이-교재에서-실행하지-않은-것" title="Permanent link">#</a></h2>
-<p>아래는 3장의 서비스를 운영하려 할 때 검토할 항목입니다. 이 교재에서는 실행해 보지 않았으므로 각 도구의 공식 문서로 확인하세요.</p>
+<p>아래는 3장의 서비스를 운영하려 할 때 검토할 항목입니다. 이 교재에서는 실행해 보지 않았으므로 각 도구의 공식 문서에서 확인합니다.</p>
 <table>
 <thead>
 <tr>
@@ -248,23 +390,35 @@ python<span class="w"> </span>ch5/4_langgraph.py<span class="w"> </span><span cl
 <div class="admonition warning">
 <p class="admonition-title">막히면</p>
 <ul>
-<li><strong><code>ModuleNotFoundError: No module named 'mcp.server.fastmcp'</code></strong> — <code>mcp</code> 패키지 2.x는 <code>FastMCP</code>를 <code>MCPServer</code>로 바꿨습니다. 이 교재의 코드는 1.x를 씁니다. <code>pip install "mcp&lt;2"</code>로 맞추거나, 2.x 안내(<code>from mcp.server.mcpserver import MCPServer</code>)에 따라 고칩니다.</li>
+<li><strong><code>Index("rules2", os.path.join(HERE, "../ch2/chroma")).load()</code> 줄에서 Traceback</strong> — 2장의 색인이 그 자리에 없습니다. 「md/ 에서 직접 색인을 만들도록 고쳐 줘」라고 말합니다. 영상에서는 Claude가 스스로 고쳤습니다.</li>
+<li><strong><code>No module named pip</code></strong> — uv로 만든 가상환경에는 pip이 없습니다. 「uv 로 설치해 줘」라고 말합니다. 영상에서는 Claude가 스스로 <code>uv pip install</code>을 썼습니다.</li>
+<li><strong><code>ModuleNotFoundError: No module named 'mcp.server.fastmcp'</code></strong> — <code>mcp</code> 2.x가 깔렸습니다(2.x는 <code>FastMCP</code>를 <code>MCPServer</code>로 이름을 바꿨습니다). 「mcp 1.x(mcp&lt;2)로 설치해 줘」라고 말합니다. 영상에서는 Claude가 오류 문구를 읽고 스스로 1.30.0으로 낮췄습니다.</li>
+<li><strong>HTTP로 띄운 서버가 <code>Not Found</code></strong> — 그 포트를 다른 프로그램이 이미 쓰고 있습니다. 「그 포트를 누가 쓰는지 보고 다른 포트로 띄워 줘」라고 말합니다. 내가 띄우지 않은 프로그램은 끄지 않습니다.</li>
+<li><strong>그래프가 3번 모두 NO로 끝남</strong> — 자료에 근거가 없는 질문입니다. 정상 동작이며, 질문을 더 고쳐 써도 풀리지 않습니다.</li>
 <li><strong>도구 호출이 안 되고 답만 나옴</strong> — 모델이 도구 호출(function calling)을 지원하는지 확인합니다. 일부 작은 모델은 지원하지 않습니다.</li>
-<li><strong>에이전트가 같은 검색을 계속 반복</strong> — 최대 단계(<code>max_steps</code>)로 막아 두었습니다. 시스템 프롬프트에 「같은 검색을 반복하지 말고 모아서 답하라」를 더합니다.</li>
+<li>더 많은 항목은 <a href="troubleshooting.html">문제 해결</a>에 있습니다.</li>
 </ul>
 </div>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <details class="answer">
 <summary>「과장 숙박비와 연속 휴가 절차」 질문에서 고정 파이프라인(검색 1번)이 어려운 이유는 무엇인가요?</summary>
-<p>한 질문 벡터가 두 주제의 중간쯤을 가리켜, 어느 한쪽 조항만 걸리거나 둘 다 어정쩡하게 걸립니다. 도구 호출 에이전트는 질문을 주제별로 나눠 따로 검색하므로 각 주제의 조항이 정확히 걸립니다.</p>
+<p>하나의 질문 벡터가 두 주제의 중간쯤을 가리켜 어느 한쪽 조항만 검색되거나, 두 주제 모두 정확하게 검색되지 않습니다. 도구 호출 에이전트는 질문을 주제별로 나눠 따로 검색합니다. 영상에서 모델은 「과장 국내 출장 숙박비 한도」와 「연속 휴가 신청 절차」로 나눠 찾았고, 출장비규정 제2조와 휴가규정 제4조가 각각 걸렸습니다.</p>
+</details>
+<details class="answer">
+<summary>「배우자 부모님 상」 질문은 맞는 조항이 1회차부터 검색되었는데도 「자료에 없습니다」로 끝났습니다. 다시 쓰기 횟수를 늘리면 풀리나요?</summary>
+<p>풀리지 않습니다. 문제는 검색이 아니라 규정 문구입니다. 표에는 「배우자·부모·자녀」만 있고, 배우자의 부모가 포함되는지는 적혀 있지 않습니다. 4장의 평가 세트는 같은 표를 「5일」로 읽었으니 사람마다 해석이 갈리는 문장입니다. 근거가 분명하지 않을 때 「자료에 없습니다」라고 답한 것은 지어내지 않은 안전한 동작입니다. 참고 답(정답지)도 검토 대상이므로, 해석은 담당 부서가 정해 참고 답과 문서에 함께 남겨야 합니다.</p>
 </details>
 <details class="answer">
 <summary>그래프의 「3번까지만 다시 찾기」 제한을 없애면 어떻게 되나요?</summary>
-<p>규정에 없는 질문(「주차장은 어디야?」)에서 끝없이 질문을 고쳐 가며 검색과 채점을 반복해 비용과 시간이 계속 늘어납니다. 반복에는 반드시 상한을 둡니다.</p>
+<p>규정에 없는 질문(「주차장은 어디야?」 — 규정 어디에도 「주차」가 없음)에서 끝없이 질문을 고쳐 가며 검색과 채점을 반복해 비용과 시간이 계속 늘어납니다. 영상에서도 상한 3번 안에서 LLM을 두 번씩 더 호출했지만 결론은 같았습니다. 반복에는 반드시 상한을 두고, 필요하면 「다시 써도 결과가 같으면 멈춤」 같은 조건을 더합니다.</p>
+</details>
+<details class="answer">
+<summary>개인정보를 가릴 때 모델에게 본문을 고쳐 쓰게 하지 않고 찾은 값 목록만 받는 이유는 무엇인가요?</summary>
+<p>모델이 본문을 고쳐 쓰면 개인정보가 아닌 내용까지 바뀌거나 빠질 수 있습니다. 모델에게 목록만 받고 코드로 치환하면, 찾은 값만 표시로 바뀌고 나머지 원문은 그대로 유지됩니다. 또 본문에 글자 그대로 없는 값은 버리므로, 모델이 지어낸 값이 결과에 섞이지 않습니다.</p>
 </details>
 <details class="answer">
 <summary>MCP 서버로 만들면 달라지는 점은 무엇인가요?</summary>
-<p>검색 기능을 내 에이전트 코드 안에 묶어 두지 않고, 표준 규약으로 내놓아 다른 클라이언트(Claude Code 등)가 그대로 쓸 수 있습니다. 도구를 만든 사람과 쓰는 사람이 코드를 공유하지 않아도 됩니다.</p>
+<p>검색 기능을 내 에이전트 코드 안에 묶어 두지 않고, 표준 규약으로 제공해 다른 클라이언트(Claude Code 등)가 그대로 쓸 수 있습니다. 도구를 만든 사람과 쓰는 사람이 코드를 공유하지 않아도 됩니다. 영상의 클라이언트도 서버 코드를 불러오지 않고, 도구 목록과 설명을 받아 <code>search_rules</code>를 불렀습니다.</p>
 </details>
     </article>
     <nav class="pager"><a class="prev" href="ragas.html"><span>이전</span>RAGAS로 재고 고치기</a><a class="next" href="troubleshooting.html"><span>다음</span>문제 해결</a></nav>

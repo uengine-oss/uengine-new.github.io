@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>맥락 관리: 내려놓기와 서브 에이전트 — 에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 튜토리얼</title>
+<meta name="description" content="도구가 10만 자짜리 결과를 돌려주면 그 내용이 이후 모든 LLM 요청에 실립니다. Deep Agent가 큰 결과를 가상 파일로 내려놓고 미리보기만 보여 줄 때와, 그 기능을 껐을 때를 같은 질문으로 비교합니다. 이어서 규정 조사를 서브 에이전트에게 맡겨, 메인 에이전트에 검색 결과 원문이 들어오지 않는지 요청 내용을 살펴보며 확인합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/agent-orchestration/context.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="맥락 관리: 내려놓기와 서브 에이전트 — 에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 튜토리얼">
+<meta property="og:description" content="도구가 10만 자짜리 결과를 돌려주면 그 내용이 이후 모든 LLM 요청에 실립니다. Deep Agent가 큰 결과를 가상 파일로 내려놓고 미리보기만 보여 줄 때와, 그 기능을 껐을 때를 같은 질문으로 비교합니다. 이어서 규정 조사를 서브 에이전트에게 맡겨, 메인 에이전트에 검색 결과 원문이 들어오지 않는지 요청 내용을 살펴보며 확인합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/agent-orchestration/context.html">
+<meta property="og:image" content="https://www.uengine.org/docs/agent-orchestration/img/ao-hybrid.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>에이전트 오케스트레이션 실습 · 고정 그래프에서 Deep Agent · SKILL.md까지 <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: LangGraph, deepagents, write_todos, 내려놓기, 서브 에이전트, SKILL.md, interrupt, 토큰)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">실습</div><ul>
+<li><a href="fixed-graph.html"><span class="n">01</span>고정 그래프와 그 한계</a></li>
+<li><a href="deep-agent.html"><span class="n">02</span>Deep Agent와 계획</a></li>
+<li><a href="context.html" class="on" aria-current="page"><span class="n">03</span>맥락 관리: 내려놓기와 서브 에이전트</a></li>
+<li><a href="skills.html"><span class="n">04</span>SKILL.md 스킬과 점진적 공개</a></li>
+<li><a href="hybrid.html"><span class="n">05</span>하이브리드 3층과 측정</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">실습<span class="chap">3</span></div>
+    <h1>맥락 관리: 내려놓기와 서브 에이전트</h1>
+    <article>
+<blockquote>
+<p>도구가 10만 자짜리 결과를 돌려주면 그 내용이 이후 모든 LLM 요청에 실립니다. Deep Agent가 큰 결과를 가상 파일로 내려놓고 미리보기만 보여 줄 때와, 그 기능을 껐을 때를 같은 질문으로 비교합니다. 이어서 규정 조사를 서브 에이전트에게 맡겨, 메인 에이전트에 검색 결과 원문이 들어오지 않는지 요청 내용을 살펴보며 확인합니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/RXXvK-jWZHc" title="맥락 관리: 내려놓기와 서브 에이전트 — 영상 2:00" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>ch3/offload.py</code>(내려놓기 켬 · 끔 비교) · <code>ch3/subagent.py</code>(규정 조사 서브 에이전트)</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>2장 끝에서 입력 토큰이 1만 4천에서 5만으로 늘었습니다. 에이전트가 LLM을 호출할 때마다 지금까지의 대화와 도구 결과를 <strong>전부 다시</strong> 보내기 때문입니다. 강의 자료는 이것을 「맥락 폭발」이라고 부릅니다. 검색하고, 정리하고, 다시 검색하는 사이에 맥락이 쌓여 비용이 늘고, 결국 도구 호출이 실패하거나 긴 글 중간에 있는 내용을 놓친다(lost in the middle)는 것입니다. 자료가 제시하는 해결책은 두 가지입니다.</p>
+<table>
+<thead>
+<tr>
+<th>강의 자료의 축</th>
+<th>하는 일</th>
+<th>자료의 설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>맥락 내려놓기(context offloading)</td>
+<td>큰 도구 결과를 대화 대신 가상 파일에 둡니다</td>
+<td>20,000토큰이 넘으면 자동으로 파일로 옮기고, 대화에는 10줄쯤의 요약과 경로만 남기며, 필요한 부분만 약 2,000자씩 읽는다</td>
+</tr>
+<tr>
+<td>서브 에이전트(맥락 방화벽)</td>
+<td>조사 같은 일을 별도 에이전트에 맡깁니다</td>
+<td>메인은 걸러 낸 지시만 넘기고, 서브는 자기 맥락에서 일한 뒤 정해진 JSON 형식으로 결과만 돌려준다</td>
+</tr>
+</tbody>
+</table>
+<p>이 장에서는 두 해결책의 효과를 수치로 확인합니다. 내려놓기 기능은 <strong>켰을 때와 껐을 때 같은 질문으로 두 번</strong> 실행해 비교합니다. 서브 에이전트는 <strong>메인 에이전트의 마지막 요청에 검색 결과 원문이 남았는지</strong> 확인하고 남은 양을 셉니다.</p>
+<h2 id="따라-하기-①-큰-도구-결과-내려놓기">따라 하기 ① 큰 도구 결과 내려놓기<a class="anchor" href="#따라-하기-①-큰-도구-결과-내려놓기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>1장 결과가 있는 <code>agent-lab</code> 폴더에서 Claude Code를 열고 요청합니다.</strong></p>
+<div class="hl"><pre><span></span><code>ch3/offload.py 를 만들어 줘. 가상의 출장 원장 CSV(3,000줄 안팎, 9만 자가 넘게: 날짜 · 사번 · 이름 · 직급 · 출장지 · 박수 · 숙박비)를 돌려주는 export_travel_ledger 도구를 만들고, 그 안에 사번 E2047(대리)의 11-09 부산 2박 숙박비 190,000원과 11-24 대구 1박 75,000원을 넣어. deep agent 에게 이 도구와 policy_search · calculator 를 주고 「사번 E2047 의 숙박비가 상한을 넘은 적이 있어? 얼마나?」를 물어. 기본값 그대로 한 번, FilesystemMiddleware 의 내려놓기(tool_token_limit_before_evict)를 끈 대조군으로 한 번 돌려서, 모델이 실제로 받은 도구 결과의 길이, 도구 호출 순서, LLM 호출 수, 입력 토큰 합계, 걸린 시간을 표로 비교해 줘.
+</code></pre></div>
+
+<p>Claude는 코드를 쓰기 전에 deepagents 0.7.53의 소스(<code>create_deep_agent</code>, <code>FilesystemMiddleware</code>)를 읽어 내려놓기를 끄는 방법부터 찾았습니다. 원장은 난수 씨앗을 고정해 만들었으며, 크기는 <strong>3,000줄 · 107,066자</strong>입니다. E2047 행은 두 줄뿐이고, 다른 직원은 모두 직급별 상한 안에서 숙박하도록 만들었습니다. 영상에서는 3분 2초 걸렸습니다.</p>
+</li>
+<li>
+<p><strong>두 실행을 비교합니다.</strong></p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>기본값(내려놓기 켬)</th>
+<th>대조군(내려놓기 끔)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>도구가 만든 원장 길이</td>
+<td>107,066자</td>
+<td>107,066자</td>
+</tr>
+<tr>
+<td>모델이 실제로 받은 원장 결과</td>
+<td><strong>1,069자</strong></td>
+<td>107,066자</td>
+</tr>
+<tr>
+<td>도구 호출 순서</td>
+<td>policy_search → export_travel_ledger → grep → calculator</td>
+<td>export_travel_ledger → policy_search</td>
+</tr>
+<tr>
+<td>LLM 호출 수</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>입력 토큰 합계</td>
+<td><strong>16,384</strong></td>
+<td>109,124</td>
+</tr>
+<tr>
+<td>걸린 시간</td>
+<td><strong>14.4초</strong></td>
+<td>32.4초</td>
+</tr>
+</tbody>
+</table>
+<p>두 실행 모두 같은 정답을 냈습니다. 11-09 부산 2박 190,000원은 박당 95,000원이라 대리 상한 80,000원을 박당 15,000원, <strong>합계 30,000원</strong> 넘었고, 11-24 대구 75,000원은 상한 안입니다.</p>
+</li>
+<li>
+<p><strong>무슨 일이 있었는지 봅니다.</strong> Claude의 설명은 이렇습니다.</p>
+<ul>
+<li><strong>켠 쪽</strong>: 원장이 8만 자(20,000토큰 × 4)를 넘어 파일로 내려가고, 모델에게는 1,069자짜리 미리보기만 갔습니다. 모델은 <code>grep</code>으로 E2047 줄만 찾아 읽었습니다. LLM 호출은 2번 늘었지만 입력 토큰은 약 7분의 1, 걸린 시간은 절반 미만으로 줄었습니다.</li>
+<li><strong>끈 쪽</strong>: 원장 전체가 대화에 들어갔고, 다음 호출에서 그 10만 자를 다시 보냈습니다. 입력 토큰 109,124개의 대부분이 이 원장입니다.</li>
+</ul>
+<p>Claude는 한계도 밝혔습니다. 「각 조건을 한 번씩만 돌렸다. temperature 0이어도 도구 호출 순서는 실행마다 달라질 수 있다.」 또 「도구 결과 길이」는 마지막 상태에 남은 도구 메시지의 길이, 즉 내려놓기가 일어났다면 미리보기로 바뀐 뒤의 길이라고 측정 방법을 적어 두었습니다.</p>
+</li>
+</ol>
+<p>대조군은 기본으로 붙는 파일 미들웨어를 내려놓기 기능이 꺼진 미들웨어로 교체해 만들었습니다. 두 실행의 차이는 <code>middleware=</code>에 넘기는 목록 하나입니다.</p>
+<div class="hl"><pre><span></span><code><span class="c1"># run(label, fs_middleware) 안</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_deep_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">get_llm</span><span class="p">(),</span> <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">export_travel_ledger</span><span class="p">,</span> <span class="n">policy_search</span><span class="p">,</span> <span class="n">calculator</span><span class="p">],</span>
+                          <span class="n">system_prompt</span><span class="o">=</span><span class="s2">&quot;…&quot;</span><span class="p">,</span> <span class="n">middleware</span><span class="o">=</span><span class="n">fs_middleware</span><span class="p">)</span>
+
+<span class="c1"># 기본값은 빈 목록, 대조군은 내려놓기를 끈 파일 미들웨어</span>
+<span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">mw</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;기본값 (20000토큰 초과 시 내려놓기)&quot;</span><span class="p">,</span> <span class="p">[]),</span>
+                  <span class="p">(</span><span class="s2">&quot;대조군 (내려놓기 끔)&quot;</span><span class="p">,</span> <span class="p">[</span><span class="n">FilesystemMiddleware</span><span class="p">(</span><span class="n">tool_token_limit_before_evict</span><span class="o">=</span><span class="kc">None</span><span class="p">)])]:</span>
+</code></pre></div>
+
+<p>내려놓은 원장은 디스크가 아니라 에이전트 상태 안의 가상 파일입니다. 모델은 미리보기와 파일 경로를 보고, 필요한 줄만 <code>grep</code> · <code>read_file</code>로 꺼내 봅니다. 사전 시험(스파이크)에서 소스를 읽어 확인한 바로는 저장 위치가 <code>/large_tool_results/&lt;도구 호출 id&gt;</code>이고, 미리보기는 안내문과 <strong>앞 5줄 · 뒤 5줄</strong>로 구성됩니다.</p>
+<div class="admonition note">
+<p class="admonition-title">「20,000토큰」은 실제로 「80,000자」입니다</p>
+<p><code>tool_token_limit_before_evict=20000</code>은 토큰을 세지 않고 글자 수가 그 네 배(80,000자)를 넘는지 확인합니다. Claude도 녹화에서 「8만 자(20,000토큰 × 4)」라고 설명했습니다. 한국어와 숫자는 글자당 토큰이 영어보다 많아서 실제로는 더 큰 결과가 되어야 내려놓습니다. 사전 시험에서 76,294자 결과는 내려놓지 않았고(그 요청이 75,814토큰), 95,353자 결과는 내려놓았습니다. 한국어 자료가 많으면 이 값을 낮추는 방안을 검토합니다.</p>
+</div>
+<h2 id="따라-하기-②-서브-에이전트에-조사-맡기기">따라 하기 ② 서브 에이전트에 조사 맡기기<a class="anchor" href="#따라-하기-②-서브-에이전트에-조사-맡기기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>규정 조사만 하는 서브 에이전트를 두게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>ch3/subagent.py 를 만들어 줘. 규정 조사만 맡는 policy-researcher 서브 에이전트(도구는 policy_search 만)를 두고, 메인 에이전트에는 calculator 만 줘. 「입사 8개월 된 대리입니다. 아내가 출산하면 휴가를 며칠 받나요? 그리고 그다음 주에 재택근무를 한다면 일주일에 며칠까지 가능하고 통신비는 얼마인가요?」를 돌려서, 서브 에이전트가 받은 메시지, 돌려준 답, 메인 에이전트의 마지막 요청에 검색 결과 원문이 들어 있는지와 그 크기를 보여 줘.
+</code></pre></div>
+
+<p>첫 실행은 실패했습니다. Claude의 설명으로는 메인이 서브 에이전트 둘을 동시에 실행했고, 두 서브 에이전트가 첫 <code>policy_search</code> 호출에서 검색 색인을 동시에 만들다가 충돌했습니다(2장과 같은 문제). Claude는 공용 <code>tools.py</code>는 그대로 두고 스크립트에서 색인을 미리 열게 고쳐 다시 돌렸습니다. 영상에서는 1분 42초 걸렸습니다.</p>
+</li>
+<li>
+<p><strong>서브 에이전트가 주고받은 내용을 봅니다.</strong> 재실행에서 메인은 <code>task</code>를 <strong>한 번</strong> 호출해 두 질문을 묶어 넘겼습니다(첫 실행과 달랐습니다). 걸린 시간은 19.0초였고, 서브 에이전트 안에서 <code>policy_search</code>를 호출한 횟수는 10번이었습니다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>내용</th>
+<th>크기</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>서브 에이전트가 받은 메시지</td>
+<td>「배우자 출산 휴가 일수, 재택근무 주당 최대 일수와 통신비를 조사해 달라」. 사용자 질문을 그대로 넘기지 않고 메인이 다시 풀어 썼습니다</td>
+<td>439자</td>
+</tr>
+<tr>
+<td>서브 에이전트가 돌려준 답</td>
+<td>출산 휴가 10일(휴가규정 제3조), 입사 6개월이 지나 주 2일까지 재택 가능(재택근무규정 제1조), 통신비 월 5만 원(제4조). 조항 번호와 수치만 있고 규정 원문은 없습니다</td>
+<td>951자</td>
+</tr>
+<tr>
+<td>서브 에이전트가 받은 검색 결과</td>
+<td>10번 호출, 32조각</td>
+<td>4,685자</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>메인 에이전트의 마지막 요청을 봅니다.</strong></p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>구성</td>
+<td>system 101자, human 84자, ai 2자, tool 951자(메시지 4개, 합계 1,138자)</td>
+</tr>
+<tr>
+<td>검색 결과 조각 가운데 그대로 들어간 것</td>
+<td><strong>0개, 0자</strong></td>
+</tr>
+<tr>
+<td>메인 메시지에 <code>policy_search</code> 호출이 있는가</td>
+<td>없음</td>
+</tr>
+</tbody>
+</table>
+<p>최종 답은 출산 휴가 10일, 재택 주 2일까지, 통신비 월 5만 원입니다. 계산할 것이 없는 질문이라 메인은 <code>calculator</code>를 쓰지 않았습니다.</p>
+</li>
+</ol>
+<p>검색 결과 4,685자는 서브 에이전트 안에서만 쓰였고, 메인에는 정리된 답 951자만 들어왔습니다. Claude는 판정 방법의 한계도 적었습니다. 「검색 결과 조각이 요청에 <strong>글자 그대로</strong> 있는지로 판정했으므로, 서브 에이전트가 문장을 바꿔 인용한 것은 잡히지 않는다. 요청 크기는 메시지 본문만 센 값이고 도구 설명은 들어 있지 않다. 한 번만 돌렸다.」</p>
+<p>Claude는 system 101자에 deepagents가 덧붙인 글이 빠졌을 수 있다고 의심했지만, 101자는 우리가 준 메인 지시문의 길이와 정확히 같습니다. 서브 에이전트 기능이 시스템 메시지에 별도의 내용을 덧붙이지 않았다는 뜻입니다. <code>task</code> 도구의 사용법은 도구 설명 쪽에 실립니다.</p>
+<p>서브 에이전트는 이름 · 설명 · 지시문 · 도구를 담은 사전 하나로 정의합니다.</p>
+<div class="hl"><pre><span></span><code><span class="n">RESEARCHER</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;policy-researcher&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;사내 규정(휴가·재택근무·출장비·복지·정보보안)을 검색해 조건과 수치를 조사해 돌려준다. 규정 질문은 모두 여기에 맡긴다.&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;system_prompt&quot;</span><span class="p">:</span> <span class="p">(</span><span class="s2">&quot;당신은 규정 조사 담당입니다. policy_search 로 필요한 조항을 찾아, 질문에 답하는 데 필요한 &quot;</span>
+                      <span class="s2">&quot;조건·일수·금액만 조항 번호와 함께 간결히 정리해 돌려주세요. 규정 원문을 통째로 붙여넣지 말고, &quot;</span>
+                      <span class="s2">&quot;찾지 못한 내용은 &#39;규정에 없음&#39;이라고 쓰세요.&quot;</span><span class="p">),</span>
+    <span class="s2">&quot;tools&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">policy_search</span><span class="p">],</span>
+<span class="p">}</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">create_deep_agent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">get_llm</span><span class="p">(),</span> <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">calculator</span><span class="p">],</span> <span class="n">subagents</span><span class="o">=</span><span class="p">[</span><span class="n">RESEARCHER</span><span class="p">],</span> <span class="n">system_prompt</span><span class="o">=...</span><span class="p">)</span>
+</code></pre></div>
+
+<p>지시문에 <strong>「규정 원문을 통째로 붙여넣지 말라」</strong>는 줄이 있습니다. 서브 에이전트가 돌려주는 것은 자신의 마지막 답 하나이므로, 그 답에 원문을 포함하면 메인에도 원문이 들어갑니다. 방화벽의 절반은 구조가, 나머지 절반은 이 지시문이 만듭니다.</p>
+<h2 id="강의-자료와-비교">강의 자료와 비교<a class="anchor" href="#강의-자료와-비교" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>강의 자료의 주장</th>
+<th>이 교재의 실측</th>
+<th>판정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20,000토큰이 넘으면 파일 저장소로 자동 격리한다</td>
+<td>판정 기준은 글자 수 80,000자(20,000 × 4)입니다. 107,066자 원장은 내려놓았습니다. 사전 시험에서 76,294자는 내려놓지 않았습니다</td>
+<td>절반만 맞음. 토큰이 아니라 글자입니다</td>
+</tr>
+<tr>
+<td>대화에는 10줄 정도의 메타데이터만 남긴다</td>
+<td>모델이 받은 것은 1,069자 미리보기였습니다(사전 시험에서 소스로 확인: 안내문 + 앞 5줄 · 뒤 5줄)</td>
+<td>대체로 맞음</td>
+</tr>
+<tr>
+<td>필요한 부분을 약 2,000자씩 나눠 읽는다</td>
+<td>모델은 <code>grep</code>으로 E2047 두 줄만 찾았습니다. <code>read_file</code>은 글자가 아니라 줄 단위(기본 1,000줄)로 읽고, 2,000은 <code>grep</code> 결과 한 줄의 길이 제한입니다(사전 시험, 소스)</td>
+<td>0.7.53 기준 틀림</td>
+</tr>
+<tr>
+<td>맥락이 쌓이면 도구 호출 실패와 환각이 생긴다</td>
+<td>끈 쪽도 정답이었습니다. 대신 입력 토큰은 약 6.7배(109,124 대 16,384), 시간은 2.3배(32.4초 대 14.4초)였습니다</td>
+<td>이번 실행에서 실패 · 환각은 없었고, 비용 · 시간 차이는 맞음</td>
+</tr>
+<tr>
+<td>메인은 걸러 낸 지시만 서브에게 넘긴다</td>
+<td>메인이 질문을 풀어 쓴 439자 한 덩어리만 넘겼습니다. 사전 시험에서도 서브는 사람 메시지 하나만 받았습니다</td>
+<td>맞음</td>
+</tr>
+<tr>
+<td>서브는 정해진 JSON 형식으로 결과를 돌려준다</td>
+<td>951자짜리 글로 돌아왔습니다. deepagents는 서브 에이전트의 마지막 답을 그대로 돌려줍니다</td>
+<td>이번 설정에서는 다름. 형식은 지시문으로 정해야 합니다(시험하지 않음)</td>
+</tr>
+<tr>
+<td>서브 에이전트는 샌드박스에서 혼자 일한다</td>
+<td>맥락은 분리되었습니다. 그러나 사전 시험에서 소스로 보니 서브 에이전트도 파일 도구를 늘 받고, 가상 파일은 메인과 주고받습니다</td>
+<td>맥락만 격리됨</td>
+</tr>
+</tbody>
+</table>
+<p>사전 시험(스파이크)에서는 같은 비교를 95,353자 원장으로 했습니다. 켠 쪽이 16,199토큰 · 7.1초, 끈 쪽이 191,135토큰 · 27.5초였고 둘 다 정답이었습니다. 수치는 녹화와 다르지만 경향은 같습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">언제 무엇을 쓰나</p>
+<p><strong>내려놓기</strong>는 도구 하나가 한 번에 큰 결과를 낼 때(원장 내보내기, 긴 웹 페이지) 자동으로 작동합니다. 설정할 것은 기준값 하나입니다. <strong>서브 에이전트</strong>는 여러 번 검색해 정리하는 일(조사)을 통째로 분리할 때 씁니다. 서브 안에서 검색을 10번 해도 메인에는 결과 한 덩어리만 남습니다. 다만 서브 에이전트 안의 LLM 호출도 비용에 들어갑니다. 이 장에서는 서브 에이전트의 토큰을 따로 측정하지 않았습니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>Could not connect to tenant</code> 또는 첫 검색에서 오류(서브 에이전트 · 병렬 호출)</strong> — 도구가 동시에 호출되면서 검색 색인도 동시에 만들었습니다(2 · 3 · 4장 녹화 모두). 녹화에서는 「에이전트를 만들기 전에 색인을 한 번 미리 만들어 두게」 고쳤습니다. Claude는 3장에서 <strong><code>tools.py</code>의 <code>_get_index</code>에 락(lock)을 거는 것이 근본 해결</strong>이라고 제안했습니다(녹화에서는 적용하지 않았습니다).</li>
+<li><strong>내려놓기가 일어나지 않음</strong> — 결과가 80,000자를 넘지 않았습니다. 시험하려면 결과를 더 크게 만들거나 <code>tool_token_limit_before_evict</code>를 낮춥니다.</li>
+<li><strong>대조군을 만들 때 내려놓기가 꺼지지 않음</strong> — <code>middleware=[FilesystemMiddleware(tool_token_limit_before_evict=None)]</code>처럼 파일 미들웨어를 직접 넘겨야 합니다.</li>
+<li><strong>끈 쪽이 실패함</strong> — 원장 전체가 한 요청에 들어가므로 모델의 맥락 한도가 작으면 실패할 수 있습니다. 그 실패도 결과입니다. Claude도 이 경우 실패를 표에 기록하도록 코드를 작성했습니다.</li>
+<li><strong>호출 순서 · 서브 에이전트 수가 영상과 다름</strong> — 녹화에서도 첫 실행은 서브 에이전트 둘, 다시 돌린 실행은 하나였습니다. 실행마다 달라집니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>내려놓기를 켠 쪽은 LLM 호출이 2번 더 많은데 왜 입력 토큰이 7분의 1인가요?</summary>
+<p>끈 쪽은 10만 자 원장을 대화에 넣었고, 다음 호출에서 그 원장을 통째로 다시 보냈습니다. 켠 쪽은 1,069자 미리보기만 대화에 넣고, <code>grep</code>으로 E2047 두 줄만 꺼내 봤습니다. 호출마다 보내는 내용이 적으므로 횟수가 늘어도 토큰 합계는 훨씬 작습니다. 토큰은 「몇 번 불렀나」보다 「매번 무엇을 다시 보내나」가 결정합니다.</p>
+</details>
+<details class="answer">
+<summary>`tool_token_limit_before_evict=20000`인데 7만 6천 자짜리 한국어 결과가 내려놓아지지 않은 이유는 무엇인가요?</summary>
+<p>이 버전은 토큰을 세지 않고 글자 수가 4 × 20,000 = 80,000자를 넘는지 확인합니다. 76,294자는 그보다 짧아 그대로 대화에 들어갔고, 그 요청은 75,814토큰이었습니다. 한국어 · 숫자는 글자당 토큰이 많으므로 한국어 자료가 많다면 기준값을 낮춰야 강의 자료가 말하는 「약 2만 토큰」 근처에서 내려놓습니다.</p>
+</details>
+<details class="answer">
+<summary>메인 요청에 검색 원문이 0자였던 것은 서브 에이전트 구조만의 덕분인가요?</summary>
+<p>아닙니다. 구조는 서브 에이전트 안의 검색 결과(4,685자)를 메인에 보내지 않게 해 주지만, 서브가 돌려주는 <strong>마지막 답</strong>은 그대로 메인에 들어갑니다. 지시문에 「원문을 통째로 붙여넣지 말고 조건 · 일수 · 금액만 조항 번호와 함께」라고 적었기 때문에 951자 요약으로 돌아왔습니다. 서브 에이전트의 지시문에 돌려줄 형식을 적는 것이 방화벽의 나머지 절반입니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="deep-agent.html"><span>이전</span>Deep Agent와 계획</a><a class="next" href="skills.html"><span>다음</span>SKILL.md 스킬과 점진적 공개</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 17일 Claude Code 2.1.341(Sonnet 5.5)에 말로만 요청해, Python 3.12, deepagents 0.7.53, LangGraph 1.3.4, LangChain 1.7로 가상 회사 「한빛전자」의 규정 5종을 실제로 처리해 얻었습니다. 채팅 모델은 사내 OpenAI 호환 게이트웨이의 추론 모델이며, 모델이 쓰는 문장 · 호출 수 · 토큰 · 시간은 실행할 때마다 달라질 수 있습니다. 회사 · 사람 · 규정은 모두 가상입니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-큰-도구-결과-내려놓기">따라 하기 ① 큰 도구 결과 내려놓기</a></li><li><a href="#따라-하기-②-서브-에이전트에-조사-맡기기">따라 하기 ② 서브 에이전트에 조사 맡기기</a></li><li><a href="#강의-자료와-비교">강의 자료와 비교</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
