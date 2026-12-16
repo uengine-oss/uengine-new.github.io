@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code로 국방정원관리체계 온톨로지 만들기 — 국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB 튜토리얼</title>
+<meta name="description" content="“정보장교에 소령을 배정해도 될까요?”라는 질문에서 출발합니다. 직위와 계급, 근거 조항을 연결하고 같은 그래프를 사용해 부대계획 초안의 유효성까지 검사합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/org-quota-claude/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Claude Code로 국방정원관리체계 온톨로지 만들기 — 국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB 튜토리얼">
+<meta property="og:description" content="“정보장교에 소령을 배정해도 될까요?”라는 질문에서 출발합니다. 직위와 계급, 근거 조항을 연결하고 같은 그래프를 사용해 부대계획 초안의 유효성까지 검사합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/org-quota-claude/">
+<meta property="og:image" content="https://www.uengine.org/docs/org-quota-claude/img/quota.png">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: 골든 커맨드, 충원율, MCP)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html" class="on" aria-current="page"><span class="n">·</span>Claude Code로 국방정원관리체계 온톨로지 만들기</a></li>
+<li><a href="setup.html"><span class="n">01</span>두 서비스를 띄우고 원천 확인하기</a></li>
+</ul>
+<div class="nav-part">온톨로지 구축</div><ul>
+<li><a href="build.html"><span class="n">02</span>골든 퀘스천과 골든 커맨드로 설계하기</a></li>
+</ul>
+<div class="nav-part">검증과 실행</div><ul>
+<li><a href="ask.html"><span class="n">03</span>골든 퀘스천 다섯 개로 그래프 검증하기</a></li>
+<li><a href="act.html"><span class="n">04</span>골든 커맨드로 초안을 등록하고 취소하기</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">시작하기<span class="chap"></span></div>
+    <h1>Claude Code로 국방정원관리체계 온톨로지 만들기</h1>
+    <article>
+<blockquote>
+<p>“정보장교에 소령을 배정해도 될까요?”라는 질문에서 출발합니다. 직위와 계급, 근거 조항을 연결하고 같은 그래프를 사용해 부대계획 초안의 유효성까지 검사합니다.</p>
+</blockquote>
+<h2 id="먼저-결과를-예상해-보세요">먼저 결과를 예상해 보세요<a class="anchor" href="#먼저-결과를-예상해-보세요" title="Permanent link">#</a></h2>
+<p>정보장교의 허용 범위는 중위부터 대위까지입니다. 소령은 대위보다 상위지만 이 직위에는 배정할 수 없습니다. 이 판단을 재현하려면 <strong>허용 범위</strong>, <strong>계급의 순서</strong>, <strong>범위를 지켜야 한다는 조항</strong>이 모두 필요합니다. 이 세 가지를 연결하는 일이 이번 실습에서 말하는 온톨로지 구축입니다.</p>
+<div class="hl"><pre><span></span><code>                    ┌─ LOW ──────────→ 중위  (순서 5)
+정보장교 P231 ──────┼─ HIGH ─────────→ 대위  (순서 4)
+                    └─ GOVERNED_BY ──→ 훈령 제15조 제2항
+검토 대상  소령 (순서 3)     4 ≤ 3 ≤ 5 는 거짓
+</code></pre></div>
+
+<h2 id="무엇을-설치하나요">무엇을 설치하나요?<a class="anchor" href="#무엇을-설치하나요" title="Permanent link">#</a></h2>
+<p>Claude Code가 설계와 질의를 맡습니다. Docker에서 <strong>MindsDB와 Neo4j 두 서비스</strong>를 띄웁니다. MindsDB는 원천 CSV를 SQL로 제공하고 Neo4j는 의미 관계와 문서 근거를 보관합니다. Claude Code는 공식 Neo4j MCP로 그래프를 읽습니다. 적재와 초안 변경은 저장소 안의 짧은 실행기를 사용합니다. 별도의 AI 모델 키나 Studio 서버, 외부 결재 계정은 필요 없습니다.</p>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>직접 해 볼 일</th>
+<th>완료 기준</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="setup.html">환경 준비</a></td>
+<td>파일을 SQL 표로 등록하고 MCP 연결</td>
+<td>8개 표, 읽기 도구 확인</td>
+</tr>
+<tr>
+<td><a href="build.html">설계와 구축</a></td>
+<td>질문과 명령에서 키를 찾아 그래프 적재</td>
+<td>현행 편제표에서 직위까지 탐색</td>
+</tr>
+<tr>
+<td><a href="ask.html">골든 퀘스천</a></td>
+<td>5개 질문을 Cypher로 검증</td>
+<td>수치와 근거, 반례 확인</td>
+</tr>
+<tr>
+<td><a href="act.html">골든 커맨드</a></td>
+<td>초안 작성, 상신 판단, 취소</td>
+<td>업무 상태와 이력 확인</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/uengine-oss/ontological-studio-skills">전체 실습 저장소</a>에서 스킬과 입력 파일을 한 번에 받습니다. <a href="https://www.uengine.org/docs/graphrag-law/">법령 GraphRAG 교재</a>의 질문 중심 설계와 <a href="https://www.uengine.org/docs/org-quota-agentic/">조직·정원 관리 교재</a>의 업무 시나리오를 함께 사용합니다.</p>
+<p>모든 부대명, 인원, 비용, 조항은 가상입니다. 실제 법령 해석이나 실제 부대 운영에 사용하지 마세요.</p>
+    </article>
+    <nav class="pager"><span></span><a class="next" href="setup.html"><span>다음</span>두 서비스를 띄우고 원천 확인하기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 교육용 가상 데이터와 가상 규정을 사용합니다. 외부 전자결재 전송은 포함하지 않습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#먼저-결과를-예상해-보세요">먼저 결과를 예상해 보세요</a></li><li><a href="#무엇을-설치하나요">무엇을 설치하나요?</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
