@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>골든 퀘스천과 골든 커맨드로 설계하기 — 국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB 튜토리얼</title>
-<meta name="description" content="반복해서 정확히 답해야 하는 질문을 골든 퀘스천으로, 실행 전후를 검증할 업무 요청을 골든 커맨드로 정합니다. 둘을 함께 보면 조회에 필요한 관계와 변경 시 지켜야 할 조건이 드러납니다.">
+<title>골든 퀘스천과 골든 커맨드로 설계하고 구축하기 — 국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB 튜토리얼</title>
+<meta name="description" content="반복해서 정확히 답해야 하는 질문을 골든 퀘스천으로, 실행 전후를 검증할 업무 요청을 골든 커맨드로 정합니다. 둘을 함께 보면 조회에 필요한 관계와 변경 시 지켜야 할 조건이 드러납니다. Claude가 설계를 제안하고 사람이 결정한 뒤 적재합니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/org-quota-claude/build.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="골든 퀘스천과 골든 커맨드로 설계하기 — 국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB 튜토리얼">
-<meta property="og:description" content="반복해서 정확히 답해야 하는 질문을 골든 퀘스천으로, 실행 전후를 검증할 업무 요청을 골든 커맨드로 정합니다. 둘을 함께 보면 조회에 필요한 관계와 변경 시 지켜야 할 조건이 드러납니다.">
+<meta property="og:title" content="골든 퀘스천과 골든 커맨드로 설계하고 구축하기 — 국방정원관리체계 온톨로지 · Claude Code × Neo4j × MindsDB 튜토리얼">
+<meta property="og:description" content="반복해서 정확히 답해야 하는 질문을 골든 퀘스천으로, 실행 전후를 검증할 업무 요청을 골든 커맨드로 정합니다. 둘을 함께 보면 조회에 필요한 관계와 변경 시 지켜야 할 조건이 드러납니다. Claude가 설계를 제안하고 사람이 결정한 뒤 적재합니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/org-quota-claude/build.html">
 <meta property="og:image" content="https://www.uengine.org/docs/org-quota-claude/img/quota.png">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -40,7 +40,7 @@
 <li><a href="setup.html"><span class="n">01</span>두 서비스를 띄우고 원천 확인하기</a></li>
 </ul>
 <div class="nav-part">온톨로지 구축</div><ul>
-<li><a href="build.html" class="on" aria-current="page"><span class="n">02</span>골든 퀘스천과 골든 커맨드로 설계하기</a></li>
+<li><a href="build.html" class="on" aria-current="page"><span class="n">02</span>골든 퀘스천과 골든 커맨드로 설계하고 구축하기</a></li>
 </ul>
 <div class="nav-part">검증과 실행</div><ul>
 <li><a href="ask.html"><span class="n">03</span>골든 퀘스천 다섯 개로 그래프 검증하기</a></li>
@@ -48,20 +48,41 @@
 </ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
   <main class="doc">
     <div class="crumb">온톨로지 구축<span class="chap">2</span></div>
-    <h1>골든 퀘스천과 골든 커맨드로 설계하기</h1>
+    <h1>골든 퀘스천과 골든 커맨드로 설계하고 구축하기</h1>
     <article>
 <blockquote>
-<p>반복해서 정확히 답해야 하는 질문을 골든 퀘스천으로, 실행 전후를 검증할 업무 요청을 골든 커맨드로 정합니다. 둘을 함께 보면 조회에 필요한 관계와 변경 시 지켜야 할 조건이 드러납니다.</p>
+<p>반복해서 정확히 답해야 하는 질문을 골든 퀘스천으로, 실행 전후를 검증할 업무 요청을 골든 커맨드로 정합니다. 둘을 함께 보면 조회에 필요한 관계와 변경 시 지켜야 할 조건이 드러납니다. Claude가 설계를 제안하고 사람이 결정한 뒤 적재합니다.</p>
 </blockquote>
-<h2 id="설계-회의부터-시작합니다">설계 회의부터 시작합니다<a class="anchor" href="#설계-회의부터-시작합니다" title="Permanent link">#</a></h2>
-<p>Claude Code에서 아래 문장을 입력합니다. <a href="https://github.com/uengine-oss/ontological-studio-skills/blob/main/data/intent.txt">업무 의도</a>의 Oracle, PostgreSQL, MySQL은 원래 시스템 설명입니다. 이번에는 각 원천의 필요한 열만 가상 CSV로 가져왔습니다.</p>
+<div class="video"><iframe src="https://www.youtube.com/embed/A-PnqXv3uEA" title="골든 퀘스천과 골든 커맨드로 설계하고 구축하기 — 영상 4:26" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="1-설계-회의부터-시작합니다">1. 설계 회의부터 시작합니다<a class="anchor" href="#1-설계-회의부터-시작합니다" title="Permanent link">#</a></h2>
+<p>Claude Code에서 아래 문장을 입력합니다. <a href="https://github.com/uengine-oss/ontological-studio-skills/blob/main/data/intent.txt">업무 의도</a>에 나오는 Oracle, PostgreSQL, MySQL은 기존 시스템입니다. 이번에는 각 원천의 필요한 열만 가상 CSV로 가져왔습니다.</p>
 <div class="hl"><pre><span></span><code>/ontology-brief-draft data의 질문 5개와 명령 3개를 읽어 줘. 정원과 현원을
 부대코드 하나로 연결하면 어떤 문제가 생길까? 승인 책임자와 취소할 수 있는
 대상까지 표로 정리하고 아직 적재하지 마.
 </code></pre></div>
 
-<p>예를 들어 정원 2행과 현원 2행을 부대 하나로만 묶으면 4쌍이 생깁니다. 계급까지 맞춰야 두 쌍이 됩니다. 현원에는 날짜가 하나 더 있으므로 기준일도 골라야 합니다.</p>
-<h2 id="문서에서-규칙을-찾습니다">문서에서 규칙을 찾습니다<a class="anchor" href="#문서에서-규칙을-찾습니다" title="Permanent link">#</a></h2>
+<p>녹화에서는 1분 남짓 만에 답이 왔습니다. 답변은 독자와 범위, 질문마다 [필요 개념 → 원천 열 → 조인 키 → 적용 조항 → 단위 → 반례] 표, 명령마다 [행위자, 전제, 승인 경계, 성공 후 상태, 보상, 금지 조건] 표, 승인 책임자와 취소할 수 있는 대상, 스키마 초안, 누락 자료, <strong>사용자에게 돌려주는 질문</strong>으로 구성됩니다. 실행마다 구성이 조금씩 다릅니다.</p>
+<p>예를 들어 정원 2행과 현원 2행을 부대 하나로만 묶으면 4쌍이 생깁니다. 계급까지 맞춰야 두 쌍이 됩니다. 현원에는 날짜가 하나 더 있으므로 기준일도 골라야 합니다. 그래서 정원과 현원은 항상 (부대, 계급) 키로 비교하고 현원은 최신 기준일 하나만 씁니다.</p>
+<h3 id="claude가-돌려준-질문에-결정을-말합니다">Claude가 돌려준 질문에 결정을 말합니다<a class="anchor" href="#claude가-돌려준-질문에-결정을-말합니다" title="Permanent link">#</a></h3>
+<p>설계 브리프 끝에는 Claude가 추측하지 않고 묻는 항목이 나옵니다. 문서에 답이 없는 것은 사람이 정해야 합니다. 이번 녹화에서는 다음 여섯 가지 질문에 한 번에 답했습니다. 질문의 표현은 실행마다 다를 수 있지만 요지는 같습니다.</p>
+<ol>
+<li>질문 1에서 사령부와 군단도 보병부대로 셉니까?</li>
+<li>질문 2의 “부대 전체”에 공군을 포함합니까? 현원만 있고 정원이 없는 계급은 분자에 넣습니까?</li>
+<li>질문 4의 “시행 예정”에 어떤 상태를 넣습니까? cost10의 단위는 무엇입니까?</li>
+<li>명령 1의 근거로 훈령 제12조만 적어도 됩니까?</li>
+<li>편제표와 부대는 일대일입니까? 계획의 delta는 정원 증감 합입니까?</li>
+<li>명령 3의 “방금 한 처리”는 세션 안의 직전 변경으로 한정합니까?</li>
+</ol>
+<div class="hl"><pre><span></span><code>1번은 훈령 제7조 기준 그대로 해. 2번은 육군이 아니어도 부대 전체로 보고, 정원에
+없는 계급의 현원은 계산에서 빼. 3번은 종류가 개편인 계획만 보고 철회는 빼.
+창설과 정원조정은 제외하고, cost10은 백만원의 10분의 1 단위인 연간 환산값이야.
+4번은 제12조 그대로 적어. 5번은 맞아. 6번은 같은 대화의 직전 1건이고 철회로
+되돌려. 반영한 확정안과 적재 범위를 짧게 보여 줘.
+</code></pre></div>
+
+<p>여기서 한 결정이 곧 정답의 기준입니다. “시행 예정 개편 계획”에 창설을 넣는지, 철회를 넣는지에 따라 질문 4의 답이 달라집니다. <figure><a href="img/build-decided.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="확정안과 적재 범위 — 적재 전 멈춤" src="img/build-decided.webp" loading="lazy" decoding="async"></a><figcaption>확정안과 적재 범위 — 적재 전 멈춤</figcaption></figure>
+<p>Claude는 이 결정을 반영한 확정안과 적재 범위(적재할 표, 키, 계산 규칙, 명령 처리 범위, 제외할 것)를 표로 보여 주고 “적재를 시작해도 될까요?”라고 묻고 멈춥니다.</p>
+<h2 id="2-문서에서-규칙을-찾습니다">2. 문서에서 규칙을 찾습니다<a class="anchor" href="#2-문서에서-규칙을-찾습니다" title="Permanent link">#</a></h2>
 <table>
 <thead>
 <tr>
@@ -88,32 +109,93 @@
 </tr>
 </tbody>
 </table>
-<p>문서 번호와 조 번호를 합쳐 Rule 키를 만듭니다. 예를 들어 02-8은 정원 관리 규정 제8조입니다. lab.py가 제목을 기준으로 본문을 나눕니다. 조항을 적용하는 조건식은 사람이 검토할 수 있게 Cypher 파일에 따로 적었습니다.</p>
+<p>문서 번호와 조 번호를 합쳐 Rule 키를 만듭니다. 예를 들어 02-8은 정원 관리 규정 제8조입니다. 조항을 적용하는 조건식은 사람이 검토할 수 있게 Cypher 파일에 따로 있습니다.</p>
+<h2 id="3-승인하고-구축합니다">3. 승인하고 구축합니다<a class="anchor" href="#3-승인하고-구축합니다" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>/ontology-build 이 설계를 승인합니다. build 폴더의 매핑과 위 키를 비교하고
+로컬 실습 DB에 적재해 줘. A1110에서 현행 편제표를 거쳐 통신부사관과
+의무부사관까지 실제로 탐색해 줘.
+</code></pre></div>
+
+<p><code>/ontology-build</code>는 사람이 직접 불러야만 실행됩니다. 그래프를 바꾸는 일이기 때문입니다. 녹화에서 Claude는 38초 동안 다음 순서로 작업했습니다.</p>
+<ol>
+<li><code>build</code> 폴더의 Cypher와 <code>lab.py</code>를 읽고 설계의 키와 비교합니다.</li>
+<li>MindsDB의 표를 CSV와 행 단위로 다시 대조합니다. 차이가 하나라도 있으면 여기서 멈춥니다.</li>
+<li>Neo4j에 MERGE만 하는 적재를 실행합니다. 삭제나 교체는 하지 않습니다.</li>
+<li>정답 대조(verify)를 실행해 질문 5개의 결과가 기대값과 같은지 확인합니다.</li>
+<li>공식 MCP로 A1110에서 편제표를 거쳐 두 직위까지 실제로 탐색합니다.</li>
+</ol>
+<p>마지막 답에는 표 9개를 읽은 결과와 노드 수, 질문 1~5의 통과 여부, A1110 탐색 경로가 나옵니다. 적재한 그래프에는 계획 10건과 조항 20개(Rule)가 들어 있습니다.</p>
+<figure><a href="img/build-trace.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="구축 후 A1110 탐색 결과" src="img/build-trace.webp" loading="lazy" decoding="async"></a><figcaption>구축 후 A1110 탐색 결과</figcaption></figure>
 <div class="hl"><pre><span></span><code>Unit ─CURRENT→ Roster ─INCLUDES→ Position ←CHANGED─ Review
 Unit ─HAS_QUOTA→ Quota ─GRADE→ Rank ←GRADE─ Staff ←HAS_STAFF─ Unit
 Plan ─FOR_UNIT→ Unit       Plan ─CHANGE {delta}→ Rank
 Plan ─GOVERNED_BY→ Rule    Draft ─REQUESTS→ Position
 </code></pre></div>
 
-<h2 id="claude와-구축하고-직접-확인합니다">Claude와 구축하고 직접 확인합니다<a class="anchor" href="#claude와-구축하고-직접-확인합니다" title="Permanent link">#</a></h2>
-<div class="hl"><pre><span></span><code>/ontology-build 이 스냅샷의 설계를 승인합니다. build 폴더의 매핑과 위 키를
-비교하고 로컬 실습 DB에 적재해 줘. A1110에서 현행 편제표를 거쳐
-통신부사관과 의무부사관까지 실제로 탐색해 줘.
-</code></pre></div>
-
-<p><a href="https://github.com/uengine-oss/ontological-studio-skills/tree/main/build">적재 쿼리</a>는 MindsDB에서 조회한 행을 $rows로 받습니다. 실행기를 직접 돌리려면 별도 터미널에서 <code>uv run lab.py build</code>를 실행합니다. 이 명령은 전용 Neo4j 드라이버로 유일성 제약을 만들고 데이터 적재를 한 트랜잭션으로 묶습니다. 같은 스냅샷을 다시 넣으면 동일한 업무 키를 찾습니다.</p>
-<p>다음 쿼리를 read-cypher로 실행해 보세요.</p>
-<div class="hl"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(:</span><span class="n">Unit</span><span class="w"> </span><span class="p">{</span><span class="n">id</span><span class="p">:</span><span class="s">&#39;A1110&#39;</span><span class="p">})</span><span class="o">-[</span><span class="p">:</span><span class="n">CURRENT</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="o">-[</span><span class="n">x</span><span class="p">:</span><span class="n">INCLUDES</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+<p>Claude가 읽기 전용으로 실행한 탐색 쿼리는 아래와 같습니다. 내용을 이해하고 검토하는 용도이며 직접 입력할 필요는 없습니다.</p>
+<div class="hl"><pre><span></span><code><span class="k">MATCH</span><span class="w"> </span><span class="p">(</span><span class="n">u</span><span class="p">:</span><span class="n">Unit</span><span class="w"> </span><span class="p">{</span><span class="n">id</span><span class="p">:</span><span class="s">&#39;A1110&#39;</span><span class="p">})</span><span class="o">-[</span><span class="p">:</span><span class="n">CURRENT</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="o">-[</span><span class="n">x</span><span class="p">:</span><span class="n">INCLUDES</span><span class="o">]-&gt;</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
 <span class="k">WHERE</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="o">[</span><span class="s">&#39;P410&#39;</span><span class="p">,</span><span class="s">&#39;P412&#39;</span><span class="o">]</span>
 <span class="k">RETURN</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">id</span><span class="p">,</span><span class="n">p</span><span class="p">.</span><span class="n">pname</span><span class="p">,</span><span class="n">x</span><span class="p">.</span><span class="n">slots</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span>
 </code></pre></div>
 
-<p>TE10039에서 통신부사관 2자리, 의무부사관 2자리가 나옵니다. 이 값은 편제표의 직위 수입니다. 앞에서 확인한 계급별 정원 11명과 9명은 그 부대의 같은 계급 전체를 센 값입니다.</p>
+<p>TE10039에서 통신부사관 2자리, 의무부사관 2자리가 나옵니다. 이 값은 편제표의 직위 수입니다.</p>
+<h3 id="두-숫자는-왜-다른가요">두 숫자는 왜 다른가요?<a class="anchor" href="#두-숫자는-왜-다른가요" title="Permanent link">#</a></h3>
+<p>이어서 Claude에게 물어보세요.</p>
+<div class="hl"><pre><span></span><code>방금 탐색에 쓴 Cypher 를 보여 주고, 편제표의 직위 수 2와 11연대 정원 11·9가
+왜 다른 숫자인지 설명해 줘.
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>편제표 slots = 2</th>
+<th>정원 authorized = 11, 9</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>세는 단위</td>
+<td>직위 하나당 자리 수</td>
+<td>부대·계급별 인가 인원</td>
+</tr>
+<tr>
+<td>키</td>
+<td>(편제표, 직위)</td>
+<td>(부대, 계급)</td>
+</tr>
+<tr>
+<td>출처</td>
+<td>roster.csv</td>
+<td>quotas.csv</td>
+</tr>
+</tbody>
+</table>
+<p>두 값은 일치시키거나 등식으로 묶을 수 없습니다. 정원과 현원은 (부대, 계급)으로 비교하고(규정 제2조 제2항), 직위의 계급 범위는 배정할 수 있는 계급을 검증하는 데만 씁니다(훈령 제15조 제2항). Claude는 직위마다 정원이 있는 것처럼 같은 값이 두 번 표시된 점도 지적했습니다. 쿼리의 <code>quotas</code> 열이 부대에 속하기 때문입니다.</p>
+<h2 id="막히면">막히면<a class="anchor" href="#막히면" title="Permanent link">#</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong>브리프가 길어서 읽기 어렵다</strong>: “표 한 장으로 요약해 줘”, “돌려준 질문만 번호로 다시 보여 줘”라고 합니다.</li>
+<li><strong>Claude가 문서에 없는 가정을 한다</strong>: 해당 문장을 지목해 “근거 파일과 조항을 보여 줘”라고 합니다. 근거가 없으면 사람이 결정한 항목으로 바꿉니다.</li>
+<li><strong>/ontology-build가 목록에 없다</strong>: 직접 호출 스킬은 이름을 끝까지 입력해야 합니다. 저장소를 받은 뒤 Claude Code를 다시 열었는지 확인합니다.</li>
+<li><strong>대조에서 멈춤</strong>: 원천 이름과 차이를 보고하고 중단한 것이 정상입니다. 기대값을 고치지 말고 키, 시점, 단위, 조항 순서로 원인을 좁히게 하세요.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>Q1. “시행 예정 개편 계획”에서 창설 계획 BP26-0011을 넣으면 질문 4의 답은 어떻게 되나요? (정답 보기)</summary>
+<p>계획 종류가 개편인 세 건(BP26-0014·0017·0019)만 볼 때 순증은 17명, 증감 절댓값 합은 51명입니다. 창설 건은 결재 중이라 정원이 크게 늘어 합계가 달라집니다. 기준을 정한 사람이 답을 바꿉니다.</p>
+</details>
+<details class="answer">
+<summary>Q2. /ontology-build가 적재 전에 MindsDB와 CSV를 다시 대조하는 이유는?</summary>
+<p>잘못된 값이 적재되면 질문 5개의 정답을 모두 신뢰하기 어렵습니다. 차이가 있으면 원천 이름과 차이를 보고하고 멈춰 오류가 그래프에 들어가지 않도록 합니다.</p>
+</details>
     </article>
     <nav class="pager"><a class="prev" href="setup.html"><span>이전</span>두 서비스를 띄우고 원천 확인하기</a><a class="next" href="ask.html"><span>다음</span>골든 퀘스천 다섯 개로 그래프 검증하기</a></nav>
-    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 교육용 가상 데이터와 가상 규정을 사용합니다. 외부 전자결재 전송은 포함하지 않습니다.</footer>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 16일 Claude Code 2.1.341(Sonnet 5.5)로 실제로 실행해 얻었습니다. 부대 · 편제 · 정원 · 현원 · 훈령 · 사람 이름은 모두 교육용으로 지어낸 것이며 실제 기관 · 부대와 관계가 없습니다. 외부 전자결재 전송은 포함하지 않습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#설계-회의부터-시작합니다">설계 회의부터 시작합니다</a></li><li><a href="#문서에서-규칙을-찾습니다">문서에서 규칙을 찾습니다</a></li><li><a href="#claude와-구축하고-직접-확인합니다">Claude와 구축하고 직접 확인합니다</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#1-설계-회의부터-시작합니다">1. 설계 회의부터 시작합니다</a><ul><li><a href="#claude가-돌려준-질문에-결정을-말합니다">Claude가 돌려준 질문에 결정을 말합니다</a></li></ul></li><li><a href="#2-문서에서-규칙을-찾습니다">2. 문서에서 규칙을 찾습니다</a></li><li><a href="#3-승인하고-구축합니다">3. 승인하고 구축합니다</a><ul><li><a href="#두-숫자는-왜-다른가요">두 숫자는 왜 다른가요?</a></li></ul></li><li><a href="#막히면">막히면</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>
