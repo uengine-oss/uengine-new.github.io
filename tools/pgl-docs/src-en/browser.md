@@ -84,6 +84,38 @@ Confirm with Enter and click **Give control back**. The unused verification code
 !!! tip "Logins you type yourself go to the Vault too"
     If you fill in and submit a login form or card form during Take control, the Vault notices those values and puts up a card asking you to confirm whether to save them. Click **Save** and the agent uses those values from then on. If you don't save them, they're thrown away.
 
+### Show it once, and next time it does it alone — browser habits
+
+When the assistant can't find its way on a site, it stops and asks something like "I can't tell which menu deletes it — please show me once with Take control," with a **Check it yourself** button. If you show it once with Take control, the assistant remembers how, and the next time you give it the same job on the same site, it does it that way without asking. The pictures below show "Delete one empty notebook on the notes site" given on a practice notes site (Korean screens).
+
+![The card that asks when the assistant is lost — Check it yourself opens the large view with Take control on](img/browser-learn-ask.webp){: style="max-width:440px;margin:0 auto"}
+
+<ol class="steps" markdown="1">
+<li>Click <b>Check it yourself</b> and do it yourself in the large view. In this example, we clicked the ⋮ menu at the end of the row, <b>delete</b>, and <b>Delete</b> in the confirmation box, in that order. When you're done, click <b>Give control back</b>.</li>
+<li>When the task is done, a <b>Learned</b> chip appears in the room. It shows in one line what it learned on which site, with <b>Undo</b> and <b>View</b>. Open the <b>Run log</b> and the steps you clicked are listed as clicks made under Take control.</li>
+<li>Click <b>View</b> to open <b>Browser habits</b> under <b>Settings › Habits</b>. Each site has one line per method learned, and <b>Delete</b> removes it.</li>
+<li>Give it the same job again. This time it doesn't ask, and replies that it deleted one empty notebook the way you showed it. It goes ahead even with a delete that can't be undone, on the strength of the habit, and the decision in the run log names browser habits as the reason.</li>
+</ol>
+
+![During Take control — the ⋮ menu at the end of the row is open, with Give control back below](img/browser-learn-show.webp)
+
+![The Learned chip after the task — Undo and View](img/browser-learn-chip.webp){: style="max-width:440px;margin:0 auto"}
+
+![Settings › Habits — browser habits, one line per site, removed with Delete](img/browser-learn-habits.webp){: style="max-width:480px;margin:0 auto"}
+
+![Given the same job again, it doesn't ask and does it the learned way](img/browser-learn-next.webp){: style="max-width:440px;margin:0 auto"}
+
+**What to check**: on the second request, the reply comes back without a confirmation card. Click **Undo** on the chip and the habit is removed, so it asks again next time.
+
+Video (in Korean): [Show it once, and next time it does it alone](https://youtu.be/EAIuVzWXi30) (1:39) · [How it was built](https://youtu.be/7j4ZcjeqX5k) (3:32)
+
+!!! note "Good to know"
+    - When the task is done, a judging model decides whether what you showed is a habit, and only keeps it when the probability is 0.7 or higher.
+    - All that's kept is the name of the button or menu you clicked and each step's page title and address path. Typed text, the values of input and secret fields, and anything done on a login screen are not kept, and neither are screen images. Logins stay with the Vault, as before.
+    - Payments, sending, sharing and shopping still ask every time, even with a habit.
+    - Shown in your own project room, it goes into that project's principles; shown in the Chat tab, it becomes your habit. Shown in a project room someone else invited you into, it also becomes your own habit, and nobody else's principles change.
+    - Steps clicked in the desktop app's **Show on this PC** window are learned the same way, starting with the next desktop app release. The current release doesn't send what you do in the PC window to the server, as before.
+
 ### When a task is already running — the queue
 
 There's one browser per user, so tasks run one at a time. If you ask for another browser task before the previous one finishes, the new task **waits in line**. The task card gets **Waiting · (task title)**, and Chat shows a notice: "The browser does one task at a time. When the task ahead, '…', is done or canceled, I'll start '…'." When the previous task finishes, it starts on its own.
@@ -173,6 +205,7 @@ In Part 1, you asked the assistant questions, split conversations, and handed it
     2. Why isn't the verification code saved in the Vault?
     3. Using the master key and data keys, explain why someone who has only a database backup file can't find out the card numbers in the Vault.
     4. In **Settings › Security › Vault activity**, find the entry where the card went into the payment form. Who does it say entered it?
+    5. After the **Learned** chip appeared, you gave it the same kind of job again, but this time it needed a payment. Does the assistant pay without asking?
 
 <details class="answer" markdown="1"><summary>Answer</summary>
 
@@ -180,4 +213,5 @@ In Part 1, you asked the assistant questions, split conversations, and handed it
 2. A verification code is a value that's done once it's used, so there's no reason to keep it, and keeping it only adds risk. The card says "What you enter is used only for this step and isn't saved."
 3. All the backup holds is items locked with data keys, and data keys locked with the master key. The master key lives outside the database (in a server key file or `.env`), so the backup alone can't unlock the data keys, and so it can't unlock the items either.
 4. It's recorded like "Card Number · entered in a browser task," and the actor is "Browser agent." The model never received the value.
+5. No. Payments, sending, sharing and shopping still ask with an approval card every time, even with a habit. A habit is for knowing the way; it isn't used to skip approval for things that are hard to undo.
 </details>

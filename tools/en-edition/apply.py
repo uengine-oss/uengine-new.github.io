@@ -83,6 +83,9 @@ EN_DOCS = {'process-gpt-lite'}
 # Heading anchors differ between a Korean doc page and its English edition.
 DOC_ANCHORS = {
     'macos에-설치하기': 'installing-on-macos',
+    # Process GPT Lite 6장(browser) — 블로그 processgptlite-browser-learn
+    '따라-하기-2-크게-보고-직접-제어하기': 'try-it-2-view-it-large-and-take-control',
+    '한-번-보여-주면-다음엔-스스로-브라우저-습관': 'show-it-once-and-next-time-it-does-it-alone-browser-habits',
 }
 
 
