@@ -86,6 +86,8 @@ DOC_ANCHORS = {
     # Process GPT Lite 6장(browser) — 블로그 processgptlite-browser-learn
     '따라-하기-2-크게-보고-직접-제어하기': 'try-it-2-view-it-large-and-take-control',
     '한-번-보여-주면-다음엔-스스로-브라우저-습관': 'show-it-once-and-next-time-it-does-it-alone-browser-habits',
+    # Process GPT Lite 2장(tour) — 블로그 processgptlite-android-awareness
+    '안드로이드-앱의-상시-상황인식': 'always-on-awareness-in-the-android-app',
 }
 
 
