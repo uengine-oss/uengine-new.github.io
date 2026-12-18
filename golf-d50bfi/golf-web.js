@@ -160,7 +160,7 @@ async function startFirebase() {
     if (!invited || user) return;
     store('golfGuestName', ($('guestName').value || '').trim().slice(0, 8) || '친구');
     $('guestBtn').disabled = true;
-    try { await A.signInAnonymously(auth); }
+    try { await A.signInAnonymously(auth); countWeb('guest'); }
     catch (e) { $('guestBtn').disabled = false; showAuthError(e); }
   };
   $('guestBtn').onclick = guest;
@@ -195,9 +195,12 @@ async function startFirebase() {
     login.disabled = true;
     $('authNote').textContent = '';
     try {
-      if (emuName) await A.signInWithCredential(auth, A.GoogleAuthProvider.credential(
+      let result;
+      if (emuName) result = await A.signInWithCredential(auth, A.GoogleAuthProvider.credential(
         JSON.stringify({ sub: 'emu-' + emuName, email: emuName + '@example.com', email_verified: true, name: emuName })));
-      else await A.signInWithPopup(auth, new A.GoogleAuthProvider());
+      else result = await A.signInWithPopup(auth, new A.GoogleAuthProvider());
+      countWeb('login');
+      if (A.getAdditionalUserInfo(result)?.isNewUser) countWeb('sign_up');
     } catch (e) {
       pendingConsent = '';
       showAuthError(e);
@@ -254,6 +257,53 @@ const invited = (() => {
   const c = cleanCode(params.get('room'));
   return ROOMS && CODE_OK.test(c) ? c : '';
 })();
+// Only fixed categories leave the browser. Never send the URL, room, nickname or account ID.
+function channel() {
+  if (invited) return 'invite';
+  const tag = params.get('utm_source')?.toLowerCase();
+  if (['band','youtube','blogger','instagram','naver','threads','kakao','facebook'].includes(tag)) return tag;
+  if (!document.referrer) return 'direct';
+  try {
+    const host = new URL(document.referrer).hostname;
+    const sites = {'band.us':'band','band.com':'band','youtube.com':'youtube','youtu.be':'youtube',
+      'blogspot.com':'blogger','instagram.com':'instagram','naver.com':'naver','threads.net':'threads',
+      'threads.com':'threads','kakao.com':'kakao','facebook.com':'facebook'};
+    for (const [domain, name] of Object.entries(sites))
+      if (host === domain || host.endsWith('.' + domain)) return name;
+  } catch {}
+  return 'other';
+}
+const traffic = channel();
+function countWeb(event) {
+  try {
+    const day = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+    fb.set(fb.ref(db, 'webStats/' + day + '/' + traffic + '/' + event), fb.increment(1))
+      .catch(() => console.warn('Web counter unavailable'));
+  } catch { /* Never interrupt play. */ }
+}
+const counted = new Set();
+function countMatch(d, seats) {
+  if (d.host !== user.uid || !d.created) return;
+  const people = seats.filter(s => s.human);
+  if (people.length < 2) return;
+  function once(event, seed = '') {
+    const key = 'golfMetric:' + d.created + ':' + seed + ':' + event;
+    if (counted.has(key)) return;
+    counted.add(key);
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch {}
+    countWeb(event);
+  }
+  if (people.filter(s => s.here).length >= 2) once('paired');
+  if (d.status !== 'playing' || !d.start) return;
+  const seed = d.start.seed;
+  once('round_start', seed);
+  const scores = d.scores?.[seed];
+  if (people.filter(s => scores?.['s' + s.seat]?.h0?.s > 0).length >= 2) once('first_hole', seed);
+}
+
 const inviter = invited ? (params.get('from') || '').trim().slice(0, 12) : '';
 if (inviter) { $('inviteFrom').textContent = `${inviter}님이 초대했어요`; $('inviteFrom').hidden = false; }
 // Nothing to join (no invitation, no room this browser was in): only the app's stores — no sign-in at all.
@@ -330,6 +380,7 @@ async function createRoom(size) {
         [`seats/${user.uid}`]: 's0', 'settings/players': size,
         [`players/${user.uid}`]: { name: user.name, female: false, here: true, game: gameReady && !(myTut > 0), seen: fb.serverTimestamp(), app: 'web' },
       });
+      countWeb('room_created');
       $('newRoomSize').value = '2';
       return enterRoom(code);
     } catch (e) { if (tries === 3) note('방을 만들지 못했어요 (' + (e.code || e.message) + ')'); }
@@ -457,6 +508,7 @@ function roomChanged() {
     if (Object.keys(add).length) { fb.update(rref('seats'), add); return; }
   }
   const seats = seatsOf(d);
+  countMatch(d, seats);
   const mine = (d.seats || {})[user.uid];
   // The list (2인 · 3인: only the seats in play).
   const duel = roomSize(d) === 2;
@@ -539,6 +591,7 @@ window.golfWeb = {
     if (m.t === 'sponsor') return showSponsor(m);
     if (m.t === 'privacy') return privacyNotice();
     if (m.t === 'hello') {
+      if (!gameReady) countWeb('game_ready');
       gameReady = true;
       myTut = m.tst || 0;   // (a newcomer: the tutorial first — not ready to start until it is done)
       while (toGameQueue.length) unity.SendMessage('GolfGame', 'FromPage', JSON.stringify(toGameQueue.shift()));
@@ -664,6 +717,7 @@ async function copyInvite(btn, done, linkOnly) {
   if (!room || !member()) return;
   try {
     await navigator.clipboard.writeText(linkOnly ? inviteUrl() : inviteText() + '\n' + inviteUrl());
+    countWeb('invite_shared');
     if (btn) btn.textContent = done;
     $('inviteNote').textContent = '복사했어요. 카카오톡 대화방에 붙여 넣어 보내세요';
     if (gameOpen) toGame({ t: 'note', name: (linkOnly ? '링크를' : '초대 링크를') + ' 복사했어요. 카카오톡 대화방에 붙여 넣어 보내세요' });
@@ -674,7 +728,7 @@ async function copyInvite(btn, done, linkOnly) {
 async function sendInvite() {
   if (!room || !member()) return;
   if (navigator.share && touch()) {
-    try { await navigator.share({ title: '골프가 좋아 친구 방', text: inviteText(), url: inviteUrl() }); } catch (e) { if (e.name !== 'AbortError') return copyInvite($('kakaoBtn'), '✓ 초대 글 복사됨'); }
+    try { await navigator.share({ title: '골프가 좋아 친구 방', text: inviteText(), url: inviteUrl() }); countWeb('invite_shared'); } catch (e) { if (e.name !== 'AbortError') return copyInvite($('kakaoBtn'), '✓ 초대 글 복사됨'); }
     return;
   }
   copyInvite($('kakaoBtn'), '✓ 초대 글 복사됨');
