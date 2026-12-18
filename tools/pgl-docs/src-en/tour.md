@@ -119,6 +119,44 @@ On Android, there's also an app you can use by just entering the server address 
 !!! tip "Watch the video"
     [A tour of Process GPT Lite](https://youtu.be/wrPlOhwYPcw) shows everything from the first login to Home cards and the night theme in one go.
 
+### Always-on awareness in the Android app
+
+The Android app (from 0.3.0) has **always-on awareness**. While it is on, the phone listens to speech around you, transcribes it on the phone itself only when someone speaks, and looks for clues such as appointments, to-dos, decisions and risks. Each clue it finds becomes a **Clue** card on Home. Audio and transcripts never leave the phone; Lite gets the clue only. It is off by default and listens only after you turn it on.
+
+<ol class="steps" markdown="1">
+<li>In the Android app, sign in to Lite, open <b>Settings › Accounts</b>, and tap <b>Always-on awareness settings</b> on the <b>Notifications on this device</b> row under <b>Connect</b>. The app's own settings screen opens.</li>
+<li>Tap <b>Turn on always-on awareness</b>. The first time, a consent box appears. Read it, tap <b>Agree and turn on</b>, then allow the microphone.</li>
+<li>An <b>Always-on awareness is on</b> notification and Android's microphone indicator stay at the top the whole time it is on. The first time, the transcription and situation models download (<b>Downloading a model · N%</b>), and speech heard meanwhile is kept and transcribed once the models are ready.</li>
+<li>Talk near the phone. When the conversation ends and things go quiet, the phone decides whether it was a clue. You can check <b>Recently heard (this phone only)</b> and <b>Recent clues</b> on the settings screen.</li>
+<li>Go back to the Lite screen and the clue goes up to the server and appears as a <b>Clue</b> card on Home. Tap <b>Continue in chat</b> to put it into the chat input box.</li>
+<li>To stop listening, tap <b>Turn off</b> in the notification or in settings. The notification and the microphone indicator go away at once.</li>
+</ol>
+
+![The consent box shown the first time (Korean screen) — audio and transcripts never leave the phone, a notification is always shown, and it must not be used on conversations you are not part of](img/aw-consent.webp){: style="max-width:420px;margin:0 auto"}
+
+![While it is on (Korean screen) — the microphone indicator at the top and the "Always-on awareness is on · Listening · speech N times today · N clues" notification](img/aw-notice.webp){: style="max-width:380px;margin:0 auto"}
+
+![The always-on awareness section in settings (Korean screen) — Turn off, the status line, what it needs, when to transcribe (Right away · Only on the charger), and model downloads (Wi‑Fi only · Mobile data too)](img/aw-on.webp){: style="max-width:420px;margin:0 auto"}
+
+![A Clue card on Home (Korean screen) — situation, summary and items, with Continue in chat](img/aw-home-card.webp){: style="max-width:520px;margin:0 auto"}
+
+![Recent clues and Recently heard, kept on this phone only (Korean screen) — Forget what was heard](img/aw-heard.webp){: style="max-width:380px;margin:0 auto"}
+
+**What to check**: after a conversation with an appointment or a to-do in it, a **Clue** card appears on Lite's Home. Conversations with nothing to follow up on, such as TV sound or small talk, don't become cards.
+
+Video (in Korean): [Always-on awareness in the Android app](https://youtu.be/uKm-L5TgEjM) (1:43) · [How it was built](https://youtu.be/bKDQMa2S4LU) (2:31)
+
+!!! warning "Tell people before it listens"
+    Tell the people you talk with that it is listening. Do not use it to listen to conversations between other people that you are not part of — in Korea that is against the Protection of Communications Secrets Act. The consent box shown the first time says the same.
+
+!!! note "Good to know"
+    - **What leaves the phone**: audio and transcripts don't. Audio is deleted once transcribed, and transcripts stay on that phone for a day. **Forget what was heard** deletes them at any time. Phone backups and moving to a new phone leave out what was heard and the audio too. Only the clue (situation, summary, items and so on) goes to the Lite server, and like other Lite notifications it can also reach your other devices as a notification.
+    - **Who gets it**: a clue belongs to the server chosen when it was judged and to the person who last signed in to that server on the phone. It is never handed to a page of another server or another account.
+    - **When it rests**: during a call or while another app uses the microphone, it rests and then listens again. When not charging, with the battery at 20% or below or the phone warm, it only keeps speech and transcribes it on the charger; at 10% or below or when the phone is hot, it stops listening too. After the phone restarts or the app updates, tap the **Turn always-on awareness back on?** notification to turn it on again.
+    - **Phone requirements**: it runs on recent arm64 phones (ARMv8.2 or later); on a phone that can't run it, it says so. Models are picked to fit the phone's memory (with 7 GB or more, the situation model is Qwen3-4B, about 2.5 GB). They download once, on Wi‑Fi only by default. Setting battery use to unrestricted is recommended.
+    - **What counts as a clue**: not word rules but a model reading the criteria text in the skill `awareness-clue`. When your company edits that skill, the next judgement uses the new criteria.
+    - It was tested on an emulator; battery use and heat on a real phone left on all day have not been measured yet. Speakers are not told apart.
+
 ## Next
 
 Now that you know the layout, it's time to hand over some work. In the next chapter, you paste Moonlight Coffee's Store #2 request into the assistant and get a summary table and a checklist back ([Chapter 3](first-chat.html)).
@@ -128,6 +166,7 @@ Now that you know the layout, it's time to hand over some work. In the next chap
     2. Search for `quote` in **Search**. Which messages come up?
     3. In **Settings › System**, move the sky preview to 7 PM, check whether the theme changes, then go back with **In real time**.
     4. Which email did each of the four cards on Home come from? Guess from the verbs alone.
+    5. A phone with always-on awareness turned on heard a conversation. What goes up to the Lite server? Do the transcripts go up too?
 
 <details class="answer" markdown="1"><summary>Answer</summary>
 
@@ -135,4 +174,5 @@ Now that you know the layout, it's time to hand over some work. In the next chap
 2. Messages containing `quote` come up with their dates, like the Morning brief sentence "…Northwind's 2027 maintenance quote is due Friday…". Search looks in the messages left in Chat, not in the original emails.
 3. 7 PM is after sunset, so with the theme on **Auto** it switches to the night theme. If you fixed it to **Day**, only the sky changes and the theme stays the same.
 4. Remind (a request to speak at a seminar — reminds you to reply), Review (a payment on hold because a tax invoice wasn't issued — issue it to release the hold), Pay (a VAT prepayment notice — pay it), Reply (a maintenance quote request — confirm the quote and send it). The verbs and wording differ a little every run. The same email sometimes comes up as Reply instead of Remind, Release instead of Review, or Add instead of Reply.
+5. Only the clue, the result of the judgement (situation, summary, items and so on), goes up and becomes a Clue card on Home. Audio and transcripts never leave the phone. Audio is deleted once transcribed, and transcripts stay on that phone for a day.
 </details>
