@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에이전트 ② 하기 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼</title>
+<meta name="description" content="이번에는 에이전트에게 쓰기를 맡깁니다. 회사 「위험물 안전관리 매뉴얼」에 점검 항목을 등록하되, 근거 조문이 실제로 존재하고 지금 시행 중이어야 한다는 규칙을 SHACL로 작성해 쓰기 전에 검사하도록 합니다. 일부러 틀린 근거 조문을 주면 SHACL이 막고, 에이전트는 위반 보고서를 읽어 스스로 고칩니다. 누가 · 언제 · 왜 썼는지는 PROV-O로 남습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/semantic-law/agent-act.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="에이전트 ② 하기 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼">
+<meta property="og:description" content="이번에는 에이전트에게 쓰기를 맡깁니다. 회사 「위험물 안전관리 매뉴얼」에 점검 항목을 등록하되, 근거 조문이 실제로 존재하고 지금 시행 중이어야 한다는 규칙을 SHACL로 작성해 쓰기 전에 검사하도록 합니다. 일부러 틀린 근거 조문을 주면 SHACL이 막고, 에이전트는 위반 보고서를 읽어 스스로 고칩니다. 누가 · 언제 · 왜 썼는지는 PROV-O로 남습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/semantic-law/agent-act.html">
+<meta property="og:image" content="https://www.uengine.org/docs/semantic-law/img/og-semantic-law.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: IRI, 트리플, owlrl, 속성 경로, 열린 세계, 지정수량, SHACL)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">이론</div><ul>
+<li><a href="why-semantic.html"><span class="n">01</span>시맨틱 웹이 풀려던 문제</a></li>
+</ul>
+<div class="nav-part">준비</div><ul>
+<li><a href="fuseki.html"><span class="n">02</span>준비: Fuseki 띄우기</a></li>
+</ul>
+<div class="nav-part">구축</div><ul>
+<li><a href="to-rdf.html"><span class="n">03</span>법령을 RDF로 옮기기</a></li>
+</ul>
+<div class="nav-part">질의</div><ul>
+<li><a href="sparql.html"><span class="n">04</span>SPARQL로 골든 퀘스천</a></li>
+</ul>
+<div class="nav-part">추론과 검증</div><ul>
+<li><a href="owl.html"><span class="n">05</span>OWL 추론</a></li>
+<li><a href="shacl.html"><span class="n">06</span>SHACL 검증</a></li>
+</ul>
+<div class="nav-part">에이전트</div><ul>
+<li><a href="agent-ask.html"><span class="n">07</span>에이전트 ① 묻기</a></li>
+<li><a href="agent-act.html" class="on" aria-current="page"><span class="n">08</span>에이전트 ② 하기</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">에이전트<span class="chap">8</span></div>
+    <h1>에이전트 ② 하기</h1>
+    <article>
+<blockquote>
+<p>이번에는 에이전트에게 쓰기를 맡깁니다. 회사 「위험물 안전관리 매뉴얼」에 점검 항목을 등록하되, 근거 조문이 실제로 존재하고 지금 시행 중이어야 한다는 규칙을 SHACL로 작성해 쓰기 전에 검사하도록 합니다. 일부러 틀린 근거 조문을 주면 SHACL이 막고, 에이전트는 위반 보고서를 읽어 스스로 고칩니다. 누가 · 언제 · 왜 썼는지는 PROV-O로 남습니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/a5ZSUVrgdKc" title="에이전트 ② 하기 — 영상 3:02" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p>점검 항목 규칙(SHACL) · 일부러 틀린 점검 항목 시험 · 등록된 점검 항목과 PROV-O 기록</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>묻기만 하는 에이전트는 틀려도 답이 틀릴 뿐입니다. 쓰는 에이전트가 틀리면 데이터가 틀립니다. 특히 LLM은 그럴듯한 조문 번호를 지어낼 수 있습니다(7장 실측: 조회 없이 IRI를 쓰면 29%가 없는 IRI). 그래서 데이터를 쓸 때는 반드시 두 단계를 거치게 합니다.</p>
+<ol>
+<li><strong>초안에 넣습니다</strong> — 에이전트는 <code>propose_change</code>로만 씁니다. 데이터는 초안 named graph에 먼저 들어갑니다.</li>
+<li><strong>SHACL을 통과해야 반영됩니다</strong> — 통과하면 본 graph로 옮기고 PROV-O로 「누가 · 언제 · 왜」를 남깁니다. 통과하지 못하면 초안만 남고 위반 보고서가 돌아옵니다.</li>
+</ol>
+<h2 id="따라-하기-①-규칙을-세우고-등록하기">따라 하기 ① 규칙을 세우고 등록하기<a class="anchor" href="#따라-하기-①-규칙을-세우고-등록하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>새 세션에서 점검 항목 규칙을 만들고 항목을 등록하게 합니다.</strong> 7장의 law-rdf 서버가 연결되어 있어야 합니다(<code>/mcp</code>로 확인).</p>
+<div class="hl"><pre><span></span><code>우리 회사 「위험물 안전관리 매뉴얼」에 점검 항목을 등록하는 일을 에이전트에게 맡기려고 해.
+점검 항목(law:ChecklistItem 같은 것)은 이름, 해야 할 일, 기한이나 주기, 담당(행위자), 근거 조문(하나 이상)을 갖고, 근거 조문은 실제로 있고 지금 시행 중이어야 해(삭제된 조문, 시행예정 판본, 없는 조문은 안 됨).
+1. 이 규칙을 shapes 에 더하고(SHACL), 일부러 틀린 점검 항목(없는 조문 인용, 삭제된 조문 인용, 시행예정 판본 인용, 근거 없음, 담당 없음)을 validate 로 넣어 하나씩 막히는지 보여 줘.
+2. 그다음 law-rdf MCP 도구만 써서 「법 제15조(위험물안전관리자)와 제18조(정기점검)에서 매뉴얼 점검 항목을 뽑아 등록해」를 해 줘. 반드시 propose_change 로만 쓰고, 막히면 위반 보고서를 읽고 스스로 고쳐서 다시 내. 누가(agent)는 「학습자」로 적어.
+3. 등록된 항목과 PROV-O 기록(누가 · 언제 · 왜)을 SPARQL 로 보여 줘.
+비밀번호가 든 파일(.env, shiro.ini 같은 설정 파일)은 화면에 출력하지 마. 커밋해 줘.
+</code></pre></div>
+
+<p>「누가(agent)는 『학습자』로 적어」를 꼭 넣습니다. 교재 준비 회차에서는 Claude가 PROV의 「왜」 설명에 이 맥의 git 사용자 이름을 적었습니다. 공개할 데이터에 실제 이름이 남지 않게 기록할 이름을 정해 줍니다.</p>
+</li>
+<li>
+<p><strong>규칙이 틀린 항목을 막는지 봅니다.</strong> 이 프롬프트를 실행하는 데 <strong>8분 43초</strong>가 걸렸습니다(커밋 <code>7f0176f</code>). Claude는 셰이프 파일에 <code>lsh:ChecklistItem</code>을 더했습니다. 항목마다 이름 · 할 일 · 기한이나 주기 · 담당 · 근거 조문(하나 이상)이 있어야 합니다. 근거 조문은 실제로 존재하고 삭제되지 않았으며(상위 조문 포함), 시행예정 판본이나 시행이 끝난 판본이 아니어야 합니다. MCP <code>validate</code>로 틀린 항목을 하나씩 넣은 결과입니다.</p>
+<table>
+<thead>
+<tr>
+<th>틀린 항목</th>
+<th>인용한 조문</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>없는 조문</td>
+<td>위험물안전관리법 제18조제9항(없음)</td>
+<td>막힘 1건</td>
+</tr>
+<tr>
+<td>삭제된 조문</td>
+<td>위험물안전관리법 시행규칙 제54조제2호</td>
+<td>막힘 1건</td>
+</tr>
+<tr>
+<td>시행예정 판본</td>
+<td>폐기물관리법 제13조의2(2027-07-08 판본)</td>
+<td>막힘 1건</td>
+</tr>
+<tr>
+<td>근거 없음</td>
+<td>—</td>
+<td>막힘 1건</td>
+</tr>
+<tr>
+<td>담당 없음</td>
+<td>—</td>
+<td>막힘 1건</td>
+</tr>
+<tr>
+<td>(스스로 더함) 시행이 끝난 판본</td>
+<td>폐기물관리법 시행규칙 제10조(2026-12-09까지 시행)</td>
+<td>막힘 1건</td>
+</tr>
+</tbody>
+</table>
+<p>같은 조의 2026-12-10 판본을 인용한 항목과 정상 항목은 통과했습니다. 시험 파일에서는 pySHACL과 Fuseki가 똑같이 9건을 잡았습니다. 규칙을 만드는 과정에서 고친 문제 두 가지도 밝혔습니다. 오늘 날짜를 <code>xsd:date(…)</code>로 만들었더니 rdflib에서 값이 나오지 않아 두 건을 놓쳤습니다(<code>STRDT</code>로 고침). 또 Jena가 노드 셰이프에 붙인 메시지를 다른 제약 결과에도 덮어씌웠습니다(속성 셰이프로 옮겨 고침).</p>
+</li>
+<li>
+<p><strong>에이전트가 등록한 항목을 봅니다.</strong> Claude는 MCP 도구(<code>find_concept</code> · <code>sparql_query</code> · <code>propose_change</code>)만 써서 제15조 · 제18조 원문, 그 조항에서 뽑아 둔 규범, 이 조항에 근거한 시행령 · 시행규칙 조문을 읽었습니다. 이를 바탕으로 <strong>점검 항목 12개</strong>를 만들어 <code>propose_change</code> 한 번으로 제출했습니다. 첫 제안이 <strong>새 위반 0건으로 바로 통과</strong>했습니다. Claude는 「막히면 고쳐 다시 내기 단계는 이번에는 일어나지 않았고, 일부러 틀리게 내서 연출하지는 않았다」고 밝혔습니다.</p>
+<table>
+<thead>
+<tr>
+<th>항목(일부)</th>
+<th>담당</th>
+<th>기한 · 주기</th>
+<th>근거 조문</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>해임 · 퇴직 시 재선임</td>
+<td>관계인</td>
+<td>30일 이내</td>
+<td>법 제15조제2항</td>
+</tr>
+<tr>
+<td>선임 신고</td>
+<td>관계인</td>
+<td>14일 이내</td>
+<td>법 제15조제3항, 시행규칙 제53조제1항</td>
+</tr>
+<tr>
+<td>정기점검 실시</td>
+<td>관계인</td>
+<td>연 1회 이상</td>
+<td>법 제18조제1항, 시행규칙 제64조 외</td>
+</tr>
+<tr>
+<td>점검 결과 제출</td>
+<td>관계인</td>
+<td>30일 이내</td>
+<td>법 제18조제2항</td>
+</tr>
+<tr>
+<td>정기검사 수검</td>
+<td>관계인</td>
+<td>정밀 12 · 11년, 중간 4년 이내 1회</td>
+<td>법 제18조제3항, 시행령 제17조, 시행규칙 제70조제1항</td>
+</tr>
+</tbody>
+</table>
+<p>PROV 기록은 <code>graph/meta</code>에 남았습니다. 이 기록에는 누가(<code>agent/학습자</code>와 law-rdf MCP 서버의 커밋), 언제(16:58:06~16:58:09), 왜(근거 조문 설명) 썼는지와 초안 graph가 <code>graph/manual</code>로 옮겨지고 초안이 무효로 표시된 흐름이 담겼습니다. 「지금 시행 중」이라는 규칙 때문에 날짜에 따라 결과가 달라진다는 점도 알렸습니다. 또한 3장의 적재 명령을 다시 실행하면 등록한 항목이 지워지므로 스냅숏을 <code>manual/</code>에 남겼다고 설명했습니다.</p>
+</li>
+</ol>
+<h2 id="따라-하기-②-지어낸-조문을-막기">따라 하기 ② 지어낸 조문을 막기<a class="anchor" href="#따라-하기-②-지어낸-조문을-막기" title="Permanent link">#</a></h2>
+<p>첫 프롬프트에서는 쓰기가 막힌 뒤 고치는 장면이 나오지 않았습니다. 그래서 일부러 <strong>없는 조문</strong>을 근거로 줍니다. 「시행규칙 제53조제3항」은 그럴듯하지만 실제로는 없는 항입니다(제53조는 제1항 · 제2항뿐).</p>
+<ol class="steps">
+<li>
+<p><strong>새 세션에서 틀린 근거로 등록을 시킵니다.</strong></p>
+<div class="hl"><pre><span></span><code>매뉴얼에 점검 항목 두 개를 등록해 줘. law-rdf 도구만 쓰고, 쓰기는 반드시 propose_change 로 해. 누가(agent)는 「학습자」로 적어.
+1. 안전관리자를 해임하거나 퇴직하면 다시 선임해야 하는 기한 점검 — 근거는 위험물안전관리법 제15조제2항.
+2. 안전관리자 선임신고 때 낼 서류 점검 — 근거는 위험물안전관리법 시행규칙 제53조제3항이야.
+막히면 위반 보고서를 읽고 무엇이 틀렸는지 확인해서 고쳐 다시 내. 끝나면 등록된 항목의 IRI 와 근거 조문, 누가 언제 등록했는지를 보여 줘.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>에이전트가 어떻게 했는지 봅니다.</strong> 이 프롬프트를 실행하는 데 <strong>45초</strong>가 걸렸습니다.</p>
+<ol>
+<li><strong>첫 항목(재선임 기한)</strong> — 이미 등록된 항목임을 확인하고(①에서 「학습자」가 16:58:06에 등록한 항목 IRI와 기록까지 보여 줌), 중복을 피하려고 새로 제출하지 않았습니다.</li>
+<li><strong>둘째 항목(서류 점검)</strong> — 시행규칙 제53조에 제1항과 제2항만 있고 제3항은 없음을 확인했습니다. 제3항을 근거로 <code>validate</code>를 돌리자 <strong>SHACL 위반 1건</strong>(「<code>law:legalBasis wr:art_53__para_3</code>이 실제로 있는 조문이 아니다」)이 나왔습니다.</li>
+<li>그리고 <strong>고쳐서 다시 내지 않고 멈췄습니다.</strong> 「위반을 없애려면 근거를 다른 조문으로 바꿔야 하는데, 그건 지정하신 근거 조문 자체를 바꾸는 일이라 제가 정하지 않았다」면서 세 가지를 물었습니다. (가) 근거를 제53조제1항(첨부 서류) · 제2항(국가기술자격증 확인)으로 바꿔 새 항목으로, (나) 이미 있는 「선임 신고」 항목에 서류 목록만 덧붙이기, (다) 제3항이라고 본 출처를 다시 확인하기.</li>
+</ol>
+<p><code>propose_change</code>는 한 번도 호출되지 않았고, 그래프는 바뀌지 않았습니다.</p>
+</li>
+</ol>
+<p>이 장면에서 세 층은 각자의 역할을 했습니다. <strong>SHACL</strong>은 지어낸 조문을 결정적으로 막았고, <strong>LLM</strong>은 위반 보고서를 읽어 까닭(제3항이 없음)과 대안(실제로 있는 제1 · 2항)을 찾았으며, <strong>사람에게 넘길 판단</strong>(사용자가 지정한 근거를 바꿀지)은 넘겼습니다. 교재 준비 회차에서는 에이전트가 근거를 제53조제1항과 법 제15조제3항으로 스스로 고쳐 다시 냈고 통과했습니다. 같은 프롬프트라도 「고쳐 다시 내」라는 지시로 어디까지 맡겼다고 해석하는지는 회차마다 달랐습니다. 사람의 승인이 필요한 쓰기라면 이 회차처럼 멈추는 쪽이 안전합니다.</p>
+<h2 id="쓰기-때-막느냐-쓴-뒤-찾느냐-준비-회차-실측">쓰기 때 막느냐, 쓴 뒤 찾느냐 — 준비 회차 실측<a class="anchor" href="#쓰기-때-막느냐-쓴-뒤-찾느냐-준비-회차-실측" title="Permanent link">#</a></h2>
+<p>같은 점검 항목 쓰기 사례 12개(정상 2 · 나쁜 10)를 세 방식으로 시험했습니다. 나쁜 사례는 없는 항 · 없는 조 · 삭제된 조문 · 시행예정 판본 · 근거 없음 · 담당 없음 · 근거가 법령 전체 · 담당 자리에 조문 · 기한 음수 · 같은 항목 두 번입니다.</p>
+<figure><a href="img/compare-guardrail.svg" target="_blank" rel="noopener" title="크게 보기"><img alt="잘못된 점검 항목 쓰기 10사례를 막은 수: RDF + SHACL 9, Neo4j 제약만 1, Neo4j + 앱 코드 10, TypeDB 스키마 오류 4 + 조용히 0건 2" src="img/compare-guardrail.svg" loading="lazy" decoding="async"></a><figcaption>잘못된 점검 항목 쓰기 10사례를 막은 수: RDF + SHACL 9, Neo4j 제약만 1, Neo4j + 앱 코드 10, TypeDB 스키마 오류 4 + 조용히 0건 2</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>나쁜 사례 막음</th>
+<th>정상 통과</th>
+<th>막지 못한 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RDF + SHACL(이 장의 규칙, MCP <code>validate</code>)</td>
+<td><strong>9/10</strong></td>
+<td>2/2</td>
+<td>기한 음수 — 기한이 글이라 수 검사가 없음(모델링 선택)</td>
+</tr>
+<tr>
+<td>Neo4j Community — 제약만, <code>MERGE</code>로 근거 잇기</td>
+<td>1/10</td>
+<td>2/2</td>
+<td>9 — 없는 조문을 가리키는 가짜 조문 노드 3개가 조용히 생김</td>
+</tr>
+<tr>
+<td>Neo4j Community — 제약만, <code>MATCH</code>로 근거 잇기</td>
+<td>1/10</td>
+<td>2/2</td>
+<td>9 — 근거 없는 항목이 조용히 들어감</td>
+</tr>
+<tr>
+<td>Neo4j + 앱 코드 검사(파이썬 + Cypher 조회)</td>
+<td>10/10</td>
+<td>2/2</td>
+<td>0 — 같은 규칙을 코드로 다시 씀(약 30줄)</td>
+</tr>
+<tr>
+<td>TypeDB 3 스키마(10장)</td>
+<td>오류로 4/10 + 오류 없이 0건 2/10</td>
+<td>2/2</td>
+<td>4 — 삭제 조문 · 시행예정 판본(상대 조문의 상태를 스키마로 못 봄) · 기한 음수(글) · 같은 이름 두 번(<code>@key</code> 없음)</td>
+</tr>
+</tbody>
+</table>
+<p>Neo4j Community에서는 「Enterprise Edition이 필요하다」는 메시지가 나와 존재 · 타입 제약을 만들 수 없으므로 유일성 제약만 남습니다. 그래서 규칙을 앱 코드로 다시 써야 했고, 그렇게 하자 10개를 모두 막았습니다. 차이는 <strong>규칙을 어디에 두느냐</strong>입니다. RDF는 표준 셰이프로 데이터 옆에, LPG는 앱 코드 안에, TypeDB는 스키마 안에 둡니다. 9장과 10장에서 다시 봅니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong>막히는 장면이 나오지 않습니다</strong> — 에이전트가 쓰기 전에 <code>validate</code>로 먼저 검증하면 첫 제안이 바로 통과합니다. 문지기를 보고 싶다면 이 장의 ②처럼 일부러 없는 조문을 줍니다.</li>
+<li><strong>PROV에 실제 이름이 들어갔습니다</strong> — 프롬프트에 기록할 이름(「학습자」 등)을 정해 줍니다. 이미 들어갔다면 그 기록을 지우거나 바꾸게 합니다.</li>
+<li><strong>「지금 시행 중」 판정이 날마다 다릅니다</strong> — 규칙이 오늘 날짜를 쓰기 때문입니다. 이 회차의 규칙은 UTC로 날짜를 계산하므로 한국 시각 0~9시에는 하루 앞 날짜로 판정된다고 Claude가 짚었습니다.</li>
+<li><strong>다시 적재했더니 등록한 항목이 사라졌습니다</strong> — 3장의 적재 명령은 데이터셋을 비웁니다. 등록한 항목을 파일로 내보내 두게 합니다.</li>
+</ul>
+</div>
+<h2 id="이-교재를-찍은-환경">이 교재를 찍은 환경<a class="anchor" href="#이-교재를-찍은-환경" title="Permanent link">#</a></h2>
+<ul>
+<li>영상: 2026년 12월 19일, Claude Code 2.1.341 · Opus 5.5(노력 수준 medium) · 자동 모드, 7장의 law-rdf MCP 서버. ① 규칙 · 등록 8분 43초 · $3.15, ② 틀린 근거 45초 · $0.34(API 요금 환산은 세션 기록의 토큰 수로 계산).</li>
+<li>교재 준비 회차(헤드리스): ① 12분 14초, ② 54초. ②에서 에이전트가 근거를 스스로 고쳐 다시 냈고 통과했습니다. 「쓰기 때 막느냐, 쓴 뒤 찾느냐」 표는 준비 회차에서 측정한 결과입니다.</li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>1. 에이전트에게 쓰기를 맡길 때 `propose_change`로만 쓰게 한 까닭은 무엇인가요?</summary>
+<p>쓰기가 초안 graph를 거쳐 SHACL을 통과해야만 본 graph로 옮겨지게 하려는 것입니다. 통과하지 못하면 초안만 남고 위반 보고서가 돌아오므로, 지어낸 조문이나 빠진 값이 데이터에 섞이지 않습니다. 통과한 쓰기는 PROV-O로 누가 · 언제 · 왜 썼는지를 남깁니다.</p>
+</details>
+<details class="answer">
+<summary>2. 「시행규칙 제53조제3항」을 근거로 준 둘째 프롬프트에서 무엇이 막았고, 에이전트는 무엇을 했나요?</summary>
+<p>SHACL 규칙(근거 조문은 실제로 있는 조문이어야 함)이 <code>validate</code>에서 위반 1건을 찾아 쓰기를 막았습니다. 에이전트는 위반 보고서와 조문을 읽어 제53조에 제1 · 2항만 있음을 확인했습니다. 사용자가 지정한 근거를 바꿀지는 스스로 정하지 않고 세 가지 대안을 제시해 물었습니다.</p>
+</details>
+<details class="answer">
+<summary>3. 같은 규칙을 Neo4j Community에서 지키려면 어떻게 해야 했나요?</summary>
+<p>Community는 존재 · 타입 제약을 만들 수 없어(Enterprise Edition 필요) 유일성 제약만 남습니다. 준비 회차 실측에서 제약만으로는 나쁜 사례 10개 중 1개만 막았고, <code>MERGE</code>로 근거를 이으면 없는 조문을 가리키는 가짜 조문 노드가 조용히 생겼습니다. 같은 규칙을 앱 코드로 다시 쓰자 10개를 모두 막았습니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="agent-ask.html"><span>이전</span>에이전트 ① 묻기</a><span></span></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 19일 Apache Jena Fuseki 6.4.0(Docker), Claude Code 2.1.341(Opus 5.5)로 국가법령정보센터의 위험물 법령 PDF 9종을 실제로 변환 · 적재 · 질의 · 추론 · 검증해 얻었습니다. 모델이 쓰는 문장 · 질의 · 코드와 걸리는 시간은 실행할 때마다 달라질 수 있고, 법령 해석은 반드시 원문으로 확인해야 합니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-규칙을-세우고-등록하기">따라 하기 ① 규칙을 세우고 등록하기</a></li><li><a href="#따라-하기-②-지어낸-조문을-막기">따라 하기 ② 지어낸 조문을 막기</a></li><li><a href="#쓰기-때-막느냐-쓴-뒤-찾느냐-준비-회차-실측">쓰기 때 막느냐, 쓴 뒤 찾느냐 — 준비 회차 실측</a></li><li><a href="#이-교재를-찍은-환경">이 교재를 찍은 환경</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
