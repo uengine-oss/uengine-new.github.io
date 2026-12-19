@@ -228,34 +228,29 @@
 <thead>
 <tr>
 <th>운영체제</th>
-<th>준비물</th>
-<th>받고 설치</th>
-<th>1분마다</th>
+<th>준비와 설치</th>
+<th>1분마다 도는 수집기</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Windows — <strong>WSL2(권장)</strong></td>
-<td>PowerShell(관리자)에서 <code>wsl --install -d Ubuntu</code> 한 번 → Ubuntu 창에서 아래 Linux 줄</td>
-<td>Ubuntu 창에서 위 한 줄(저장소는 리눅스 홈 <code>~/</code> 아래)</td>
-<td>systemd 사용자 타이머(WSL에서 systemd를 켰을 때) 또는 crontab</td>
+<td>아래 ① — Ubuntu 창에서 Linux와 똑같이</td>
+<td>systemd 타이머 또는 crontab</td>
 </tr>
 <tr>
 <td>Windows — PowerShell 직접(대안)</td>
-<td><code>winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli</code> · <code>npm i -g @fission-ai/openspec</code> · <code>irm https://claude.ai/install.ps1 \| iex</code></td>
-<td><code>git clone …</code> → <code>cd software-factory</code> → <code>powershell -ExecutionPolicy Bypass -File install\install.ps1</code> → <code>claude "소프트웨어 공장 설치해 줘"</code></td>
+<td>아래 ② — <code>install.ps1</code></td>
 <td>작업 스케줄러</td>
 </tr>
 <tr>
 <td>Linux(Ubuntu · Debian)</td>
-<td><code>sudo apt install git python3 curl cron gh</code> · Node 20 이상(NodeSource — apt 기본판은 18) · <code>npm i -g @fission-ai/openspec</code> · <code>curl -fsSL https://claude.ai/install.sh \| bash</code></td>
-<td>위 한 줄</td>
-<td>systemd 사용자 타이머, 없으면 crontab</td>
+<td>아래 ③ — apt와 NodeSource</td>
+<td>systemd 타이머, 없으면 crontab</td>
 </tr>
 <tr>
 <td>macOS</td>
-<td><code>brew install git node python gh</code> · <code>npm i -g @fission-ai/openspec</code> · <code>curl -fsSL https://claude.ai/install.sh \| bash</code></td>
-<td>위 한 줄</td>
+<td>아래 ④ — Homebrew</td>
 <td>launchd</td>
 </tr>
 </tbody>
@@ -274,7 +269,11 @@
 </li>
 <li>
 <p><strong>WSL을 쓸 수 없으면 PowerShell로 직접 설치합니다.</strong> <code>install.ps1</code>이 <code>install.sh</code>와 같은 여섯 단계(준비물 · 메모리 씨앗 · 영상 도구 · <code>.env</code> · 상태 폴더 · 저장소 목록 견본)를 진행합니다. 이 길은 아직 실제 Windows에서 처음부터 끝까지 돌려 보지 않았습니다(2026-12-19 기준 — 확인되면 이 문장을 뺍니다). WSL2 길은 같은 Ubuntu 컨테이너에서 설치부터 1분마다 실행까지 확인했습니다.</p>
-<div class="hl"><pre><span></span><code><span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">uengine-oss</span><span class="p">/</span><span class="n">software-factory</span><span class="p">.</span><span class="n">git</span>
+<div class="hl"><pre><span></span><code><span class="n">winget</span> <span class="n">install</span> <span class="n">Git</span><span class="p">.</span><span class="n">Git</span> <span class="n">OpenJS</span><span class="p">.</span><span class="n">NodeJS</span><span class="p">.</span><span class="n">LTS</span> <span class="n">Python</span><span class="p">.</span><span class="n">Python</span><span class="p">.</span><span class="n">3</span><span class="p">.</span><span class="n">12</span> <span class="n">GitHub</span><span class="p">.</span><span class="nb">cli</span>
+<span class="c"># 새 PowerShell 창을 연다(PATH 반영)</span>
+<span class="n">npm</span> <span class="n">i</span> <span class="n">-g</span> <span class="nv">@fission</span><span class="n">-ai</span><span class="p">/</span><span class="n">openspec</span>
+<span class="nb">irm </span><span class="n">https</span><span class="p">://</span><span class="n">claude</span><span class="p">.</span><span class="n">ai</span><span class="p">/</span><span class="n">install</span><span class="p">.</span><span class="n">ps1</span> <span class="p">|</span> <span class="nb">iex</span>
+<span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">uengine-oss</span><span class="p">/</span><span class="n">software-factory</span><span class="p">.</span><span class="n">git</span>
 <span class="nb">cd </span><span class="n">software-factory</span>
 <span class="n">powershell</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="n">install</span><span class="p">\</span><span class="n">install</span><span class="p">.</span><span class="n">ps1</span>
 <span class="n">claude</span> <span class="s2">&quot;소프트웨어 공장 설치해 줘&quot;</span>
@@ -298,6 +297,11 @@ curl<span class="w"> </span>-fsSL<span class="w"> </span>https://claude.ai/insta
 </li>
 <li>
 <p><strong>macOS는 Homebrew로 준비물을 깔고 위 한 줄을 씁니다.</strong> 아래 「따라 하기」가 macOS에서 진행한 회차입니다. 수집기는 launchd(<code>~/Library/LaunchAgents/&lt;라벨&gt;.plist</code>)로 돕니다.</p>
+<div class="hl"><pre><span></span><code>brew<span class="w"> </span>install<span class="w"> </span>git<span class="w"> </span>node<span class="w"> </span>python<span class="w"> </span>gh
+npm<span class="w"> </span>i<span class="w"> </span>-g<span class="w"> </span>@fission-ai/openspec
+curl<span class="w"> </span>-fsSL<span class="w"> </span>https://claude.ai/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash
+</code></pre></div>
+
 </li>
 </ol>
 <p>2026년 12월 14일 빈 폴더에서 이 한 줄로 끝까지 진행해 보니, 한 줄을 넣고 설치가 끝나기까지 약 2분 45초가 걸렸습니다(사람이 값을 입력한 시간 포함). 창을 닫고 새 창에서 「소프트웨어 공장 열어 줘」라고 하자 28초 만에 묻지 않고 다시 띄웠습니다. 아래 「따라 하기」가 그 회차입니다.</p>

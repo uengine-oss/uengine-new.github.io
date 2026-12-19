@@ -72,12 +72,12 @@ git clone https://github.com/uengine-oss/software-factory.git \
 
 준비물은 운영체제마다 다르지만, 받은 뒤 「소프트웨어 공장 설치해 줘」부터는 같습니다. 꼭 필요한 것은 Claude Code · git 2.38 이상 · Node 20 이상 · Python 3.9 이상 · openspec CLI입니다.
 
-| 운영체제 | 준비물 | 받고 설치 | 1분마다 |
-|---|---|---|---|
-| Windows — **WSL2(권장)** | PowerShell(관리자)에서 `wsl --install -d Ubuntu` 한 번 → Ubuntu 창에서 아래 Linux 줄 | Ubuntu 창에서 위 한 줄(저장소는 리눅스 홈 `~/` 아래) | systemd 사용자 타이머(WSL에서 systemd를 켰을 때) 또는 crontab |
-| Windows — PowerShell 직접(대안) | `winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli` · `npm i -g @fission-ai/openspec` · `irm https://claude.ai/install.ps1 \| iex` | `git clone …` → `cd software-factory` → `powershell -ExecutionPolicy Bypass -File install\install.ps1` → `claude "소프트웨어 공장 설치해 줘"` | 작업 스케줄러 |
-| Linux(Ubuntu · Debian) | `sudo apt install git python3 curl cron gh` · Node 20 이상(NodeSource — apt 기본판은 18) · `npm i -g @fission-ai/openspec` · `curl -fsSL https://claude.ai/install.sh \| bash` | 위 한 줄 | systemd 사용자 타이머, 없으면 crontab |
-| macOS | `brew install git node python gh` · `npm i -g @fission-ai/openspec` · `curl -fsSL https://claude.ai/install.sh \| bash` | 위 한 줄 | launchd |
+| 운영체제 | 준비와 설치 | 1분마다 도는 수집기 |
+|---|---|---|
+| Windows — **WSL2(권장)** | 아래 ① — Ubuntu 창에서 Linux와 똑같이 | systemd 타이머 또는 crontab |
+| Windows — PowerShell 직접(대안) | 아래 ② — `install.ps1` | 작업 스케줄러 |
+| Linux(Ubuntu · Debian) | 아래 ③ — apt와 NodeSource | systemd 타이머, 없으면 crontab |
+| macOS | 아래 ④ — Homebrew | launchd |
 
 <ol class="steps" markdown="1">
 <li markdown="block">**Windows는 WSL2를 먼저 고릅니다.** Ubuntu 창 안에서는 macOS · Linux와 같은 스크립트가 그대로 돌아 막히는 곳이 가장 적습니다. 처음 한 번만 PowerShell을 「관리자로 실행」해 WSL을 설치합니다.
@@ -94,6 +94,10 @@ wsl --install -d Ubuntu
 <li markdown="block">**WSL을 쓸 수 없으면 PowerShell로 직접 설치합니다.** `install.ps1`이 `install.sh`와 같은 여섯 단계(준비물 · 메모리 씨앗 · 영상 도구 · `.env` · 상태 폴더 · 저장소 목록 견본)를 진행합니다. 이 길은 아직 실제 Windows에서 처음부터 끝까지 돌려 보지 않았습니다(2026-12-19 기준 — 확인되면 이 문장을 뺍니다). WSL2 길은 같은 Ubuntu 컨테이너에서 설치부터 1분마다 실행까지 확인했습니다.
 
 ```powershell
+winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli
+# 새 PowerShell 창을 연다(PATH 반영)
+npm i -g @fission-ai/openspec
+irm https://claude.ai/install.ps1 | iex
 git clone https://github.com/uengine-oss/software-factory.git
 cd software-factory
 powershell -ExecutionPolicy Bypass -File install\install.ps1
@@ -117,6 +121,12 @@ curl -fsSL https://claude.ai/install.sh | bash
 수집기는 사용자 systemd가 돌면 타이머(`~/.config/systemd/user/<라벨>.timer`)로, 없으면 crontab 한 줄(`# changeboard:<라벨>`)로 1분마다 돕니다. 로그아웃한 뒤에도 돌리려면 `loginctl enable-linger $USER`를 실행합니다. git은 2.38 이상이어야 원격 없는 저장소의 Accept(충돌 미리 보기)가 됩니다.
 </li>
 <li markdown="block">**macOS는 Homebrew로 준비물을 깔고 위 한 줄을 씁니다.** 아래 「따라 하기」가 macOS에서 진행한 회차입니다. 수집기는 launchd(`~/Library/LaunchAgents/<라벨>.plist`)로 돕니다.
+
+```bash
+brew install git node python gh
+npm i -g @fission-ai/openspec
+curl -fsSL https://claude.ai/install.sh | bash
+```
 </li>
 </ol>
 
