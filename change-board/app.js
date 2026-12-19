@@ -204,11 +204,17 @@
     const state = /MERGED|병합됨|병합/.test(t) ? 'MERGED' : /CLOSED|닫힘/.test(t) ? 'CLOSED' : /OPEN|열림|초안|DRAFT/i.test(t) ? 'OPEN' : ''
     const draft = p.draft === true || /DRAFT|초안/i.test(t)
     const conflict = p.mergeable === 'CONFLICTING' || /CONFLICT|충돌/i.test(t)
-    const c = String(p.ci || '').toUpperCase()
+    // (2026-12-18) CI 칸 「SUCCESS · main 에서도 깨진 검사 2개 건너뜀」 — 상태는 앞 낱말로만, 뒤는 알림 글(ciNote).
+    // 수집기가 기준 가지에서도 실패하는 검사(원래 깨진 검사)를 빼고 본 상태다. 스냅숏(미리 보기)은 ciSkipped · ciBase 로 같은 글.
+    const ciRaw = str(p.ci)
+    const cut = ciRaw.indexOf(' · ')
+    const c = (cut < 0 ? ciRaw : ciRaw.slice(0, cut)).toUpperCase()
     const ci = /SUCCESS|PASS|통과|성공/.test(c) ? 'SUCCESS' : /FAIL|ERROR|실패/.test(c) ? 'FAILURE' : /PENDING|RUNNING|QUEUED|EXPECTED|진행|도는/.test(c) ? 'PENDING' : ''
+    const skipped = Array.isArray(p.ciSkipped) ? p.ciSkipped.map(str).filter(Boolean) : []
+    const ciNote = !ci ? '' : cut >= 0 ? ciRaw.slice(cut + 3).trim() : skipped.length ? (str(p.ciBase) || 'main') + ' 에서도 깨진 검사 ' + skipped.length + '개 건너뜀' : ''
     const url = /^https:\/\//.test(String(p.url || '')) ? String(p.url) : ''
     const h = str(p.head || p.headSha || p.headRefOid)
-    return { number: p.number == null ? null : +p.number, url, state, draft, conflict, ci, mergedAt: parseTime(p.mergedAt), head: /^[0-9a-f]{7,40}$/i.test(h) ? h.toLowerCase() : '' }
+    return { number: p.number == null ? null : +p.number, url, state, draft, conflict, ci, ciNote, mergedAt: parseTime(p.mergedAt), head: /^[0-9a-f]{7,40}$/i.test(h) ? h.toLowerCase() : '' }
   }
   function parseTasks(v) {
     if (Array.isArray(v)) return v.length === 2 && isFinite(v[0]) && isFinite(v[1]) && +v[1] > 0 ? [+v[0], +v[1]] : null
@@ -495,14 +501,16 @@
   function prPill(pr, long) {
     if (!pr || !pr.number) return null
     const cls = pr.conflict ? 'pill bad' : pr.state === 'MERGED' ? 'pill good' : pr.draft ? 'pill draft' : pr.state === 'CLOSED' ? 'pill' : 'pill wait'
-    const ci = pr.ci ? el('i', { class: 'ci ' + (pr.ci === 'SUCCESS' ? 'ok' : pr.ci === 'FAILURE' ? 'bad' : 'wait'), title: ciLabel(pr.ci) }) : null
-    return el('span', { class: cls, 'data-pr': pr.number, title: prLabel(pr) + (pr.ci ? ' · ' + ciLabel(pr.ci) : '') }, ['#' + pr.number, long ? ' ' + prLabel(pr) : '', ci])
+    const ci = pr.ci ? el('i', { class: 'ci ' + (pr.ci === 'SUCCESS' ? 'ok' : pr.ci === 'FAILURE' ? 'bad' : 'wait'), title: ciText(pr) }) : null
+    return el('span', { class: cls, 'data-pr': pr.number, title: prLabel(pr) + (pr.ci ? ' · ' + ciText(pr) : '') }, ['#' + pr.number, long ? ' ' + prLabel(pr) : '', ci])
   }
   function prLabel(pr) {
     const s = pr.state === 'MERGED' ? '병합됨' : pr.state === 'CLOSED' ? '닫힘(병합 안 함)' : pr.draft ? '초안' : pr.state === 'OPEN' ? '열림' : '상태 모름'
     return s + (pr.conflict ? ' · 충돌' : '')
   }
   function ciLabel(ci) { return ci === 'SUCCESS' ? 'CI 통과' : ci === 'FAILURE' ? 'CI 실패' : ci === 'PENDING' ? 'CI 도는 중' : 'CI 없음' }
+  // (2026-12-18) 원래 깨진 검사를 건너뛴 CI 면 「CI 통과 · main 에서도 깨진 검사 2개 건너뜀」
+  function ciText(pr) { return ciLabel(pr && pr.ci) + (pr && pr.ciNote ? ' · ' + pr.ciNote : '') }
   function meter(t) {
     const pct = Math.round((t[0] / t[1]) * 100)
     return el('span', { class: 'meter' + (t[0] >= t[1] ? ' full' : ''), title: '할 일(tasks.md) ' + t[0] + '/' + t[1] + ' · ' + pct + '%' },
@@ -746,7 +754,7 @@
       RS_STAGES.includes(c.stage) || c.research ? [secTitle('추가 연구 · 기술 검증'), researchBox(c)] : null, // (v1.8)
       c.deploy || c.stage === '검수 대기' ? [secTitle('Accept 하면 운영에 나가는 것'), deployBox(c)] : null, // (v1.6)
       mkVisible(c) ? [secTitle('마케팅 · 홍보'), mkBox(c)] : null, // (v1.9) Accept 반영이 끝난 종료 change
-      st.end && !eventsOf(c.key).length ? null : [secTitle('검수 · 피드백'), actsBox(c)],
+      st.end && !eventsOf(c.key).length && !endFeedback() ? null : [secTitle('검수 · 피드백'), actsBox(c)], // (v1.19) 끝난 change 도 피드백
     ])
     return box
   }
@@ -904,7 +912,7 @@
     if (c.pr && c.pr.number) {
       put('PR', [c.pr.url ? el('a', { class: 'lnk', href: c.pr.url, target: '_blank', rel: 'noopener noreferrer', 'data-pr-link': c.pr.number, text: '#' + c.pr.number + ' 열기' }) : '#' + c.pr.number,
         el('span', { class: c.pr.conflict ? 'pill bad' : c.pr.state === 'MERGED' ? 'pill good' : c.pr.draft ? 'pill draft' : 'pill wait', text: prLabel(c.pr) })])
-      put('CI', el('span', { class: 'pill ' + (c.pr.ci === 'SUCCESS' ? 'good' : c.pr.ci === 'FAILURE' ? 'bad' : c.pr.ci === 'PENDING' ? 'dirty' : ''), 'data-ci': c.pr.ci || 'none', text: ciLabel(c.pr.ci) }))
+      put('CI', el('span', { class: 'pill ' + (c.pr.ci === 'SUCCESS' ? 'good' : c.pr.ci === 'FAILURE' ? 'bad' : c.pr.ci === 'PENDING' ? 'dirty' : ''), 'data-ci': c.pr.ci || 'none', 'data-ci-note': c.pr.ciNote || null, text: ciText(c.pr) }))
       if (isFinite(c.pr.mergedAt)) put('병합된 때', fmtFull(c.pr.mergedAt))
     } else put('PR', el('span', { class: 'faint', text: '없음' }))
     put('진행', c.tasks ? [meter(c.tasks), el('span', { class: 'faint small', text: 'tasks.md 체크 ' + c.tasks[0] + ' / ' + c.tasks[1] })] : el('span', { class: 'faint', text: 'tasks.md 없음' }))
@@ -1076,10 +1084,12 @@
   const acceptWhileBlocked = () => contractAtLeast('1.11') // (v1.11)
   // (v1.11) 충돌 · CI 실패 중의 Accept — 확인 창에 「바로 병합하지 않고 기다림」을 말한다
   const blockedNow = (c) => c.stage === '병합 실패' || !!(c.pr && c.pr.conflict)
+  const FB_PLACEHOLDER = '무엇을 고치면 좋을지 적어 주세요 — 그 change 의 작업자에게 그대로 전해져요.'
+  const FB_PLACEHOLDER_END = '무엇을 고치면 좋을지 적어 주세요 — 끝난 change 라 이 글로 후속 change(재작업)를 만들어요.' // (v1.19)
   function actsBox(c) {
     const root = el('div', { class: 'acts', 'data-acts': c.key })
     const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
-    const ta = el('textarea', { 'aria-label': '피드백 글', maxlength: '4000', placeholder: '무엇을 고치면 좋을지 적어 주세요 — 그 change 의 작업자에게 그대로 전해져요.' })
+    const ta = el('textarea', { 'aria-label': '피드백 글', maxlength: '4000', placeholder: FB_PLACEHOLDER })
     ta.value = fb.text
     ta.addEventListener('input', () => { fb.text = ta.value; const b = root.querySelector('[data-fb-send]'); if (b) b.disabled = !ta.value.trim() || !!S.sending[c.key] })
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && ta.value.trim()) { e.preventDefault(); sendFeedback(c, ta) } })
@@ -1103,22 +1113,36 @@
     const fbBox = root.querySelector('.fb-box')
     const fb = S.fb[key] || (S.fb[key] = { open: false, text: '' })
     const busy = S.sending[key] || ''
+    const endFb = st.end && endFeedback() // (v1.19) 끝난(종료 · 버림) change — 피드백만, 후속 change(재작업)로 이어 감
     let open = false
+    const btn = (kind, cls, label, sub, dis, title) => el('button', { type: 'button', class: 'btn ' + cls, 'data-act': kind, disabled: !!(busy || dis), title: title || null,
+      'aria-expanded': kind === 'feedback' ? String(!!fb.open) : null, onclick: () => act(c, kind) },
+      [el('b', { text: busy === kind ? '보내는 중…' : label }), sub ? el('span', { class: 'act-sub', text: sub }) : null])
+    const whoLine = () => {
+      const me = S.me || (SRC && SRC.me && SRC.me())
+      return el('p', { class: 'act-who', text: '누르면 시트 「받은 사건」에 한 줄을 덧붙이고(보내는 사람 ' + (me && me.email ? me.email : '로그인한 계정') + '), 수집기가 1분 안에 처리해 결과를 여기에 보여 줘요.' +
+        (S.write == null ? ' 처음 보낼 때 시트 편집 권한을 한 번 물어요.' : '') })
+    }
+    fbBox.querySelector('textarea').placeholder = endFb ? FB_PLACEHOLDER_END : FB_PLACEHOLDER
     if (!canSend()) {
       top.appendChild(el('p', { class: 'act-note', 'data-write': 'preview', text: S.preview ? '미리 보기에서는 보내지 않아요 — 배포판에서 로그인하면 Accept · 피드백 · 보류 · 버림을 보낼 수 있어요.' : '이 화면에서는 보낼 수 없어요.' }))
     } else if (S.write === false) {
       top.appendChild(el('p', { class: 'act-note', 'data-write': 'no' }, [el('b', { text: '소유자만' }), ' — Accept · 피드백 · 보류 · 버림은 시트 「받은 사건」에 쓸 수 있는 사람(지금은 시트 소유자)만 보낼 수 있어요. 보는 것은 그대로 됩니다.']))
-    } else if (!st.end && !can(ROLES)) {
+    } else if ((!st.end || endFb) && !can(ROLES)) {
       // (v1.3) 「역할」 탭에 없는 사람 — 보기만
       top.appendChild(el('p', { class: 'act-note', 'data-role': 'none' }, [el('b', { text: '역할 없음' }), ' — 검수 · 피드백 · 승인은 시트 「역할」 탭에 있는 사람(PO · UI/UX · 아키텍트)만 보낼 수 있어요. 역할은 시트 주인이 넣어요. 보는 것은 그대로 됩니다.']))
+    } else if (endFb) {
+      // (v1.19) 끝난 change — Accept · 보류 · 버림은 없고 피드백만. 수집기는 이 change 를 다시 열지 않고 오케스트레이터가 후속 change 를 만든다
+      top.appendChild(el('p', { class: 'act-note', 'data-ended': c.stage }, [el('b', { text: '끝난 change(' + c.stage + ')' }),
+        ' — 피드백을 보내면 이 change 를 고치는 후속 change(재작업)로 이어 가요. 이 change 를 다시 열지는 않아요.']))
+      top.appendChild(el('div', { class: 'act-row' }, [btn('feedback', fb.open ? 'on' : '', '피드백 보내기', '후속 change(재작업)로', false)]))
+      top.appendChild(whoLine())
+      open = fb.open
     } else if (!st.end) {
       const held = isHeld(c)
       const why = acceptWhy(c)
       const po = can(PO_KINDS_ROLE)
       const poTitle = 'PO 만 보낼 수 있어요'
-      const btn = (kind, cls, label, sub, dis, title) => el('button', { type: 'button', class: 'btn ' + cls, 'data-act': kind, disabled: !!(busy || dis), title: title || null,
-        'aria-expanded': kind === 'feedback' ? String(!!fb.open) : null, onclick: () => act(c, kind) },
-        [el('b', { text: busy === kind ? '보내는 중…' : label }), sub ? el('span', { class: 'act-sub', text: sub }) : null])
       top.appendChild(el('div', { class: 'act-row' }, [
         btn('accept', 'primary', 'Accept', c.deploy && c.deploy.items.length ? '검수 통과 → 병합 · 운영 반영 ' + c.deploy.items.length + '가지' : '검수 통과 → 병합 · archive', !!why || !po, !po ? poTitle : why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
         btn('feedback', fb.open ? 'on' : '', '피드백 보내기', '작업자에게 글로', false),
@@ -1127,9 +1151,7 @@
       ]))
       if (!po) top.appendChild(el('p', { class: 'act-why', 'data-why': 'role', text: 'Accept · 보류 · 버림은 PO 만 보낼 수 있어요(내 역할: ' + (myRoles() || []).map((x) => ROLE_KO[x]).join(' · ') + '). 피드백 · 문서 승인은 그대로 됩니다.' }))
       else if (why) top.appendChild(el('p', { class: 'act-why', 'data-why': 'accept', text: 'Accept — ' + why + '.' }))
-      const me = S.me || (SRC && SRC.me && SRC.me())
-      top.appendChild(el('p', { class: 'act-who', text: '누르면 시트 「받은 사건」에 한 줄을 덧붙이고(보내는 사람 ' + (me && me.email ? me.email : '로그인한 계정') + '), 수집기가 1분 안에 처리해 결과를 여기에 보여 줘요.' +
-        (S.write == null ? ' 처음 보낼 때 시트 편집 권한을 한 번 물어요.' : '') }))
+      top.appendChild(whoLine())
       open = fb.open
     }
     fbBox.hidden = !open
@@ -1637,6 +1659,9 @@
   // (v1.7) 누적 승인 — 뒤 문서를 승인하면 앞의 아직 승인 안 된 문서도 함께 승인된다(수집기 events._prev_docs). 시트 약속 판이
   // 1.7 보다 낮으면(옛 v1.5 · v1.6 수집기는 차례가 아닌 문서를 「거절: 아직 차례가 아님」으로 닫음) v1.5 처럼 차례인 문서만 연다.
   const cumulative = () => contractAtLeast('1.7')
+  // (v1.19) 끝난(종료 · 버림) change 에도 「피드백 보내기」 — 수집기가 inbox 에 ended 줄을 쓰고 오케스트레이터가 후속 change(재작업)로 잇는다.
+  // 시트 약속 판이 1.19 보다 낮으면(옛 수집기는 끝난 change 의 피드백을 진행 중인 것처럼 넘김) 예전처럼 지난 사건만 보인다.
+  const endFeedback = () => contractAtLeast('1.19')
   // 함께 승인될 앞 문서 — d 앞의 아직 승인 안 된 문서(차례대로)
   const prevDocs = (c, d) => APPR_DOCS.slice(0, APPR_DOCS.indexOf(d)).filter((x) => !c.approvals[x])
   // 문서 상태: done(승인) · pending(보낸 승인 · 거절 처리 중 — (v1.7) 뒤 문서 승인과 함께 승인될 앞 문서도) · missing(문서 없음) ·
@@ -4383,7 +4408,7 @@
 
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
   window.__cb = { state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
-    fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr },
+    fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn } } // (v1.13)
   if (!SRC) { errBanner('데이터 출처가 없어요 — tools/build.mjs 로 만든 화면을 여세요.'); return }
   load()
