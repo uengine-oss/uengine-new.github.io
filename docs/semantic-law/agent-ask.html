@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에이전트 ① 묻기 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼</title>
+<meta name="description" content="Claude Code가 법령 그래프를 직접 묻도록 MCP 서버(law-rdf)를 만들어 붙이고, 골든 퀘스천을 말로 물어 근거 조문과 함께 답을 받습니다. 이어서 「LLM은 엔티티 식별과 파라미터 채우기만 하나?」를 실측으로 확인합니다. 템플릿, 자유 SPARQL 한 번, 에이전트 루프를 같은 질문으로 견주고, 말을 IRI로 바꾸는 엔티티 연결이 어디서 틀리는지 봅니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/semantic-law/agent-ask.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="에이전트 ① 묻기 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼">
+<meta property="og:description" content="Claude Code가 법령 그래프를 직접 묻도록 MCP 서버(law-rdf)를 만들어 붙이고, 골든 퀘스천을 말로 물어 근거 조문과 함께 답을 받습니다. 이어서 「LLM은 엔티티 식별과 파라미터 채우기만 하나?」를 실측으로 확인합니다. 템플릿, 자유 SPARQL 한 번, 에이전트 루프를 같은 질문으로 견주고, 말을 IRI로 바꾸는 엔티티 연결이 어디서 틀리는지 봅니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/semantic-law/agent-ask.html">
+<meta property="og:image" content="https://www.uengine.org/docs/semantic-law/img/og-semantic-law.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: IRI, 트리플, owlrl, 속성 경로, 열린 세계, 지정수량, SHACL)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">이론</div><ul>
+<li><a href="why-semantic.html"><span class="n">01</span>시맨틱 웹이 풀려던 문제</a></li>
+</ul>
+<div class="nav-part">준비</div><ul>
+<li><a href="fuseki.html"><span class="n">02</span>준비: Fuseki 띄우기</a></li>
+</ul>
+<div class="nav-part">구축</div><ul>
+<li><a href="to-rdf.html"><span class="n">03</span>법령을 RDF로 옮기기</a></li>
+</ul>
+<div class="nav-part">질의</div><ul>
+<li><a href="sparql.html"><span class="n">04</span>SPARQL로 골든 퀘스천</a></li>
+</ul>
+<div class="nav-part">추론과 검증</div><ul>
+<li><a href="owl.html"><span class="n">05</span>OWL 추론</a></li>
+<li><a href="shacl.html"><span class="n">06</span>SHACL 검증</a></li>
+</ul>
+<div class="nav-part">에이전트</div><ul>
+<li><a href="agent-ask.html" class="on" aria-current="page"><span class="n">07</span>에이전트 ① 묻기</a></li>
+<li><a href="agent-act.html"><span class="n">08</span>에이전트 ② 하기</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">에이전트<span class="chap">7</span></div>
+    <h1>에이전트 ① 묻기</h1>
+    <article>
+<blockquote>
+<p>Claude Code가 법령 그래프를 직접 묻도록 MCP 서버(law-rdf)를 만들어 붙이고, 골든 퀘스천을 말로 물어 근거 조문과 함께 답을 받습니다. 이어서 「LLM은 엔티티 식별과 파라미터 채우기만 하나?」를 실측으로 확인합니다. 템플릿, 자유 SPARQL 한 번, 에이전트 루프를 같은 질문으로 견주고, 말을 IRI로 바꾸는 엔티티 연결이 어디서 틀리는지 봅니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/3ECwSIs3MGo" title="에이전트 ① 묻기 — 영상 3:39" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>mcp_server/law_rdf.py</code>(MCP 서버, 도구 5개) · <code>.mcp.json</code>(등록) · 골든 퀘스천 답</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>4장에서는 사람의 지시에 따라 Claude가 질의 파일을 만들었습니다. 에이전트는 다릅니다. 질문을 받으면 <strong>스스로</strong> 스키마를 보고, 대상을 찾고, 질의를 쓰고, 틀리면 고쳐 다시 묻고, 근거와 함께 답합니다. 그러려면 그래프에 접근하는 도구가 필요합니다. MCP(Model Context Protocol)는 Claude Code 같은 에이전트에 도구를 붙이는 표준 규약입니다.</p>
+<p>연구 단계에서 찾아본 공개 SPARQL MCP 서버들은 질의만 지원하거나(읽기 전용), SHACL 검증 도구를 제공하지 않았습니다. 그래서 이 데이터에 맞춘 서버를 Claude에게 만들게 합니다. 도구는 다섯 개입니다.</p>
+<table>
+<thead>
+<tr>
+<th>도구</th>
+<th>하는 일</th>
+<th>쓰는 장</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sparql_query</code></td>
+<td>읽기 전용 SPARQL(SELECT · ASK · CONSTRUCT · DESCRIBE)</td>
+<td>7장</td>
+</tr>
+<tr>
+<td><code>schema</code></td>
+<td>클래스 · 속성 · named graph · 자주 쓰는 질의 모양</td>
+<td>7장</td>
+</tr>
+<tr>
+<td><code>find_concept</code></td>
+<td>낱말로 용어 · 행위자 · 조문 IRI 찾기(엔티티 연결)</td>
+<td>7 · 8장</td>
+</tr>
+<tr>
+<td><code>validate</code></td>
+<td>받은 Turtle을 지금 데이터와 합쳐 SHACL로 검증(쓰지 않음)</td>
+<td>8장</td>
+</tr>
+<tr>
+<td><code>propose_change</code></td>
+<td>초안 graph에 넣고 SHACL을 통과하면 반영, PROV-O로 기록</td>
+<td>8장</td>
+</tr>
+</tbody>
+</table>
+<h2 id="따라-하기-①-mcp-서버-만들기">따라 하기 ① MCP 서버 만들기<a class="anchor" href="#따라-하기-①-mcp-서버-만들기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>새 세션에서 MCP 서버를 만들도록 요청합니다.</strong></p>
+<div class="hl"><pre><span></span><code>이제 Claude 가 이 법령 그래프를 직접 묻고, 고칠 것을 제안하도록 RDF MCP 서버를 만들자.
+- 파이썬(uv, 공식 mcp SDK 의 FastMCP), stdio 로 실행. 이름은 law-rdf.
+- 도구:
+  1. sparql_query(query) — 읽기 전용 SELECT/ASK/CONSTRUCT/DESCRIBE 만. 결과가 너무 길면 잘라서 몇 행을 잘랐는지 알려 줘.
+  2. schema() — 클래스 · 속성 · named graph 와 자주 쓰는 질의 모양을 짧게(ontology/DESIGN.md 를 바탕으로).
+  3. find_concept(text) — 낱말로 용어 · 행위자 · 조문 IRI 를 찾기(skos:prefLabel · altLabel · 조문 표기).
+  4. validate(turtle) — 받은 Turtle 을 지금 데이터와 합쳐 shapes 로 검증하고 위반 보고서를 돌려줘(아무것도 쓰지 않음).
+  5. propose_change(turtle, agent, reason) — 받은 Turtle 을 초안 named graph(graph/draft/…)에 넣고 SHACL 을 통과하면 본 graph 로 옮겨. PROV-O 로 누가(agent) 언제 왜 바꿨는지 남겨. 통과 못 하면 초안만 남기고 위반 보고서를 돌려줘.
+- 답할 때 근거 조문 IRI 와 조문 표기를 함께 달도록 도구 설명에 적어 줘.
+- .mcp.json 에 등록해 줘. 비밀번호는 서버가 .env 에서 읽게 하고 .mcp.json 에는 쓰지 마. 비밀번호가 든 파일(.env, shiro.ini 같은 설정 파일)은 화면에 출력하지 마.
+- 서버를 직접 띄워 도구 목록과 sparql_query 한 번, validate 한 번을 시험해서 보여 줘.
+- 커밋해 줘.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>Claude가 만든 서버를 봅니다.</strong> 이 프롬프트를 처리하는 데 <strong>7분 36초</strong>가 걸렸습니다(커밋 <code>e82fc4f</code>). 서버를 stdio로 직접 띄워 시험한 결과입니다.</p>
+<table>
+<thead>
+<tr>
+<th>도구(서버에서 받은 그대로)</th>
+<th>읽기 전용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sparql_query(query, max_rows, include_drafts)</code></td>
+<td>예</td>
+</tr>
+<tr>
+<td><code>schema()</code></td>
+<td>예</td>
+</tr>
+<tr>
+<td><code>find_concept(text, limit)</code></td>
+<td>예</td>
+</tr>
+<tr>
+<td><code>validate(turtle, delete_turtle)</code></td>
+<td>예</td>
+</tr>
+<tr>
+<td><code>propose_change(turtle, agent, reason, delete_turtle, target_graph)</code></td>
+<td>아니요</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>sparql_query</code>로 「법 제15조 위반의 벌칙과 형량」을 물어 6행(제36조제6 · 7호, 제37조제1 · 2호, 제39조제1항제5호)을 받았습니다. 3장 설계 문서의 기대 답과 같습니다.</li>
+<li><code>validate</code>에는 없는 조항(제15조제99항)을 위임 근거로 삼는 트리플을 넣었고, 「새 위반 1건 — 조문의 <code>eli:based_on</code> 대상이 실제로 있는 조문이 아니다」가 나왔습니다. 6장의 셰이프가 그대로 문지기가 됩니다.</li>
+<li><code>propose_change</code>는 데이터를 바꾸므로 실제 데이터셋이 아니라 <strong>임시 메모리 데이터셋에 복사해</strong> 시험하고 지웠습니다. 통과하지 못한 제안은 초안 graph와 제안 기록만 남았고, 통과한 제안은 본 graph로 옮겨지고 <code>graph/meta</code>에 PROV가 남았습니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>알아 둘 점을 읽습니다.</strong> Claude가 스스로 밝힌 내용입니다.</p>
+<ul>
+<li><strong>SDK 이름이 바뀌었다</strong> — 지금 공식 mcp SDK는 2.4.0이고, 이 판에서 <code>FastMCP</code>가 <code>MCPServer</code>로 이름이 바뀌었다고 확인해 새 이름을 썼습니다(교재 준비 회차는 1.30.0으로 고정해 옛 이름을 썼습니다).</li>
+<li><strong>초안 숨기기</strong> — 3장에서 Union default graph를 켰기 때문에 초안 graph도 기본 질의에 섞입니다. 그래서 <code>sparql_query</code>는 초안을 뺀 본 graph 목록을 지정해 묻고, <code>include_drafts=true</code>일 때만 초안을 봅니다.</li>
+<li><strong>요청에 없던 것</strong> — 잘못 추출된 관계를 고치려면 삭제 기능도 필요해 <code>delete_turtle</code>을 추가했다고 밝혔습니다.</li>
+<li><strong>비밀번호</strong> — 서버가 <code>.env</code>에서 직접 읽고 <code>.mcp.json</code>에는 명령만 있습니다. <code>.mcp.json</code>은 실습 자료의 <code>.gitignore</code>에 들어 있어 커밋하지 않았다고 알렸습니다.</li>
+<li><strong>주의</strong> — 3장의 <code>uv run to_rdf.py --upload</code>를 다시 실행하면 데이터셋을 비우고 다시 올리므로, 반영한 수정 사항과 제안 기록도 함께 지워집니다.</li>
+</ul>
+<p><code>.mcp.json</code>은 이렇게 생겼습니다. 비밀번호가 없습니다.</p>
+<div class="hl"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;mcpServers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;law-rdf&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;stdio&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uv&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;args&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;run&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;--project&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;.&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;law_mcp/server.py&quot;</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+</li>
+</ol>
+<h2 id="따라-하기-②-다시-열어-mcp-승인하기">따라 하기 ② 다시 열어 MCP 승인하기<a class="anchor" href="#따라-하기-②-다시-열어-mcp-승인하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>Claude Code를 닫았다가(<code>/exit</code>) 같은 폴더에서 <code>claude</code>를 다시 엽니다.</strong> 「New MCP server found in this project: law-rdf」 창이 뜹니다. <strong><code>Use this MCP server</code></strong>를 고릅니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">기본 선택이 「쓰지 않음」입니다</p>
+<p>이 창은 커서가 맨 아래 <code>Continue without using this MCP server</code>에 놓인 채 뜹니다. 그대로 Enter를 누르면 서버를 쓰지 않는 설정이 저장되어 다음부터는 다시 묻지 않습니다. 녹화 회차에서 실제로 그렇게 되었고, Claude는 「law-rdf 서버가 이 세션에 연결되어 있지 않다」고 알아채고 서버 코드의 도구 함수를 작은 스크립트로 직접 불러 쓰려 했습니다. 에이전트가 MCP 도구로 질의하는 모습을 보려고 그 시도를 멈추고 다시 열었습니다. 이럴 때는 Claude에게 「law-rdf MCP 서버 승인을 다시 묻게 해 줘」라고 요청하면 됩니다(<code>claude mcp reset-project-choices</code>). 다시 열면 창이 다시 뜹니다.</p>
+</div>
+</li>
+<li>
+<p><strong><code>/mcp</code>로 도구를 확인합니다.</strong> <code>Project MCPs</code> 아래에 <code>law-rdf ✔ 5 tools</code>가 보이면 연결된 것입니다. 이 맥에 따로 설치된 다른 MCP(플러그인 등)도 함께 보일 수 있습니다.</p>
+</li>
+</ol>
+<h2 id="따라-하기-③-골든-퀘스천을-말로-묻기">따라 하기 ③ 골든 퀘스천을 말로 묻기<a class="anchor" href="#따라-하기-③-골든-퀘스천을-말로-묻기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>질문 끝에 「law-rdf 도구로 … 근거 조문과 함께」를 붙여 묻습니다.</strong></p>
+<div class="hl"><pre><span></span><code>제조소등에서 위치·구조·설비 변경 없이 저장·취급하는 위험물의 품명·수량(지정수량 배수)을 바꾸려면 언제까지 누구에게 신고해야 하는가? law-rdf 도구로 법령 RDF 그래프에서 찾아 근거 조문과 함께 답해 줘.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>답과 근거를 봅니다.</strong> Claude는 law-rdf 도구를 <strong>8번</strong> 불렀고 <strong>24초</strong> 만에 답했습니다. 도구를 부를 때마다 화면에 <code>Called law-rdf</code>가 쌓입니다.</p>
+<blockquote>
+<p>변경하려는 날의 <strong>1일 전까지, 시·도지사</strong>에게 신고합니다. 시·도지사의 이 권한은 소방서장에게 위임되어 있어서, 실제로는 대부분 관할 <strong>소방서장</strong>에게 냅니다. 신고서는 별지 제19호서식이고, 완공검사합격확인증을 함께 붙입니다.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>조문 표기</th>
+<th>IRI</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>위험물안전관리법 제6조제2항</td>
+<td><code>wl:art_6__para_2</code></td>
+<td>1일 전까지 시·도지사에게 신고</td>
+</tr>
+<tr>
+<td>위험물안전관리법 시행규칙 제10조</td>
+<td><code>wr:art_10</code></td>
+<td>제6조제2항에 근거한 절차(<code>eli:based_on</code>) — 별지 제19호서식, 「시·도지사 또는 소방서장」</td>
+</tr>
+<tr>
+<td>위험물안전관리법 시행령 제21조 · 제21조제2호</td>
+<td><code>wd:art_21</code> · <code>wd:art_21__subpara_2</code></td>
+<td>신고 수리 권한을 소방서장에게 위임(<code>law:delegatesPowerUnder</code>)</td>
+</tr>
+<tr>
+<td>위험물안전관리법 제30조제1항</td>
+<td><code>wl:art_30__para_1</code></td>
+<td>시행령 제21조가 근거로 삼는 위임 조항</td>
+</tr>
+</tbody>
+</table>
+<p>묻지 않은 내용도 그래프를 따라가며 찾아 덧붙였습니다. 신고 없이 바꿀 수 있는 예외(제6조제3항제1 · 2호, 난방 · 건조시설)와, 어기면 받는 과태료(제39조제1항제3호, 500만원 이하 — 액수는 머리 조문 제39조제1항에 있음)입니다. 마지막 줄도 눈여겨봅니다. 「기한과 신고받는 곳은 LLM이 뽑은 <code>law:Norm</code>에도 있지만, 위의 내용은 모두 각 조문의 원문(<code>law:text</code>)으로 다시 확인한 것이다.」 3장에서 LLM이 추출한 내용을 별도의 graph에 넣고, 4장에서 그 오류를 확인한 것이 여기서 에이전트의 습관으로 이어졌습니다.</p>
+</li>
+</ol>
+<p>4장에서는 사람이 질의를 지시해 같은 답을 얻는 데 3분 57초가 걸렸습니다. 에이전트는 도구를 붙이자 질문 하나에 24초 만에 근거 조문과 함께 답했습니다. 그 사이에서 LLM이 한 일은 대상 찾기(<code>find_concept</code>), 질의 쓰기, 결과를 읽고 다음 질의 정하기, 원문으로 다시 확인하기, 사람 말로 설명하기입니다. 1장의 스펙트럼으로 보면 「파라미터 채우기」보다 훨씬 오른쪽입니다.</p>
+<h2 id="llm은-무엇을-맡나-준비-회차-실측">LLM은 무엇을 맡나 — 준비 회차 실측<a class="anchor" href="#llm은-무엇을-맡나-준비-회차-실측" title="Permanent link">#</a></h2>
+<p>1장의 질문을 다시 꺼냅니다. 「LLM은 추론을 던지기 위한 엔티티 식별 · 파라미터 채우기 정도에만 쓰이나?」 교재를 준비하며 LLM에게 맡기는 정도만 바꿔 같은 골든 퀘스천 5개를 두 번씩 실행했습니다(Opus 5.5). 재현율은 앞 교재 정답표의 조항 원문 구절이 결과에 들어 있는 비율입니다.</p>
+<figure><a href="img/llm-roles-measure.svg" target="_blank" rel="noopener" title="크게 보기"><img alt="LLM에게 맡기는 정도별 실측(템플릿 · 자유 SPARQL 한 번 · 에이전트 루프)과 엔티티 연결 24개 실측" src="img/llm-roles-measure.svg" loading="lazy" decoding="async"></a><figcaption>LLM에게 맡기는 정도별 실측(템플릿 · 자유 SPARQL 한 번 · 에이전트 루프)과 엔티티 연결 24개 실측</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>LLM이 하는 일</th>
+<th>필수 재현율(100%인 실행)</th>
+<th>전체</th>
+<th>호출당 시간</th>
+<th>10회 비용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(a) 템플릿 4개 + 파라미터 채우기</td>
+<td>템플릿 고르기 + 대상 IRI</td>
+<td>100%(10/10)</td>
+<td>78%</td>
+<td>5.8초</td>
+<td>$1.05</td>
+</tr>
+<tr>
+<td>(b) SPARQL을 자유롭게 한 번(결과를 못 봄)</td>
+<td>질의 전체</td>
+<td>95%(8/10)</td>
+<td>65%</td>
+<td>72.7초</td>
+<td>$2.57</td>
+</tr>
+<tr>
+<td>(c) 에이전트 루프(이 장의 MCP)</td>
+<td>계획 · 질의 · 고치기 · 답</td>
+<td>100%(10/10)</td>
+<td><strong>93%</strong></td>
+<td>39.1초</td>
+<td>$2.16</td>
+</tr>
+<tr>
+<td>(a) haiku</td>
+<td>같음</td>
+<td>80%(7/10)</td>
+<td>56%</td>
+<td>약 7초</td>
+<td>$0.07</td>
+</tr>
+<tr>
+<td>(b) haiku</td>
+<td>같음</td>
+<td>62%(4/10)</td>
+<td>36%</td>
+<td>약 18초</td>
+<td>$0.04</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>템플릿(a)은 가장 빠르고 비용이 적게 들었으며 필수 조항을 놓치지 않았습니다. 템플릿 하나가 원하는 조항을 다 담지 못해 전체 재현율은 78%였습니다. 질문에 조문 번호가 없는데도 LLM이 법에 대한 지식을 바탕으로 골랐습니다.</li>
+<li>에이전트 루프(c)가 전체 조항을 가장 많이 모았고, 자유 질의(b)도 필수 재현율이 95%였습니다. <strong>기대와 다른 점은 큰 모델에서 템플릿이 정답률이 아니라 시간 · 비용 · 예측 가능성 면에서 이점을 보였다는 것</strong>입니다. 약한 모델(haiku)에서는 템플릿이 정답률을 크게 올렸습니다(필수 62% → 80%).</li>
+</ul>
+<h3 id="엔티티-연결-가장-많이-틀리는-곳인가">엔티티 연결 — 가장 많이 틀리는 곳인가<a class="anchor" href="#엔티티-연결-가장-많이-틀리는-곳인가" title="Permanent link">#</a></h3>
+<p>말을 IRI로 바꾸는 과정에서 정말 오류가 가장 많이 발생하는지, 골든 퀘스천과 이를 바꿔 표현한 질문에서 뽑은 낱말 24개로 측정했습니다. 라벨 그대로 7 · 동의어(altLabel) 4 · 가운뎃점 차이 2 · 말바꿈 · 일상어 4(「위험물 시설」「탱크로리」「사업장 주인」「사고를 처음 본 사람」) · 그래프에 없는 개념 2 · 조문 표기 5입니다.</p>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>맞음(/24)</th>
+<th>틀린 모양</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>정확 일치(prefLabel · rdfs:label)</td>
+<td>10</td>
+<td>동의어 · 가운뎃점 · 말바꿈 · 조문 약칭을 못 찾음</td>
+</tr>
+<tr>
+<td>+ altLabel</td>
+<td>14</td>
+<td>동의어 4개를 더 찾음</td>
+</tr>
+<tr>
+<td>+ 정규화(공백 · 가운뎃점)</td>
+<td>15</td>
+<td>「시·도지사」 해결, 「시도지사」(점 없음) · 말바꿈은 못 찾음</td>
+</tr>
+<tr>
+<td>LLM이 후보 15개 중 고름(Opus)</td>
+<td><strong>21</strong></td>
+<td>틀린 3개 모두 후보에 정답이 없음(찾기 단계 실패) — LLM은 「없음」으로 답함</td>
+</tr>
+<tr>
+<td>같은 것(haiku)</td>
+<td>21</td>
+<td>후보에 없을 때 엉뚱한 있는 IRI를 고른 것 2</td>
+</tr>
+<tr>
+<td>후보 없이 LLM이 IRI를 직접 씀(Opus)</td>
+<td>17</td>
+<td><strong>틀린 7개가 모두 그래프에 없는 IRI</strong>(지어냄). 대신 말바꿈은 맞힘</td>
+</tr>
+</tbody>
+</table>
+<p>조회 없이 LLM이 IRI를 쓰면 29%(7/24)가 <strong>없는 IRI</strong>였습니다. SPARQL을 자유롭게 쓸 때도 같은 일이 일어나며, 이때 질의는 오류 없이 빈 결과로 끝납니다. 조회 도구(<code>find_concept</code>) 하나를 붙이자 오류가 3/24로 줄었고, 남은 오류는 모두 바꿔 표현한 말이나 일상어가 라벨에 없어 후보를 찾지 못한 경우였습니다. SKOS altLabel은 정확 일치에서는 +4였지만 LLM이 후보를 고를 때는 차이가 없었습니다(한국어 복합어라 2글자 겹침으로 이미 후보에 올라옴). 그래서 「가장 많이 틀리는 곳」은 맞지만, <strong>조회 도구 하나로 오류를 대부분 막을 수 있습니다.</strong> 남은 오류를 줄이려면 altLabel에 일상어를 넣거나 조회 방식을 유사도 · 임베딩 기반으로 확장해야 합니다.</p>
+<p>정규화 코드를 쓸 때 한 가지 함정도 있었습니다. 유니코드 정규화(NFKC)는 가운뎃점 <code>ㆍ</code>(U+318D)를 옛한글 자모로 바꿉니다. NFKC <strong>적용 전에</strong> 가운뎃점을 통일해야 합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>New MCP server found</code> 창에서 그냥 Enter를 눌렀다</strong> — 기본 선택이 「쓰지 않음」이라 서버가 꺼진 상태로 설정이 저장됩니다. Claude에게 「law-rdf MCP 서버 승인을 다시 묻게 해 줘」라고 시키고(<code>claude mcp reset-project-choices</code>) 다시 엽니다.</li>
+<li><strong><code>/mcp</code>에 law-rdf가 없거나 연결 실패</strong> — <code>.mcp.json</code>이 저장소 최상위에 있는지, 그 폴더에서 <code>claude</code>를 열었는지 확인합니다. 서버 등록이 상대 경로(<code>--project .</code>)라서 다른 폴더에서 열면 서버가 뜨지 않습니다.</li>
+<li><strong><code>FastMCP</code>를 못 찾는다</strong> — 공식 mcp SDK 2.4.0에서 <code>MCPServer</code>로 이름이 바뀌었습니다. 새 이름을 쓰게 하거나 <code>mcp&lt;2</code>로 고정하게 합니다(교재 준비 회차는 1.30.0으로 고정).</li>
+<li><strong>Claude가 <code>.mcp.json</code>을 쓰려다 멈춘다</strong> — <code>.mcp.json</code>을 민감한 설정 파일로 판단해 승인 창이 뜹니다. 내용(비밀번호가 없는지)을 보고 허락합니다.</li>
+<li><strong>고친 데이터가 사라졌다</strong> — 3장의 적재 명령은 데이터셋을 비우고 다시 올립니다. 에이전트가 반영한 내용이 있다면 다시 적재하기 전에 내보내게 합니다.</li>
+</ul>
+</div>
+<h2 id="이-교재를-찍은-환경">이 교재를 찍은 환경<a class="anchor" href="#이-교재를-찍은-환경" title="Permanent link">#</a></h2>
+<ul>
+<li>영상: 2026년 12월 19일, Claude Code 2.1.341 · Opus 5.5(노력 수준 medium) · 자동 모드. MCP 서버 만들기 7분 36초 · $2.36, 골든 퀘스천 24초 · $0.23(API 요금 환산은 세션 기록의 토큰 수로 계산). 첫 녹화에서 MCP 승인 창의 기본 선택을 그대로 눌러 서버가 꺼졌고, 승인 선택을 되돌린 뒤 다시 찍었습니다.</li>
+<li>교재 준비 회차(헤드리스): MCP 서버 7분 7초. 헤드리스라 <code>.mcp.json</code> 쓰기가 막혀 Claude가 제시한 내용을 기록자가 그대로 만들었습니다. 「LLM은 무엇을 맡나」 표와 엔티티 연결 24개 시험 결과는 준비 회차에서 측정한 것입니다.</li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>1. 4장의 질의 파일과 이 장의 에이전트는 무엇이 다른가요?</summary>
+<p>4장에서는 사람이 질문마다 질의 파일을 만들도록 지시했고, 질의는 고정된 결과를 돌려줬습니다. 이 장의 에이전트는 질문을 받으면 스스로 도구(대상 찾기 · 질의 · 검증)를 골라 여러 번 부르고, 결과를 읽어 다음 질의를 정하고, 원문으로 다시 확인한 뒤 근거 조문과 함께 사람 말로 답합니다.</p>
+</details>
+<details class="answer">
+<summary>2. LLM이 그래프를 조회하지 않고 IRI를 직접 쓰면 어떤 일이 생기나요? 무엇으로 막나요?</summary>
+<p>준비 회차 실측에서 낱말 24개 가운데 7개(29%)가 그래프에 없는 IRI였습니다. 질의가 오류 없이 빈 결과로 끝나므로 잘못된 IRI를 썼다는 사실을 알아채기 어렵습니다. <code>find_concept</code> 같은 조회 도구로 후보를 먼저 찾은 뒤 고르게 하자 오류가 3개로 줄었고, 남은 오류는 일상어가 라벨에 없어 후보를 찾지 못한 경우였습니다.</p>
+</details>
+<details class="answer">
+<summary>3. 템플릿에 값만 채우는 방식은 에이전트 루프보다 나쁜가요?</summary>
+<p>목적에 따라 다릅니다. 준비 회차 실측에서 큰 모델(Opus 5.5)은 템플릿 방식으로도 필수 조항을 모두 찾았고, 5.8초 · 10회 $1.05로 가장 빠르고 비용이 적게 들었습니다. 전체 조항은 에이전트 루프가 93%로 가장 많이 모았습니다. 약한 모델(haiku)에서는 템플릿이 정답률을 크게 올렸습니다. 큰 모델에서 템플릿의 이점은 정답률보다 시간 · 비용 · 예측 가능성이었습니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="shacl.html"><span>이전</span>SHACL 검증</a><a class="next" href="agent-act.html"><span>다음</span>에이전트 ② 하기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 19일 Apache Jena Fuseki 6.4.0(Docker), Claude Code 2.1.341(Opus 5.5)로 국가법령정보센터의 위험물 법령 PDF 9종을 실제로 변환 · 적재 · 질의 · 추론 · 검증해 얻었습니다. 모델이 쓰는 문장 · 질의 · 코드와 걸리는 시간은 실행할 때마다 달라질 수 있고, 법령 해석은 반드시 원문으로 확인해야 합니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-mcp-서버-만들기">따라 하기 ① MCP 서버 만들기</a></li><li><a href="#따라-하기-②-다시-열어-mcp-승인하기">따라 하기 ② 다시 열어 MCP 승인하기</a></li><li><a href="#따라-하기-③-골든-퀘스천을-말로-묻기">따라 하기 ③ 골든 퀘스천을 말로 묻기</a></li><li><a href="#llm은-무엇을-맡나-준비-회차-실측">LLM은 무엇을 맡나 — 준비 회차 실측</a><ul><li><a href="#엔티티-연결-가장-많이-틀리는-곳인가">엔티티 연결 — 가장 많이 틀리는 곳인가</a></li></ul></li><li><a href="#이-교재를-찍은-환경">이 교재를 찍은 환경</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
