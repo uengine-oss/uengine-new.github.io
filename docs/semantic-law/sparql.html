@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPARQL로 골든 퀘스천 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼</title>
+<meta name="description" content="골든 퀘스천 다섯 개를 SPARQL 질의 파일로 만들어 Fuseki에서 실제로 실행합니다. 처음 쓴 질의가 틀리면 고치기 전에 그 까닭을 기록하게 합니다. 이를 통해 질문마다 몇 번 만에 맞았는지와 SPARQL에서 가장 자주 겪는 함정 두 가지를 확인합니다. 마지막으로 같은 질의를 Fuseki 화면에서 실행합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/semantic-law/sparql.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SPARQL로 골든 퀘스천 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼">
+<meta property="og:description" content="골든 퀘스천 다섯 개를 SPARQL 질의 파일로 만들어 Fuseki에서 실제로 실행합니다. 처음 쓴 질의가 틀리면 고치기 전에 그 까닭을 기록하게 합니다. 이를 통해 질문마다 몇 번 만에 맞았는지와 SPARQL에서 가장 자주 겪는 함정 두 가지를 확인합니다. 마지막으로 같은 질의를 Fuseki 화면에서 실행합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/semantic-law/sparql.html">
+<meta property="og:image" content="https://www.uengine.org/docs/semantic-law/img/og-semantic-law.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: IRI, 트리플, owlrl, 속성 경로, 열린 세계, 지정수량, SHACL)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">이론</div><ul>
+<li><a href="why-semantic.html"><span class="n">01</span>시맨틱 웹이 풀려던 문제</a></li>
+</ul>
+<div class="nav-part">준비</div><ul>
+<li><a href="fuseki.html"><span class="n">02</span>준비: Fuseki 띄우기</a></li>
+</ul>
+<div class="nav-part">구축</div><ul>
+<li><a href="to-rdf.html"><span class="n">03</span>법령을 RDF로 옮기기</a></li>
+</ul>
+<div class="nav-part">질의</div><ul>
+<li><a href="sparql.html" class="on" aria-current="page"><span class="n">04</span>SPARQL로 골든 퀘스천</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">질의<span class="chap">4</span></div>
+    <h1>SPARQL로 골든 퀘스천</h1>
+    <article>
+<blockquote>
+<p>골든 퀘스천 다섯 개를 SPARQL 질의 파일로 만들어 Fuseki에서 실제로 실행합니다. 처음 쓴 질의가 틀리면 고치기 전에 그 까닭을 기록하게 합니다. 이를 통해 질문마다 몇 번 만에 맞았는지와 SPARQL에서 가장 자주 겪는 함정 두 가지를 확인합니다. 마지막으로 같은 질의를 Fuseki 화면에서 실행합니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/oHeH1z9GcPo" title="SPARQL로 골든 퀘스천 — 영상 2:44" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>queries/q1.rq</code> ~ <code>q5.rq</code> · <code>queries/NOTES.md</code>(틀린 판과 고친 까닭, 시도 횟수)</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>SPARQL은 그래프에서 <strong>트리플 패턴</strong>을 찾는 질의 언어입니다. <code>?조문 eli:is_part_of ?법령 .</code>처럼 물음표가 붙은 변수를 포함한 트리플을 적으면, 그 패턴에 맞는 트리플을 모두 찾아 변수에 값을 채웁니다. 이 장에서 쓰는 문법은 몇 가지뿐입니다.</p>
+<table>
+<thead>
+<tr>
+<th>문법</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PREFIX</code></td>
+<td>긴 IRI를 <code>eli:</code>처럼 줄여 쓰기</td>
+</tr>
+<tr>
+<td><code>SELECT … WHERE { … }</code></td>
+<td>패턴과 맞는 값을 표로 돌려받기</td>
+</tr>
+<tr>
+<td><code>OPTIONAL { … }</code></td>
+<td>있으면 채우고 없어도 행은 남기기</td>
+</tr>
+<tr>
+<td><code>{ … } UNION { … }</code></td>
+<td>여러 갈래 결과를 한 표로 합치기</td>
+</tr>
+<tr>
+<td><code>FILTER</code> · <code>FILTER NOT EXISTS</code></td>
+<td>조건으로 거르기, 어떤 패턴이 없는 것만 남기기</td>
+</tr>
+<tr>
+<td><code>eli:is_part_of+</code> · <code>eli:is_part_of*</code></td>
+<td>속성 경로 — 같은 관계를 한 번 이상 · 0번 이상 따라가기</td>
+</tr>
+</tbody>
+</table>
+<p>3장에서 Fuseki의 Union default graph를 켰으므로 <code>GRAPH</code>를 쓰지 않아도 모든 named graph를 한꺼번에 조회합니다.</p>
+<p>사람이 질의를 처음부터 쓰는 대신 Claude에게 작성을 맡깁니다. 대신 <strong>처음 쓴 질의가 틀리면 바로 고치지 말고 틀린 까닭을 기록하라</strong>고 요청합니다. 틀린 까닭이 곧 이 데이터와 SPARQL의 함정 목록이 되기 때문입니다.</p>
+<h2 id="따라-하기-①-다섯-질문을-질의로">따라 하기 ① 다섯 질문을 질의로<a class="anchor" href="#따라-하기-①-다섯-질문을-질의로" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>새 세션을 열고 다섯 질의의 작성을 요청합니다.</strong></p>
+<div class="hl"><pre><span></span><code>이제 골든 퀘스천 1~5 를 SPARQL 로 답해 보자.
+- golden-questions.md 의 질문마다 queries/q1.rq ~ q5.rq 를 만들어 Fuseki law 데이터셋에 실제로 돌려. 결과에는 근거 조문 IRI, 조문 표기(예: 위험물안전관리법 제15조제2항), 본문이 나오게 해.
+- 처음 쓴 질의가 비거나 틀리면 그대로 고치지 말고, 무엇이 왜 틀렸는지와 고친 질의를 queries/NOTES.md 에 남겨. 질문마다 몇 번 만에 맞았는지도.
+- 결과만 보고 질문에 대한 답(기한 · 상대 기관 · 벌칙)을 근거 조문과 함께 한두 줄로 써 줘.
+- 마지막으로 내가 브라우저 Fuseki 화면에서 q2 를 직접 돌려 볼 수 있게, 어느 화면에 무엇을 붙여 넣는지 알려 줘.
+- 커밋해 줘.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>몇 번 만에 맞았는지 봅니다.</strong> 이 프롬프트를 실행하는 데 <strong>3분 57초</strong>가 걸렸고, 다섯 질의를 모두 실제 데이터에 실행해 맞는 답을 얻었습니다(커밋 <code>7b2ed16</code>).</p>
+<table>
+<thead>
+<tr>
+<th>질문</th>
+<th>맞을 때까지</th>
+<th>결과 행</th>
+<th>처음에 틀린 까닭</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1 품명 · 수량 변경 신고</td>
+<td>3번</td>
+<td>3</td>
+<td>① 과태료 조문 제39조제1항제3호가 「의무」로 섞임 ② 고친 질의가 1.7MB로 불어남 — UNION 가지 안의 <code>BIND</code> · <code>OPTIONAL</code>이 바깥 변수를 보지 못함</td>
+</tr>
+<tr>
+<td>Q2 안전관리자 재선임</td>
+<td>2번</td>
+<td>4</td>
+<td>같은 UNION 문제 — 가지 안 <code>FILTER(?n = ?n0)</code>가 늘 거짓, 바깥 <code>OPTIONAL</code>이 모든 규범과 짝지어짐</td>
+</tr>
+<tr>
+<td>Q3 정기점검 결과 제출</td>
+<td>2번</td>
+<td>2</td>
+<td>과태료 머리 조문 제39조제1항이 섞임, 「기록 · 보존」 의무(제18조제1항)도 걸림</td>
+</tr>
+<tr>
+<td>Q4 유출 사고</td>
+<td>2번</td>
+<td>4</td>
+<td>제27조제2 · 3항의 조건은 「제1항의 사태…」라서 「유출」이라는 글자로는 안 잡힘</td>
+</tr>
+<tr>
+<td>Q5 제15조 · 제18조 위반 벌칙</td>
+<td>1번</td>
+<td>10</td>
+<td>처음부터 설계 문서의 기대 답과 같음</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>질의 결과로 쓴 답을 원문과 대조합니다.</strong> Claude가 결과 행만 보고 쓴 답입니다. 근거 조문은 모두 앞 교재의 정답표와 같습니다.</p>
+<ol>
+<li><strong>품명 · 수량 변경 신고</strong> — 바꾸려는 날의 <strong>1일 전까지 시·도지사</strong>에게 신고합니다(법 제6조제2항). 시행규칙 제10조에 따라 별지 제19호서식을 「시·도지사 또는 소방서장」에게 냅니다. 신고를 받는 권한은 시행령 제21조제2호에 따라 <strong>소방서장</strong>에게 위임되어 있습니다.</li>
+<li><strong>안전관리자 재선임</strong> — 해임 · 퇴직한 날부터 <strong>30일 안</strong>에 다시 선임하고(법 제15조제2항), 선임한 날부터 <strong>14일 안</strong>에 소방본부장 또는 소방서장에게 신고합니다(같은 조 제3항). 신고는 별지 제32호서식에 서류를 첨부해 합니다(시행규칙 제53조제1항).</li>
+<li><strong>정기점검 결과 제출</strong> — 점검한 날부터 <strong>30일 안</strong>에 시·도지사에게 냅니다(법 제18조제2항). 결과를 받는 권한은 소방서장에게 위임되어 있습니다(시행령 제21조제11호).</li>
+<li><strong>유출 사고</strong> — 관계인은 즉시 그리고 지속적으로 응급조치를 하고(법 제27조제1항), 발견한 사람은 즉시 소방서 · 경찰서 · 그 밖의 관계기관에 알립니다(제2항). 관계인이 응급조치를 하지 않으면 <strong>소방본부장 또는 소방서장</strong>이 명령할 수 있습니다(제3항). 이동탱크저장소도 같습니다(제4항).</li>
+<li><strong>벌칙 · 과태료</strong> — 제15조 위반은 제36조제6 · 7호(1,500만원 이하 벌금), 제37조제1 · 2호(1,000만원 이하 벌금), 제39조제1항제5호(500만원 이하 과태료). 제18조 위반은 제35조제4 · 5호(1년 이하 징역 또는 1,000만원 이하 벌금), 제39조제1항제7호 · 제7호의2(500만원 이하 과태료). 법인 양벌 규정인 제38조는 넣지 않았다고 밝혔습니다.</li>
+</ol>
+<p>1번과 3번의 「누구에게」는 법 조문만 읽으면 시·도지사지만, 실제로 받는 곳은 위임받은 소방서장입니다. 3장에서 권한 위임을 <code>law:delegatesPowerUnder</code>로 따로 표현한 설계가 여기서 답에 반영되었습니다.</p>
+</li>
+</ol>
+<h2 id="따라-하기-②-틀린-질의에서-배우기">따라 하기 ② 틀린 질의에서 배우기<a class="anchor" href="#따라-하기-②-틀린-질의에서-배우기" title="Permanent link">#</a></h2>
+<p><code>queries/NOTES.md</code>의 맨 앞에는 「두 번 이상 나온 교훈」 두 가지를 정리했습니다.</p>
+<p><strong>교훈 1. UNION 가지와 <code>{ }</code> 묶음은 안쪽부터 따로 계산됩니다.</strong> SPARQL은 안쪽 묶음을 먼저 계산하고 바깥과 합칩니다(bottom-up). 그래서 가지 안의 <code>BIND(?x AS ?y)</code>, <code>FILTER(?n = ?n0)</code>, <code>OPTIONAL { ?n … }</code>은 바깥에서 묶인 <code>?x</code> · <code>?n0</code> · <code>?n</code>을 보지 못합니다. <code>BIND</code>는 빈 값이 되고, <code>FILTER</code>는 오류가 나서 거짓이 되며, <code>OPTIONAL</code>은 모든 규범과 짝지어져 행 수가 급격히 늘어납니다. Q1의 두 번째 질의가 1.7MB로 불어난 까닭입니다. 이를 고치려면 가지 안에서 <strong>트리플로</strong> 바깥 변수와 연결합니다.</p>
+<div class="hl"><pre><span></span><code>  <span class="p">{</span> <span class="k">BIND</span> <span class="p">(</span><span class="s">&quot;1 재선임&quot;</span> <span class="k">AS</span> <span class="nv">?role</span><span class="p">)</span>
+    <span class="nv">?n0</span> <span class="nn">dcterms</span><span class="p">:</span><span class="nt">source</span> <span class="nv">?prov</span> <span class="p">.</span>            <span class="c"># FILTER(?n = ?n0) 대신 트리플로 묶는다</span>
+    <span class="k">OPTIONAL</span> <span class="p">{</span> <span class="nv">?n0</span> <span class="nn">law</span><span class="p">:</span><span class="nt">deadline</span> <span class="nv">?deadline</span> <span class="p">}</span> <span class="p">}</span>
+</code></pre></div>
+
+<p>결과가 갑자기 수천 줄로 불어나면 이것부터 의심합니다. 교재 준비 회차에서도 같은 까닭으로 Q1 · Q2의 결과가 5,739줄 · 5,824줄로 나왔습니다.</p>
+<p><strong>교훈 2. LLM은 벌칙 · 과태료 조문에서도 「의무」를 규범으로 뽑았습니다.</strong> 예를 들어 제39조제1항제3호의 「품명 등의 변경신고를 기간 이내에 하지 아니하거나…」를 의무로 뽑고, 기한은 「기간 이내」로 뽑았습니다. 벌칙 관계는 호에만 달려 있고 머리 조문에는 형량이 달려 있으므로 둘 다 거릅니다.</p>
+<div class="hl"><pre><span></span><code><span class="k">FILTER</span> <span class="nf">NOT EXISTS</span> <span class="p">{</span> <span class="nv">?duty</span> <span class="nn">law</span><span class="p">:</span><span class="nt">penalizes</span> <span class="nv">?anything</span> <span class="p">}</span>
+<span class="k">FILTER</span> <span class="nf">NOT EXISTS</span> <span class="p">{</span> <span class="nv">?duty</span> <span class="nn">eli</span><span class="p">:</span><span class="nt">is_part_of</span><span class="o">*</span> <span class="nv">?h</span> <span class="p">.</span> <span class="nv">?h</span> <span class="nn">law</span><span class="p">:</span><span class="nt">sanctionKind</span> <span class="nv">?k</span> <span class="p">}</span>
+</code></pre></div>
+
+<p>이것이 3장에서 LLM 규범을 별도의 graph에 담은 까닭입니다. 규칙으로 뽑은 구조(벌칙 관계 · 형량)로 LLM 산출물의 실수를 걸러 냈습니다.</p>
+<p>Q4의 실수도 눈여겨볼 만합니다. 법 조문은 「제1항의 사태를 발견한 때」처럼 앞 항을 가리켜 말하므로, 낱말로 찾으면 뒤 항들이 빠집니다. Claude는 「유출」 조건의 의무 <strong>하나</strong>를 찾은 뒤 같은 조의 모든 항을 모으는 쪽으로 바꿨습니다. 조문 구조(<code>eli:is_part_of</code>)가 그래프에 있기에 가능한 수정입니다.</p>
+<h2 id="따라-하기-③-fuseki-화면에서-q2-돌리기">따라 하기 ③ Fuseki 화면에서 q2 돌리기<a class="anchor" href="#따라-하기-③-fuseki-화면에서-q2-돌리기" title="Permanent link">#</a></h2>
+<p>Claude가 마지막에 안내한 대로 합니다.</p>
+<ol class="steps">
+<li>
+<p><strong><code>http://localhost:3040/#/dataset/law/query</code>를 엽니다.</strong> 처음 화면에서 데이터셋 <code>law</code>의 <code>query</code>를 눌러도 같습니다.</p>
+</li>
+<li>
+<p><strong>편집기의 예시 질의를 지우고 <code>queries/q2.rq</code> 전체를 붙여 넣습니다.</strong> <code>PREFIX</code> 줄도 파일 안에 있으니 함께 넣습니다. 파일 내용을 복사하려면 Claude에게 「q2.rq 내용을 클립보드에 복사해 줘」라고 요청하면 됩니다.</p>
+</li>
+<li>
+<p><strong>▶ 단추로 실행합니다.</strong> 4행이 나옵니다. 제15조제2항(30일 이내), 제15조제3항(14일 이내 — 소방본부장 행과 소방서장 행), 시행규칙 제53조제1항입니다.</p>
+<figure><a href="img/sl-04-q2-result.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="Fuseki 질의 화면에서 q2.rq를 실행한 결과 4행: 1 재선임(제15조제2항) · 2 선임 뒤 신고(제15조제3항, 소방본부장 · 소방서장) · 3 신고 절차(시행규칙 제53조제1항)" src="img/sl-04-q2-result.webp" loading="lazy" decoding="async"></a><figcaption>Fuseki 질의 화면에서 q2.rq를 실행한 결과 4행: 1 재선임(제15조제2항) · 2 선임 뒤 신고(제15조제3항, 소방본부장 · 소방서장) · 3 신고 절차(시행규칙 제53조제1항)</figcaption></figure>
+</li>
+</ol>
+<h2 id="ai가-만든-질의-읽기">AI가 만든 질의 읽기<a class="anchor" href="#ai가-만든-질의-읽기" title="Permanent link">#</a></h2>
+<p>질의를 직접 고치지는 않더라도 결과를 믿기 전에 질의를 읽을 줄은 알아야 합니다. <code>q2.rq</code>의 뼈대입니다.</p>
+<div class="hl"><pre><span></span><code><span class="k">SELECT</span> <span class="nv">?role</span> <span class="nv">?prov</span> <span class="nv">?label</span> <span class="nv">?deadline</span> <span class="nv">?to</span> <span class="nv">?text</span> <span class="k">WHERE</span> <span class="p">{</span>
+  <span class="nv">?n0</span> <span class="k">a</span> <span class="nn">law</span><span class="p">:</span><span class="nt">Norm</span> <span class="p">;</span> <span class="nn">law</span><span class="p">:</span><span class="nt">modality</span> <span class="s">&quot;의무&quot;</span> <span class="p">;</span> <span class="nn">dcterms</span><span class="p">:</span><span class="nt">source</span> <span class="nv">?reappoint</span> <span class="p">;</span>
+      <span class="nn">law</span><span class="p">:</span><span class="nt">condition</span> <span class="nv">?cond</span> <span class="p">;</span> <span class="nn">law</span><span class="p">:</span><span class="nt">action</span> <span class="nv">?act</span> <span class="p">.</span>
+  <span class="nv">?reappoint</span> <span class="nn">eli</span><span class="p">:</span><span class="nt">is_part_of</span><span class="o">+</span> <span class="nn">ls</span><span class="p">:</span><span class="nt">009502</span> <span class="p">.</span>                 <span class="c"># 위험물안전관리법 안의 조문</span>
+  <span class="k">FILTER</span> <span class="p">(</span><span class="nf">CONTAINS</span><span class="p">(</span><span class="nv">?cond</span><span class="p">,</span> <span class="s">&quot;퇴직&quot;</span><span class="p">)</span> <span class="o">&amp;&amp;</span> <span class="nf">CONTAINS</span><span class="p">(</span><span class="nv">?act</span><span class="p">,</span> <span class="s">&quot;선임&quot;</span><span class="p">))</span>   <span class="c"># 기점: 「퇴직하면 다시 선임」 의무</span>
+  <span class="p">{</span> <span class="k">BIND</span> <span class="p">(</span><span class="s">&quot;1 재선임&quot;</span> <span class="k">AS</span> <span class="nv">?role</span><span class="p">)</span>        <span class="nv">?n0</span> <span class="nn">dcterms</span><span class="p">:</span><span class="nt">source</span> <span class="nv">?prov</span> <span class="p">.</span> <span class="err">…</span> <span class="p">}</span>
+  <span class="k">UNION</span> <span class="p">{</span> <span class="k">BIND</span> <span class="p">(</span><span class="s">&quot;2 선임 뒤 신고&quot;</span> <span class="k">AS</span> <span class="nv">?role</span><span class="p">)</span>  <span class="nv">?prov</span> <span class="nn">eli</span><span class="p">:</span><span class="nt">cites</span> <span class="nv">?reappoint</span> <span class="p">.</span> <span class="nv">?n</span> <span class="nn">dcterms</span><span class="p">:</span><span class="nt">source</span> <span class="nv">?prov</span> <span class="err">…</span> <span class="p">}</span>
+  <span class="k">UNION</span> <span class="p">{</span> <span class="k">BIND</span> <span class="p">(</span><span class="s">&quot;3 신고 절차(하위법령)&quot;</span> <span class="k">AS</span> <span class="nv">?role</span><span class="p">)</span>  <span class="nv">?after</span> <span class="nn">eli</span><span class="p">:</span><span class="nt">cites</span> <span class="nv">?reappoint</span> <span class="p">.</span> <span class="nv">?prov</span> <span class="nn">eli</span><span class="p">:</span><span class="nt">based_on</span> <span class="nv">?after</span> <span class="p">.</span> <span class="p">}</span>
+  <span class="nv">?prov</span> <span class="nn">rdfs</span><span class="p">:</span><span class="nt">label</span> <span class="nv">?label</span> <span class="p">;</span> <span class="nn">law</span><span class="p">:</span><span class="nt">text</span> <span class="nv">?text</span> <span class="p">.</span>
+<span class="p">}</span> <span class="k">ORDER BY</span> <span class="nv">?role</span> <span class="nv">?prov</span> <span class="nv">?to</span>
+</code></pre></div>
+
+<p>읽는 순서는 이렇습니다. ① 기점을 어떻게 찾는가(LLM 규범의 조건 · 행위 낱말) ② 갈래마다 어떤 관계를 따라가는가(<code>eli:cites</code>로 들어오는 인용, <code>eli:based_on</code>으로 들어오는 하위법령) ③ 근거 조문의 표기와 본문을 함께 돌려주는가. 기점을 LLM 규범의 낱말로 찾는다는 점은 약점이기도 합니다. 규범 추출이 틀리면 기점을 못 찾습니다. 7장에서는 에이전트가 이 기점(엔티티)을 찾는 작업을 따로 측정합니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong>결과가 수천 줄로 불어난다</strong> — UNION · OPTIONAL · <code>{ }</code> 안에서 바깥 변수를 <code>BIND</code> · <code>FILTER</code>로 쓰고 있지 않은지 봅니다. 가지 안에서 트리플로 이어 줍니다.</li>
+<li><strong>결과가 비어 있다</strong> — 3장의 Union default graph가 켜져 있지 않으면 named graph의 데이터가 기본 graph에서 보이지 않습니다. <code>GRAPH ?g { … }</code>로 감싸거나 설정을 확인하게 합니다.</li>
+<li><strong>같은 조문이 여러 번 나온다</strong> — 두 갈래 경로로 같은 조문에 닿으면 중복이 생깁니다. <code>SELECT DISTINCT</code>를 쓰게 합니다.</li>
+<li><strong>화면에서 <code>Unknown prefix</code></strong> — 붙여 넣을 때 <code>PREFIX</code> 줄을 빠뜨린 것입니다. 파일 전체를 붙여 넣습니다.</li>
+</ul>
+</div>
+<h2 id="이-교재를-찍은-환경">이 교재를 찍은 환경<a class="anchor" href="#이-교재를-찍은-환경" title="Permanent link">#</a></h2>
+<ul>
+<li>영상: 2026년 12월 19일, Claude Code 2.1.341 · Opus 5.5(노력 수준 medium) · 자동 모드, <code>slrec-fuseki</code>(3040). 녹화 회차는 3분 57초 · 32턴, API 요금 환산 $1.82(세션 기록의 토큰 수로 계산).</li>
+<li>교재 준비 회차(헤드리스, 3장 설계가 다른 데이터): 2분 35초 · $1.15. Q1은 2번, Q2는 3번 만에 맞았고 Q3~Q5는 한 번에 맞았습니다. 틀린 까닭은 같은 UNION 변수 범위 문제와, <code>eli:cites</code>로 찾은 조문에 제재 조문(허가취소)이 섞인 것이었습니다.</li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>1. UNION 가지 안에서 `FILTER(?n = ?n0)`가 늘 거짓이 된 까닭은 무엇인가요?</summary>
+<p>SPARQL은 UNION 가지를 안쪽부터 따로 계산합니다. 가지 안에서는 바깥에서 묶인 <code>?n0</code>에 아직 값이 없으므로 비교할 때 오류가 나고, <code>FILTER</code>에서 오류는 거짓으로 취급됩니다. 가지 안에서 <code>?n0 dcterms:source ?prov .</code>처럼 트리플로 이어 주면 됩니다.</p>
+</details>
+<details class="answer">
+<summary>2. 1번 질문의 「누구에게」가 법 조문만 보면 시·도지사인데 답에 소방서장이 함께 나온 까닭은 무엇인가요?</summary>
+<p>시행령 제21조제2호가 그 신고를 받는 권한을 소방서장에게 위임하기 때문입니다. 3장 설계에서 이 관계를 <code>law:delegatesPowerUnder</code>로 따로 두었으므로, 질의가 법 조항에서 거꾸로 이 관계를 따라가 위임받은 기관을 함께 찾았습니다.</p>
+</details>
+<details class="answer">
+<summary>3. LLM이 뽑은 규범에서 벌칙 조문의 「의무」를 걸러 낸 방법은 무엇인가요?</summary>
+<p>규칙으로 뽑은 구조를 썼습니다. 벌칙 · 과태료 호에는 <code>law:penalizes</code>가, 형량이 달린 머리 조문에는 <code>law:sanctionKind</code>가 있으므로, <code>FILTER NOT EXISTS</code>로 이 둘에 걸리는 조문을 뺐습니다. LLM 산출물의 실수를 결정적인 구조로 걸러 낸 예입니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="to-rdf.html"><span>이전</span>법령을 RDF로 옮기기</a><span></span></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 19일 Apache Jena Fuseki 6.4.0(Docker), Claude Code 2.1.341(Opus 5.5)로 국가법령정보센터의 위험물 법령 PDF 9종을 실제로 변환 · 적재 · 질의 · 추론 · 검증해 얻었습니다. 모델이 쓰는 문장 · 질의 · 코드와 걸리는 시간은 실행할 때마다 달라질 수 있고, 법령 해석은 반드시 원문으로 확인해야 합니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-다섯-질문을-질의로">따라 하기 ① 다섯 질문을 질의로</a></li><li><a href="#따라-하기-②-틀린-질의에서-배우기">따라 하기 ② 틀린 질의에서 배우기</a></li><li><a href="#따라-하기-③-fuseki-화면에서-q2-돌리기">따라 하기 ③ Fuseki 화면에서 q2 돌리기</a></li><li><a href="#ai가-만든-질의-읽기">AI가 만든 질의 읽기</a></li><li><a href="#이-교재를-찍은-환경">이 교재를 찍은 환경</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
