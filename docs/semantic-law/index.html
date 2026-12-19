@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시작하기 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼</title>
+<meta name="description" content="법령 GraphRAG 실습에서 Neo4j 그래프로 옮겼던 위험물 법령 PDF 9종을 이번에는 W3C 시맨틱 웹 표준인 RDF · OWL · SPARQL · SHACL로 옮깁니다. 추론은 어디에서 하고 LLM은 무엇을 맡는지 실제로 실행해 확인하고, 같은 법령을 담은 LPG(Neo4j) · TypeDB와 동일한 기준으로 비교합니다. 모든 단계는 Claude Code에 말로 지시합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/semantic-law/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="시작하기 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼">
+<meta property="og:description" content="법령 GraphRAG 실습에서 Neo4j 그래프로 옮겼던 위험물 법령 PDF 9종을 이번에는 W3C 시맨틱 웹 표준인 RDF · OWL · SPARQL · SHACL로 옮깁니다. 추론은 어디에서 하고 LLM은 무엇을 맡는지 실제로 실행해 확인하고, 같은 법령을 담은 LPG(Neo4j) · TypeDB와 동일한 기준으로 비교합니다. 모든 단계는 Claude Code에 말로 지시합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/semantic-law/">
+<meta property="og:image" content="https://www.uengine.org/docs/semantic-law/img/og-semantic-law.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: IRI, 트리플, owlrl, 속성 경로, 열린 세계, 지정수량, SHACL)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html" class="on" aria-current="page"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">이론</div><ul>
+<li><a href="why-semantic.html"><span class="n">01</span>시맨틱 웹이 풀려던 문제</a></li>
+</ul>
+<div class="nav-part">준비</div><ul>
+<li><a href="fuseki.html"><span class="n">02</span>준비: Fuseki 띄우기</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">시작하기<span class="chap"></span></div>
+    <h1>시작하기</h1>
+    <article>
+<blockquote>
+<p>법령 GraphRAG 실습에서 Neo4j 그래프로 옮겼던 위험물 법령 PDF 9종을 이번에는 W3C 시맨틱 웹 표준인 RDF · OWL · SPARQL · SHACL로 옮깁니다. 추론은 어디에서 하고 LLM은 무엇을 맡는지 실제로 실행해 확인하고, 같은 법령을 담은 LPG(Neo4j) · TypeDB와 동일한 기준으로 비교합니다. 모든 단계는 Claude Code에 말로 지시합니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/XKx1KYrgLSw" title="시작하기 — 영상 1:56" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<h2 id="무엇을-만드나요">무엇을 만드나요<a class="anchor" href="#무엇을-만드나요" title="Permanent link">#</a></h2>
+<p>앞 교재 <a href="../graphrag-law/">법령 GraphRAG 실습</a>에서는 국가법령정보센터의 위험물안전관리법 · 화학물질관리법 · 폐기물관리법(법률 · 시행령 · 시행규칙 9종)을 조 · 항 · 호 단위 노드로 나누고, 인용 · 위임 · 벌칙을 관계로 이어 Neo4j에 넣었습니다. 이 교재는 <strong>같은 법령, 같은 골든 퀘스천</strong>을 출발점으로 삼습니다. 바뀌는 것은 그래프를 담는 방식입니다.</p>
+<ul>
+<li>조문 하나하나에 <strong>전 세계에서 하나뿐인 이름(IRI)</strong>을 붙이고, 모든 사실을 「주어 · 술어 · 목적어」 세 칸짜리 <strong>트리플</strong>로 적습니다(RDF).</li>
+<li>법령 구조는 유럽연합의 법령 식별 표준 어휘(ELI)로, 용어는 SKOS로, 출처는 PROV-O로 적습니다. 다른 사람이 정해 둔 어휘를 가져다 씁니다.</li>
+<li>「시행규칙 조문이 시행령을 받고, 시행령이 법률을 받는다」 같은 뜻을 OWL 공리로 적고, <strong>추론기</strong>가 숨은 사실을 끌어내게 합니다.</li>
+<li>「조는 소속 법령이 정확히 하나」 같은 규칙은 SHACL로 적어 데이터가 이 규칙을 지키는지 <strong>검증</strong>합니다.</li>
+<li>그 위에 에이전트를 올려 질의하고 점검 항목을 등록하게 한 뒤, 같은 일을 LPG(Neo4j)와 TypeDB에서도 해 보고 수치로 비교합니다.</li>
+</ul>
+<p>저장소로는 Apache Jena <strong>Fuseki</strong>(트리플 스토어, 브라우저 화면 포함)를 Docker로 띄워 씁니다. 변환 · 추론 · 검증 코드는 Claude Code가 작성하고, 사람은 결과를 원문과 대조합니다.</p>
+<h2 id="이-교재가-답하려는-네-질문">이 교재가 답하려는 네 질문<a class="anchor" href="#이-교재가-답하려는-네-질문" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>질문</th>
+<th>짧은 답</th>
+<th>어디서</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RDF · OWL · SPARQL · SHACL로 온톨로지를 세우면 어떤 문제가 풀리나</td>
+<td>여러 곳의 데이터를 <strong>이름(IRI)과 어휘를 맞춰 합치고</strong>, 뜻을 적어 <strong>기계가 같은 규칙으로 추론</strong>하고, 모양을 <strong>검증</strong>합니다</td>
+<td>1장, 3~6장</td>
+</tr>
+<tr>
+<td>추론은 어디서 하고 LLM은 무엇을 맡나</td>
+<td>추론은 SPARQL이 아니라 <strong>추론기</strong>(또는 SPARQL 속성 경로)가 하고, LLM은 <strong>말과 기호를 오가는 일</strong>(대상 찾기 · 질의 고르기 · 설명)을 맡습니다. OWL로 안 되는 판단(예외, 합계)도 있습니다</td>
+<td>1장, 5장, 7장</td>
+</tr>
+<tr>
+<td>그 위의 에이전트는 LPG 위의 에이전트와 무엇이 다른가</td>
+<td>7~8장 · 9장에서 실측합니다(준비 중)</td>
+<td>7~9장</td>
+</tr>
+<tr>
+<td>TypeDB와는 어떻게 다른가</td>
+<td>10장에서 실측합니다(준비 중)</td>
+<td>10~11장</td>
+</tr>
+</tbody>
+</table>
+<p>이 질문들은 교재를 준비하며 실제로 받은 질문입니다. 앞의 두 질문에는 1장에서 개념을 설명하며 답하고, 5장과 7장에서 실제로 실행해 확인합니다. 실측 결과가 기대와 다르더라도 그대로 싣습니다.</p>
+<h2 id="골든-퀘스천">골든 퀘스천<a class="anchor" href="#골든-퀘스천" title="Permanent link">#</a></h2>
+<p>앞 교재와 마찬가지로 「위험물 안전관리 매뉴얼 내부 구축」이라는 목적에서 나온 다섯 질문입니다(<code>golden-questions.md</code> 원문). 4장에서 SPARQL로 답하고, 9장에서 같은 질문을 LPG로 다시 묻습니다.</p>
+<ol>
+<li>제조소등에서 위치·구조·설비 변경 없이 저장·취급하는 위험물의 품명·수량(지정수량 배수)을 바꾸려면 언제까지 누구에게 신고해야 하는가?</li>
+<li>위험물안전관리자가 해임되거나 퇴직하면 관계인은 며칠 안에 다시 선임해야 하고, 선임한 뒤에는 어떤 절차를 밟아야 하는가?</li>
+<li>정기점검을 마친 제조소등의 관계인은 점검 결과를 언제까지 누구에게 제출해야 하는가?</li>
+<li>제조소등에서 위험물 유출 사고가 발생했을 때 관계인과 이를 발견한 사람은 각각 무엇을 해야 하며, 관계인이 응급조치를 하지 않으면 누가 명령할 수 있는가?</li>
+<li>안전관리자 선임 의무(제15조)나 정기점검 의무(제18조)를 지키지 않으면 어느 벌칙·과태료 조항이 적용되는가?</li>
+</ol>
+<h2 id="전체-흐름">전체 흐름<a class="anchor" href="#전체-흐름" title="Permanent link">#</a></h2>
+<figure><a href="img/course-flow.svg" target="_blank" rel="noopener" title="크게 보기"><img alt="교재 흐름: 1장 개념 → 2장 Fuseki 준비 → 3장 RDF 변환 → 4장 SPARQL → 5장 OWL 추론 → 6장 SHACL 검증 → 7 · 8장 에이전트 → 9 · 10장 LPG · TypeDB → 11장 비교" src="img/course-flow.svg" loading="lazy" decoding="async"></a><figcaption>교재 흐름: 1장 개념 → 2장 Fuseki 준비 → 3장 RDF 변환 → 4장 SPARQL → 5장 OWL 추론 → 6장 SHACL 검증 → 7 · 8장 에이전트 → 9 · 10장 LPG · TypeDB → 11장 비교</figcaption></figure>
+<p>1장에서 개념을 잡고, 2장부터는 Claude Code에 프롬프트를 넣고 결과를 검토하는 일을 되풀이합니다. 터미널에 직접 입력하는 명령은 Claude Code를 여는 <code>claude</code> 한 줄뿐입니다. 설치 · 실행 · 변환 · 질의 · 시험은 모두 채팅으로 지시하며, 프롬프트는 그대로 붙여 넣을 수 있게 실었습니다.</p>
+<h2 id="장-안내">장 안내<a class="anchor" href="#장-안내" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>장</th>
+<th>하는 일</th>
+<th>주로 쓰는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="why-semantic.html">1. 시맨틱 웹이 풀려던 문제</a></td>
+<td>IRI · 트리플 · 공유 어휘 · 추론 · 검증, 추론은 어디서 하나, LLM의 몫</td>
+<td></td>
+</tr>
+<tr>
+<td><a href="fuseki.html">2. 준비: Fuseki 띄우기</a></td>
+<td>실습 자료 받기, Fuseki 6.4를 Docker로, 데이터셋 만들기</td>
+<td>Docker, Fuseki 화면</td>
+</tr>
+<tr>
+<td>3. 법령을 RDF로 옮기기 (준비 중)</td>
+<td>IRI · 어휘 설계(ELI · SKOS · PROV-O · named graph), 변환과 적재, 원문 대조</td>
+<td>rdflib, uv</td>
+</tr>
+<tr>
+<td>4. SPARQL로 골든 퀘스천 (준비 중)</td>
+<td>다섯 질문을 SPARQL로, 틀린 질의와 고친 까닭</td>
+<td>SPARQL, Fuseki 화면</td>
+</tr>
+<tr>
+<td>5. OWL 추론 (준비 중)</td>
+<td>같은 추론을 세 곳에서, 열린 세계의 함정, OWL로 안 되는 지정수량 배수</td>
+<td>owlrl, Jena 추론기</td>
+</tr>
+<tr>
+<td>6. SHACL 검증 (준비 중)</td>
+<td>OWL이 못 잡는 규칙을 셰이프로, Fuseki와 pySHACL 비교</td>
+<td>SHACL</td>
+</tr>
+<tr>
+<td>7. 에이전트 ① 묻기 (준비 중)</td>
+<td>MCP로 SPARQL 도구 붙이기, LLM 역할 스펙트럼 실측</td>
+<td>MCP</td>
+</tr>
+<tr>
+<td>8. 에이전트 ② 하기 (준비 중)</td>
+<td>지어낸 조문을 SHACL이 막기, PROV-O로 기록 남기기</td>
+<td>MCP, SHACL</td>
+</tr>
+<tr>
+<td>9. LPG(Neo4j)와 견주기 (준비 중)</td>
+<td>같은 질문을 Neo4j와 Cypher로</td>
+<td>Neo4j MCP</td>
+</tr>
+<tr>
+<td>10. TypeDB와 견주기 (준비 중)</td>
+<td>스키마 상속 · 함수로 하는 추론, 닫힌 세계</td>
+<td>TypeDB 3</td>
+</tr>
+<tr>
+<td>11. 실측 비교와 고르는 법 (준비 중)</td>
+<td>세 방식의 정답률 · 시간 · 비용, 언제 무엇을</td>
+<td></td>
+</tr>
+<tr>
+<td>부록 · 막히는 곳 (준비 중)</td>
+<td>설치 · 실행 · 질의 중 막힌 곳과 조치</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="준비물">준비물<a class="anchor" href="#준비물" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>준비할 것</th>
+<th>이 교재에서 쓴 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>컨테이너</td>
+<td>Docker Desktop(컨테이너에 메모리 2GB)</td>
+<td>Docker 29.1.2</td>
+</tr>
+<tr>
+<td>트리플 스토어</td>
+<td>(2장에서 Claude가 고름)</td>
+<td>Apache Jena Fuseki 6.4.0(UI 포함 이미지)</td>
+</tr>
+<tr>
+<td>에이전트</td>
+<td>Claude 유료 플랜(Pro 이상)으로 로그인한 Claude Code</td>
+<td>Claude Code 2.1.341, Opus 5.5, 노력 수준 medium</td>
+</tr>
+<tr>
+<td>파이썬</td>
+<td><a href="https://docs.astral.sh/uv/">uv</a>(Python 3.12는 uv가 받습니다)</td>
+<td>uv 0.9.18, rdflib 7.6.0, owlrl 7.6.2, pySHACL 0.40.2</td>
+</tr>
+<tr>
+<td>버전 관리</td>
+<td>Git</td>
+<td>장마다 main에 커밋</td>
+</tr>
+<tr>
+<td>실습 자료</td>
+<td><a href="semantic-law-lab.zip">semantic-law-lab.zip</a>(2.2MB) — 2장에서 Claude가 받아 풉니다</td>
+<td>아래</td>
+</tr>
+</tbody>
+</table>
+<p>실습 자료에는 앞 교재에서 쓴 법령 PDF 9종과 그 파싱 결과(<code>data/*.json</code>), 파서 · 관계 추출 코드(<code>parse_law.py</code> · <code>extract.py</code>), LLM으로 뽑아 둔 의무 관계(<code>data/extract/</code>), 골든 퀘스천, 그리고 5장에서 쓸 「위험물안전관리법 시행령 [별표 1] 위험물 및 지정수량」 PDF와 저장 사례(<code>cases/storage.json</code>)가 들어 있습니다. 앞 교재를 마친 사람은 자신의 결과를 써도 됩니다.</p>
+<table>
+<thead>
+<tr>
+<th>법령</th>
+<th>법률</th>
+<th>시행령</th>
+<th>시행규칙</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>위험물안전관리법</td>
+<td>제20231호, 2025-08-07 시행</td>
+<td>제36432호, 2026-07-01 시행</td>
+<td>행정안전부령 제628호, 2026-07-01 시행</td>
+</tr>
+<tr>
+<td>화학물질관리법</td>
+<td>제21531호, 2026-10-08 시행</td>
+<td>제36744호, 2026-10-08 시행</td>
+<td>기후에너지환경부령 제1호, 2025-10-01 시행</td>
+</tr>
+<tr>
+<td>폐기물관리법</td>
+<td>제21129호, 2026-11-12 시행</td>
+<td>제36811호, 2026-11-12 시행</td>
+<td>기후에너지환경부령 제70호, 2026-11-12 시행</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">표준은 1.1 기준으로 씁니다</p>
+<p>2026년 12월 19일 현재 RDF 1.2 · SPARQL 1.2 · SHACL 1.2는 모두 W3C 초안(WD) 또는 후보 권고안(CR) 단계이며, 아직 권고안(REC)이 된 것은 없습니다. Fuseki는 6.1부터 RDF 1.2 문법을 읽지만, 이 교재의 본문은 RDF 1.1 · SPARQL 1.1 · SHACL 1.0(과 SHACL-AF)을 기준으로 씁니다.</p>
+</div>
+<h2 id="걸리는-시간과-비용">걸리는 시간과 비용<a class="anchor" href="#걸리는-시간과-비용" title="Permanent link">#</a></h2>
+<p>교재를 준비하며 같은 프롬프트를 헤드리스(<code>claude -p</code>)로 한 번 실행한 기록입니다. 녹화한 회차의 시간과 비용은 장마다 따로 적습니다. 이날은 맥에서 다른 녹화와 가상 머신이 함께 실행되어 부하가 높았으므로(load average 37~55), 시간이 평소보다 오래 걸렸을 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>장</th>
+<th>일</th>
+<th>걸린 시간</th>
+<th>턴</th>
+<th>비용(API 요금 환산)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>Fuseki 띄우기</td>
+<td>4분 31초</td>
+<td>16</td>
+<td>$0.57</td>
+</tr>
+<tr>
+<td>3</td>
+<td>RDF 설계</td>
+<td>9분 43초</td>
+<td>40</td>
+<td>$2.69</td>
+</tr>
+<tr>
+<td>3</td>
+<td>변환 · 적재 · 원문 대조</td>
+<td>7분 48초</td>
+<td>33</td>
+<td>$4.99</td>
+</tr>
+<tr>
+<td>4</td>
+<td>골든 퀘스천 SPARQL 5개</td>
+<td>2분 35초</td>
+<td>20</td>
+<td>$1.15</td>
+</tr>
+<tr>
+<td>5</td>
+<td>OWL 추론 비교</td>
+<td>24분 27초</td>
+<td>51</td>
+<td>$3.49</td>
+</tr>
+<tr>
+<td>5</td>
+<td>열린 세계 시험</td>
+<td>5분 28초</td>
+<td>23</td>
+<td>$5.27</td>
+</tr>
+<tr>
+<td>5</td>
+<td>지정수량 배수 판단</td>
+<td>4분 10초</td>
+<td>17</td>
+<td>$6.93</td>
+</tr>
+<tr>
+<td>6</td>
+<td>SHACL 검증</td>
+<td>16분 48초</td>
+<td>45</td>
+<td>$2.94</td>
+</tr>
+</tbody>
+</table>
+<p>비용 칸은 Claude Code가 돌려준 API 요금 환산치입니다. 구독 플랜으로 로그인한 Claude Code에서는 따로 청구되지 않고 플랜의 사용 한도에서 차감됩니다. 같은 세션을 이어 갈수록 문맥이 길어져 한 번 질문하는 데 드는 비용이 늘어납니다(5장의 둘째 · 셋째 프롬프트).</p>
+<div class="admonition warning">
+<p class="admonition-title">법령 해석은 원문으로</p>
+<p>이 교재의 답은 원문과 대조했지만, 모델이 작성하는 문장 · 질의 · 코드는 실행할 때마다 달라질 수 있습니다. 실무에 쓸 때는 답에 붙은 근거 조문을 반드시 원문으로 확인하세요.</p>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>1. 이 교재와 앞 교재(법령 GraphRAG 실습)에서 같은 것과 다른 것은 무엇인가요?</summary>
+<p>같은 것은 법령 PDF 9종, 파싱 결과, 골든 퀘스천 다섯 개입니다. 다른 것은 그래프를 담는 방식입니다. 앞 교재는 Neo4j의 LPG(속성 그래프)에 담았고, 이 교재는 W3C 표준인 RDF 트리플로 담은 뒤 OWL 추론과 SHACL 검증을 더합니다. 9 · 10장에서 LPG와 TypeDB를 같은 잣대로 다시 견줍니다.</p>
+</details>
+<details class="answer">
+<summary>2. 이 교재에서 학습자가 터미널에 직접 입력하는 명령은 무엇인가요?</summary>
+<p>Claude Code를 여는 <code>claude</code> 한 줄뿐입니다. 실습 자료 받기, Docker로 Fuseki 띄우기, 변환 · 적재, 질의, 시험은 모두 Claude Code 채팅에서 말로 지시합니다.</p>
+</details>
+<details class="answer">
+<summary>3. 추론은 SPARQL이 하나요?</summary>
+<p>아닙니다. SPARQL은 패턴을 찾는 질의 언어이고, 추론은 OWL · RDFS의 뜻 규칙을 적용하는 <strong>추론기</strong>가 합니다. 다만 추론 결과를 미리 넣어 두면 SPARQL로 물었을 때 추론된 답까지 나오므로, 사용자에게는 「SPARQL로 물으면 추론된 답이 나온다」는 말이 맞는 것처럼 보입니다. 1장과 5장에서 자세히 다룹니다.</p>
+</details>
+    </article>
+    <nav class="pager"><span></span><a class="next" href="why-semantic.html"><span>다음</span>시맨틱 웹이 풀려던 문제</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 19일 Apache Jena Fuseki 6.4.0(Docker), Claude Code 2.1.341(Opus 5.5)로 국가법령정보센터의 위험물 법령 PDF 9종을 실제로 변환 · 적재 · 질의 · 추론 · 검증해 얻었습니다. 모델이 쓰는 문장 · 질의 · 코드와 걸리는 시간은 실행할 때마다 달라질 수 있고, 법령 해석은 반드시 원문으로 확인해야 합니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-만드나요">무엇을 만드나요</a></li><li><a href="#이-교재가-답하려는-네-질문">이 교재가 답하려는 네 질문</a></li><li><a href="#골든-퀘스천">골든 퀘스천</a></li><li><a href="#전체-흐름">전체 흐름</a></li><li><a href="#장-안내">장 안내</a></li><li><a href="#준비물">준비물</a></li><li><a href="#걸리는-시간과-비용">걸리는 시간과 비용</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
