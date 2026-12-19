@@ -25,7 +25,7 @@
 | 소프트웨어 공장(수집기 · 대시보드 · 약속 문서) | `change-board/` | 12~14장 |
 | 설치 · 점검(설치 스크립트 · doctor · 자리표시자 채우기 · 설정값 넣기) | `install/` | 이 장 |
 
-템플릿은 공개 저장소가 아닙니다. 도입하는 회사에 따로 열어 줍니다. 이 장은 템플릿을 받은 회사가 어떤 과정을 거치는지, 그 과정에서 사람이 맡을 일은 무엇인지 보여 줍니다.
+템플릿은 공개 저장소입니다. 어느 회사든 받아서 설치할 수 있습니다. 이 장은 템플릿을 받은 회사가 어떤 과정을 거치는지, 그 과정에서 사람이 맡을 일은 무엇인지 보여 줍니다.
 
 설치를 한 번에 맡길 수 있는 까닭은 설치 절차 자체가 스킬(`software-factory`)로 들어 있기 때문입니다. 스킬은 단계마다 「사람이 할 일」과 「Claude가 할 일」을 나눠 두고, 이미 끝난 단계는 건너뜁니다. 그래서 중간에 멈췄다가 다시 「소프트웨어 공장 설치해 줘」라고 해도 이어서 진행하고, 다 된 폴더에서는 재시작만 합니다.
 
@@ -45,7 +45,7 @@
 
 ## 한 줄로 설치하기 — 설치 혹은 재시작
 
-터미널(macOS · Linux · Windows는 WSL2의 Ubuntu 창)에 아래 한 줄을 붙여 넣으면 저장소를 받고, 그 폴더에서 Claude Code를 열어 「소프트웨어 공장 설치해 줘」라는 요청까지 한 번에 보냅니다. 템플릿은 비공개 저장소이므로 접근 권한이 있는 GitHub 계정(`gh auth login`)을 사용해야 합니다. 터미널이 낯설면 Claude 창에 이 줄을 그대로 붙여 넣어도 됩니다.
+터미널(macOS · Linux · Windows는 WSL2의 Ubuntu 창)에 아래 한 줄을 붙여 넣으면 저장소를 받고, 그 폴더에서 Claude Code를 열어 「소프트웨어 공장 설치해 줘」라는 요청까지 한 번에 보냅니다. 템플릿은 공개 저장소이므로 GitHub 로그인 없이 받을 수 있습니다(PR · CI를 쓰려면 나중에 `gh auth login`). 터미널이 낯설면 Claude 창에 이 줄을 그대로 붙여 넣어도 됩니다.
 
 ```bash
 git clone https://github.com/uengine-oss/software-factory.git \
@@ -91,7 +91,7 @@ wsl --install -d Ubuntu
 !!! note "사람이 할 일 — WSL을 계속 켜 두기"
     **무엇을:** 일하는 동안 Ubuntu 창(또는 그 안의 Claude Code)을 열어 둡니다. **왜:** Windows는 WSL 창을 모두 닫으면 잠시 뒤 WSL을 멈춥니다. 그동안에는 1분마다 도는 수집기도 쉬고, 대시보드에서 누른 일은 시트에 쌓였다가 다시 켜면 처리됩니다. 수집기를 systemd 타이머로 돌리려면 Ubuntu에서 systemd를 켭니다(`/etc/wsl.conf`의 `[boot]` `systemd=true` → PowerShell `wsl --shutdown` 뒤 다시 열기). 켜지 않으면 crontab으로 돌고, 창을 열 때마다 `sudo service cron start`가 필요합니다.
 </li>
-<li markdown="block">**WSL을 쓸 수 없으면 PowerShell로 직접 설치합니다.** `install.ps1`이 `install.sh`와 같은 여섯 단계(준비물 · 메모리 씨앗 · 영상 도구 · `.env` · 상태 폴더 · 저장소 목록 견본)를 진행합니다.
+<li markdown="block">**WSL을 쓸 수 없으면 PowerShell로 직접 설치합니다.** `install.ps1`이 `install.sh`와 같은 여섯 단계(준비물 · 메모리 씨앗 · 영상 도구 · `.env` · 상태 폴더 · 저장소 목록 견본)를 진행합니다. 이 길은 아직 실제 Windows에서 처음부터 끝까지 돌려 보지 않았습니다(2026-12-19 기준 — 확인되면 이 문장을 뺍니다). WSL2 길은 같은 Ubuntu 컨테이너에서 설치부터 1분마다 실행까지 확인했습니다.
 
 ```powershell
 git clone https://github.com/uengine-oss/software-factory.git
