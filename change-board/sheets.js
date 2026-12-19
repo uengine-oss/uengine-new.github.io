@@ -12,6 +12,8 @@
 //     (보내기를 누른 그 자리에서), upload(file) 이 보내는 사람의 내 드라이브 「change 보드 첨부」 폴더(없으면 만듦)에 이어 올리기로
 //     올린 뒤 회사 도메인 읽기 권한(allowFileDiscovery 거짓 — 주소를 아는 회사 계정만)을 준다. 드라이브가 막히면 까닭을 담은 오류(code)
 //   · (약속 v1.4) 서랍에서 녹음한 음성(MediaRecorder — webm/opus, 사파리는 mp4)도 File 로 만들어 같은 upload 로 올린다
+//   · (2026-12-19 dashboard-resumable-upload) 이어 올리기를 화면 이동 · 끊김 · 새로 고침에도 — 세션과 드라이브가 받은 바이트를 기억(IndexedDB),
+//     다시 보이면 · 다시 연결되면 받은 양을 물어 그 다음부터, 진행률은 드라이브가 받은 바이트. pendingUploads() · forgetUpload() 로 서랍이 되살리고 지운다
 //   · (2026-12-12 Q-1212-02) 로그인 이어 가기: 토큰(한 시간짜리 access token · 끝나는 때 · 범위 · 누구)은 localStorage(cb-auth)에 두어 새 탭 ·
 //     다시 열기 · 새로 고침에도 그대로 쓰고, 마지막 회사 계정 메일만 cb-hint 에 남긴다(refresh token · 비밀값은 브라우저에 두지 않는다 — 없다).
 //     토큰이 끝났으면 cb-hint 로 조용히 다시 받는다(requestAccessToken prompt 'none' + login_hint — 창 없이 닫히는 Google 팝업). 브라우저가 누르지
@@ -83,7 +85,11 @@
     try { if (auth && window.google && google.accounts) google.accounts.oauth2.revoke(auth.access_token, function () {}) } catch (e) {}
     dropToken()
     sdel(HINT_KEY) // 로그아웃하면 조용히 이어 가지 않는다
-    location.reload()
+    // (2026-12-19 dashboard-resumable-upload) 이 기기에 둔 올리기 기록 · 파일도 멈추고 지운다 — 세션 주소는 토큰 없이 그 사람 드라이브에
+    // 쓰는 열쇠라 공용 기기에 남기지 않는다(계정을 바꾸는 길도 모두 여기를 지난다)
+    var gone = false, go = function () { if (!gone) { gone = true; location.reload() } }
+    clearUploads().then(go, go)
+    setTimeout(go, 3000)
   }
   var client = null
   function tokenClient() {
@@ -488,16 +494,19 @@
     if (status === 403 && (has('insufficientPermissions') || has('ACCESS_TOKEN_SCOPE_INSUFFICIENT') || /insufficient.*scope/i.test(msg))) return uerr('consent', DMSG.consent)
     if (status === 401) return uerr('auth', DMSG.auth)
     if (status === 403 && has('storageQuotaExceeded')) return uerr('quota', DMSG.quota)
-    if (status === 429 || status >= 500 || status === 0) { var e = uerr('retry', '드라이브가 잠시 바빠요(' + (status || '연결 끊김') + ')'); e.retry = true; return e }
+    if (status === 408 || status === 429 || status >= 500 || status === 0) { var e = uerr('retry', '드라이브가 잠시 바빠요(' + (status || '연결 끊김') + ')'); e.retry = true; return e }
     return uerr('fail', '드라이브가 받지 않았어요(' + status + (msg ? ' · ' + msg.slice(0, 120) : '') + ')')
   }
   function readJson(r) { return r.text().then(function (t) { try { return JSON.parse(t) } catch (e) { return null } }) }
+  // (2026-12-19 dashboard-resumable-upload) 토큰이 끝났으면(한 시간) 실패로 끝내지 않고 로그인 문이 새 토큰을 받을 때까지 기다린다(조용히 · 막히면 「계속하기」).
+  // 이어 올리기 주소(세션)에 보내는 조각은 토큰을 싣지 않으므로 여기를 지나지 않는다 — 토큰이 끝나도 조각은 계속 올라간다
   function driveToken() {
-    if (!valid(auth)) return Promise.reject(uerr('auth', DMSG.auth))
-    if (!hasScope(auth.scope, DRIVE_SCOPE)) return Promise.reject(uerr('consent', DMSG.consent))
-    return Promise.resolve(auth.access_token)
+    return (valid(auth) ? Promise.resolve(auth) : ready()).then(function (a) {
+      if (!hasScope(a.scope, DRIVE_SCOPE)) throw uerr('consent', DMSG.consent)
+      return a.access_token
+    })
   }
-  function dfetch(url, o) {
+  function dfetch(url, o, again) {
     return driveToken().then(function (tok) {
       o = o || {}
       var h = { Authorization: 'Bearer ' + tok }
@@ -505,6 +514,7 @@
       return fetch(url, { method: o.method || 'GET', headers: h, body: o.body })
     }).then(function (r) {
       if (r.ok) return r
+      if (r.status === 401 && !again) { dropToken(); return dfetch(url, o, true) } // 끝난 토큰 — 새로 받아 한 번 더
       return readJson(r).then(function (j) { throw driveFail(r.status, j) })
     }, function (e) { if (e && e.code) throw e; throw driveFail(0, null) })
   }
@@ -524,63 +534,312 @@
     folderP.catch(function () { folderP = null })
     return folderP
   }
-  function chunkSize() { var c = Number(window.CB_UPLOAD_CHUNK); var q = 256 * 1024; return c >= q && c % q === 0 ? c : 32 * q } // (8 MiB · 256 KiB 의 배수)
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms) }) }
-  function putChunk(session, file, from, to, onSent) {
+  // ---------- (2026-12-19 dashboard-resumable-upload) 이어 올리기 — 화면을 옮겼다 와도 · 새로 고침 뒤에도 받은 데부터 ----------
+  // 휴대폰에서 녹화를 올리다 다른 앱 · 탭에 다녀오면 처음부터 다시 올라가던 결함(녹화 54MB, 57% → 85% 중)을 고친다. 예전 판의 까닭:
+  //   ① upload() 를 부를 때마다 새 세션 — 실패한 뒤 다시 보내면 0 바이트부터  ② 끊긴 뒤 「어디까지 받았나」를 한 번만 묻고, 그 물음도 끊기면(화면에
+  //   돌아온 직후 흔함) 곧바로 실패  ③ 숨은 화면 · 끊긴 동안에도 재시도 횟수(4번)를 써 버림  ④ 멈춘(얼은) 연결을 알아채지 못함  ⑤ 진행률이 브라우저가
+  //   내보낸 바이트(드라이브가 받은 것이 아님)  ⑥ 새로 고침(안드로이드가 뒤에 둔 탭을 다시 읽음)이면 모두 잃음.
+  // 이제는: 파일마다 작업(task) 하나 — 세션 주소 · 드라이브가 받았다고 답한 바이트(offset)를 메모리와 IndexedDB 에 두고, 조각(8 MiB)마다 올린다.
+  //   끊기면(연결 끊김 · 408 · 429 · 5xx · 멈춤) 기다렸다 「bytes */총」으로 받은 양을 물어 그 다음부터. 화면이 다시 보이거나(visibilitychange ·
+  //   pageshow) 다시 연결되면(online) 기다리던 작업을 곧바로 깨우고, 조각이 걸려 있으면 잠시 보고 움직이지 않으면 끊고 물어 이어 간다.
+  //   숨은 화면에서도 브라우저가 허락하는 만큼은 계속 올린다(멈추지 않음). 진행률은 드라이브가 받았다고 답한 바이트(Range)로만 센다.
+  //   파일은 IndexedDB 에 잠시 둬(512 MiB 까지) 새로 고침 뒤 서랍이 되살려 이어 올리고, 다 올리면 파일은 지우고 결과만 — 요청을 보내면 결과도 지운다.
+  //   세션이 없어졌으면(404 · 410 — 일주일이 지남) 그때만 처음부터. 서비스 워커로 올리지 않는 까닭은 design.md 「결정 3」.
+  var UP_KIB = 256 * 1024
+  var knob = function (k, d) { var v = Number(window[k]); return v > 0 ? v : d } // (시험 손잡이 — 운영에서는 기본값)
+  function chunkSize() { var c = Number(window.CB_UPLOAD_CHUNK); return c >= UP_KIB && c % UP_KIB === 0 ? c : 32 * UP_KIB } // (8 MiB · 256 KiB 의 배수)
+  var MAX_FAILS = 8 // 화면이 보이고 연결된 채로 연달아 이만큼 끊기면 멈추고 알린다(세션 · 받은 양은 남김 — 다시 보내면 이어서)
+  var SESSION_TTL = 6 * 24 * 3600000 // 드라이브 이어 올리기 세션은 일주일 — 하루 여유를 두고 그 뒤 기록은 지운다
+  var tasks = {} // key → 작업
+  function owner() { return (auth && auth.me && auth.me.email) || hint || '' }
+  // 같은 파일 = 같은 계정 · 이름 · 크기 · 고친 때 · 형식(다른 계정의 세션은 쓰지 않는다 — 그 사람 드라이브로 올라가므로)
+  function upKey(file, who) { return [who || owner(), file.name, file.size, file.lastModified || 0, file.type || ''].join('\n') }
+
+  // IndexedDB: meta(작은 기록 — 자주 고침) · blob(파일 — 한 번만 씀). 못 쓰면(사생활 보호 창 · 공간 없음) 메모리로만 — 이 탭에서는 그대로 이어 올린다
+  var udbP = null
+  function udb() {
+    if (udbP) return udbP
+    udbP = new Promise(function (resolve, reject) {
+      var rq = window.indexedDB.open('change-board-uploads', 1)
+      rq.onupgradeneeded = function () {
+        var db = rq.result
+        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' })
+        if (!db.objectStoreNames.contains('blob')) db.createObjectStore('blob')
+      }
+      rq.onsuccess = function () {
+        var db = rq.result
+        // 다른 탭이 로그아웃하며 지우려 하면: 비켜 주고, 이 탭의 올리기도 멈춘다(계속 올리면 세션 주소를 담은 기록을 다시 쓰게 된다)
+        db.onversionchange = function () { db.close(); udbP = null; haltUploads('signedout') }
+        resolve(db)
+      }
+      rq.onerror = rq.onblocked = function () { reject(rq.error || new Error('indexedDB')) }
+    })
+    udbP.catch(function () { udbP = null })
+    return udbP
+  }
+  // 이 탭의 올리기를 모두 멈춘다(기록은 쓰지 않음). why 'signedout' = 다른 탭의 로그아웃 — 화면에 그 까닭을 보인다
+  function haltUploads(why) {
+    Object.keys(tasks).forEach(function (k) {
+      var t = tasks[k]
+      t.gone = true
+      t.halted = why || ''
+      delete tasks[k]
+      if (t.xhr) { try { t.xhr.abort() } catch (e) {} }
+      if (t.wake) t.wake()
+    })
+  }
+  // 다른 탭이 로그아웃하면(cb-hint 를 지움) 이 탭의 올리기도 멈춘다 — 데이터베이스 연결이 없던 탭도 알도록 storage 로도
+  window.addEventListener('storage', function (e) { if (e.key === HINT_KEY && e.newValue == null && e.oldValue) haltUploads('signedout') })
+  // 로그아웃: 이 탭의 올리기를 모두 멈추고 이 기기의 기록 · 파일(데이터베이스 통째)을 지운다
+  function clearUploads() {
+    haltUploads('')
+    var p = udbP
+    udbP = null
+    return Promise.resolve(p).then(function (db) { if (db) db.close() }, function () {}).then(function () {
+      return new Promise(function (resolve) {
+        try {
+          var rq = window.indexedDB.deleteDatabase('change-board-uploads')
+          rq.onsuccess = rq.onerror = rq.onblocked = function () { resolve() }
+        } catch (e) { resolve() }
+      })
+    })
+  }
+  function ureq(store, mode, fn) {
+    return Promise.resolve().then(udb).then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(store, mode), out
+        var r = fn(tx.objectStore(store))
+        if (r) r.onsuccess = function () { out = r.result }
+        tx.oncomplete = function () { resolve(out) }
+        tx.onerror = tx.onabort = function () { reject(tx.error || new Error('indexedDB')) }
+      })
+    })
+  }
+  function usave(t) {
+    if (t.gone) return Promise.resolve()
+    var m = { key: t.key, owner: t.owner, name: t.name, type: t.type, size: t.size, lastModified: t.lastModified, kind: t.kind, seconds: t.seconds,
+      session: t.session, sessionAt: t.sessionAt, offset: t.offset, result: t.result, createdAt: t.createdAt, touchedAt: Date.now() }
+    return ureq('meta', 'readwrite', function (s) { return s.put(m) }).catch(function () {})
+  }
+  function ukeep(t) {
+    if (t.kept || !t.file || t.size > knob('CB_UPLOAD_KEEP_MAX', 512 * 1048576)) return
+    t.kept = true
+    ureq('blob', 'readwrite', function (s) { return s.put(t.file, t.key) }).catch(function () { t.kept = false })
+  }
+  function udrop(key, metaToo) {
+    var p = [ureq('blob', 'readwrite', function (s) { return s.delete(key) })]
+    if (metaToo) p.push(ureq('meta', 'readwrite', function (s) { return s.delete(key) }))
+    return Promise.all(p).catch(function () {})
+  }
+
+  function task(file, opt) {
+    var key = upKey(file), t = tasks[key]
+    if (t) { if (!t.file) t.file = file; return t }
+    opt = opt || {}
+    t = tasks[key] = { key: key, owner: owner(), file: file, name: file.name, type: file.type || '', size: file.size, lastModified: file.lastModified || 0,
+      kind: opt.kind || 'file', seconds: opt.seconds == null ? null : opt.seconds, session: null, sessionAt: 0, offset: 0, result: null, createdAt: Date.now(),
+      state: 'idle', promise: null, sub: null, xhr: null, inflight: 0, lastAct: 0, tries: 0, fails: 0, stuck: 0, wake: null, waitT: null, ask: false }
+    return t
+  }
+  // 진행률 = 드라이브가 받았다고 답한 바이트. sending = 지금 조각에서 브라우저가 내보낸 바이트(아직 받았는지 모름 — 화면은 옅게)
+  function tell(t) {
+    if (!t.sub || !t.known) return // (기록을 이어받기 전에는 알리지 않는다 — 되살린 줄의 퍼센트가 0 으로 튀지 않게)
+    try { t.sub(Math.min(t.size, t.offset), { sending: t.inflight, waiting: t.state === 'wait', restarted: !!t.restarted }) } catch (e) {}
+  }
+  // 이 탭이 처음 맡는 작업이면 IndexedDB 의 기록(새로 고침 전 · 다른 탭이 남긴 것)을 이어받는다 — 받은 양은 드라이브에 다시 묻는다
+  function adopt(t) {
+    if (t.session || t.result) { t.known = true; return Promise.resolve() }
+    return ureq('meta', 'readonly', function (s) { return s.get(t.key) }).then(function (m) {
+      if (!m || t.session || t.result) return
+      if (m.result) { t.result = m.result; t.offset = t.size; return }
+      if (m.session && Date.now() - (m.sessionAt || 0) < SESSION_TTL) { t.session = m.session; t.sessionAt = m.sessionAt; t.offset = m.offset || 0; t.ask = true }
+    }, function () {}).then(function () { t.known = true })
+  }
+  function startSession(t) {
+    return folder().then(function (folderId) {
+      return dfetch(UPLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': t.type || 'application/octet-stream', 'X-Upload-Content-Length': String(t.size) },
+        body: JSON.stringify({ name: t.name, parents: [folderId] }) })
+    }).then(function (r) {
+      var s = r.headers.get('Location')
+      if (!s) throw uerr('fail', '드라이브가 올릴 주소를 주지 않았어요')
+      if (t.gone) return
+      t.session = s; t.sessionAt = Date.now(); t.offset = 0; t.ask = false
+      usave(t); ukeep(t)
+    })
+  }
+  // 조각 하나(from 이 null 이면 「어디까지 받았나」만 묻는다). 세션 주소에는 토큰을 싣지 않는다(주소가 곧 열쇠 — 토큰이 끝나도 계속 올라감)
+  function sendPart(t, from, to) {
     return new Promise(function (resolve) {
-      var x = new XMLHttpRequest()
-      x.open('PUT', session)
-      var size = file.size
+      var x = new XMLHttpRequest(), size = t.size, watch = null, done = false
+      var end = function (r) {
+        if (done) return
+        done = true
+        clearInterval(watch)
+        if (t.xhr === x) { t.xhr = null; t.inflight = 0 }
+        resolve(r)
+      }
+      t.xhr = x; t.inflight = 0; t.lastAct = Date.now()
+      x.open('PUT', t.session)
       x.setRequestHeader('Content-Range', from == null ? 'bytes */' + size : size ? 'bytes ' + from + '-' + (to - 1) + '/' + size : 'bytes */0')
-      if (from != null && onSent) x.upload.onprogress = function (e) { onSent(e.loaded) }
+      if (from != null) x.upload.onprogress = function (e) { t.lastAct = Date.now(); t.inflight = e.loaded; tell(t) }
       x.onload = function () {
         var body = null
         try { body = JSON.parse(x.responseText || 'null') } catch (e) { body = null }
-        resolve({ status: x.status, range: x.getResponseHeader('Range'), body: body })
+        end({ status: x.status, range: x.getResponseHeader('Range'), body: body })
       }
-      x.onerror = x.ontimeout = function () { resolve({ status: 0 }) }
-      x.send(from == null || !size ? null : file.slice(from, to))
+      x.onerror = x.ontimeout = x.onabort = function () { end({ status: 0 }) }
+      // 멈춤: 조각이 오래(1분) 움직이지 않으면 끊고 받은 양을 묻는다(얼었던 연결은 몇 분씩 답이 없다)
+      var stall = knob('CB_UPLOAD_STALL_MS', 60000)
+      watch = setInterval(function () { if (Date.now() - t.lastAct > stall) { t.stalled = true; x.abort() } }, Math.min(5000, Math.max(250, stall / 2)))
+      x.send(from == null || !size ? null : t.file.slice(from, to))
     })
   }
-  // 파일 하나 → { id, name, url, shared(회사 읽기 권한을 줬는지), shareError }. onProgress(보낸 바이트)
-  function upload(file, onProgress) {
-    var size = file.size, offset = 0, tries = 0, session = null
-    var tell = function (n) { if (onProgress) onProgress(Math.min(size, n)) }
-    var start = function (folderId) {
-      return dfetch(UPLOAD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': file.type || 'application/octet-stream', 'X-Upload-Content-Length': String(size) },
-        body: JSON.stringify({ name: file.name, parents: [folderId] }) }).then(function (r) {
-        session = r.headers.get('Location')
-        if (!session) throw uerr('fail', '드라이브가 올릴 주소를 주지 않았어요')
-      })
+  // 끊긴 뒤 기다림 — 다시 보이거나(visibilitychange · pageshow) 다시 연결되면(online) 곧바로 깨운다. 연결이 없으면 연결될 때까지(횟수를 쓰지 않음).
+  // 화면이 숨어 있어도 기다렸다 다시 해 본다(브라우저가 허락하는 만큼) — 그동안은 포기 횟수(fails)를 세지 않는다
+  function pause(t) {
+    var counted = !document.hidden && navigator.onLine !== false
+    if (counted) t.fails++
+    if (t.fails > MAX_FAILS) {
+      var pct = t.size ? Math.floor((t.offset / t.size) * 100) : 0
+      return Promise.reject(uerr('stalled', '연결이 자꾸 끊겨 멈췄어요 — 다시 보내면 ' + pct + '%부터 이어 올려요.'))
     }
-    var step = function () {
-      if (offset >= size && size > 0) return putChunk(session, file, null).then(handle)
-      var to = Math.min(size, offset + chunkSize())
-      var from = offset
-      return putChunk(session, file, size ? from : 0, to, function (n) { tell(from + n) }).then(handle)
-    }
-    var handle = function (res) {
-      if (res.status === 200 || res.status === 201) { tell(size); return res.body }
-      if (res.status === 308) { var m = /bytes=\d+-(\d+)/.exec(res.range || ''); offset = m ? Number(m[1]) + 1 : 0; tries = 0; tell(offset); return step() }
-      var e = driveFail(res.status, res.body)
-      if (!e.retry || ++tries > 4) throw e
-      return wait(Math.min(8000, 500 * Math.pow(2, tries))).then(function () { return putChunk(session, file, null) }).then(function (q) {
-        if (q.status === 200 || q.status === 201) return handle(q)
-        if (q.status === 308) return handle(q)
-        throw driveFail(q.status, q.body)
-      })
-    }
-    if (size > MAX_BYTES) return Promise.reject(uerr('fail', '5GB 가 넘는 파일은 올릴 수 없어요'))
-    tell(0)
-    return folder().then(start).then(step).then(function (body) {
-      if (!body || !body.id) throw uerr('fail', '드라이브의 답을 읽지 못했어요')
-      var out = { id: body.id, name: body.name || file.name, url: 'https://drive.google.com/file/d/' + body.id + '/view', shared: false, shareError: '' }
-      if (!CFG.domain) return out
-      // 회사 도메인 읽기 — 주소를 아는 회사 계정만 연다(찾기에는 안 나옴). 못 주면 그대로 두고 알린다(나만 여는 파일)
-      return dfetch(DRIVE_API + '/' + encodeURIComponent(body.id) + '/permissions?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-        body: JSON.stringify({ type: 'domain', role: 'reader', domain: CFG.domain, allowFileDiscovery: false }) })
-        .then(function () { out.shared = true; return out }, function (e) { out.shareError = (e && e.message) || String(e); return out })
+    if (t.stalled) { t.stalled = false; return Promise.resolve() } // (멈춘 조각을 끊었으면 곧바로 묻는다)
+    t.tries++
+    var ms = navigator.onLine === false ? 0 : Math.min(30000, knob('CB_UPLOAD_RETRY_MS', 1000) * Math.pow(2, Math.min(5, t.tries - 1)))
+    t.state = 'wait'
+    tell(t)
+    return new Promise(function (resolve) {
+      t.wake = function () { clearTimeout(t.waitT); t.wake = null; t.waitT = null; if (t.state === 'wait') t.state = 'run'; resolve() }
+      if (ms) t.waitT = setTimeout(t.wake, ms)
     })
+  }
+  function run(t) {
+    t.state = 'run'
+    t.fails = 0; t.tries = 0; t.stuck = 0
+    var step = function () {
+      if (t.gone) throw uerr('cancel', '뺐어요')
+      if (t.result) return t.result
+      if (!t.session) return startSession(t).then(step)
+      if (t.ask || (t.offset >= t.size && t.size > 0)) return sendPart(t, null).then(onRes)
+      var from = t.offset, to = Math.min(t.size, from + chunkSize())
+      return sendPart(t, t.size ? from : 0, to).then(function (r) { r.sent = to > from; return onRes(r) })
+    }
+    var onRes = function (r) {
+      if (t.gone) throw uerr('cancel', '뺐어요')
+      if (r.status === 200 || r.status === 201) {
+        if (!r.body || !r.body.id) throw uerr('fail', '드라이브의 답을 읽지 못했어요')
+        t.offset = t.size; t.ask = false; t.fails = 0; t.tries = 0
+        tell(t)
+        return finish(t, r.body)
+      }
+      if (r.status === 308) {
+        var m = /bytes=\d+-(\d+)/.exec(r.range || ''), before = t.offset
+        t.offset = m ? Number(m[1]) + 1 : 0
+        t.ask = false
+        // 받은 양이 늘었을 때만 포기 횟수 · 기다림을 처음으로(물음만 되고 같은 조각이 거듭 끊기면 횟수가 쌓여 멈춘다)
+        if (t.offset > before) { t.fails = 0; t.tries = 0 }
+        // (지킴: 조각을 보냈는데 받은 양이 늘지 않기를 거듭하면 — Range 를 못 읽는 등 — 끝없이 돌지 않게 멈춘다)
+        t.stuck = r.sent && t.offset <= before ? t.stuck + 1 : 0
+        if (t.stuck > 5) throw uerr('fail', '드라이브가 받은 양을 알려 주지 않아 멈췄어요')
+        usave(t)
+        tell(t)
+        return step()
+      }
+      if (r.status === 404 || r.status === 410) { // 세션이 없어짐(일주일 · 취소) — 이때만 처음부터
+        t.session = null; t.offset = 0; t.ask = false; t.restarted = true
+        usave(t)
+        tell(t)
+        return step()
+      }
+      var e = driveFail(r.status, r.body)
+      if (!e.retry) throw e
+      t.ask = true
+      return pause(t).then(step)
+    }
+    return Promise.resolve().then(step)
+  }
+  function finish(t, body) {
+    var out = { id: body.id, name: body.name || t.name, url: 'https://drive.google.com/file/d/' + body.id + '/view', shared: false, shareError: '' }
+    var keep = function () { t.result = out; t.file = null; usave(t); udrop(t.key, false); return out } // 다 올렸으면 파일은 지우고 결과만(요청을 보낼 때까지)
+    if (!CFG.domain) return keep()
+    // 회사 도메인 읽기 — 주소를 아는 회사 계정만 연다(찾기에는 안 나옴). 못 주면 그대로 두고 알린다(나만 여는 파일). 토큰이 끝났으면 새로 받을 때까지 기다린다
+    return dfetch(DRIVE_API + '/' + encodeURIComponent(body.id) + '/permissions?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+      body: JSON.stringify({ type: 'domain', role: 'reader', domain: CFG.domain, allowFileDiscovery: false }) })
+      .then(function () { out.shared = true; return keep() }, function (e) { out.shareError = (e && e.message) || String(e); return keep() })
+  }
+  // 같은 파일을 두 탭이 함께 올리지 않게(Web Locks — 없으면 그냥)
+  function locked(t, fn) {
+    try { if (navigator.locks && navigator.locks.request) return navigator.locks.request('cb-upload\n' + t.key, fn) } catch (e) {}
+    return fn()
+  }
+  // 파일 하나 → { id, name, url, shared(회사 읽기 권한을 줬는지), shareError }. onProgress(드라이브가 받은 바이트, { sending, waiting, restarted }).
+  // 같은 파일을 다시 부르면(다시 보내기 · 새로 고침 뒤) 그 세션에서 이어 올린다. opt: { kind: 'file' | 'audio', seconds } — 새로 고침 뒤 되살릴 때 쓴다
+  function upload(file, onProgress, opt) {
+    if (file.size > MAX_BYTES) return Promise.reject(uerr('fail', '5GB 가 넘는 파일은 올릴 수 없어요'))
+    var t = task(file, opt)
+    if (onProgress) t.sub = onProgress
+    tell(t)
+    if (t.result) return Promise.resolve(t.result)
+    if (!t.promise) {
+      t.promise = Promise.resolve(locked(t, function () { return adopt(t).then(function () { tell(t); return run(t) }) })).then(function (out) {
+        t.promise = null; t.state = 'done'; return out
+      }, function (e) {
+        t.promise = null; t.state = 'bad'; t.wake = null
+        if (t.gone) e = t.halted === 'signedout' ? uerr('signedout', '다른 탭에서 로그아웃해 올리기를 멈췄어요 — 다시 로그인한 뒤 보내면 처음부터 올려요.') : uerr('cancel', '뺐어요')
+        throw e
+      })
+    }
+    return t.promise
+  }
+  // 화면이 다시 보이거나 다시 연결되면: 기다리던 작업은 곧바로, 조각이 걸려 있으면 잠시(3초) 보고 그동안 움직이지 않으면 끊고 받은 양을 물어 이어 간다
+  function kick() {
+    var at = Date.now(), wakeMs = knob('CB_UPLOAD_WAKE_MS', 3000)
+    Object.keys(tasks).forEach(function (k) {
+      var t = tasks[k]
+      if (t.wake) { t.fails = 0; t.wake(); return }
+      if (t.xhr) {
+        var x = t.xhr
+        setTimeout(function () { if (t.xhr === x && t.lastAct < at) { t.stalled = true; x.abort() } }, wakeMs)
+      }
+    })
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) kick() })
+  window.addEventListener('pageshow', function (e) { if (e.persisted) kick() })
+  window.addEventListener('online', kick)
+  // 빼기 · 보냄 — 작업을 멈추고 기록 · 파일을 지운다(file 또는 key)
+  function forget(f) {
+    if (!f) return Promise.resolve()
+    var key = typeof f === 'string' ? f : upKey(f)
+    var t = tasks[key]
+    if (t) {
+      t.gone = true
+      delete tasks[key]
+      if (t.xhr) { try { t.xhr.abort() } catch (e) {} }
+      if (t.wake) t.wake()
+    }
+    return udrop(key, true)
+  }
+  // 이 계정이 이 기기에 남긴 올리기(새로 고침 · 다시 열기 뒤 서랍이 되살린다): 파일을 둔 것과 다 올린 것만. 오래된 기록(6일)은 지운다
+  function pendingUploads() {
+    var me = owner()
+    if (!me || !window.indexedDB) return Promise.resolve([])
+    return ureq('meta', 'readonly', function (s) { return s.getAll() }).then(function (rows) {
+      var now = Date.now()
+      rows = rows || []
+      rows.filter(function (m) { return now - (m.touchedAt || m.createdAt || 0) > SESSION_TTL }).forEach(function (m) { udrop(m.key, true) })
+      var mine = rows.filter(function (m) { return m.owner === me && now - (m.touchedAt || m.createdAt || 0) <= SESSION_TTL && !tasks[m.key] })
+      return Promise.all(mine.map(function (m) {
+        if (m.result) return { m: m, b: null }
+        return ureq('blob', 'readonly', function (s) { return s.get(m.key) }).then(function (b) { return { m: m, b: b } }, function () { return { m: m, b: null } })
+      }))
+    }).then(function (list) {
+      return list.filter(function (x) { return x.m.result || x.b }).map(function (x) {
+        var m = x.m, file = null
+        if (x.b) { try { file = new File([x.b], m.name, { type: m.type, lastModified: m.lastModified }) } catch (e) { file = x.b } }
+        return { key: m.key, name: m.name, type: m.type, size: m.size, kind: m.kind || 'file', seconds: m.seconds, offset: m.result ? m.size : (m.offset || 0),
+          result: m.result || null, touchedAt: m.touchedAt || 0, file: file }
+      }).sort(function (a, b) { return a.touchedAt - b.touchedAt })
+    }, function () { return [] })
   }
 
   // (2026-12-19 V-1219-03) 「권한 요청」 — Google 시트 주소를 그 계정으로(authuser) 연다. 볼 권한이 없는 계정에게는 Google 이 「액세스 권한 필요 ·
@@ -591,6 +850,7 @@
   }
   window.CB_SOURCE = { read: read, readQueues: readQueues, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
+    pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f) { return upKey(f) }, // (2026-12-19 이어 올리기)
     accessUrl: accessUrl, signOut: signOut }
 
   // ---------- 설치한 앱: 서비스 워커(앱 껍데기만 — sw.js) ----------
