@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TypeDB와 견주기 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼</title>
+<meta name="description" content="같은 법령을 TypeDB 3으로 옮깁니다. 스키마에 포함 관계 · 역할 · 개수(@card) · 키(@key)를 적고, 위임 사슬을 재귀 함수로 작성합니다. 골든 퀘스천을 TypeQL로 다시 물어 SPARQL과 견줍니다. 6장의 규칙 가운데 TypeDB 스키마가 데이터를 쓸 때 막는 것과 막지 못하는 것을 틀린 데이터로 확인합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/semantic-law/typedb.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="TypeDB와 견주기 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼">
+<meta property="og:description" content="같은 법령을 TypeDB 3으로 옮깁니다. 스키마에 포함 관계 · 역할 · 개수(@card) · 키(@key)를 적고, 위임 사슬을 재귀 함수로 작성합니다. 골든 퀘스천을 TypeQL로 다시 물어 SPARQL과 견줍니다. 6장의 규칙 가운데 TypeDB 스키마가 데이터를 쓸 때 막는 것과 막지 못하는 것을 틀린 데이터로 확인합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/semantic-law/typedb.html">
+<meta property="og:image" content="https://www.uengine.org/docs/semantic-law/img/og-semantic-law.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: IRI, 트리플, owlrl, 속성 경로, 열린 세계, 지정수량, SHACL)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">이론</div><ul>
+<li><a href="why-semantic.html"><span class="n">01</span>시맨틱 웹이 풀려던 문제</a></li>
+</ul>
+<div class="nav-part">준비</div><ul>
+<li><a href="fuseki.html"><span class="n">02</span>준비: Fuseki 띄우기</a></li>
+</ul>
+<div class="nav-part">구축</div><ul>
+<li><a href="to-rdf.html"><span class="n">03</span>법령을 RDF로 옮기기</a></li>
+</ul>
+<div class="nav-part">질의</div><ul>
+<li><a href="sparql.html"><span class="n">04</span>SPARQL로 골든 퀘스천</a></li>
+</ul>
+<div class="nav-part">추론과 검증</div><ul>
+<li><a href="owl.html"><span class="n">05</span>OWL 추론</a></li>
+<li><a href="shacl.html"><span class="n">06</span>SHACL 검증</a></li>
+</ul>
+<div class="nav-part">에이전트</div><ul>
+<li><a href="agent-ask.html"><span class="n">07</span>에이전트 ① 묻기</a></li>
+<li><a href="agent-act.html"><span class="n">08</span>에이전트 ② 하기</a></li>
+</ul>
+<div class="nav-part">비교</div><ul>
+<li><a href="lpg.html"><span class="n">09</span>LPG(Neo4j)와 견주기</a></li>
+<li><a href="typedb.html" class="on" aria-current="page"><span class="n">10</span>TypeDB와 견주기</a></li>
+<li><a href="compare.html"><span class="n">11</span>실측 비교와 고르는 법</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>막히는 곳</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">비교<span class="chap">10</span></div>
+    <h1>TypeDB와 견주기</h1>
+    <article>
+<blockquote>
+<p>같은 법령을 TypeDB 3으로 옮깁니다. 스키마에 포함 관계 · 역할 · 개수(@card) · 키(@key)를 적고, 위임 사슬을 재귀 함수로 작성합니다. 골든 퀘스천을 TypeQL로 다시 물어 SPARQL과 견줍니다. 6장의 규칙 가운데 TypeDB 스키마가 데이터를 쓸 때 막는 것과 막지 못하는 것을 틀린 데이터로 확인합니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/VfNMFjaj2Rw" title="TypeDB와 견주기 — 영상 3:08" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p>TypeDB 컨테이너 · <code>typedb/schema.tql</code> · <code>typedb/load.py</code> · <code>typedb/queries/q1~q5.tql</code> · <code>typedb/README.md</code></p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>TypeDB는 RDF와 LPG 사이 어딘가에 있습니다. 스키마가 먼저 있어야 데이터를 넣을 수 있고(LPG와 다름), 관계는 역할을 가진 n항 관계이며(RDF의 트리플 · LPG의 두 끝 관계와 다름), 추론은 OWL 공리가 아니라 <strong>함수</strong>(<code>fun</code>)로 질의할 때 계산합니다. 그리고 RDF와 달리 <strong>닫힌 세계</strong>입니다. 스키마의 개수 제약은 SHACL처럼 현재 데이터의 개수를 세어 검사합니다.</p>
+<table>
+<thead>
+<tr>
+<th>견줄 것</th>
+<th>RDF + OWL + SHACL</th>
+<th>TypeDB 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>스키마</td>
+<td>있어도 되고 없어도 됨(어휘 · 셰이프는 따로)</td>
+<td>반드시 먼저(엔티티 · 관계 · 속성 · 역할)</td>
+</tr>
+<tr>
+<td>관계</td>
+<td>트리플(이항) + 주석</td>
+<td>n항 관계 · 역할</td>
+</tr>
+<tr>
+<td>추론</td>
+<td>OWL 추론기(물질화) · 속성 경로</td>
+<td>함수(<code>fun</code>, 재귀 가능) — 질의 때 계산</td>
+</tr>
+<tr>
+<td>검증</td>
+<td>SHACL(쓴 뒤 검사 · 쓰기 앞 문지기)</td>
+<td>스키마 제약(@card · @key · @values · @regex)이 쓰기 때</td>
+</tr>
+</tbody>
+</table>
+<p>교재 준비 회차에서는 띄우기 · 스키마 · 적재 · 질의를 한 프롬프트로 맡겼더니 2시간 3분이 걸렸습니다(첫 적재가 10분 넘게 끝나지 않아 원인을 찾는 데 시간을 썼습니다). 그래서 이 장은 프롬프트를 셋으로 나눕니다. 세 프롬프트는 한 세션에서 차례로 입력합니다.</p>
+<h2 id="따라-하기-①-띄우기와-스키마">따라 하기 ① 띄우기와 스키마<a class="anchor" href="#따라-하기-①-띄우기와-스키마" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>새 세션에서 TypeDB를 띄우고 스키마를 쓰게 합니다.</strong> 포트는 각자 비어 있는 번호로 바꿉니다.</p>
+<div class="hl"><pre><span></span><code>마지막으로 같은 법령을 TypeDB 3 으로 옮겨 보자. 먼저 띄우기와 스키마까지.
+1. Docker 로 TypeDB 를 띄워 줘. 공식 문서 · Docker Hub 에서 지금 안정판을 확인해서(rc 판은 피해) 버전을 고정하고, 컨테이너 이름 slrec-typedb, 메모리 2g, 포트는 비어 있는지 확인해서 gRPC 1730 · HTTP 8002 처럼 다른 번호로. 데이터는 이 폴더의 typedb-data/ 에.
+2. 스키마 typedb/schema.tql: 법령 · 조문(조 · 항 · 호 · 목), 포함(상위-하위), 인용, 위임(하위 조문이 상위 조문을 받음), 벌칙(벌칙 조문 → 위반 조항), 그리고 data/extract 의 의무 관계를 n항 관계 하나로(주체 · 상대방 · 근거 조문 역할 + 행위 · 기한 속성). 꼭 있어야 하는 값은 @card · @key 로.
+3. 위임 사슬(법 제19조)을 TypeQL 함수(fun)로 — 재귀가 되면 재귀로. 스키마를 데이터베이스 law 에 올려 줘.
+비밀번호가 든 파일은 출력하지 마. typedb/README.md 에 적고 커밋해.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>띄운 결과를 봅니다.</strong> 이 프롬프트를 실행하는 데 <strong>6분 7초</strong>가 걸렸습니다(커밋 <code>fe5140c</code>).</p>
+<table>
+<thead>
+<tr>
+<th>한 일</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>판 고르기</td>
+<td>Docker Hub의 <code>latest</code>가 3.16.0-rc1과 digest가 같아 <strong><code>typedb/typedb:3.15.0</code>으로 고정</strong>했습니다. GitHub는 rc1을 prerelease로 표시하지 않아 그 표시만 보고 고르면 안 된다고 짚었습니다. 파이썬 드라이버도 3.15.0으로 맞췄습니다</td>
+</tr>
+<tr>
+<td>메모리</td>
+<td>기본 설정에서는 캐시만 1.5GB 가까이 차지해 2GB 메모리로는 빠듯합니다. 캐시를 512MB로 줄였고, 빈 상태에서 약 28MiB를 씁니다</td>
+</tr>
+<tr>
+<td>진단 보고</td>
+<td>사용 지표와 오류를 TypeDB 쪽에 보내는 기능이 기본으로 켜져 있어 껐습니다</td>
+</tr>
+<tr>
+<td>비밀번호</td>
+<td>포트가 <code>0.0.0.0</code>에 열리는데 초기 비밀번호가 <code>password</code>라서 띄우자마자 무작위 값으로 바꿨습니다. 값은 <code>.env</code>의 <code>TYPEDB_PASSWORD</code>에만 있습니다</td>
+</tr>
+</tbody>
+</table>
+<p>스키마 <code>typedb/schema.tql</code>은 이렇게 짰습니다.</p>
+<ul>
+<li><strong>조문</strong> — <code>provision</code>(식별자 <code>pid</code>가 <code>@key</code>) 아래에 조 · 항 · 호 · 목 네 타입을 둡니다.</li>
+<li><strong>관계</strong> — 포함, 인용, 위임(하위 조문이 상위 조문을 받음), 벌칙(벌칙 조문 → 위반 조항)입니다. 법령 → 조는 포함 관계를 특수화한 것이므로 법령은 조만 포함할 수 있습니다.</li>
+<li><strong>규범</strong> — <code>relations.jsonl</code>에 의무뿐 아니라 권한 · 금지도 있어 n항 관계 이름을 <code>norm</code>으로 하고, 역할은 주체 · 상대방 · 근거 조문, 속성은 행위 · 기한 등으로 두었습니다. 의무는 <code>modality "의무"</code>로 구분합니다.</li>
+<li><strong>꼭 있어야 하는 값</strong> — 조의 소속 법령, 항 · 호 · 목의 상위 조문, 규범의 근거 조문 · 행위는 모두 정확히 하나(<code>@card(1)</code>)입니다. 정해진 값만 받는 속성은 <code>@values</code>로 묶었습니다. 9장에서 앱 코드로 검사해야 했던 「조는 소속 법령이 정확히 하나」를 여기서는 <strong>스키마가 직접 강제합니다.</strong></li>
+<li><strong>못 막는 것</strong> — 「항 아래 항」처럼 어떤 단계가 어떤 단계 아래에 와야 하는지에 관한 규칙 위반은 막지 못한다고 README에 적었습니다.</li>
+</ul>
+<p>위임 사슬은 재귀 함수(<code>fun</code>)로 썼습니다. 9장의 Cypher에서는 위아래로 오가는 횟수별로 질의를 나눴지만 여기서는 사슬 길이를 가정하지 않습니다. 처음에는 함수 하나 안에 <code>or</code> 갈래를 두려 했지만 <code>[REP44]</code> 오류로 거절되어 갈래를 함수로 따로 떼어 냈습니다. 임시 데이터베이스에 제19조 사슬을 본뜬 데이터를 넣어 시험하자 함수는 기대한 6개를 돌려줬고, 위임 고리(A → B → A)가 있어도 끝났으며, 제약을 어기는 쓰기 8개는 모두 거절되었습니다.</p>
+</li>
+</ol>
+<h2 id="따라-하기-②-적재">따라 하기 ② 적재<a class="anchor" href="#따라-하기-②-적재" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>같은 세션에서 적재를 맡깁니다.</strong> 「10분 넘게 안 끝나면 멈추고 원인부터」를 꼭 넣습니다.</p>
+<div class="hl"><pre><span></span><code>이제 적재하자. data/*.json 과 extract.py 결과를 TypeDB law 에 넣는 typedb/load.py 를 공식 파이썬 드라이버로 만들어 돌려 줘. 걸린 시간과 엔티티 · 관계 수를 보여 주고, 질의로 넣은 수가 맞는지도 확인해 줘. 적재가 10분 넘게 안 끝나면 멈추고 원인부터 찾아. 커밋해 줘.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>적재 결과를 봅니다.</strong> 이 프롬프트를 실행하는 데 <strong>13분 28초</strong>가 걸렸습니다(커밋 <code>8575a84</code>). 고친 <code>typedb/load.py</code>는 <strong>67초</strong>에 끝났고, 원천에서 센 수와 TypeDB에 <code>reduce $n = count</code>로 물은 수가 30항목 모두 같았습니다.</p>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>시간</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>법령 · 조문</td>
+<td>1.5초</td>
+</tr>
+<tr>
+<td>포함 · 시행 관계(5,508개)</td>
+<td>34.6초</td>
+</tr>
+<tr>
+<td>인용 · 위임 · 벌칙(4,489개)</td>
+<td>30.4초</td>
+</tr>
+<tr>
+<td>행위자 · 규범</td>
+<td>0.5초</td>
+</tr>
+<tr>
+<td>나머지(원천 읽기 · 스키마 · 커밋)</td>
+<td>0.5초</td>
+</tr>
+<tr>
+<td>합계</td>
+<td>67.2초</td>
+</tr>
+</tbody>
+</table>
+<p>넣은 것은 엔티티 5,817개(법령 179 · 조문 5,502 · 행위자 136)와 관계 10,407개(포함 5,502 · 인용 2,875 · 위임 1,282 · 벌칙 332 · 규범 410 · 시행 6)입니다. 수만 맞춰 본 것이 아니라 내용도 표본으로 확인했습니다. 법 제19조 위임 사슬은 SPARQL · Cypher와 같은 조문 7개였고, 법 제33조제1항의 형량과 위반 조항, 법 제15조제2항의 규범도 원천대로 나왔습니다.</p>
+<p><strong>처음 적재는 느렸습니다(4분 4초).</strong> 10분 제한에는 걸리지 않았지만, Claude는 이 데이터 크기에 비해 느리다며 원인을 찾기 위해 시간을 쟀습니다. 관계 100개를 질의 하나에 묶었더니 오히려 느렸습니다. 같은 인용 600개를 묶음 크기만 바꿔 넣어 보니 관계 하나당 1.3ms(하나씩)에서 13ms(100개씩)로 늘었습니다. 질의 하나에서 찾을 조문이 많아질수록 질의 계획을 세우는 비용이 크게 늘어난 것으로 보았습니다. 응답을 기다리지 않고 이어 보내는 방식은 TypeDB가 막아(<code>TSV23</code>) 관계 하나에 질의 하나를 순서대로 보내도록 고쳤습니다. 준비 회차의 원인 추정(대량 쓰기 직후 낡은 통계)과는 다른 원인이었습니다.</p>
+<p>스키마도 한 군데 고쳤습니다. 아직 시행 전인 개정 조문 114개가 현행 조문과 나란히 있는데, 스키마가 「조는 법령 하나」를 강제하므로 이 조문들도 법령에 연결하고, 현행 여부는 꼭 하나 있어야 하는 <code>is-current</code> 속성으로 구분했습니다. RDF 판은 이 조문들을 법령에 연결하지 않았으므로, 「법령 아래」를 묻는 질의에는 <code>has is-current true</code>를 붙여야 RDF와 같은 답이 나옵니다. 용어 언급 · 정의와 별표 · 서식 인용은 스키마에 타입이 없어 넣지 않았습니다. 작업 중 막힌 곳은 세 군데입니다. 조문을 <code>isa provision</code>으로 찾자 타입 추론이 역할을 거절했고, 답을 받기 전에 다음 쓰기 질의를 보내자 앞 답이 끊겼으며, <code>isa entity</code>는 쓸 수 없었습니다.</p>
+</li>
+</ol>
+<h2 id="따라-하기-③-질의와-규칙-시험">따라 하기 ③ 질의와 규칙 시험<a class="anchor" href="#따라-하기-③-질의와-규칙-시험" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>같은 세션에서 골든 퀘스천과 6장 규칙 시험을 맡깁니다.</strong></p>
+<div class="hl"><pre><span></span><code>1. 골든 퀘스천 1~5 를 TypeQL 로(typedb/queries/q1~q5.tql) 돌려서 SPARQL 결과와 같은지 비교해 줘. 위임 사슬 함수로 법 제19조도.
+2. 6장의 규칙 가운데 TypeDB 스키마가 쓰기 때 막는 것과 못 막는 것을 실제로 틀린 데이터를 넣어 보고 표로.
+3. TypeDB Studio 로 볼 수 있게 접속 정보(주소 · 데이터베이스 이름)를 알려 줘.
+typedb/README.md 에 정리하고 커밋해.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>골든 퀘스천을 봅니다.</strong> 이 프롬프트를 실행하는 데 <strong>9분 48초</strong>가 걸렸습니다(커밋 <code>fedc9ea</code>). 다섯 질문과 법 제19조 위임 사슬 모두 SPARQL과 <strong>행 · 칸 · 조문 글까지</strong> 같았습니다. 행 수는 Q1 3 · Q2 4 · Q3 2 · Q4 4 · Q5 10, 위임 사슬 7입니다. 9장 Neo4j에서 한 칸 달랐던 Q4의 「그 밖의 관계기관」도 여기서는 같았습니다.</p>
+<p>TypeQL로 옮기며 막힌 곳은 세 군데입니다.</p>
+<table>
+<thead>
+<tr>
+<th>걸린 점</th>
+<th>어떻게 했나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>or</code> 갈래 안에 <code>$prov is $duty</code>를 쓰자 TypeDB가 스스로 버그라고 밝히는 오류(<code>[QPL1] … (this is a bug!)</code>)</td>
+<td>관계 패턴으로 다시 묶어 피함(준비 회차 SL-24와 같음)</td>
+</tr>
+<tr>
+<td>일부 갈래에서만 묶인 변수는 갈래 밖에서 쓸 수 없음(<code>[REP44]</code>)</td>
+<td>SPARQL의 「갈래마다 OPTIONAL」을 「바깥 <code>try</code> + 역할 조건」으로 바꾸고, 변수를 모든 갈래에서 묶음</td>
+</tr>
+<tr>
+<td>Q5가 1.8초로 유독 느립니다</td>
+<td>조 698개의 <code>pid</code>를 모두 꺼낸 뒤 거르는 방식이었습니다. 갈래마다 <code>pid</code>를 상수로 적자 몇 ms로 줄었습니다</td>
+</tr>
+</tbody>
+</table>
+<p>질문 셋 이상에 쓰이는 판단(「이 법 아래 조문인가」, 「상위 · 하위 조문」)은 스키마 함수 8개로 옮겼습니다. RDF에서 위임을 <code>eli:based_on</code>과 <code>law:delegatesPowerUnder</code> 두 가지로 나누던 기준도 함수가 질의할 때 적용합니다. 이미 있는 데이터베이스에 함수를 다시 정의할 수는 없어서(<code>FUN5</code>) <code>schema.tql</code>을 고치면 <code>load.py</code>로 <code>law</code>를 다시 만들어야 합니다(약 65초).</p>
+</li>
+<li>
+<p><strong>6장 규칙 시험을 봅니다.</strong> Claude는 임시 데이터베이스 <code>law-rules</code>에 틀린 데이터 17건을 넣어 봤습니다. <strong>쓰기 때 막힌 것이 11건, 통과한 것이 6건</strong>입니다.</p>
+<table>
+<thead>
+<tr>
+<th>6장 규칙</th>
+<th>막힘</th>
+<th>통과(못 막음)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 조는 소속 법령이 정확히 하나</td>
+<td>법령 0개 · 2개, 조 아래 조</td>
+<td>—</td>
+</tr>
+<tr>
+<td>1′ 시점 판본 조</td>
+<td>—</td>
+<td>시행일 없는 시점 판본 조</td>
+</tr>
+<tr>
+<td>2 항 · 호 · 목은 맞는 단계의 상위 조문 하나 아래</td>
+<td>상위 없는 항, 상위 둘인 호, 법령 바로 아래 항, 목 아래 목</td>
+<td>항 바로 아래 목, 항 아래 항</td>
+</tr>
+<tr>
+<td>3 위임 · 처벌 대상은 실제로 있는 조문</td>
+<td>벌칙 대상이 법령, 한쪽 역할만 있는 위임, 위임 받는 조문 지우기, 법령의 시행 대상이 조문</td>
+<td>없는 조문을 가리키는 위임</td>
+</tr>
+<tr>
+<td>4 현행 조문은 글이나 하위 조문이 있다</td>
+<td>—</td>
+<td>빈 글, 글도 하위 조문도 없음</td>
+</tr>
+<tr>
+<td>5 매뉴얼 점검 항목</td>
+<td>(이 스키마에는 점검 항목이 없어 해당 없음)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>막는 것은 개수와 타입 위반입니다.</strong> 개수(<code>@card</code>)는 커밋할 때(<code>[CNT5] … found 0</code>), 타입(<code>plays</code> 등)은 질의를 분석할 때(<code>[INF11]</code>) 거절합니다. 조문을 지워 관계가 한쪽만 남는 것도 막힙니다. 5장 OWL이 열린 세계라서 잡지 못했던 「소속 법령 0개 · 2개」를 TypeDB는 닫힌 세계로 세어 막습니다.</li>
+<li><strong>막지 못하는 것은 둘을 비교하거나 「또는」이 들어간 규칙의 위반입니다.</strong> 상위 조문의 단계가 맞는지, 「글 또는 하위 조문」, 조건부로 필요한 값이 그렇습니다. 이런 위반은 데이터를 쓴 뒤 검사 질의로 찾습니다(실제 <code>law</code>에서는 모두 0건).</li>
+<li><strong>가장 조심할 것</strong> — 없는 조문을 가리키는 쓰기는 <strong>오류 없이 0건</strong>으로 끝납니다. 보낸 수와 넣은 수를 견줘야만 알 수 있습니다.</li>
+<li>빈 글은 <code>@regex(".+")</code>를 더한 스키마에서 막혔습니다(지금 <code>law</code> 스키마에는 넣지 않음).</li>
+<li>SHACL과 달리 TypeDB는 커밋할 때 <strong>첫 위반에서 멈춥니다.</strong> SHACL처럼 위반 목록을 한 번에 받을 수는 없습니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>TypeDB Studio로 볼 준비를 합니다.</strong> Claude가 알려 준 접속 정보입니다. 비밀번호는 각자 정한 값(<code>.env</code>의 <code>TYPEDB_PASSWORD</code>)입니다.</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>주소(Studio, HTTP)</td>
+<td><code>http://127.0.0.1:8002</code></td>
+</tr>
+<tr>
+<td>주소(Console · 드라이버, gRPC)</td>
+<td><code>127.0.0.1:1730</code>(TLS 끔)</td>
+</tr>
+<tr>
+<td>사용자 · 데이터베이스</td>
+<td><code>admin</code> · <code>law</code></td>
+</tr>
+</tbody>
+</table>
+<p>웹 Studio는 <code>https://studio.typedb.com/connect?address=http://127.0.0.1:8002&amp;username=admin</code>으로 엽니다. Claude는 서버 쪽(버전 3.15.0 응답, 로그인, <code>law</code> 보임, 브라우저 접속 허용)만 확인했고 Studio 화면은 열어 보지 않았습니다. 이 영상에서도 Studio 화면은 찍지 않았습니다. 웹판은 https라서 브라우저가 로컬 http 서버 연결을 막을 수 있으니, 막히면 데스크톱판을 씁니다(<a href="troubleshooting.html">부록</a>).</p>
+</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>latest</code>를 받았더니 rc 판입니다</strong> — 「Docker Hub와 릴리스 페이지를 확인해서 안정판으로 고정해 줘」라고 시킵니다.</li>
+<li><strong>적재가 오래 걸립니다</strong> — 「10분 넘게 안 끝나면 멈추고 원인부터 찾아」를 프롬프트에 넣습니다. 이 회차는 묶음 질의(관계 100개씩)가 원인이었고, 준비 회차는 대량 쓰기 직후의 낡은 통계로 보였습니다.</li>
+<li><strong>넣었는데 0건입니다</strong> — match가 비면 오류 없이 아무것도 넣지 않습니다. 「종류마다 보낸 수와 넣은 수를 견줘 줘」라고 시킵니다.</li>
+<li><strong><code>[QPL1] … (this is a bug!)</code></strong> — <code>or</code> 갈래 안의 <code>is</code>를 관계 패턴으로 바꾸게 합니다.</li>
+<li><strong>스키마를 고쳤더니 <code>FUN5</code></strong> — 함수는 다시 정의할 수 없습니다. 데이터베이스를 다시 만들게 합니다.</li>
+</ul>
+</div>
+<h2 id="이-교재를-찍은-환경">이 교재를 찍은 환경<a class="anchor" href="#이-교재를-찍은-환경" title="Permanent link">#</a></h2>
+<ul>
+<li>영상: 2026년 12월 19일, Claude Code 2.1.341 · Opus 5.5(노력 수준 medium) · 자동 모드. TypeDB 3.15.0(<code>slrec-typedb</code>, gRPC 1730 · HTTP 8002, 메모리 2GB), 파이썬 드라이버 3.15.0. ① 띄우기 · 스키마 6분 7초 · $1.81, ② 적재 13분 28초 · $1.42, ③ 질의 · 규칙 시험 9분 48초 · $2.93(API 요금 환산은 세션 기록의 토큰 수로 계산). 이 장의 답은 처음부터 한국어로 나왔습니다.</li>
+<li>교재 준비 회차(헤드리스): 세 가지를 한 프롬프트로 — 모델 작업 24분, 실제 경과 시간 2시간 3분, $5.74. 준비 회차의 스키마는 용어 층까지 넣어 엔티티 6,391 · 관계 17,865였고, 틀린 데이터 33가지 시험은 질의 때 거절 13 · 커밋 때 거절 13 · 오류 없이 0건 2 · 막지 못함 5였습니다. 회차마다 Claude가 고른 스키마가 달라 숫자는 다르지만, 「개수와 타입은 막고, 다른 조문의 상태를 봐야 하는 규칙은 못 막으며, 없는 대상은 조용히 0건」이라는 결론은 같았습니다.</li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>1. TypeDB 스키마가 쓰기 때 막은 것과 못 막은 것은 무엇인가요?</summary>
+<p>개수(<code>@card</code>)와 타입(역할 · <code>plays</code>)에 관한 규칙 위반은 막았습니다. 소속 법령이 0개 · 2개인 조, 상위가 없거나 둘인 항 · 호, 법령을 벌칙 대상으로 쓴 것 등입니다. 상위 조문의 단계가 맞는지 비교하거나 「글 또는 하위 조문」처럼 「또는」이 들어간 규칙의 위반은 막지 못했습니다. 이런 위반은 데이터를 쓴 뒤 검사 질의로 찾았습니다.</p>
+</details>
+<details class="answer">
+<summary>2. 없는 조문을 가리키는 위임을 넣으면 어떻게 되나요? 왜 위험한가요?</summary>
+<p>match가 아무것도 찾지 못해 insert가 한 번도 실행되지 않고, 오류 없이 0건으로 끝납니다. 성공처럼 보이므로 보낸 수와 넣은 수를 견주지 않으면 데이터가 빠진 것을 알 수 없습니다.</p>
+</details>
+<details class="answer">
+<summary>3. 5장의 OWL, 6장의 SHACL, 이 장의 TypeDB는 「조는 소속 법령이 정확히 하나」를 각각 어떻게 다뤘나요?</summary>
+<p>OWL은 열린 세계라서 소속 법령이 없으면 이름을 알 수 없는 법령이 있다고 보고, 둘이면 두 법령이 같다고 결론 내려 위반을 잡지 못했습니다. SHACL은 닫힌 세계로 세어 위반 보고서를 냈습니다(쓴 뒤 검사 또는 쓰기 앞 문지기). TypeDB는 스키마의 <code>@card(1)</code>로 커밋할 때 막았고, 첫 위반에서 멈춥니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="lpg.html"><span>이전</span>LPG(Neo4j)와 견주기</a><a class="next" href="compare.html"><span>다음</span>실측 비교와 고르는 법</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 19일 Apache Jena Fuseki 6.4.0(Docker), Claude Code 2.1.341(Opus 5.5)로 국가법령정보센터의 위험물 법령 PDF 9종을 실제로 변환 · 적재 · 질의 · 추론 · 검증해 얻었습니다. 모델이 쓰는 문장 · 질의 · 코드와 걸리는 시간은 실행할 때마다 달라질 수 있고, 법령 해석은 반드시 원문으로 확인해야 합니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-띄우기와-스키마">따라 하기 ① 띄우기와 스키마</a></li><li><a href="#따라-하기-②-적재">따라 하기 ② 적재</a></li><li><a href="#따라-하기-③-질의와-규칙-시험">따라 하기 ③ 질의와 규칙 시험</a></li><li><a href="#이-교재를-찍은-환경">이 교재를 찍은 환경</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
