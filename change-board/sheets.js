@@ -330,7 +330,14 @@
       return fetch(API + encodeURIComponent(CFG.sheetId) + path, { headers: { Authorization: 'Bearer ' + a.access_token } })
     }).then(function (r) {
       if (r.status === 401) { dropToken(); return api(path) }
-      if (r.status === 403 || r.status === 404) throw new Error('이 시트를 볼 권한이 없어요 — 시트 주인에게 공유를 부탁해 주세요.')
+      // (2026-12-19 V-1219-03) 권한 없음 — 화면이 빈 보드 대신 안내 · 「권한 요청」(Google 시트의 공식 「액세스 요청」 화면)을 보이도록
+      // 까닭 낱말(code)과 HTTP 상태를 붙인다. Sheets API 는 공유받지 않은 사람에게 403, 없는 시트(지워짐 · 주소가 바뀜)에 404 를 준다
+      if (r.status === 403 || r.status === 404) {
+        var e = new Error(r.status === 404 ? '이 시트를 찾지 못했어요 — 볼 권한이 없거나 시트 주소가 바뀌었어요.' : '이 시트를 볼 권한이 없어요 — 시트 주인에게 공유를 부탁해 주세요.')
+        e.code = 'no-access'
+        e.status = r.status
+        throw e
+      }
       if (!r.ok) return r.text().then(function (t) { throw new Error('시트 API ' + r.status + ': ' + t.slice(0, 160)) })
       return r.json()
     })
@@ -572,8 +579,15 @@
     })
   }
 
+  // (2026-12-19 V-1219-03) 「권한 요청」 — Google 시트 주소를 그 계정으로(authuser) 연다. 볼 권한이 없는 계정에게는 Google 이 「액세스 권한 필요 ·
+  // 액세스 요청」 화면을 보이고, 거기서 보낸 요청은 Google 이 시트 주인에게 메일로 알린다(권한은 주인이 준다 — 대시보드는 아무것도 바꾸지 않음)
+  function accessUrl() {
+    var u = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CFG.sheetId || '') + '/edit'
+    return auth && auth.me && auth.me.email ? u + '?authuser=' + encodeURIComponent(auth.me.email) : u
+  }
   window.CB_SOURCE = { read: read, readQueues: readQueues, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
-    grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME } }
+    grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
+    accessUrl: accessUrl, signOut: signOut }
 
   // ---------- 설치한 앱: 서비스 워커(앱 껍데기만 — sw.js) ----------
   function registerSW() {
