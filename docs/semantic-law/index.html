@@ -60,6 +60,11 @@
 </ul>
 <div class="nav-part">비교</div><ul>
 <li><a href="lpg.html"><span class="n">09</span>LPG(Neo4j)와 견주기</a></li>
+<li><a href="typedb.html"><span class="n">10</span>TypeDB와 견주기</a></li>
+<li><a href="compare.html"><span class="n">11</span>실측 비교와 고르는 법</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>막히는 곳</a></li>
 </ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
   <main class="doc">
     <div class="crumb">시작하기<span class="chap"></span></div>
@@ -101,12 +106,12 @@
 </tr>
 <tr>
 <td>그 위의 에이전트는 LPG 위의 에이전트와 무엇이 다른가</td>
-<td>같은 질문에는 같은 답이 나옵니다(골든 퀘스천 필수 조항 모두). 차이는 <strong>규칙과 추론을 어디에 두느냐</strong>입니다. RDF는 표준 셰이프(SHACL)와 공리를 데이터 옆에 두어 쓰기 전에 막고(나쁜 쓰기 9/10), LPG는 질의 패턴과 앱 코드에 둡니다(Community 제약만으로는 1/10). 에이전트가 읽은 문맥은 RDF 13.7천 자 · Neo4j 39.5천 자였습니다(준비 회차)</td>
+<td>같은 질문에는 같은 답이 나옵니다(골든 퀘스천의 필수 조항을 모두 찾음). 차이는 <strong>규칙과 추론을 어디에 두느냐</strong>입니다. RDF는 표준 셰이프(SHACL)와 공리를 데이터 옆에 두어 잘못된 쓰기를 사전에 막고(나쁜 쓰기 9/10), LPG는 질의 패턴과 앱 코드에 둡니다(Community 제약만으로는 1/10). 에이전트가 읽은 문맥은 RDF 13.7천 자 · Neo4j 39.5천 자였습니다(준비 회차)</td>
 <td>7~9장</td>
 </tr>
 <tr>
 <td>TypeDB와는 어떻게 다른가</td>
-<td>10장에서 실측합니다(준비 중)</td>
+<td>스키마를 먼저 세우는 <strong>닫힌 세계</strong>입니다. 개수(<code>@card</code>)와 타입 위반은 쓰기 때 막지만(녹화 회차 틀린 데이터 17건 중 11건), 다른 조문의 상태를 봐야 하거나 「또는」이 들어간 규칙의 위반은 막지 못하고, 없는 대상을 가리키는 쓰기는 오류 없이 0건으로 끝납니다. 추론은 OWL 공리가 아니라 <strong>재귀 함수</strong>로 질의할 때 계산합니다(위임 사슬 7개). 골든 퀘스천 답은 SPARQL과 같았습니다</td>
 <td>10~11장</td>
 </tr>
 </tbody>
@@ -176,21 +181,21 @@
 </tr>
 <tr>
 <td><a href="lpg.html">9. LPG(Neo4j)와 견주기</a></td>
-<td>같은 질문을 Neo4j와 Cypher로</td>
-<td>Neo4j MCP</td>
+<td>같은 질문 · 추론을 Cypher로, SHACL 규칙을 제약으로, RDF를 n10s로</td>
+<td>Neo4j 5.26 · Cypher · n10s</td>
 </tr>
 <tr>
-<td>10. TypeDB와 견주기 (준비 중)</td>
-<td>스키마 상속 · 함수로 하는 추론, 닫힌 세계</td>
-<td>TypeDB 3</td>
+<td><a href="typedb.html">10. TypeDB와 견주기</a></td>
+<td>개수 · 역할을 적은 스키마, 재귀 함수로 하는 추론, 닫힌 세계</td>
+<td>TypeDB 3.15 · TypeQL</td>
 </tr>
 <tr>
-<td>11. 실측 비교와 고르는 법 (준비 중)</td>
+<td><a href="compare.html">11. 실측 비교와 고르는 법</a></td>
 <td>세 방식의 정답률 · 시간 · 비용, 언제 무엇을</td>
 <td></td>
 </tr>
 <tr>
-<td>부록 · 막히는 곳 (준비 중)</td>
+<td><a href="troubleshooting.html">부록 · 막히는 곳</a></td>
 <td>설치 · 실행 · 질의 중 막힌 곳과 조치</td>
 <td></td>
 </tr>
@@ -380,6 +385,24 @@
 <td>Cypher 골든 퀘스천 · 추론 · 제약 · n10s</td>
 <td>13분 0초 · 46턴 · $3.10</td>
 <td>14분 26초 · $4.68</td>
+</tr>
+<tr>
+<td>10</td>
+<td>TypeDB 띄우기 · 스키마</td>
+<td>세 가지를 한 번에: 모델 작업 24분 · 실제 경과 시간 2시간 3분 · 82턴 · $5.74</td>
+<td>6분 7초 · $1.81</td>
+</tr>
+<tr>
+<td>10</td>
+<td>TypeDB 적재</td>
+<td>(위와 같은 프롬프트)</td>
+<td>13분 28초 · $1.42</td>
+</tr>
+<tr>
+<td>10</td>
+<td>TypeQL 골든 퀘스천 · 규칙 시험</td>
+<td>(위와 같은 프롬프트)</td>
+<td>9분 48초 · $2.93</td>
 </tr>
 </tbody>
 </table>
