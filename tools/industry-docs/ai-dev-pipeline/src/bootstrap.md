@@ -91,7 +91,7 @@ wsl --install -d Ubuntu
 !!! note "사람이 할 일 — WSL을 계속 켜 두기"
     **무엇을:** 일하는 동안 Ubuntu 창(또는 그 안의 Claude Code)을 열어 둡니다. **왜:** Windows는 WSL 창을 모두 닫으면 잠시 뒤 WSL을 멈춥니다. 그동안에는 1분마다 도는 수집기도 쉬고, 대시보드에서 누른 일은 시트에 쌓였다가 다시 켜면 처리됩니다. 수집기를 systemd 타이머로 돌리려면 Ubuntu에서 systemd를 켭니다(`/etc/wsl.conf`의 `[boot]` `systemd=true` → PowerShell `wsl --shutdown` 뒤 다시 열기). 켜지 않으면 crontab으로 돌고, 창을 열 때마다 `sudo service cron start`가 필요합니다.
 </li>
-<li markdown="block">**WSL을 쓸 수 없으면 PowerShell로 직접 설치합니다.** `install.ps1`이 `install.sh`와 같은 여섯 단계(준비물 · 메모리 씨앗 · 영상 도구 · `.env` · 상태 폴더 · 저장소 목록 견본)를 진행합니다. 이 길은 아직 실제 Windows에서 처음부터 끝까지 돌려 보지 않았습니다(2026-12-19 기준 — 확인되면 이 문장을 뺍니다). WSL2 길은 같은 Ubuntu 컨테이너에서 설치부터 1분마다 실행까지 확인했습니다.
+<li markdown="block">**WSL을 쓸 수 없으면 PowerShell로 직접 설치합니다.** `install.ps1`이 `install.sh`와 같은 여섯 단계(준비물 · 메모리 씨앗 · 영상 도구 · `.env` · 상태 폴더 · 저장소 목록 견본)를 진행합니다. 이 길은 GitHub Actions의 Windows(Windows PowerShell 5.1)에서 `install.ps1` → 점검(`doctor.ps1`) → 수집기 시험 → 작업 스케줄러 등록 · 한 회차 실행 · 해제까지 처음부터 끝까지 확인했습니다(2026-12-19). WSL2 길은 같은 Ubuntu 컨테이너에서 설치부터 1분마다 실행까지 확인했습니다.
 
 ```powershell
 winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli
