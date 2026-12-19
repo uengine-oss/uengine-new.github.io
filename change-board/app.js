@@ -61,7 +61,7 @@
     '거절', // (약속 v1.5 — 걸려 있는 거절 「<문서> · <시각> · <그룹> · <이름> · [고침 <시각> · ]까닭: <까닭>」)
     '반영', // (약속 v1.6 — Accept 하면 운영에 나가는 것: 항목마다 「<종류> · <대상> · <병합 전|병합 뒤> · <상태>[ · <메모>]」, 꼴이 틀리면 「꼴 틀림 · <까닭>」)
     '연구', // (약속 v1.8 — 추가 연구: 「<요청됨|진행 중|가능|조건부 가능|불가|중단> · <시각>[ · <이름>]」)
-    '정리', // (약속 v1.8.1 — 작업 트리 정리: 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「지우지 못함(<까닭>)」)
+    '정리', // (약속 v1.8.1 — 작업 트리 정리: 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「정리 남음(<까닭>)」(2026-12-19 전 수집기는 「지우지 못함(<까닭>)」))
     '영상 만들기', // (약속 v1.10 — 「있음 · N편」 · 「없음」 · 「<요청됨|만드는 중|못 만듦> · <시각>[ · <메모>]」)
     '유형', '요청자', '재작업'] // (약속 v1.13 — 유형(시트 주인이 고를 수 있음) · 요청자 이름 · 재작업 횟수)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
@@ -279,7 +279,7 @@
     const text = str(o.text)
     if (!text) return null
     const state = ['removed', 'kept', 'pruned'].includes(str(o.state)) ? str(o.state)
-      : text.startsWith('지우지 못함') ? 'kept' : text.startsWith('작업 트리 정리됨') ? 'pruned' : 'removed'
+      : (text.startsWith('정리 남음') || text.startsWith('지우지 못함')) ? 'kept' : text.startsWith('작업 트리 정리됨') ? 'pruned' : 'removed'
     return { state, text, backup: str(o.backup), gone: text.includes('보관본 지남') }
   }
   // (v1.8) 추가 연구 — 스냅숏 research { state, at, name, report } · 시트 「연구」 칸 「<상태> · <시각>[ · <이름>]」(수집기가 record.md 「## 연구」 마지막 줄에서)
@@ -634,12 +634,15 @@
       ]),
     ])
   }
-  // (v1.8.1) 버림 · 종료 카드: 작업 트리를 지웠는지(지우지 못했으면 빨강 — 까닭은 title · 자세히 보기에)
+  // (v1.8.1) 버림 · 종료 카드: 작업 트리를 지웠는지. (2026-12-19) 아직 못 지운 버림은 「정리 남음」(노랑 — 단계는 버림, 쓰는 프로세스가
+  // 끝나면 수집기가 다시 지움 · 까닭은 title · 자세히 보기에)
+  const KEPT_HINT = '쓰는 프로세스가 끝나면 수집기가 5분마다 다시 지워 봐요'
   function cleanupPill(c) {
     const x = c.cleanup
     if (!x) return null
-    return el('span', { class: 'pill cl' + (x.state === 'kept' ? ' bad' : ''), 'data-cleanup': x.state, title: '작업 트리 정리 — ' + x.text,
-      text: x.state === 'kept' ? '지우지 못함' : x.text })
+    return el('span', { class: 'pill cl' + (x.state === 'kept' ? ' wait' : ''), 'data-cleanup': x.state,
+      title: '작업 트리 정리 — ' + x.text + (x.state === 'kept' ? ' · ' + KEPT_HINT : ''),
+      text: x.state === 'kept' ? '정리 남음' : x.text })
   }
   // (v1.8) 연구 상태 배지 — 요청됨 · 진행 중 · 끝: 가능 · 조건부 가능 · 불가 · 중단
   function researchLabel(r) { return r.state === '요청됨' ? '연구 요청됨' : r.state === '진행 중' ? '연구 진행 중' : '연구 끝: ' + r.state }
@@ -904,7 +907,8 @@
     if (c.branch) put('브랜치', [el('span', { class: 'mono', text: c.branch }), copyBtn(c.branch, '브랜치 이름')])
     if (c.cleanup) { // (v1.8.1) 버리거나 끝나서 지운 작업 트리 · 가지 — 보관본은 이 맥에 14일
       const x = c.cleanup
-      put('작업 트리 정리', [el('span', { class: 'cl-text' + (x.state === 'kept' ? ' bad' : ''), 'data-cleanup-text': x.state, text: x.text }),
+      put('작업 트리 정리', [el('span', { class: 'cl-text' + (x.state === 'kept' ? ' wait' : ''), 'data-cleanup-text': x.state, text: x.text }),
+        x.state === 'kept' ? el('span', { class: 'faint small cl-hint', text: KEPT_HINT }) : null,
         x.backup ? el('span', { class: 'mono cl-backup', text: x.backup }) : null,
         x.state !== 'kept' && !x.gone ? copyBtn('python3 tools/restore-dropped.py ' + c.key, '되살리는 명령') : null])
     }
