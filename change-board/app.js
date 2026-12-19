@@ -96,6 +96,7 @@
     asks: [], qa: [], queuesOn: false, qSig: null, qRead: 0, qLoading: false, space: 'changes', qMsg: {}, qaOpen: {}, justRead: {}, sendingDec: {},
     // (v1.13) 「통계」 · 「검수자 평가」 탭(null = 탭 없음 · 옛 수집기) · 거르기(기간 · 요청자 · 유형)
     stats: null, reviewers: null, period: 'all', requester: '', type: '',
+    throughput: null, tpSel: null, // (v1.21) 「처리 현황」 탭(null = 탭 없음) · 누른 칸 { unit, from, kind, type }
   }
   const $ = (id) => document.getElementById(id)
 
@@ -342,7 +343,8 @@
       // (v1.13) 스냅숏의 stats · reviewers(수집기 people 이 만든 그대로)
       stats: Array.isArray(snap.stats) ? snap.stats.map(normStat).filter(Boolean) : null, reviewers: Array.isArray(snap.reviewers) ? snap.reviewers.map(normReviewer).filter(Boolean) : null,
       scout: Array.isArray(snap.scout) ? snap.scout.map(normScout).filter(Boolean) : null, // (v1.14) 조사
-      requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null } // (v1.20) 요청 장부
+      requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null, // (v1.20) 요청 장부
+      throughput: tpFromSnap(snap.throughput) } // (v1.21) 처리 현황
   }
   function fromSheet(raw) {
     const rows = raw.change || []
@@ -369,7 +371,8 @@
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
       stats: raw.stats ? statsFromSheet(raw.stats) : null, reviewers: raw.reviewers ? reviewersFromSheet(raw.reviewers) : null, // (v1.13)
       scout: parseQueue(raw.scout, SCOUT_COLS, normScout), // (v1.14) 조사
-      requests: parseQueue(raw.requests, REQ_COLS, normReq) } // (v1.20) 요청 장부
+      requests: parseQueue(raw.requests, REQ_COLS, normReq), // (v1.20) 요청 장부
+      throughput: raw.throughput ? tpFromSheet(raw.throughput) : null } // (v1.21) 처리 현황
   }
   // 「받은 사건」: 머리 이름으로 칸을 찾는다(없으면 약속 순서). 처리 결과는 수집기가 쓴 글 그대로 — 「실패: …」로 시작하면 실패
   function parseEvents(rows) {
@@ -3615,6 +3618,7 @@
     renderVideoStats(list)
     renderReviewerTable()
     renderStatsFoot()
+    renderThroughput() // (v1.21) 처리 현황 — 저장소 · 유형 · 요청자 거르기만 따름
   }
   // (v1.15) 같은 이슈 묶음 — 뿌리(처음 change)마다 뒤에 온 change 수 · 갈래 · 까닭 · 난제 · 조사, 누르면 펼침(뿌리 · 뒤에 온 change 줄)
   function renderSameIssues(list) {
@@ -3781,6 +3785,240 @@
         '난제 = 묶음에 끝나지 않은 change 가 있거나, 끝난 뒤 30일 안에 같은 이슈가 다시 왔거나, 묶음 재작업이 2회 이상인 것입니다. 조사 에이전트가 새벽 5시에 Gemini Deep Research 로 다른 제품 · 오픈소스 · 연구의 해법을 먼저 찾습니다(새 재작업이 오기 전에는 같은 묶음을 다시 조사하지 않습니다).' : null,
       el('br'), el('b', null, '유형 '), 'change 마다 하나(' + TYPES.map((t) => t === '문서 · 영상' ? '「문서 · 영상」' : t).join(' · ') + ')입니다. 시트 「변경」의 「유형」 칸에서 고른 값을 먼저 따릅니다. 그다음은 proposal 의 「- 유형:」 줄, 마지막은 이 맥의 types.json(작업자가 proposal 을 읽고 정한 것)을 따릅니다.',
       el('br'), el('b', null, '영상 '), '홍보하지 않는 change(결함 수정 같은 것)의 영상은 보고 확인만 한 뒤 제작 파일을 바로 지웁니다. 지웠다는 줄이 없으면 그 change 는 「모름」으로 셉니다.'])
+  }
+
+  /* ── (v1.21) 처리 현황 — 일별(최근 14일) · 주별(최근 8주), 한국 시각 · 주는 월요일부터 ── */
+  // 수집기 throughput(스냅숏) · 시트 「처리 현황」 탭(없으면 칸을 숨김 — 옛 수집기). 칸 숫자는 사건 줄로 다시 센다 — 저장소 · 유형 · 요청자
+  // 거르기를 따르게(기간 · 찾기는 따르지 않음 — 이 칸의 기간은 늘 최근 14일 · 8주). 정의는 수집기 throughput.py 와 같다.
+  const TP_KINDS = ['구현 끝', '재검수', '검수', '버림', '홍보 게시', '홍보 안 함']
+  const TP_TYPES = ['기능 추가', '개선', '결함 수정', '운영', '문서 · 영상', '조사', NO_TYPE] // 요청 원문 순서(기능 · 기능 개선 · 오류 수정 …)
+  const TP_COLS = ['구분', '기간', '시작', '끝', '기록'].concat(TP_KINDS, TP_TYPES, ['사건'])
+  const TP_HELP = {
+    '구현 끝': '처음 검수를 요청한 날(처음 결과가 나온 때) — change 하나는 한 번',
+    '재검수': '피드백 · 재작업 · 병합 실패를 고친 뒤 다시 한 검수 요청 — 회차마다',
+    '검수': 'Accept 해서 병합 · archive 까지 된 날',
+    '버림': '버린 change(대시보드 버림 · proposal 거절 · 병합 없이 닫힌 PR)',
+    '홍보 게시': '홍보가 홈페이지에 반영된 날',
+    '홍보 안 함': '「홍보 안 함」을 고른 날',
+  }
+  const TP_NO_RR = ['비었음', '일부', '재검수 모름'] // 단계 기록 전 — 재검수는 모름(0 이 아님)
+  const TP_COVER_KO = { '비었음': '기록 없음', '일부': '일부', '재검수 모름': '재검수 모름', '재검수 일부': '재검수 일부' }
+  const TP_DOW = '일월화수목금토'
+  const tpMonday = (d) => dayOf(weekStart(parseTime(d))) // 'YYYY-MM-DD'(한국 시각 날) → 그 주 월요일 — 주별 재작업률과 같은 weekStart
+  const tpOf = (unit, x) => (unit === '일' ? x.day : x.week)
+  function tpEvent(x) {
+    const at = parseTime(x.at), key = str(x.key), kind = str(x.kind)
+    if (!KEY_LIKE.test(key) || !TP_KINDS.includes(kind) || !isFinite(at)) return null
+    const day = dayOf(at)
+    return { at, kind, key, repoShort: str(x.repoShort) || key.split('/')[0], type: normType(x.type), day, week: tpMonday(day) }
+  }
+  function tpPeriod(p) {
+    const unit = str(p.unit), from = str(p.from), coverText = str(p.coverText)
+    if ((unit !== '일' && unit !== '주') || !/^\d{4}-\d{2}-\d{2}$/.test(from)) return null
+    return { unit, from, to: str(p.to) || from, label: str(p.label) || from, cover: str(p.cover) || str(coverText.split(' · ')[0]), coverText }
+  }
+  function tpFromSnap(o) {
+    if (!o || !Array.isArray(o.periods)) return null
+    return { periods: o.periods.map(tpPeriod).filter(Boolean), events: (o.events || []).map(tpEvent).filter(Boolean) }
+  }
+  // 시트: 2행부터 첫 빈 「구분」까지(그 아래 「읽는 법」은 읽지 않음). 사건 줄은 주 줄에 다시 나오므로 (칸 · key · 시각)으로 하나만
+  function tpFromSheet(rows) {
+    const periods = [], events = [], seen = {}
+    for (const g of tabRows(rows, TP_COLS)) {
+      if (!str(g['구분'])) break
+      const p = tpPeriod({ unit: g['구분'], label: g['기간'], from: g['시작'], to: g['끝'], coverText: g['기록'] })
+      if (p) periods.push(p)
+      lines(g['사건']).forEach((l) => {
+        const q = l.split(' · ')
+        const id = q.slice(0, 3).join('|')
+        if (q.length < 3 || seen[id]) return
+        seen[id] = 1
+        const x = tpEvent({ kind: q[0], key: q[1], at: q[2], type: q.slice(3).join(' · ') })
+        if (x) events.push(x)
+      })
+    }
+    return { periods, events }
+  }
+  function tpEvents() {
+    return ((S.throughput || {}).events || []).filter((x) => (!S.repo || x.repoShort === S.repo) && typeOk(x.type) &&
+      (!S.requester || (statOf(x.key) || {}).requester === S.requester))
+  }
+  function tpCount(p, evs) {
+    const mine = evs.filter((x) => tpOf(p.unit, x) === p.from), c = {}, ty = {}
+    TP_KINDS.forEach((k) => { c[k] = 0 })
+    TP_TYPES.forEach((t) => { ty[t] = 0 })
+    mine.forEach((x) => { c[x.kind]++; if (x.kind === '검수') ty[x.type || NO_TYPE]++ })
+    return { p, mine, c, ty, rrUnknown: TP_NO_RR.includes(p.cover) }
+  }
+  const tpTypeOk = (sel, x) => !sel.type || (sel.type === NO_TYPE ? !x.type : x.type === sel.type)
+  function renderThroughput() {
+    const card = $('tpCard')
+    card.hidden = !(statsOn() && S.throughput && S.throughput.periods.length)
+    if (card.hidden) return
+    const evs = tpEvents()
+    const days = S.throughput.periods.filter((p) => p.unit === '일').map((p) => tpCount(p, evs))
+    const weeks = S.throughput.periods.filter((p) => p.unit === '주').map((p) => tpCount(p, evs))
+    const f = [S.repo ? '저장소 ' + S.repo : '', S.type ? '유형 ' + S.type : '', S.requester ? '요청자 ' + S.requester : ''].filter(Boolean)
+    $('tpSub').textContent = '그날(그 주) 몇 개를 끝냈는지 — 한국 시각 · 주는 월요일부터 · ' + (f.length ? f.join(' · ') + ' 만' : '모든 저장소') +
+      ' · 칸을 누르면 그 change 목록'
+    const kpi = clear($('tpKpi'))
+    ;[[days[0], '오늘'], [weeks[0], '이번 주']].forEach(([r, name]) => {
+      if (!r) return
+      add(kpi, el('span', { class: 'tp-kpi-row', 'data-tp-kpi': r.p.unit }, [el('span', { class: 'tp-kpi-h', text: name + ' ' + r.p.label }),
+        ...TP_KINDS.map((k) => el('span', { class: 'tp-kpi-i' }, [k + ' ', el('b', { class: 'num', text: k === '재검수' && r.rrUnknown ? '—' : String(r.c[k]) })]))]))
+    })
+    const dr = days.length ? days[days.length - 1].p.from.slice(5) + ' ~ ' + days[0].p.from.slice(5) : ''
+    $('tpDayTitle').textContent = '일별 — 최근 ' + days.length + '일' + (dr ? ' (' + dr + ')' : '')
+    $('tpWeekTitle').textContent = '주별 — 최근 ' + weeks.length + '주'
+    drawTpChart($('tpDayChart'), days.slice().reverse(), '일')
+    drawTpChart($('tpWeekChart'), weeks.slice().reverse(), '주')
+    tpTable($('tpDayTable'), days, '일')
+    tpTable($('tpWeekTable'), weeks, '주')
+    tpList()
+    add(clear($('tpRule')), tpRule())
+  }
+  // 막대: 구현 끝(파랑 · 1번 색) · 검수(주황 · 2번 색) 한 쌍씩 — 칸(기간)이 누르는 곳 · 가리키면 그 기간의 숫자를 모두 보인다
+  function tpNiceMax(n) { if (n <= 4) return 4; const m = Math.pow(10, Math.floor(Math.log10(n))), s = [1, 2, 2.5, 5, 10].find((x) => x * m >= n); return s * m }
+  function tpColPath(x, y0, w, h) {
+    const y = y0 - h, r = Math.min(4, h, w / 2)
+    return 'M' + x + ',' + y0 + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + y0 + 'Z'
+  }
+  function tpSay(r) {
+    return r.p.label + (r.p.cover ? '(' + (TP_COVER_KO[r.p.cover] || r.p.cover) + ')' : '') + ': ' +
+      TP_KINDS.map((k) => k + ' ' + (k === '재검수' && r.rrUnknown ? '모름' : r.c[k])).join(', ')
+  }
+  function drawTpChart(box, list, unit) {
+    clear(box)
+    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: '기간이 없습니다.' })); return }
+    const W = Math.max(260, box.clientWidth || 480), Ht = 200, L = 28, R = 4, T = 18, B = unit === '일' ? 38 : 26
+    const ph = Ht - T - B, pw = W - L - R, band = pw / list.length, y0 = T + ph
+    const top = tpNiceMax(Math.max(0, ...list.map((r) => Math.max(r.c['구현 끝'], r.c['검수']))))
+    const gw = Math.min(50, band * 0.72), bw = Math.max(2, (gw - 2) / 2)
+    const s = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + Ht, width: W, height: Ht, role: 'group', 'aria-label': (unit === '일' ? '일별' : '주별') + ' 구현 끝 · 검수' })
+    ;[0, top / 2, top].forEach((v) => {
+      const y = y0 - v / top * ph
+      s.appendChild(svgEl('line', { class: v ? 'grid' : 'base', x1: L, x2: W - R, y1: y, y2: y }))
+      const t = svgEl('text', { class: 'tick num', x: L - 6, y: y + 4, 'text-anchor': 'end' }); t.textContent = String(v); s.appendChild(t)
+    })
+    const tip = el('div', { class: 'tp-tip', role: 'status', hidden: true })
+    list.forEach((r, i) => {
+      const x0 = L + band * i, cx = x0 + band / 2, last = i === list.length - 1
+      const g = svgEl('g', { class: 'tp-band' + (last ? ' is-now' : '') + (S.tpSel && S.tpSel.unit === unit && S.tpSel.from === r.p.from && !S.tpSel.kind ? ' is-on' : ''),
+        tabindex: '0', role: 'button', 'data-tp-band': unit + '|' + r.p.from, 'aria-label': tpSay(r) + ' — 눌러서 목록' })
+      if (r.p.cover === '비었음' || r.p.cover === '일부') g.appendChild(svgEl('rect', { class: 'tp-cov' + (r.p.cover === '비었음' ? ' is-empty' : ''), x: x0 + 1, y: T - 8, width: band - 2, height: ph + 8 }))
+      g.appendChild(svgEl('rect', { class: 'tp-hit', x: x0, y: T - 12, width: band, height: Ht - T + 12 }))
+      ;[['구현 끝', 'tp-impl', cx - gw / 2], ['검수', 'tp-rev', cx - gw / 2 + bw + 2]].forEach(([k, cls, x]) => {
+        const n = r.c[k], h = n ? Math.max(2, n / top * ph) : 0
+        if (h) g.appendChild(svgEl('path', { class: 'tp-col ' + cls, d: tpColPath(x, y0, bw, h) }))
+        if (last && n) { const c = svgEl('text', { class: 'cap num', x: x + bw / 2, y: y0 - h - 5, 'text-anchor': 'middle' }); c.textContent = String(n); g.appendChild(c) }
+      })
+      if (r.p.cover === '비었음') { const t = svgEl('text', { class: 'tp-none', x: cx, y: y0 - 6, 'text-anchor': 'middle' }); t.textContent = '—'; g.appendChild(t) }
+      const d = new Date(Date.parse(r.p.from + 'T00:00:00Z'))
+      const xl = svgEl('text', { class: 'xl num', x: cx, y: y0 + 15, 'text-anchor': 'middle' })
+      xl.textContent = unit === '일' ? String(d.getUTCDate()) : (d.getUTCMonth() + 1) + '/' + d.getUTCDate()
+      g.appendChild(xl)
+      if (unit === '일') { const w = svgEl('text', { class: 'xn', x: cx, y: y0 + 29, 'text-anchor': 'middle' }); w.textContent = TP_DOW[d.getUTCDay()]; g.appendChild(w) }
+      const show = () => {
+        clear(tip)
+        add(tip, [el('div', { class: 'tp-tip-h', text: r.p.label + (r.p.cover ? ' · ' + (TP_COVER_KO[r.p.cover] || r.p.cover) : '') }),
+          el('div', { class: 'tp-tip-r' }, [el('i', { class: 'tp-key tp-impl' }), el('b', { class: 'num', text: String(r.c['구현 끝']) }), ' 구현 끝']),
+          el('div', { class: 'tp-tip-r' }, [el('i', { class: 'tp-key tp-rev' }), el('b', { class: 'num', text: String(r.c['검수']) }), ' 검수']),
+          el('div', { class: 'tp-tip-x', text: '재검수 ' + (r.rrUnknown ? '모름' : r.c['재검수']) + ' · 버림 ' + r.c['버림'] + ' · 홍보 게시 ' + r.c['홍보 게시'] + ' · 홍보 안 함 ' + r.c['홍보 안 함'] })])
+        tip.hidden = false
+        const bw2 = box.clientWidth || W, k = bw2 / W, tw = tip.offsetWidth || 170
+        tip.style.left = Math.max(0, Math.min(bw2 - tw, cx * k - tw / 2)) + 'px'
+      }
+      const hide = () => { tip.hidden = true }
+      const pick = () => selectTp(unit, r.p.from, '', '')
+      g.addEventListener('pointerenter', show)
+      g.addEventListener('pointerleave', hide)
+      g.addEventListener('focus', show)
+      g.addEventListener('blur', hide)
+      g.addEventListener('click', pick)
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick() } })
+      s.appendChild(g)
+    })
+    box.appendChild(s)
+    box.appendChild(tip)
+  }
+  // 표: 기간마다 한 줄(최근이 위) — 처리 여섯 칸 · 검수된 것의 유형 칸, 숫자를 누르면 아래에 그 change 목록
+  function tpTable(tbl, list, unit) {
+    clear(tbl)
+    const types = TP_TYPES.filter((t) => t !== NO_TYPE || list.some((r) => r.ty[NO_TYPE]))
+    const sel = S.tpSel && S.tpSel.unit === unit ? S.tpSel : null
+    const cell = (r, kind, type, n, unknown) => {
+      if (unknown) return el('td', { class: 'num tp-u', title: '단계 기록이 시작되기 전 — 재검수는 모름' }, '—')
+      if (!n) return el('td', { class: 'num tp-z' }, '0')
+      const on = !!sel && sel.from === r.p.from && sel.kind === kind && sel.type === (type || '')
+      return el('td', { class: 'num' }, el('button', { type: 'button', class: 'tp-n' + (on ? ' is-on' : ''), 'aria-pressed': String(on),
+        'data-tp': unit + '|' + r.p.from + '|' + kind + '|' + (type || ''), title: r.p.label + ' · ' + (type ? '검수 · ' + type : kind) + ' ' + n + '건 — 눌러서 목록',
+        onclick: () => selectTp(unit, r.p.from, kind, type || '') }, String(n)))
+    }
+    const tot = { c: {}, ty: {}, rrUnknown: false }
+    list.forEach((r) => {
+      TP_KINDS.forEach((k) => { tot.c[k] = (tot.c[k] || 0) + (k === '재검수' && r.rrUnknown ? 0 : r.c[k]) })
+      types.forEach((t) => { tot.ty[t] = (tot.ty[t] || 0) + r.ty[t] })
+      if (r.rrUnknown) tot.rrUnknown = true
+    })
+    add(tbl, [
+      el('thead', null, [
+        el('tr', null, [el('th', { scope: 'col', rowspan: '2', class: 'tp-pc', text: unit === '일' ? '날' : '주(월~일)' }),
+          el('th', { scope: 'colgroup', colspan: String(TP_KINDS.length), class: 'tp-grp', text: '처리' }),
+          el('th', { scope: 'colgroup', colspan: String(types.length), class: 'tp-grp tp-grp-t', text: '검수된 것의 유형' })]),
+        el('tr', null, TP_KINDS.map((k) => el('th', { scope: 'col', title: TP_HELP[k], text: k })).concat(types.map((t, i) => el('th', { scope: 'col', class: i ? null : 'tp-t0', text: t })))),
+      ]),
+      el('tbody', null, list.map((r, i) => el('tr', { class: (i === 0 ? 'is-now' : '') + (r.p.cover === '비었음' ? ' is-empty' : ''), 'data-tp-row': unit + '|' + r.p.from }, [
+        el('th', { scope: 'row', class: 'tp-pc' }, [
+          r.mine.length ? el('button', { type: 'button', class: 'tp-p' + (sel && sel.from === r.p.from && !sel.kind ? ' is-on' : ''), title: r.p.label + ' 사건 모두 보기',
+            onclick: () => selectTp(unit, r.p.from, '', '') }, r.p.label) : el('span', { class: 'tp-p0', text: r.p.label }),
+          r.p.cover ? el('span', { class: 'pill tp-cover', 'data-cover': r.p.cover, title: r.p.coverText, text: TP_COVER_KO[r.p.cover] || r.p.cover }) : null]),
+        ...TP_KINDS.map((k) => cell(r, k, '', r.c[k], k === '재검수' && r.rrUnknown)),
+        ...types.map((t, j) => { const td = cell(r, '검수', t, r.ty[t], false); if (!j) td.classList.add('tp-t0'); return td }),
+      ]))),
+      el('tfoot', null, el('tr', null, [el('th', { scope: 'row', class: 'tp-pc', text: '합계' }),
+        ...TP_KINDS.map((k) => el('td', { class: 'num', title: k === '재검수' && tot.rrUnknown ? '재검수를 모르는 기간은 빼고 셈' : null, text: String(tot.c[k]) + (k === '재검수' && tot.rrUnknown ? '+' : '') })),
+        ...types.map((t, j) => el('td', { class: 'num' + (j ? '' : ' tp-t0'), text: String(tot.ty[t]) }))])),
+    ])
+  }
+  function selectTp(unit, from, kind, type) {
+    const s = S.tpSel
+    S.tpSel = s && s.unit === unit && s.from === from && s.kind === kind && s.type === type ? null : { unit, from, kind, type }
+    renderThroughput()
+    const box = $(unit === '일' ? 'tpDayList' : 'tpWeekList')
+    if (S.tpSel && !box.hidden) { try { box.scrollIntoView({ block: 'nearest' }) } catch (e) { /* 없음 */ } }
+  }
+  // 누른 칸의 change 목록(표 바로 아래) — key 를 누르면 보드에 있는 change 는 자세히 보기
+  function tpList() {
+    ;['일', '주'].forEach((unit) => {
+      const box = clear($(unit === '일' ? 'tpDayList' : 'tpWeekList'))
+      const sel = S.tpSel && S.tpSel.unit === unit ? S.tpSel : null
+      const p = sel && S.throughput.periods.find((x) => x.unit === unit && x.from === sel.from)
+      box.hidden = !p
+      if (!p) return
+      const evs = tpEvents().filter((x) => tpOf(unit, x) === sel.from && (!sel.kind || x.kind === sel.kind) && tpTypeOk(sel, x))
+        .sort((a, b) => TP_KINDS.indexOf(a.kind) - TP_KINDS.indexOf(b.kind) || a.at - b.at)
+      const what = sel.kind ? sel.kind + (sel.type ? ' · ' + sel.type : '') : '모든 처리'
+      add(box, [
+        el('div', { class: 'tp-list-h' }, [el('b', { text: p.label + ' · ' + what }), el('span', { class: 'faint', text: ' ' + evs.length + '건' }),
+          el('button', { type: 'button', class: 'tp-x', 'aria-label': '목록 닫기', onclick: () => { S.tpSel = null; renderThroughput() } }, '×')]),
+        p.cover ? el('p', { class: 'tp-list-note', text: p.coverText }) : null,
+        evs.length ? el('ul', { class: 'tp-items' }, evs.map((x) => {
+          const e = statOf(x.key)
+          return el('li', { 'data-tp-item': x.kind + '|' + x.key }, [
+            el('span', { class: 'tp-when num', text: unit === '일' ? fmtFull(x.at).slice(-5) : fmtFull(x.at) }),
+            el('span', { class: 'pill tp-kind', 'data-kind': x.kind, text: x.kind }),
+            keyPill(x.key, 'data-tp-key'),
+            el('span', { class: 'tp-t', text: e ? e.title : '' }),
+            x.type ? el('span', { class: 'pill type', 'data-type': x.type, text: x.type }) : el('span', { class: 'pill tp-notype', text: NO_TYPE })])
+        })) : el('div', { class: 'empty', text: '이 거르기에는 없습니다.' }),
+      ])
+    })
+  }
+  function tpRule() {
+    return [el('b', null, '세는 법 '), '구현 끝 = 처음 검수를 요청한 날(처음 결과가 나온 때 — 검수 요청 줄 · 검수 대기 · 병합 가운데 이른 것, change 하나는 한 번). ' +
+      '재검수 = 그 뒤 다시 한 검수 요청(피드백 · 재작업 · 병합 실패를 고친 뒤 — 회차마다). 검수 = Accept 해서 병합 · archive 까지 된 날이고, 오른쪽 유형 칸은 이 검수를 유형으로 나눈 것입니다. ' +
+      '버림 = 버린 change. 홍보 게시 = 홍보가 홈페이지에 반영된 날 · 홍보 안 함 = 「홍보 안 함」을 고른 날. ',
+    el('b', null, '기록 '), '보드가 사건을 받기 전 기간은 「일부」(지금 장부로 되살린 것만)나 「기록 없음」, 단계 기록(재검수를 아는 곳)이 시작되기 전은 재검수를 「—」(모름)로 둡니다. 시트 「처리 현황」 탭에 같은 표가 있습니다.']
   }
 
   /* ── 머리 · 바닥 ── */
@@ -4305,12 +4543,13 @@
   function onData(raw) {
     let m
     try { m = raw && raw.kind === 'snapshot' ? fromSnapshot(raw.snapshot) : fromSheet(raw || {}) } catch (e) { onFail(e); return }
-    const sig = JSON.stringify([m.changes, m.title, m.stats, m.reviewers])
+    const sig = JSON.stringify([m.changes, m.title, m.stats, m.reviewers, m.throughput])
     const first = !S.readOk
     S.changes = m.changes; S.info = m.info; S.title = m.title || S.title
     S.roles = m.roles || null
     S.stats = m.stats || null; S.reviewers = m.reviewers || null // (v1.13)
     linkIssues(S.stats) // (v1.15) 같은 이슈 묶음
+    S.throughput = m.throughput || null // (v1.21) 처리 현황
     S.lastRead = Date.now(); S.readOk = true
     showNoAccess(null) // (2026-12-19 V-1219-03) 권한을 받아 다시 읽혔으면 안내를 걷는다
     // 받은 사건: 시트에 보이게 된 내 줄은 지역 사본에서 뺀다(같은 key · 종류 · 누가 · 시각). 3분이 지나도 안 보이면 버린다
@@ -4568,7 +4807,8 @@
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
   window.__cb = { state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
-    stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn } } // (v1.13)
+    stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
+    throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)
   if (!SRC) { errBanner('데이터 출처가 없어요 — tools/build.mjs 로 만든 화면을 여세요.'); return }
   load()
 })()
