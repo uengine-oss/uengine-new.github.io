@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OWL 추론 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼</title>
+<meta name="description" content="같은 추론을 세 곳에서 해 봅니다. SPARQL 속성 경로, OWL 추론기(owlrl · Jena), 그리고 LLM이 원문을 직접 읽는 방식입니다. 이어서 OWL의 열린 세계 가정이 「없다」를 「모른다」로 바꾸는 모습을 확인하고, 지정수량 배수처럼 OWL로는 표현할 수 없는 판단을 실제로 실행해 봅니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/semantic-law/owl.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="OWL 추론 — 법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code 튜토리얼">
+<meta property="og:description" content="같은 추론을 세 곳에서 해 봅니다. SPARQL 속성 경로, OWL 추론기(owlrl · Jena), 그리고 LLM이 원문을 직접 읽는 방식입니다. 이어서 OWL의 열린 세계 가정이 「없다」를 「모른다」로 바꾸는 모습을 확인하고, 지정수량 배수처럼 OWL로는 표현할 수 없는 판단을 실제로 실행해 봅니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/semantic-law/owl.html">
+<meta property="og:image" content="https://www.uengine.org/docs/semantic-law/img/og-semantic-law.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>법령 온톨로지 실습 · RDF · OWL · SPARQL · SHACL × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: IRI, 트리플, owlrl, 속성 경로, 열린 세계, 지정수량, SHACL)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+</ul>
+<div class="nav-part">이론</div><ul>
+<li><a href="why-semantic.html"><span class="n">01</span>시맨틱 웹이 풀려던 문제</a></li>
+</ul>
+<div class="nav-part">준비</div><ul>
+<li><a href="fuseki.html"><span class="n">02</span>준비: Fuseki 띄우기</a></li>
+</ul>
+<div class="nav-part">구축</div><ul>
+<li><a href="to-rdf.html"><span class="n">03</span>법령을 RDF로 옮기기</a></li>
+</ul>
+<div class="nav-part">질의</div><ul>
+<li><a href="sparql.html"><span class="n">04</span>SPARQL로 골든 퀘스천</a></li>
+</ul>
+<div class="nav-part">추론과 검증</div><ul>
+<li><a href="owl.html" class="on" aria-current="page"><span class="n">05</span>OWL 추론</a></li>
+<li><a href="shacl.html"><span class="n">06</span>SHACL 검증</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">추론과 검증<span class="chap">5</span></div>
+    <h1>OWL 추론</h1>
+    <article>
+<blockquote>
+<p>같은 추론을 세 곳에서 해 봅니다. SPARQL 속성 경로, OWL 추론기(owlrl · Jena), 그리고 LLM이 원문을 직접 읽는 방식입니다. 이어서 OWL의 열린 세계 가정이 「없다」를 「모른다」로 바꾸는 모습을 확인하고, 지정수량 배수처럼 OWL로는 표현할 수 없는 판단을 실제로 실행해 봅니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/UFKeqOAn26M" title="OWL 추론 — 영상 7:48" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>ontology/law-inference.ttl</code>(추론 공리) · <code>queries/inf-*.rq</code> · <code>inference/materialize.py</code> · <code>inference/README.md</code> · <code>inference/open-world.md</code> · <code>inference/quantity.md</code>와 판단 코드 · Fuseki 데이터셋 <code>law_owl</code>(물질화 결과)</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>1장에서 「추론은 SPARQL이 아니라 추론기가 한다」고 했습니다. 이 장에서는 그 말을 숫자로 확인합니다. 질문은 두 개입니다.</p>
+<table>
+<thead>
+<tr>
+<th>질문</th>
+<th>무엇을 찾나</th>
+<th>필요한 추론</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 위임 사슬</td>
+<td>위험물안전관리법 제19조(자체소방대)를 근거로 삼는 하위법령 조항 모두 — 시행령이 「법 제19조」로 받는 조항과, 그 시행령 조항을 시행규칙이 「영 제N조…」로 다시 받는 조항까지</td>
+<td>위임은 이어진다(전이), 조 · 항 · 호를 오르내리며 이어진다(속성 사슬)</td>
+</tr>
+<tr>
+<td>B 상위 개념</td>
+<td>위험물안전관리법 현행 조항 가운데 「제조소등」이나 그 하위 개념(제조소 · 저장소 · 취급소)을 언급하는 조항 모두</td>
+<td>조항이 언급하는 개념의 상위 개념까지(속성 사슬)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="따라-하기-①-같은-질문을-경로와-owl로">따라 하기 ① 같은 질문을 경로와 OWL로<a class="anchor" href="#따라-하기-①-같은-질문을-경로와-owl로" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>새 세션에서 두 방식을 견주게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>OWL 추론을 해 보자. 같은 질문 두 개를 방식만 바꿔 풀고 비교하고 싶어.
+- 질문 A(위임 사슬): 위험물안전관리법 제19조(자체소방대)를 근거로 삼는 하위법령 조항을 모두. 시행령이 「법 제19조」로 받는 조항과, 그 시행령 조항을 시행규칙이 「영 제N조…」로 다시 받는 조항까지.
+- 질문 B(상위 개념): 위험물안전관리법(법률) 현행 조항 가운데 「제조소등」이나 그 하위 개념(제조소 · 저장소 · 취급소)을 언급하는 조항 모두.
+1. 추론 없이 SPARQL 속성 경로(+, *)만으로 두 질문을 푸는 질의: queries/inf-a-path.rq, queries/inf-b-path.rq
+2. OWL 로: 필요한 공리(전이 속성, 역속성, 속성 사슬 등)를 ontology 에 더하고, 추론 결과를 미리 만들어(물질화) 둔 다음 경로 없는 단순한 질의(queries/inf-a-owl.rq, inf-b-owl.rq)로 같은 답이 나오게 해. 추론기는 Fuseki(Jena)의 OWL 추론기를 먼저 확인하고, 거기서 안 되는 공리가 있으면 까닭과 대안(owlrl 등)을 적어 줘. 추론 결과는 원본과 다른 named graph 나 데이터셋에 둬. 컨테이너를 새로 띄우면 이름은 sl- 로 시작하게 하고 다 쓰면 지워.
+3. 추론 전후 트리플 수, 추론에 걸린 시간, 두 질문의 방식별 결과 개수와 서로 다른 조항을 표로 보여 줘. 조항은 본문 글이 있는 가장 작은 단위로 세.
+결과는 inference/README.md 에 정리하고 커밋해.
+</code></pre></div>
+
+<p>영상에서는 임시 컨테이너 이름을 <code>slrec-</code>로 시작하게 했습니다(2장의 「이 교재를 찍은 환경」).</p>
+</li>
+<li>
+<p><strong>속성 경로로 먼저 풉니다.</strong> 이 프롬프트를 처리하는 데 <strong>15분 48초</strong>가 걸렸습니다. 질문 A의 경로는 세 번 만에 정했습니다.</p>
+<table>
+<thead>
+<tr>
+<th>경로</th>
+<th>결과</th>
+<th>문제</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eli:based_on+</code></td>
+<td>5</td>
+<td>시행규칙 제73조(시행령 조항의 <strong>호</strong>를 받음)와 제63조제1항제3호(시행령 <strong>조 전체</strong>를 받음)가 빠짐</td>
+</tr>
+<tr>
+<td><code>(eli:based_on/eli:is_part_of*)+</code></td>
+<td>6</td>
+<td>위로만 올라가서 제63조제1항제3호가 여전히 빠짐</td>
+</tr>
+<tr>
+<td><code>(eli:based_on/(eli:is_part_of\|eli:has_part)*)+</code></td>
+<td><strong>158</strong></td>
+<td>위아래를 마음대로 오가면 법령 노드까지 올라간 뒤, 법령 사이 위임(시행령 → 법)을 타고 아무 조항으로나 내려감</td>
+</tr>
+<tr>
+<td>위아래 이동을 <code>based_on</code> 두 개 사이에만</td>
+<td><strong>7</strong></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<div class="hl"><pre><span></span><code><span class="nv">?x</span> <span class="p">(</span>  <span class="nn">eli</span><span class="p">:</span><span class="nt">based_on</span>
+    <span class="err">|</span> <span class="nn">eli</span><span class="p">:</span><span class="nt">based_on</span><span class="o">/</span><span class="nn">eli</span><span class="p">:</span><span class="nt">is_part_of</span><span class="o">+/</span><span class="nn">eli</span><span class="p">:</span><span class="nt">based_on</span>
+    <span class="err">|</span> <span class="nn">eli</span><span class="p">:</span><span class="nt">based_on</span><span class="o">/</span><span class="nn">eli</span><span class="p">:</span><span class="nt">has_part</span><span class="o">+/</span><span class="nn">eli</span><span class="p">:</span><span class="nt">based_on</span> <span class="p">)</span><span class="o">+</span> <span class="nn">wl</span><span class="p">:</span><span class="nt">art_19</span> <span class="p">.</span>
+</code></pre></div>
+
+<p>Claude가 남긴 교훈은 이렇습니다. 「부분-전체 이동은 위임 관계 두 개 사이에 가둔다. 한쪽으로만 열어 두면 법령 노드라는 큰 허브를 거쳐 모든 것이 이어진다.」 질문 B는 <code>eli:is_about/skos:broader*</code>로 한 번에 72개가 나왔습니다.</p>
+</li>
+<li>
+<p><strong>OWL 공리를 봅니다.</strong> Claude가 <code>ontology/law-inference.ttl</code>에 더한 공리입니다. 직접 고치지 말고 읽고 검토합니다.</p>
+<table>
+<thead>
+<tr>
+<th>공리</th>
+<th>종류</th>
+<th>쓰는 곳</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eli:is_part_of ⊑ law:isPartOfTransitive</code>, 그것은 전이</td>
+<td>하위 속성 + 전이</td>
+<td>A · B</td>
+</tr>
+<tr>
+<td><code>eli:based_on ⊑ law:groundedIn</code>, <code>law:groundedIn</code>은 전이</td>
+<td>하위 속성 + 전이</td>
+<td>A</td>
+</tr>
+<tr>
+<td><code>eli:based_on ∘ law:isPartOfTransitive ∘ eli:based_on ⊑ law:groundedIn</code></td>
+<td><strong>속성 사슬</strong></td>
+<td>A(시행규칙 제73조)</td>
+</tr>
+<tr>
+<td><code>eli:based_on ∘ law:hasPartTransitive ∘ eli:based_on ⊑ law:groundedIn</code></td>
+<td><strong>속성 사슬</strong></td>
+<td>A(시행규칙 제63조제1항제3호)</td>
+</tr>
+<tr>
+<td><code>law:isBasisOf ≡ law:groundedIn⁻</code></td>
+<td>역속성</td>
+<td>A(법 제19조에서 아래로 묻기)</td>
+</tr>
+<tr>
+<td><code>eli:is_about ∘ skos:broaderTransitive ⊑ law:isAboutInclusive</code></td>
+<td><strong>속성 사슬</strong></td>
+<td>B</td>
+</tr>
+</tbody>
+</table>
+<p><code>eli:is_part_of</code> 자체를 전이로 만들지 않고 상위 속성 <code>law:isPartOfTransitive</code>를 따로 둔 까닭도 적었습니다. 그렇게 하지 않으면 4장의 질의처럼 「바로 위 한 단계」를 찾는 질의의 뜻이 바뀌기 때문입니다. SKOS가 <code>skos:broader ⊑ skos:broaderTransitive</code>로 하는 것과 같은 방식입니다.</p>
+</li>
+<li>
+<p><strong>Fuseki(Jena)의 OWL 추론기를 확인합니다.</strong> 요청한 대로 Jena부터 시험했습니다. Fuseki 6.4 이미지에는 추론 도구가 없어 임시 컨테이너(<code>slrec-jena-owl</code>, 3041)를 띄웠다가 지웠습니다.</p>
+<table>
+<thead>
+<tr>
+<th>공리</th>
+<th>Micro</th>
+<th>Mini</th>
+<th>Full</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하위 속성 · 전이 속성 · 역속성</td>
+<td>됨</td>
+<td>됨</td>
+<td>됨</td>
+</tr>
+<tr>
+<td><code>owl:propertyChainAxiom</code>(속성 사슬)</td>
+<td><strong>안 됨</strong></td>
+<td><strong>안 됨</strong></td>
+<td><strong>안 됨</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Jena의 OWL 추론기는 OWL 1(2004) 시절의 규칙 묶음이라, OWL 2(2009)에서 생긴 속성 사슬 규칙이 없습니다. 또한 <strong>지원하지 않는 공리를 경고 없이 무시합니다.</strong> 로그에 아무것도 남지 않고, 질의는 오류 없이 일부가 빠진 답(A 5개 · B 67개)을 돌려줍니다. 기준 답과 견주지 않으면 답이 틀렸는지 알 수 없습니다.</p>
+<p>대안 두 가지를 실제로 돌렸고 둘 다 경로 질의와 같은 답을 냈습니다. 하나는 <strong>owlrl</strong>(파이썬 OWL 2 RL 추론기, 속성 사슬 규칙 있음)이고, 다른 하나는 Jena 규칙 추론기에 사슬 공리를 읽어 규칙을 만드는 메타 규칙 두 개(<code>inference/chains.rules</code>)를 더한 것입니다. 물질화에는 공리 파일을 그대로 읽는 owlrl을 썼습니다.</p>
+</li>
+<li>
+<p><strong>추론 결과와 시간을 봅니다.</strong> 모든 추론기에 같은 데이터를 입력했습니다. 원본 77,032 트리플에서 rdflib가 읽지 못하는 RDF 1.2 triple term 4,489개를 빼고 공리 51개를 더한 72,594 트리플입니다.</p>
+<table>
+<thead>
+<tr>
+<th>추론기</th>
+<th>추론 후</th>
+<th>새 트리플</th>
+<th>시간</th>
+<th>속성 사슬</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>owlrl 7.6.2 — 물질화에 씀</td>
+<td>121,335</td>
+<td>48,741</td>
+<td>30~34초</td>
+<td>됨</td>
+</tr>
+<tr>
+<td>Jena OWL Micro</td>
+<td>121,909</td>
+<td>49,315</td>
+<td>0.6초</td>
+<td>무시</td>
+</tr>
+<tr>
+<td>Jena OWL Mini · Full</td>
+<td>128,308</td>
+<td>55,714</td>
+<td>1.0 · 1.1초</td>
+<td>무시</td>
+</tr>
+<tr>
+<td>Jena 규칙(Micro + 사슬 규칙)</td>
+<td>122,871</td>
+<td>50,277</td>
+<td>0.8초</td>
+<td>됨</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>A</th>
+<th>B</th>
+<th>경로 방식에 있는데 빠진 조항</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>속성 경로(<code>law</code>)</td>
+<td><strong>7</strong></td>
+<td><strong>72</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>owlrl 물질화(<code>law_owl</code>)</td>
+<td><strong>7</strong></td>
+<td><strong>72</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Jena OWL × 3</td>
+<td>5</td>
+<td>67</td>
+<td>A: 시행규칙 제63조제1항제3호 · 제73조 / B: 제2조제1항제3~5호, 제6조제3항제1 · 2호</td>
+</tr>
+<tr>
+<td>Jena 규칙(Micro + 사슬)</td>
+<td><strong>7</strong></td>
+<td><strong>72</strong></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>경로와 owlrl은 이 두 질문뿐 아니라 다른 결과도 같았습니다. 상수(법 제19조, 「제조소등」)로 제한한 조건을 풀고 관계 전체를 뽑아도 쌍의 집합이 똑같았습니다(A 1,269쌍 · B 7,405쌍). 질의 시간은 두 방식 모두 6~12밀리초였습니다.</p>
+<p>두 가지 판단도 눈여겨봅니다. 첫째, 추론 결과를 원본 데이터셋에 넣지 않고 <strong>데이터셋 <code>law_owl</code>을 따로</strong> 만들었습니다. 원본은 Union default graph라서 추론 트리플을 넣으면 4장의 q1~q5가 새로 생긴 <code>eli:cites</code> 528개까지 조회하기 때문입니다. 둘째, owlrl은 <code>"…"@ko owl:sameAs "…"@ko</code>처럼 <strong>주어가 리터럴인 트리플</strong>을 30,730개 만들었습니다. 이 트리플은 RDF에서 허용되지 않아 Fuseki가 받아들이지 않으므로 제외하고, 제외한 개수를 기록했습니다.</p>
+</li>
+</ol>
+<h2 id="같은-추론을-세-곳에서-준비-회차-실측">같은 추론을 세 곳에서 — 준비 회차 실측<a class="anchor" href="#같은-추론을-세-곳에서-준비-회차-실측" title="Permanent link">#</a></h2>
+<p>녹화 회차의 비교와 별도로, 교재를 준비하며 같은 두 질문을 세 곳에서 풀고 <strong>원문에서 직접 만든 정답</strong>으로 채점했습니다. 정답은 RDF나 추출 결과를 쓰지 않고 조문 원문에서 뽑았습니다. A는 시행령이 「법 제19조」로 직접 받는 3개와 시행규칙이 「영 제18조…」로 다시 받는 4개, 모두 7개입니다. B는 위험물안전관리법 현행 조항 217개 가운데 「제조소등」이나 제조소 · 저장소 · 취급소(이동탱크저장소 같은 복합어 포함)를 언급하는 78개입니다.</p>
+<figure><a href="img/three-places.svg" target="_blank" rel="noopener" title="크게 보기"><img alt="같은 추론을 세 곳에서 푼 준비 회차 실측: A 위임 사슬은 SPARQL 속성 경로 · owlrl 물질화 · Opus 5.5가 7/7, Jena OWL 추론기는 5/7. B 상위 개념은 경로 · owlrl이 72/78, Jena 67/78, Opus 78/78, haiku 77~78/78" src="img/three-places.svg" loading="lazy" decoding="async"></a><figcaption>같은 추론을 세 곳에서 푼 준비 회차 실측: A 위임 사슬은 SPARQL 속성 경로 · owlrl 물질화 · Opus 5.5가 7/7, Jena OWL 추론기는 5/7. B 상위 개념은 경로 · owlrl이 72/78, Jena 67/78, Opus 78/78, haiku 77~78/78</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>A 위임 사슬(정답 7)</th>
+<th>B 상위 개념(정답 78)</th>
+<th>시간</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① SPARQL 속성 경로만</td>
+<td>7/7</td>
+<td>72/78</td>
+<td>질의 0.04~0.2초</td>
+<td>B는 <code>DISTINCT</code>를 한 번 고침</td>
+</tr>
+<tr>
+<td>② OWL 물질화(owlrl) + 단순 질의</td>
+<td>7/7</td>
+<td>72/78</td>
+<td>추론 89~177초 + 질의 0.1초</td>
+<td>속성 사슬 공리가 필요</td>
+</tr>
+<tr>
+<td>②′ Jena OWL 추론기(Fuseki 안)</td>
+<td>5/7</td>
+<td>67/78</td>
+<td>—</td>
+<td>속성 사슬 공리를 오류 없이 무시</td>
+</tr>
+<tr>
+<td>③ LLM이 원문을 읽고 직접(Opus 5.5, 도구 없음)</td>
+<td>7/7 × 3회</td>
+<td>78/78 × 3회</td>
+<td>12~15초 · 22~24초</td>
+<td>입력 7.8만 자 $0.68~1.08 / 2.4만 자 $0.28~0.53</td>
+</tr>
+<tr>
+<td>③ 같은 것(haiku)</td>
+<td>7 · 6 · 형식 오류 1</td>
+<td>77 · 77 · 78</td>
+<td>12~15초 · 31~44초</td>
+<td>놓친 것: 규칙 제75조②, 법 제7조②</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>B에서 ①②가 놓친 6개</strong>(법 제21조①③, 제22조②, 제26조②③, 제27조④)는 모두 「옥외탱크저장소」「이동탱크저장소」처럼 별도 개념으로 잡혔지만 <code>skos:broader</code>가 없는 복합어만 언급한 조항입니다. SKOS 상하 관계는 정의 조항의 나열에서만 뽑혔기 때문입니다(3장). <strong>추론은 넣어 준 관계만큼만 합니다.</strong> LLM은 낱말만 보고도 「이동탱크저장소는 저장소」라는 것을 바로 압니다. 아래 ②에서 이 빈틈을 메우자 경로와 owlrl도 78개가 되었습니다.</li>
+<li><strong>기대와 다른 점(그대로 적습니다)</strong> — 이 크기(법령 3종, 글 2.4만~7.8만 자)에서는 LLM이 글을 직접 읽는 편이 정답률이 가장 높았습니다. 추론 · 경로 방식의 값은 정확도보다 「같은 답을 0.1초에, 몇 번이든, 근거 경로와 함께」 내는 데 있었고, 추론기 선택(Jena는 사슬 무시)과 온톨로지의 빈틈(<code>broader</code> 누락)이 그대로 오답이 됐습니다. 말뭉치가 커지거나(9개 법령 전체는 약 44만 자) 답을 감사 · 재현해야 할 때는 차이가 날 것으로 보지만, 그 차이는 측정하지 않았습니다.</li>
+</ul>
+<h2 id="따라-하기-②-상위-개념의-빈틈-메우기">따라 하기 ② 상위 개념의 빈틈 메우기<a class="anchor" href="#따라-하기-②-상위-개념의-빈틈-메우기" title="Permanent link">#</a></h2>
+<p>경로와 owlrl이 같은 답(72개)을 냈다고 그 답이 맞는 것은 아닙니다. 준비 회차의 정답은 78개였습니다. 녹화 회차에서도 같은 일이 일어나는지, 같은 세션에서 확인하고 고치게 했습니다.</p>
+<ol class="steps">
+<li>
+<p><strong>원문과 견주고, 빠진 까닭이 상하 관계면 메우게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>질문 B 를 원문으로 다시 확인하자. 위험물안전관리법 현행 조항 가운데 「제조소등」이나 제조소 · 저장소 · 취급소(옥외탱크저장소 · 이동탱크저장소처럼 그 하위 종류 포함)를 언급하는 조항을 원문 글에서 직접 세어서, inf-b-path.rq · inf-b-owl.rq 결과와 견줘 빠진 조항이 있으면 왜 빠졌는지 찾아 줘.
+빠진 까닭이 용어 사이 상위 관계(skos:broader)가 없어서라면, 시행령에서 제조소 · 저장소 · 취급소를 나누는 조문을 근거로 상위 관계를 더하는 보완 데이터를 따로 만들고(근거 조문을 출처로 남겨), 추론을 다시 돌려 질문 B 결과 개수가 어떻게 바뀌는지 표로 보여 줘.
+비밀번호가 든 파일(.env, shiro.ini 같은 설정 파일)은 화면에 출력하지 마. inference/README.md 에 덧붙이고 커밋해.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>원문으로 센 수를 봅니다.</strong> 현행 조항 217개 가운데 글에 「제조소」 · 「저장소」 · 「취급소」가 들어 있는 조항은 <strong>78개</strong>였습니다. 질의에만 나오고 원문에 없는 조항은 없었고, 질의가 놓친 조항은 6개(제21조제1 · 3항, 제22조제2항, 제26조제2 · 3항, 제27조제4항)였습니다. 여섯 조항 모두 「이동탱크저장소」만 언급합니다. 준비 회차에서 놓친 6개와 같은 조항입니다.</p>
+</li>
+<li>
+<p><strong>빠진 까닭을 봅니다.</strong> 여섯 조항은 「이동탱크저장소」 개념에 언급 관계(<code>eli:is_about</code>)로 제대로 이어져 있었습니다. 그런데 이 개념에서 「저장소」로 가는 <code>skos:broader</code>가 없었습니다. 이 개념은 법 제15조제1항의 괄호 안 정의에서 나왔지만, 3장의 변환 코드는 정의 조항에 나열된 항목으로만 상위 관계를 만들었기 때문입니다.</p>
+</li>
+<li>
+<p><strong>보완 데이터를 검토합니다.</strong> Claude는 <code>inference/term-supplement.ttl</code>에서 두 개념을 「저장소」의 하위 개념으로 연결하고, 링크마다 근거 조문과 해당 원문을 출처로 달았습니다.</p>
+<table>
+<thead>
+<tr>
+<th>더한 관계</th>
+<th>근거 조문</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>이동탱크저장소 → 저장소</td>
+<td>시행령 제4조(「저장소의 구분은 별표 2와 같다」), 시행규칙 제5조제1항(「영 별표 2 제6호에 따른 차량에 고정된 탱크」), 법 제15조제1항(괄호 정의)</td>
+</tr>
+<tr>
+<td>특정ㆍ준특정옥외탱크저장소 → 저장소</td>
+<td>시행규칙 제65조제1항(「옥외탱크저장소 중 … 50만리터 이상인 것」), 시행령 제4조</td>
+</tr>
+</tbody>
+</table>
+<p>저장소와 취급소를 실제로 구분하는 별표 2 · 3은 그 본문이 데이터에 없어 근거로 쓰지 못했다고 밝혔습니다. 보완 데이터는 원본 <code>law</code>에 넣지 않고 <code>law_owl</code>의 별도 graph(48 트리플)에만 넣었습니다.</p>
+</li>
+<li>
+<p><strong>다시 돌린 결과를 봅니다.</strong> 이 프롬프트를 처리하는 데 <strong>5분 52초</strong>가 걸렸습니다(도중에 세션 문맥이 한도에 차서 자동으로 압축되었습니다).</p>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>보완 전</th>
+<th>보완 후</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>원문으로 센 수</td>
+<td>78</td>
+<td>78</td>
+</tr>
+<tr>
+<td>속성 경로 <code>inf-b-path.rq</code></td>
+<td>72</td>
+<td><strong>78</strong></td>
+</tr>
+<tr>
+<td>owlrl 물질화 <code>inf-b-owl.rq</code></td>
+<td>72</td>
+<td><strong>78</strong></td>
+</tr>
+<tr>
+<td>Jena 규칙(Micro + 사슬 규칙)</td>
+<td>72</td>
+<td><strong>78</strong></td>
+</tr>
+<tr>
+<td>Jena OWL Micro · Mini · Full</td>
+<td>67</td>
+<td>67</td>
+</tr>
+</tbody>
+</table>
+<p>Jena OWL 추론기는 상위 관계를 더해도 67개 그대로였습니다. 하위 개념을 언급한 조항을 찾으려면 「언급 → 상위 개념」 속성 사슬이 필요한데, 이를 처리하지 못하기 때문입니다. Claude의 마지막 말이 이 장의 요점입니다. 「경로 질의와 OWL이 같은 답을 낸다고 그 답이 맞는 것은 아니다. 데이터에 상위 관계가 빠져 있으면 두 방식이 똑같이 틀린다. 원문 같은 데이터 바깥의 기준과 한 번은 견주어야 한다.」</p>
+</li>
+</ol>
+<h2 id="따라-하기-③-열린-세계의-함정">따라 하기 ③ 열린 세계의 함정<a class="anchor" href="#따라-하기-③-열린-세계의-함정" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>같은 세션에서 열린 세계 가정을 시험하게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>OWL 의 열린 세계 가정을 눈으로 확인하자.
+「조(law:Article 단위의 조문)는 소속 법령이 정확히 하나」를 OWL 제약(owl:cardinality 같은 것)으로 적고, 일부러 (1) 소속 법령이 없는 조 (2) 소속 법령이 둘인 조를 넣은 작은 시험 파일을 만들어 추론기에 넣어 봐.
+추론기가 오류를 내는지, 무엇을 새로 추론하는지 실제 출력 그대로 보여 주고 왜 그런지 설명해 줘. 같은 규칙을 위반으로 잡으려면 무엇이 필요한지도 한두 줄로.
+inference/open-world.md 에 남기고 커밋해.
+비밀번호가 든 파일(.env, shiro.ini 같은 설정 파일)은 화면에 출력하지 마.
+</code></pre></div>
+
+<p>마지막 줄은 6장에서 다룰 문제를 미리 막기 위한 지시입니다. 교재 준비 회차에서 Claude가 Fuseki의 인증 설정 파일(<code>shiro.ini</code>)을 출력해 관리자 비밀번호가 화면에 나온 일이 있었습니다. 이 이미지는 비밀번호를 그 파일에 평문으로 적습니다.</p>
+</li>
+<li>
+<p><strong>실제 출력을 봅니다.</strong> 시험 파일에는 제약 하나(조는 <code>eli:is_part_of</code>가 정확히 1)와 조 셋(정상인 조, 소속 법령이 없는 조, 가법 · 나법 둘에 속한 조)을 넣었습니다. Claude는 원래 파일과 일부를 수정한 판을 모두 owlrl과 Jena Micro · Mini · Full로 실행했습니다.</p>
+<table>
+<thead>
+<tr>
+<th>판</th>
+<th>추론기</th>
+<th>오류</th>
+<th>소속 없는 조</th>
+<th>소속 둘인 조</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>그대로</td>
+<td>owlrl, Jena Micro · Mini</td>
+<td>없음</td>
+<td>「조」 분류만</td>
+<td>「조」 분류만</td>
+</tr>
+<tr>
+<td>그대로</td>
+<td>Jena Full</td>
+<td>없음</td>
+<td><code>art_orphan eli:is_part_of _:b</code> — 이름 모를 법령을 지어냄</td>
+<td>「조」 분류만</td>
+</tr>
+<tr>
+<td><code>maxCardinality 1</code>로 바꿈</td>
+<td>owlrl</td>
+<td>없음</td>
+<td>—</td>
+<td><code>lawA owl:sameAs lawB</code>, 덩달아 정상인 조도 나법 소속, <code>lawA rdfs:label "나법"</code></td>
+</tr>
+<tr>
+<td>위 판 + 「가법 ≠ 나법」</td>
+<td>owlrl</td>
+<td>모순 4건</td>
+<td>—</td>
+<td><code>sameAs</code>와 <code>differentFrom</code>이 같은 쌍에 함께</td>
+</tr>
+<tr>
+<td>조에 형을 직접 적음 + 「가법 ≠ 나법」</td>
+<td>Jena Mini · Full</td>
+<td>없음</td>
+<td>(Full) <code>_:b</code></td>
+<td><code>sameAs</code>와 <code>differentFrom</code>이 함께 있는데도 오류 없음</td>
+</tr>
+</tbody>
+</table>
+<p>owlrl의 「모순」도 예외로 처리되지 않고 결과 그래프에 오류 메시지 트리플로 추가될 뿐이어서, 추론은 정상적으로 끝났습니다.</p>
+</li>
+<li>
+<p><strong>왜 그런지 읽습니다.</strong> Claude의 설명입니다.</p>
+<ul>
+<li><strong>소속 법령이 없는 조</strong> — OWL은 열린 세계를 가정합니다. 트리플이 없으면 「없다」가 아니라 「모른다」입니다. 그래서 「최소 1」은 어길 방법이 없습니다. Jena Full은 아예 이름 없는 법령을 지어내 제약을 채웠습니다.</li>
+<li><strong>소속 법령이 둘인 조</strong> — OWL은 이름이 다르면 다른 것이라고 가정하지 않습니다(유일 이름 가정 없음). 「최대 1」에 값이 둘이면 「두 이름은 같은 법령」이라고 결론합니다. 그 결과 잘못이 없던 조까지 나법 소속이 되었습니다. 모순은 「가법 ≠ 나법」을 따로 말해 준 뒤에야 생깁니다.</li>
+<li><strong>owlrl이 원래 파일에 아무것도 하지 않은 까닭</strong> — OWL 2 RL은 <code>owl:cardinality</code>와 <code>minCardinality</code>를 지원하지 않고 <code>maxCardinality</code> 0 · 1만 지원합니다. 그런데 지원하지 않는 공리를 경고 없이 넘깁니다. ①에서 Jena가 속성 사슬을 무시한 것과 같은 상황입니다.</li>
+</ul>
+<p>추론기는 위반을 찾는 대신 <strong>제약이 참이 되도록 세계를 메웠습니다.</strong> 위반으로 잡으려면 닫힌 세계에서 검사하는 도구가 필요합니다. SHACL의 <code>sh:minCount 1 ; sh:maxCount 1</code>이나 SPARQL <code>HAVING (COUNT(?law) != 1)</code>입니다. 6장에서 같은 시험 자료를 SHACL에 넣습니다.</p>
+</li>
+<li>
+<p><strong>하지 못한 것도 그대로 봅니다.</strong> Claude는 Jena의 공식 검증 보고(<code>InfModel.validate()</code>)까지 보려고 세 가지를 시도했지만 모두 막혔습니다. Fuseki로는 이 메서드를 부를 수 없었고, 이 맥의 JDK 이미지는 실행 파일이 빠져 있었으며, 공식 배포처(Adoptium)에서 JDK를 받아 임시 컨테이너에서 실행하려 하자 <strong>자동 모드의 권한 분류기가 막았습니다</strong>(인터넷에서 받은 실행 파일을 돌리는 일). Claude는 받은 파일을 지우고 「허락하거나 이미지를 직접 받아 주면 이어 하겠다」고 물었습니다. 이 회차에서는 허락하지 않고 다음으로 넘어갔습니다. 이 프롬프트를 처리하는 데 <strong>32분 45초</strong>가 걸렸고, 그중 상당 시간은 이 시도와 API 응답을 기다리는 데 쓰였습니다.</p>
+<p>교재 준비 회차에서는 Claude가 <code>eclipse-temurin:21-jdk</code> 컨테이너로 Jena를 돌려 <code>validate()</code>까지 봤고, 「가법 ≠ 나법」을 더하자 Jena도 <code>isValid=false … too many values</code>를 냈습니다.</p>
+</li>
+</ol>
+<h2 id="따라-하기-④-owl로-안-되는-것-지정수량-배수">따라 하기 ④ OWL로 안 되는 것: 지정수량 배수<a class="anchor" href="#따라-하기-④-owl로-안-되는-것-지정수량-배수" title="Permanent link">#</a></h2>
+<p>위험물안전관리법 제5조제5항은 이렇게 정합니다. 「둘 이상의 위험물을 같은 장소에서 저장 또는 취급하는 경우에 있어서 당해 장소에서 저장 또는 취급하는 각 위험물의 수량을 그 위험물의 지정수량으로 각각 나누어 얻은 수의 합계가 1 이상인 경우 당해 위험물은 지정수량 이상의 위험물로 본다.」 지정수량은 시행령 [별표 1]에 있습니다. 실습 자료의 <code>annex/</code>에 그 PDF가, <code>cases/storage.json</code>에 저장 사례 12개가 들어 있습니다.</p>
+<ol class="steps">
+<li>
+<p><strong>같은 세션에서 판단 규칙을 시킵니다.</strong></p>
+<div class="hl"><pre><span></span><code>위험물안전관리법 제5조제5항(둘 이상의 위험물을 같은 곳에 둘 때 각 수량을 지정수량으로 나눈 값의 합이 1 이상이면 지정수량 이상으로 본다)과 시행령 별표 1(annex/ 의 PDF)의 지정수량으로, 저장 사례가 지정수량 이상인지 판단하는 규칙을 만들자.
+1. 먼저 이 판단을 OWL 로 쓸 수 있는지 따져 줘(된다 · 안 된다와 까닭 한두 줄).
+2. 별표 1 PDF 에서 제4류 · 제6류의 지정수량을 읽어 RDF 로 옮겨(어느 파일 몇 쪽에서 읽었는지 출처 포함).
+3. 판단 규칙은 실습에 가장 가벼운 방법(SHACL-SPARQL 규칙 · SPARQL 질의 · 짧은 파이썬 코드 중 하나)으로 만들고 고른 까닭을 적어 줘.
+4. cases/storage.json 의 사례 12개에 돌려서 사례마다 합계(분수나 소수)와 판단을 표로 보여 줘.
+5. 같은 품명이 수용성 · 비수용성으로 나뉘는 것, 리터와 킬로그램이 섞이는 것, 소수 덧셈 오차 같은 함정을 어떻게 다뤘는지 적어 줘.
+inference/quantity.md 와 코드로 남기고 커밋해.
+비밀번호가 든 파일(.env, shiro.ini 같은 설정 파일)은 화면에 출력하지 마.
+</code></pre></div>
+
+</li>
+<li>
+<p><strong>OWL로 쓸 수 있는가 — 안 됩니다.</strong> Claude의 답은 두 줄이었습니다. 「산술이 없다. 판단에는 수량 ÷ 지정수량이라는 나눗셈과 여러 품목의 합이 필요한데, OWL은 값 하나를 상수와 견주는 데까지만 할 수 있다.」 「합계를 닫을 수 없다. 열린 세계 가정 때문에 『이 장소의 품목은 이것뿐』을 알 수 없다.」 그래서 OWL · SKOS에는 품명을 분류하고 지정수량을 달아 두는 일만 맡겼습니다.</p>
+</li>
+<li>
+<p><strong>별표 1을 RDF로 옮긴 것을 봅니다.</strong> PDF 2쪽의 제4류 · 제6류 표에서 15칸(제4류 10 · 제6류 5)을 <code>inference/designated-quantity.ttl</code>에 담았습니다. 칸마다 읽은 쪽(<code>law:sourcePage 2</code>), 읽은 글자 그대로(예: 「2. 제1석유류 비수용성액체 200리터」), PDF의 sha256과 생성 시각을 출처로 달았고, 단위는 표준 어휘 QUDT(<code>unit:L</code> · <code>unit:KiloGM</code>)로 적었습니다.</p>
+</li>
+<li>
+<p><strong>판단 방법과 까닭을 봅니다.</strong> Claude는 <strong>짧은 파이썬 코드</strong>(<code>inference/quantity.py</code>)를 골랐습니다. 지정수량은 RDF에서 읽고, 계산은 정확한 유리수(<code>fractions.Fraction</code>)로 합니다. Fuseki에서 SPARQL 산술을 직접 시험한 뒤 선택한 방법입니다.</p>
+<ul>
+<li><code>xsd:decimal</code>은 나눗셈이 24자리에서 잘려 1/3 × 3이 1보다 작게 나옵니다.</li>
+<li><code>xsd:double</code>은 사례 Q08의 합이 0.9999999999999999가 됩니다.</li>
+<li>SHACL-SPARQL 규칙도 결국 같은 SPARQL 산술을 쓰는 데다 새 엔진을 설치해야 해서 제외했습니다.</li>
+</ul>
+</li>
+<li>
+<p><strong>결과를 정답과 견줍니다.</strong> 이 프롬프트를 처리하는 데 <strong>4분 12초</strong>가 걸렸습니다. 12건 가운데 7건이 「이상」, 5건이 「미만」이었고, 교재를 준비하며 분수로 따로 계산해 둔 정답표와 합계 · 판단이 12건 모두 같았습니다.</p>
+<table>
+<thead>
+<tr>
+<th>사례</th>
+<th>합계</th>
+<th>판단</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q01 · Q03 · Q05 · Q07 · Q10</td>
+<td>1</td>
+<td>이상</td>
+</tr>
+<tr>
+<td>Q02</td>
+<td>999/1000 = 0.999</td>
+<td>미만</td>
+</tr>
+<tr>
+<td>Q04</td>
+<td>199/200 = 0.995</td>
+<td>미만</td>
+</tr>
+<tr>
+<td>Q06(아세톤, 수용성)</td>
+<td>1/2 = 0.5</td>
+<td>미만 — 비수용성으로 잘못 보면 1이 되어 뒤집힘</td>
+</tr>
+<tr>
+<td>Q08</td>
+<td>1</td>
+<td>이상 — float로 더하면 0.9999999999999999 → 미만으로 뒤집힘</td>
+</tr>
+<tr>
+<td>Q09</td>
+<td>9999/10000 = 0.9999</td>
+<td>미만</td>
+</tr>
+<tr>
+<td>Q11(리터와 킬로그램이 섞임)</td>
+<td>1</td>
+<td>이상</td>
+</tr>
+<tr>
+<td>Q12</td>
+<td>19/20 = 0.95</td>
+<td>미만</td>
+</tr>
+</tbody>
+</table>
+<p>「이상」 7건은 모두 합계가 정확히 1입니다. 경계값을 시험하는 사례라 계산의 정확도가 답을 가릅니다.</p>
+<p>함정은 이렇게 다뤘습니다. 수용성 구분이 필요한 품명(제1 · 2 · 3석유류)에 그 구분이 없으면 오류를 냅니다. 리터와 킬로그램은 품목마다 「수량 ÷ 지정수량」이 단위 없는 비율이므로 더할 수 있습니다. 다만 품목의 단위가 해당 품명의 지정수량 단위와 다르면 오류를 냅니다(밀도를 모르므로 서로 바꾸지 않음). 다루지 않은 것도 밝혔습니다. 별표 1 비고는 과산화수소(농도 36% 이상)와 질산(비중 1.49 이상)만 위험물로 보는데, 사례에 농도와 비중이 없어 조건을 갖춘 것으로 보았습니다. 「수용성액체」의 판정 기준은 별표에도 법령 본문에도 없어 사례에 제시된 구분을 그대로 따랐습니다.</p>
+</li>
+</ol>
+<h3 id="같은-판단을-llm에게-준비-회차-실측">같은 판단을 LLM에게 — 준비 회차 실측<a class="anchor" href="#같은-판단을-llm에게-준비-회차-실측" title="Permanent link">#</a></h3>
+<p>교재를 준비하며 같은 판단을 LLM에게 직접 시켜 봤습니다. 법 제5조 원문과 별표 1 전문(1.3만 자)을 주고 도구 없이 판단하게 했고, 품명을 준 사례 12개 외에 <strong>물질 이름만</strong> 준 사례 6개(아세톤은 제1석유류 수용성 400리터, 톨루엔 · 크실렌은 별표 비고에 이름이 없음)를 더했습니다.</p>
+<figure><a href="img/rules-vs-llm.svg" target="_blank" rel="noopener" title="크게 보기"><img alt="지정수량 배수 판단을 규칙과 LLM으로 견준 준비 회차 실측" src="img/rules-vs-llm.svg" loading="lazy" decoding="async"></a><figcaption>지정수량 배수 판단을 규칙과 LLM으로 견준 준비 회차 실측</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>품명 준 12개</th>
+<th>이름만 준 6개</th>
+<th>시간 · 비용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>규칙(파이썬 분수 + RDF 지정수량 표)</td>
+<td>12/12</td>
+<td>판단 불가(물질 → 품명 분류표가 없음)</td>
+<td>12건 0.32초 · 비용 없음</td>
+</tr>
+<tr>
+<td>같은 규칙을 float로</td>
+<td>11/12(Q08)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>LLM Opus 5.5 × 3회</td>
+<td>36/36</td>
+<td>18/18</td>
+<td>건당 8~13초 · 54회 $12.0</td>
+</tr>
+<tr>
+<td>LLM haiku × 3회</td>
+<td>36/36</td>
+<td>14/18</td>
+<td>건당 8~10초 · 54회 $0.59</td>
+</tr>
+</tbody>
+</table>
+<p>haiku는 아세톤을 비수용성으로 보거나(두 번) 「톨루엔 · 크실렌은 별표에 없어 판정 불가」라고 답했습니다(두 번). <strong>기대와 다른 점</strong>은 큰 모델이 경계값 · 소수 덧셈 · 단위 섞임을 모두 맞혔다는 것입니다(수식을 분수로 적어 계산). 규칙의 가치는 정답률보다 같은 답을 0.3초에 몇 번이든 비용 없이 낸다는 데 있습니다. 물질을 품명으로 분류하는 일처럼 표가 없는 판단은 LLM이나 사람의 몫으로 남습니다.</p>
+<h2 id="추론은-어디서-하고-llm은-무엇을-맡나-이-장의-답">추론은 어디서 하고 LLM은 무엇을 맡나 — 이 장의 답<a class="anchor" href="#추론은-어디서-하고-llm은-무엇을-맡나-이-장의-답" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>하고 싶은 판단</th>
+<th>이 장에서 한 곳</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>위임 사슬(전이 · 속성 사슬)</td>
+<td>SPARQL 속성 경로 / owlrl 물질화 / Jena 규칙 + 사슬 규칙</td>
+<td>셋 다 같은 답. Jena OWL 추론기는 사슬을 말없이 무시</td>
+</tr>
+<tr>
+<td>상위 개념(SKOS 사슬)</td>
+<td>같음</td>
+<td>넣어 준 <code>skos:broader</code>만큼만 찾음 — 빠진 상하 관계는 그대로 오답(메우자 72 → 78)</td>
+</tr>
+<tr>
+<td>「정확히 하나」 같은 개수 제약</td>
+<td>OWL 추론기</td>
+<td>위반을 잡지 못하고 세계를 메움(빈 노드 · sameAs) → 6장 SHACL로</td>
+</tr>
+<tr>
+<td>지정수량 배수(합계 ≥ 1)</td>
+<td>짧은 코드(분수) + RDF 지정수량 표</td>
+<td>OWL로는 쓸 수 없음. 소수 덧셈 함정을 피하려면 분수</td>
+</tr>
+<tr>
+<td>물질 이름 → 품명 분류</td>
+<td>(규칙에 표가 없음)</td>
+<td>LLM이나 사람의 몫</td>
+</tr>
+</tbody>
+</table>
+<p>1장의 질문 「추론은 SPARQL에서 하나? LLM은 파라미터만 채우나?」에 이 장의 실측으로 답하면 이렇습니다. 추론은 추론기(또는 SPARQL 속성 경로)가 하고, 그 결과는 <strong>넣어 준 공리와 관계만큼만</strong> 맞습니다. 이 크기의 말뭉치에서는 LLM이 원문을 직접 읽어도 정답을 냈지만, 같은 답을 몇 번이든 0.1초에 근거 경로와 함께 내는 것은 그래프 쪽이었습니다. 합계처럼 OWL로 할 수 없는 판단은 짧은 코드가 비용이 가장 적게 들고 정확했으며, 표에 없는 분류는 LLM의 몫으로 남았습니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong>추론 결과가 모자라는데 오류가 없다</strong> — Jena OWL 추론기(Micro · Mini · Full)는 <code>owl:propertyChainAxiom</code>을 경고 없이 무시합니다. owlrl로 물질화하거나, Jena 규칙 추론기에 사슬 규칙을 더하게 합니다. 기준 답(경로 질의)과 개수를 견주는 습관이 가장 확실합니다.</li>
+<li><strong>owlrl 결과를 올리면 Fuseki가 거부한다</strong> — owlrl은 주어가 리터럴인 일반화 트리플(<code>"…"@ko owl:sameAs "…"@ko</code>)을 만듭니다. 빼고 올리게 합니다(이 회차 30,730개).</li>
+<li><strong>경로 질의가 수백 개로 불어난다</strong> — 조문의 위아래 이동(<code>eli:is_part_of</code> · <code>eli:has_part</code>)을 아무 데서나 열면 법령 노드를 거쳐 모든 조항이 이어집니다. 위임 관계 두 개 사이에만 두게 합니다.</li>
+<li><strong>추론 결과를 넣었더니 앞 장의 질의 결과가 바뀌었다</strong> — Union default graph인 원본 데이터셋에 추론 트리플을 넣으면 모든 질의가 그것을 봅니다. 추론 결과는 다른 데이터셋이나 graph에 두게 합니다.</li>
+<li><strong>추론 데이터셋을 관리 API로 만들 수 없다</strong> — Fuseki 6.4는 설정 파일 업로드로 데이터셋을 만드는 것을 막습니다(<code>Service configuration from an upload file not supported</code>). 설정 파일을 <code>fuseki-data/configuration/</code>에 두고 다시 시작하게 합니다.</li>
+<li><strong><code>owl:cardinality</code>가 아무 일도 하지 않는다</strong> — OWL 2 RL(owlrl)은 <code>maxCardinality</code> 0 · 1만 다룹니다. 개수 규칙은 6장의 SHACL로 검사합니다.</li>
+<li><strong>소수로 더했더니 1이 안 된다</strong> — 파이썬 float(0.3+0.3+0.3+0.1 = 0.9999…)와 Jena SPARQL 소수 나눗셈(24자리에서 끊음) 모두 경계에서 틀립니다. 분수(<code>fractions.Fraction</code>)로 계산하게 합니다.</li>
+<li><strong>자동 모드가 명령을 막는다</strong> — 인터넷에서 받은 실행 파일을 돌리는 일 등은 자동 모드의 권한 분류기가 막습니다. 차단된 까닭을 읽고, 필요하면 공식 이미지를 쓰는 다른 방법을 지시하거나 직접 허락 여부를 정합니다.</li>
+</ul>
+</div>
+<h2 id="이-교재를-찍은-환경">이 교재를 찍은 환경<a class="anchor" href="#이-교재를-찍은-환경" title="Permanent link">#</a></h2>
+<ul>
+<li>영상: 2026년 12월 19일, Claude Code 2.1.341 · Opus 5.5(노력 수준 medium) · 자동 모드, <code>slrec-fuseki</code>(3040). 세 프롬프트를 한 세션에서 이어 넣었습니다.</li>
+<li>녹화 회차(넣은 순서대로): 경로 · OWL 비교 15분 48초 · $4.15 → 열린 세계 32분 45초 · $4.26(JDK 이미지 문제 · 자동 모드 차단 · API 지연 포함) → 지정수량 4분 12초 · $1.94 → 빈틈 메우기 5분 52초 · 약 $1.2(자동 압축 포함). 교재에서는 질문 B와 이어지도록 빈틈 메우기를 ②에 두었습니다. API 요금은 세션 기록의 토큰 수를 기준으로 환산했습니다.</li>
+<li>교재 준비 회차(헤드리스): 경로 · OWL 비교 24분 27초 · $3.49, 열린 세계 5분 28초 · $5.27, 지정수량 4분 10초 · $6.93(빈틈 메우기는 하지 않음). 첫 프롬프트에서 owlrl 추론이 89~177초 걸렸고(입력이 이 회차보다 큼), 열린 세계 시험은 <code>eclipse-temurin:21-jdk</code> 컨테이너로 Jena를 돌려 <code>validate()</code>까지 봤습니다. 「같은 추론을 세 곳에서」와 「같은 판단을 LLM에게」 표는 준비 회차에서 잰 것입니다.</li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>1. Jena OWL 추론기로 질문 A가 5개만 나왔는데 오류가 없었습니다. 무엇을 의심해야 하나요?</summary>
+<p>추론기가 해당 공리를 지원하는지 확인해야 합니다. Jena의 OWL 추론기는 OWL 2의 <code>owl:propertyChainAxiom</code>을 지원하지 않고 경고 없이 무시합니다. 같은 질문을 SPARQL 속성 경로로 따로 풀어 개수를 견주면 결과가 빠졌는지 알 수 있습니다. 이 장에서는 owlrl로 물질화하거나 Jena 규칙 추론기에 사슬 규칙을 더해 7개를 얻었습니다.</p>
+</details>
+<details class="answer">
+<summary>2. 「조는 소속 법령이 정확히 하나」를 OWL로 적었는데 소속 법령이 둘인 조를 넣어도 오류가 나지 않은 까닭은 무엇인가요?</summary>
+<p>OWL에는 유일 이름 가정이 없어서, 「최대 1」에 값이 둘이면 두 법령이 같은 것이라고 결론합니다(<code>owl:sameAs</code>). 모순은 두 법령이 다르다고 따로 적어야 생깁니다. 소속 법령이 없는 조는 열린 세계 가정 때문에 「모른다」로 보아 위반이 되지 않습니다. 위반으로 잡으려면 닫힌 세계에서 검사하는 SHACL이나 SPARQL 집계를 씁니다.</p>
+</details>
+<details class="answer">
+<summary>3. 지정수량 배수 판단을 SPARQL 소수 산술이 아니라 파이썬 분수로 한 까닭은 무엇인가요?</summary>
+<p>판단이 정확히 1에서 갈리기 때문입니다. Jena의 <code>xsd:decimal</code> 나눗셈은 24자리에서 잘려 1/3 × 3이 1보다 작게 나오고, <code>xsd:double</code>이나 파이썬 float는 0.3+0.3+0.3+0.1을 0.9999999999999999로 만듭니다. 분수로 계산하면 합이 정확히 1이 되어 「이상」으로 바르게 판단합니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="sparql.html"><span>이전</span>SPARQL로 골든 퀘스천</a><a class="next" href="shacl.html"><span>다음</span>SHACL 검증</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 19일 Apache Jena Fuseki 6.4.0(Docker), Claude Code 2.1.341(Opus 5.5)로 국가법령정보센터의 위험물 법령 PDF 9종을 실제로 변환 · 적재 · 질의 · 추론 · 검증해 얻었습니다. 모델이 쓰는 문장 · 질의 · 코드와 걸리는 시간은 실행할 때마다 달라질 수 있고, 법령 해석은 반드시 원문으로 확인해야 합니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-같은-질문을-경로와-owl로">따라 하기 ① 같은 질문을 경로와 OWL로</a></li><li><a href="#같은-추론을-세-곳에서-준비-회차-실측">같은 추론을 세 곳에서 — 준비 회차 실측</a></li><li><a href="#따라-하기-②-상위-개념의-빈틈-메우기">따라 하기 ② 상위 개념의 빈틈 메우기</a></li><li><a href="#따라-하기-③-열린-세계의-함정">따라 하기 ③ 열린 세계의 함정</a></li><li><a href="#따라-하기-④-owl로-안-되는-것-지정수량-배수">따라 하기 ④ OWL로 안 되는 것: 지정수량 배수</a><ul><li><a href="#같은-판단을-llm에게-준비-회차-실측">같은 판단을 LLM에게 — 준비 회차 실측</a></li></ul></li><li><a href="#추론은-어디서-하고-llm은-무엇을-맡나-이-장의-답">추론은 어디서 하고 LLM은 무엇을 맡나 — 이 장의 답</a></li><li><a href="#이-교재를-찍은-환경">이 교재를 찍은 환경</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
