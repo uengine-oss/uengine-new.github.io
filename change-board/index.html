@@ -524,12 +524,11 @@ body.space-other .filters, body.space-other #kpis, body.space-other #reqs, body.
 .mk-check small, .mk-auto small { display: block; color: var(--ink-2); font-size: 12px; }
 .cf-box label.mk-auto { padding: 8px 10px; border-radius: 10px; background: var(--blue-soft); }
 .mk-auto b { font-weight: 650; }
-/* (v1.8.1) 작업 트리 정리 — 카드 배지 · 자세히 보기 「작업 트리 정리」 줄. (2026-12-19) 아직 못 지운 버림은 「정리 남음」(노랑 — 기다리는 중, 까닭은 자세히 보기) */
+/* (v1.8.1) 작업 트리 정리 — 카드 배지(지우지 못함은 빨강, 까닭은 자세히 보기) · 자세히 보기 「작업 트리 정리」 줄 */
 .pill.cl { background: var(--surface-3); color: var(--ink-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.pill.cl.wait { background: var(--warn-soft); color: var(--warn-ink); }
+.pill.cl.bad { background: var(--crit-soft); color: var(--crit); }
 .cl-text { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
-.cl-text.wait { color: var(--warn-ink); font-weight: 600; }
-.cl-hint { display: block; width: 100%; }
+.cl-text.bad { color: var(--crit); font-weight: 600; }
 .cl-backup { font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; min-width: 0; }
 .rs-subs { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
 .rs-sub { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--surface); }
@@ -572,6 +571,12 @@ body.dragging .nr-drop { border-color: var(--blue); background: var(--blue-soft)
 .nr-fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .nr-fst { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
 .nr-fst.ready { color: var(--ink-3); } .nr-fst.up { color: var(--blue-ink); } .nr-fst.done { color: var(--good-ink); } .nr-fst.bad { color: var(--crit); }
+/* (2026-12-19 이어 올리기) 올리는 줄 아래 막대 — 진한 칸 = 드라이브가 받은 만큼, 옅은 칸 = 지금 보내는 조각. 끊겨 기다리면 주황 글 */
+.nr-files li[data-state="up"] { position: relative; overflow: hidden; }
+.nr-files li[data-state="up"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none;
+  background: linear-gradient(90deg, var(--blue) var(--p, 0%), var(--blue-soft) var(--p, 0%), var(--blue-soft) var(--q, 0%), transparent var(--q, 0%)); }
+.nr-files li[data-wait]::after { opacity: .55; }
+.nr-files li[data-wait] .nr-fst, .nr-fst[data-wait] { color: var(--warn-ink); }
 .nr-x { border: 0; background: transparent; width: 26px; height: 26px; border-radius: 6px; color: var(--ink-2); font-size: 16px; line-height: 1; }
 .nr-x:hover { background: var(--surface-3); }
 /* (v1.4) 음성 — 녹음 · 멈추기 · 들어 보기 · 다시 녹음 · 지우기 */
