@@ -5,7 +5,6 @@
 //   · 시트: 보는 사람의 권한으로 Sheets API values 를 읽는다 — 시트를 공유받지 않은 사람은 아무것도 못 본다
 //     read(): 「변경」 · 「정보」 · 「받은 사건」(1분마다) · docs(c): 「문서」에서 그 key 의 행만(자세히 보기를 열 때)
 //     (v1.8) 「승인 요청」 · 「질문」 탭이 있으면 read() 에 함께, readQueues() 는 그 두 탭만(화면이 20초마다 — 종 · 알림)
-//     (v1.20) 「요청」 탭(요청 장부)이 있으면 read() 에 함께(1분마다)
 //     access(): 「받은 사건」 탭 보호의 requestingUserCanEdit 로 이 사람이 덧붙일 수 있는지(모르면 null — 그때는 403 으로 안다)
 //     send(ev): 「받은 사건」에 A~E(시각 · 누가 · key · 종류 · 글) 한 줄만 values.append(RAW — 글이 수식으로 읽히지 않게)
 //   · (약속 v1.3) 「새 요청」의 첨부: grant({ drive: true }) 가 쓰기 권한과 drive.file(이 앱이 만든 파일만)을 한 번의 동의로 함께 묻고
@@ -32,7 +31,6 @@
   var ASKS = '승인 요청', QA = '질문' // (v1.8) 수집기가 비추는 두 탭 — 없으면(옛 수집기) 읽지 않는다(없는 범위는 batchGet 전체를 실패시킨다)
   var STATS = '통계', REVIEWERS = '검수자 평가' // (v1.13) 사람 · 유형 · 재작업 · 영상 통계 · 역할별 검수자 평가 — 없으면(옛 수집기) 읽지 않는다
   var SCOUT = '조사' // (v1.14) 조사 에이전트가 찾은 것 — 수집기가 비춘다(없으면 읽지 않음)
-  var REQUESTS = '요청' // (v1.20) 요청 장부 — 대시보드 · 채팅 · 음성 요청과 만든 change(수집기가 비춘다 · 없으면 읽지 않음)
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var KEY = 'cb-auth'
   var HINT_KEY = 'cb-hint' // 마지막으로 들어온 회사 계정 메일 — 조용히 이어 가기(login_hint)에만 쓴다
@@ -330,7 +328,14 @@
       return fetch(API + encodeURIComponent(CFG.sheetId) + path, { headers: { Authorization: 'Bearer ' + a.access_token } })
     }).then(function (r) {
       if (r.status === 401) { dropToken(); return api(path) }
-      if (r.status === 403 || r.status === 404) throw new Error('이 시트를 볼 권한이 없어요 — 시트 주인에게 공유를 부탁해 주세요.')
+      // (2026-12-19 V-1219-03) 권한 없음 — 화면이 빈 보드 대신 안내 · 「권한 요청」(Google 시트의 공식 「액세스 요청」 화면)을 보이도록
+      // 까닭 낱말(code)과 HTTP 상태를 붙인다. Sheets API 는 공유받지 않은 사람에게 403, 없는 시트(지워짐 · 주소가 바뀜)에 404 를 준다
+      if (r.status === 403 || r.status === 404) {
+        var e = new Error(r.status === 404 ? '이 시트를 찾지 못했어요 — 볼 권한이 없거나 시트 주소가 바뀌었어요.' : '이 시트를 볼 권한이 없어요 — 시트 주인에게 공유를 부탁해 주세요.')
+        e.code = 'no-access'
+        e.status = r.status
+        throw e
+      }
       if (!r.ok) return r.text().then(function (t) { throw new Error('시트 API ' + r.status + ': ' + t.slice(0, 160)) })
       return r.json()
     })
@@ -343,8 +348,8 @@
   // 시트 이름 · 「받은 사건」 탭 보호(이 사람이 고칠 수 있는지) — 한 번만 읽는다(실패하면 다음 읽기 때 다시)
   var metaP = null, metaAt = 0
   function meta() {
-    // (v1.8) 「승인 요청」 · 「질문」 · (v1.13) 「통계」 · 「검수자 평가」 · (v1.14) 「조사」 · (v1.20) 「요청」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
-    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests) && Date.now() - metaAt > 600000) metaP = null }, function () {})
+    // (v1.8) 「승인 요청」 · 「질문」 · (v1.13) 「통계」 · 「검수자 평가」 · (v1.14) 「조사」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
+    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout) && Date.now() - metaAt > 600000) metaP = null }, function () {})
     if (!metaP) {
       metaAt = Date.now()
       metaP = api('?fields=' + encodeURIComponent('properties.title,sheets(properties.title,protectedRanges(requestingUserCanEdit,unprotectedRanges))')).then(function (j) {
@@ -359,7 +364,7 @@
         }
         var has = function (t) { return (j.sheets || []).some(function (x) { return x.properties && x.properties.title === t }) }
         return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA),
-          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS) }
+          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT) }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -378,8 +383,6 @@
       if (mt.hasReviewers) ranges.push(q(REVIEWERS))
       var ci = ranges.length // (v1.14) 「조사」
       if (mt.hasScout) ranges.push(q(SCOUT))
-      var ri = ranges.length // (v1.20) 「요청」
-      if (mt.hasRequests) ranges.push(q(REQUESTS))
       // (v1.3) 「역할」은 값 그대로(체크박스 = 참 · 거짓) 따로 읽는다 — 못 읽으면 null(화면은 「쓸 수 있는 사람 = 모든 역할」로)
       var roles = mt.hasRoles ? api('/values/' + q(ROLES) + '!A2:E?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE')
         .then(function (j) { return j.values || [] }, function () { return null }) : Promise.resolve(null)
@@ -387,8 +390,7 @@
         var r = x[0]
         return { kind: 'sheet', change: r[0], info: r[1], events: mt.hasEvents ? r[2] : null, roles: x[1], title: mt.title,
           asks: mt.hasAsks ? r[qi] : null, qa: mt.hasQa ? r[qi + (mt.hasAsks ? 1 : 0)] : null,
-          stats: mt.hasStats ? r[si] : null, reviewers: mt.hasReviewers ? r[si + (mt.hasStats ? 1 : 0)] : null, scout: mt.hasScout ? r[ci] : null,
-          requests: mt.hasRequests ? r[ri] : null }
+          stats: mt.hasStats ? r[si] : null, reviewers: mt.hasReviewers ? r[si + (mt.hasStats ? 1 : 0)] : null, scout: mt.hasScout ? r[ci] : null }
       })
     })
   }
@@ -572,8 +574,15 @@
     })
   }
 
+  // (2026-12-19 V-1219-03) 「권한 요청」 — Google 시트 주소를 그 계정으로(authuser) 연다. 볼 권한이 없는 계정에게는 Google 이 「액세스 권한 필요 ·
+  // 액세스 요청」 화면을 보이고, 거기서 보낸 요청은 Google 이 시트 주인에게 메일로 알린다(권한은 주인이 준다 — 대시보드는 아무것도 바꾸지 않음)
+  function accessUrl() {
+    var u = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CFG.sheetId || '') + '/edit'
+    return auth && auth.me && auth.me.email ? u + '?authuser=' + encodeURIComponent(auth.me.email) : u
+  }
   window.CB_SOURCE = { read: read, readQueues: readQueues, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
-    grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME } }
+    grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
+    accessUrl: accessUrl, signOut: signOut }
 
   // ---------- 설치한 앱: 서비스 워커(앱 껍데기만 — sw.js) ----------
   function registerSW() {

@@ -341,8 +341,7 @@
       asks: Array.isArray(snap.asks) ? snap.asks.map(normAsk).filter(Boolean) : null, qa: Array.isArray(snap.qa) ? snap.qa.map(normQa).filter(Boolean) : null,
       // (v1.13) 스냅숏의 stats · reviewers(수집기 people 이 만든 그대로)
       stats: Array.isArray(snap.stats) ? snap.stats.map(normStat).filter(Boolean) : null, reviewers: Array.isArray(snap.reviewers) ? snap.reviewers.map(normReviewer).filter(Boolean) : null,
-      scout: Array.isArray(snap.scout) ? snap.scout.map(normScout).filter(Boolean) : null, // (v1.14) 조사
-      requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null } // (v1.20) 요청 장부
+      scout: Array.isArray(snap.scout) ? snap.scout.map(normScout).filter(Boolean) : null } // (v1.14) 조사
   }
   function fromSheet(raw) {
     const rows = raw.change || []
@@ -368,8 +367,7 @@
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), title: str(raw.title),
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
       stats: raw.stats ? statsFromSheet(raw.stats) : null, reviewers: raw.reviewers ? reviewersFromSheet(raw.reviewers) : null, // (v1.13)
-      scout: parseQueue(raw.scout, SCOUT_COLS, normScout), // (v1.14) 조사
-      requests: parseQueue(raw.requests, REQ_COLS, normReq) } // (v1.20) 요청 장부
+      scout: parseQueue(raw.scout, SCOUT_COLS, normScout) } // (v1.14) 조사
   }
   // 「받은 사건」: 머리 이름으로 칸을 찾는다(없으면 약속 순서). 처리 결과는 수집기가 쓴 글 그대로 — 「실패: …」로 시작하면 실패
   function parseEvents(rows) {
@@ -2551,9 +2549,7 @@
   const DEC_TOKEN = { approve: '승인', reject: '거절', comment: '의견' }
   const QA_EV = { 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기' }
   const SEEN_KEY = 'change-board-queue-seen', NOTIFY_KEY = 'change-board-notify'
-  const SPACES = ['changes', 'requests', 'qa', 'asks', 'scout'] // (v1.14 조사 · v1.20 요청)
-  // 칸이 켜져 있는지 — 변경은 늘, 조사 · 요청은 그 탭이 있는 약속 판 시트에서만, 질문 · 승인 요청은 두 탭이 있을 때
-  const spaceOn = (sp) => sp === 'changes' || (sp === 'scout' ? scoutOn() : sp === 'requests' ? reqOn() : S.queuesOn)
+  const SPACES = ['changes', 'qa', 'asks', 'scout'] // (v1.14 조사)
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -2619,14 +2615,13 @@
 
   /* 칸 · 종 */
   function setSpace(sp, opt) {
-    sp = SPACES.includes(sp) && spaceOn(sp) ? sp : 'changes' // (v1.14 조사 · v1.20 요청은 따로)
+    sp = SPACES.includes(sp) && (sp === 'changes' || (sp === 'scout' ? scoutOn() : S.queuesOn)) ? sp : 'changes' // (v1.14 조사는 따로)
     const changed = S.space !== sp
     S.space = sp
     document.body.classList.toggle('space-other', sp !== 'changes')
     $('asksView').hidden = sp !== 'asks'
     $('qaView').hidden = sp !== 'qa'
     if ($('scoutView')) $('scoutView').hidden = sp !== 'scout' // (v1.14)
-    if ($('reqView')) $('reqView').hidden = sp !== 'requests' // (v1.20)
     SPACES.forEach((x) => { const t = $('spTab-' + x); if (!t) return; t.setAttribute('aria-selected', String(x === sp)); t.tabIndex = x === sp ? 0 : -1 })
     setUrl()
     if (changed) renderQueues()
@@ -2664,8 +2659,8 @@
   }
   function renderQueues() {
     if (!$('spaces')) return
-    $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn()) // (v1.14 조사 · v1.20 요청 칸만 있어도)
-    if (!spaceOn(S.space)) setSpace('changes')
+    $('spaces').hidden = !(S.queuesOn || scoutOn()) // (v1.14 조사 칸만 있어도)
+    if (S.space !== 'changes' && !(S.space === 'scout' ? scoutOn() : S.queuesOn)) setSpace('changes')
     const waiting = S.asks.filter((a) => a.answer === ASK_WAIT)
     spN('changes', S.changes.filter((c) => !stageOf(c.stage).end).length, false)
     spN('qa', S.qa.filter((q) => !QA_DONE.includes(q.status)).length, unreadQa().length > 0)
@@ -2683,7 +2678,6 @@
     }
     renderBell()
     renderScout() // (v1.14) 조사 — 처리 중도 받은 사건으로 정한다
-    renderReqLedger() // (v1.20) 요청 장부
   }
 
   /* 알림: 화면 안 토스트 · (켠 사람만) 시스템 알림 */
@@ -3940,7 +3934,7 @@
     const on = scoutOn()
     if (on) ensureScoutDom()
     if ($('spTab-scout')) $('spTab-scout').hidden = !on
-    $('spaces').hidden = !(S.queuesOn || on || reqOn())
+    $('spaces').hidden = !(S.queuesOn || on)
     if (!on && S.space === 'scout') setSpace('changes')
     renderScout()
     refreshArchTile() // (v1.16) 통계 「아키텍처 경고」 — 조사 줄만 바뀌어도
@@ -4188,112 +4182,6 @@
     })
   }
 
-  /* ── (v1.20) 요청 — 시트 「요청」 탭(요청 장부: 대시보드 · 채팅 · 음성으로 받은 요청과 그 요청으로 만든 change, docs/CONTRACT.md 「요청 장부」) ──
-     수집기가 비춘 칸 값을 그대로 보인다(화면은 뜻을 읽지 않음). 받은 곳 갈래로 거르고, change key 를 누르면 그 change 자세히 보기,
-     질문으로 접수된 요청은 그 질문 카드로 간다. 보내는 단추는 없다(새 요청은 머리의 「새 요청」). 약속 1.20 시트에서만 칸이 보인다. */
-  const REQ_COLS = ['번호', '받은 때', '받은 곳', '요청자', '요청', 'change', '결과']
-  const REQ_VIAS = ['대시보드', '채팅', '음성', '조사', '그 밖']
-  const REQ_VIA_CLS = { 대시보드: 'v-dash', 채팅: 'v-chat', 음성: 'v-voice', 조사: 'v-scout', '그 밖': 'v-other' }
-  const REQ_PAGE = 60, REQ_CLIP = 280
-  Object.assign(S, { reqs: null, reqVia: '', reqShow: REQ_PAGE, reqOpen: {} })
-  const reqOn = () => S.reqs != null && contractAtLeast('1.20')
-  const reqViaOf = (place) => { const h = str(place).split(' · ')[0]; return REQ_VIAS.includes(h) ? h : '그 밖' }
-  function normReq(g, i) {
-    const text = multi(g['요청']), place = str(g['받은 곳']), keys = multi(g.change).split('\n').map(str).filter(Boolean)
-    if (!text && !keys.length && !place) return null
-    return { id: str(g['번호']), at: parseTime(g['받은 때']), atText: str(g['받은 때']), place, via: reqViaOf(place), by: str(g['요청자']), text, keys,
-      result: multi(g['결과']), n: i || 0 }
-  }
-  // 줄 상태 — made(change 를 만듦) · qa(질문 · 단순 작업으로 접수) · wait(접수 — 만드는 중) · bad(실패 · 거절)
-  function reqState(r) {
-    if (r.keys.length) return 'made'
-    if (QA_MADE.test(r.result)) return 'qa'
-    if (/^(실패|거절|모르는)/.test(r.result)) return 'bad'
-    return 'wait'
-  }
-  const reqUid = (r) => r.id || ('#' + r.atText + '|' + r.n)
-  function ensureReqDom() {
-    if ($('reqView')) return
-    const tabs = document.querySelector('#spaces .sp-tabs')
-    const tab = el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-requests', 'data-space': 'requests', 'aria-selected': 'false', 'aria-controls': 'reqView', tabindex: '-1' }, [
-      svgIcon('M4 5h16v11H8l-4 4zM8 9h8M8 12h5'), '요청 ', el('span', { class: 'sp-n num', id: 'spN-requests' })])
-    tabs.insertBefore(tab, $('spTab-changes').nextSibling)
-    const view = el('section', { class: 'qv', id: 'reqView', 'aria-labelledby': 'reqTitle', role: 'tabpanel', hidden: true }, [
-      el('div', { class: 'qv-head' }, [el('h2', { id: 'reqTitle', text: '요청' }), el('span', { class: 'kb-count num', id: 'reqCount', title: '보이는 요청 수', text: '0' }),
-        el('span', { class: 'faint small', text: '대시보드 「새 요청」 · 채팅 · 음성으로 맡긴 요청과 그 요청으로 만든 change — 작업자가 change 를 만들면 저절로 남아요(시트 「요청」 탭)' })]),
-      el('div', { class: 'lv-chips', id: 'reqVias', role: 'group', 'aria-label': '받은 곳으로 거르기' }),
-      el('ul', { class: 'q-list', id: 'reqList' }),
-      el('div', { class: 'rq-more-wrap' }, [el('button', { type: 'button', class: 'btn sm', id: 'reqMore', hidden: true, onclick: () => { S.reqShow += REQ_PAGE; renderReqLedger() } }, '더 보기')]),
-    ])
-    $('asksView').before(view)
-    $('reqVias').addEventListener('click', (e) => { const b = e.target.closest('button[data-rq-via]'); if (!b) return; const v = b.getAttribute('data-rq-via'); S.reqVia = S.reqVia === v ? '' : v; S.reqShow = REQ_PAGE; renderReqLedger() })
-  }
-  function applyReqs(list) {
-    S.reqs = list || null
-    const on = reqOn()
-    if (on) ensureReqDom()
-    if ($('spTab-requests')) $('spTab-requests').hidden = !on
-    $('spaces').hidden = !(S.queuesOn || scoutOn() || on)
-    if (!on && S.space === 'requests') setSpace('changes')
-    renderReqLedger()
-  }
-  function reqCard(r) {
-    const st = reqState(r), uid = reqUid(r), open = !!S.reqOpen[uid], long = r.text.length > REQ_CLIP
-    const qa = st === 'qa' ? QA_MADE.exec(r.result) : null
-    const head = r.place.split(' · ')
-    return el('li', { class: 'q-card rqx', 'data-rq': uid, 'data-via': r.via, 'data-state': st }, [
-      el('div', { class: 'q-top' }, [
-        el('span', { class: 'pill rq-via ' + (REQ_VIA_CLS[r.via] || 'v-other'), 'data-rq-place': r.place, title: '받은 곳 — ' + r.place, text: r.via === '그 밖' ? cut(r.place || '그 밖', 24) : head[0] }),
-        head.length > 1 && r.via !== '그 밖' ? el('span', { class: 'q-id mono', text: head.slice(1).join(' · ') }) : null,
-        r.id && !(r.via === '음성' && r.place.indexOf(r.id) >= 0) ? el('span', { class: 'q-id mono', 'data-rq-id': r.id, title: '요청 번호', text: r.id }) : null,
-        el('span', { class: 'q-when', title: '받은 때 ' + fmtFull(r.at), 'data-t': isFinite(r.at) ? r.at : null }, rel(r.at)),
-        r.by ? el('span', { class: 'q-from', 'data-rq-by': r.by, text: '· ' + r.by }) : null,
-      ]),
-      el('p', { class: 'q-text rqx-text', 'data-rq-text': '1', text: long && !open ? r.text.slice(0, REQ_CLIP - 1) + '…' : (r.text || '(글 없음)') }),
-      long ? el('button', { type: 'button', class: 'rq-toggle', 'data-rq-toggle': '1', 'aria-expanded': String(open), onclick: () => { S.reqOpen[uid] = !open; renderReqLedger() } }, open ? '접기' : '전체 보기') : null,
-      st === 'made' ? el('div', { class: 'rq-made' }, [el('span', { class: 'rq-lead', text: r.keys.length > 1 ? '만든 change ' + r.keys.length + '개' : '만든 change' })].concat(r.keys.map((k) => {
-        const c = findChange(k)
-        return el('span', { class: 'rq-key' }, [c ? el('button', { type: 'button', class: 'pill key on', 'data-rq-key': k, title: c.title || k, onclick: (e) => openDetail(k, e.currentTarget) }, k)
-          : el('span', { class: 'pill key', 'data-rq-key': k, title: '보드에서 빠진 change(끝난 지 30일이 지났거나 아직 수집 전)', text: k }),
-        el('span', { class: 'faint small rq-stage', 'data-rq-stage': c ? c.stage : '', text: c ? c.stage : '보드에 없음' })])
-      })))
-        : el('p', { class: 'rq-result' }, [el('span', { class: 'pill ' + (st === 'bad' ? 'bad' : st === 'qa' ? 'plan' : 'wait'), 'data-rq-state': st,
-          text: st === 'bad' ? '만들지 않음' : st === 'qa' ? qa[1] : '접수 — change 만드는 중' }), ' ',
-        qa ? el('button', { type: 'button', class: 'pill key on', 'data-rq-qa': qa[2], onclick: () => showQa(qa[2]) }, qa[2])
-          : el('span', { class: 'faint small', text: r.result })]),
-    ])
-  }
-  function renderReqLedger() {
-    if (!$('reqView')) return
-    const on = reqOn()
-    $('spTab-requests').hidden = !on
-    if (!on) return
-    const all = S.reqs || []
-    const wait = all.filter((r) => reqState(r) === 'wait').length
-    spN('requests', wait, false)
-    if (S.space === 'requests') { // 칸 단추 줄이 휴대폰에서 넘치면 고른 칸이 보이게 — 가로로만 민다
-      const t = $('spTab-requests'), bar = t.parentNode, tr = t.getBoundingClientRect(), br = bar.getBoundingClientRect()
-      if (tr.right > br.right) bar.scrollLeft += tr.right - br.right + 6
-      else if (tr.left < br.left) bar.scrollLeft -= br.left - tr.left + 6
-    }
-    const vias = clear($('reqVias')), keep = vias.scrollLeft
-    const opts = [['', '전체', all.length]].concat(REQ_VIAS.map((v) => [v, v, all.filter((r) => r.via === v).length]).filter((o) => o[2] || o[0] === S.reqVia))
-    opts.forEach((o) => vias.appendChild(el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String(S.reqVia === o[0]), 'data-rq-via': o[0] },
-      [o[0] ? el('i', { class: 'dot rq-dot ' + REQ_VIA_CLS[o[0]] }) : null, o[1] + ' ', el('b', { class: 'num', text: String(o[2]) })])))
-    vias.scrollLeft = keep
-    const shown = all.filter((r) => !S.reqVia || r.via === S.reqVia) // (줄 순서는 수집기가 정한 그대로 — 받은 때 늦은 것부터)
-    $('reqCount').textContent = String(shown.length)
-    const ul = clear($('reqList'))
-    if (!shown.length) {
-      ul.appendChild(el('li', { class: 'q-empty', 'data-rq-empty': '1', text: !all.length
-        ? '아직 요청이 없어요 — 「새 요청」 · 채팅 · 음성으로 맡기면 작업자가 change 를 만들 때 여기에 쌓여요.' : '이 받은 곳에서 온 요청이 없어요.' }))
-    }
-    shown.slice(0, S.reqShow).forEach((r) => ul.appendChild(reqCard(r)))
-    const more = $('reqMore'), rest = shown.length - Math.min(shown.length, S.reqShow)
-    more.hidden = rest <= 0
-    more.textContent = '더 보기(' + rest + '개 더)'
-  }
-
   /* ── 불러오기 ── */
   function load() {
     if (S.loading || !SRC) return
@@ -4312,6 +4200,7 @@
     S.stats = m.stats || null; S.reviewers = m.reviewers || null // (v1.13)
     linkIssues(S.stats) // (v1.15) 같은 이슈 묶음
     S.lastRead = Date.now(); S.readOk = true
+    showNoAccess(null) // (2026-12-19 V-1219-03) 권한을 받아 다시 읽혔으면 안내를 걷는다
     // 받은 사건: 시트에 보이게 된 내 줄은 지역 사본에서 뺀다(같은 key · 종류 · 누가 · 시각). 3분이 지나도 안 보이면 버린다
     S.events = m.events || []
     S.localEv = S.localEv.filter((e) => Date.now() - e.sentAt < 180000 && !S.events.some((x) => x.key === e.key && x.kind === e.kind && x.who === e.who && x.atText === e.atText))
@@ -4320,7 +4209,6 @@
     renderHeader()
     applyQueues(m.asks, m.qa) // (v1.8) 승인 요청 · 질문 — 종 · 칸 · 알림
     applyScout(m.scout) // (v1.14) 조사
-    applyReqs(m.requests) // (v1.20) 요청 장부
     if (first || sig !== S.sig) {
       S.sig = sig
       fillRepos()
@@ -4355,9 +4243,54 @@
   }
   function onFail(err) {
     S.lastRead = Date.now()
+    if (err && err.code === 'no-access') { errBanner(''); showNoAccess(err); renderHeader(); return } // (2026-12-19 V-1219-03) 빈 보드 대신 안내 · 권한 요청
     errBanner('시트를 읽지 못했어요 — ' + ((err && err.message) || err || '알 수 없는 오류') + ' 1분 뒤 다시 읽습니다.')
     renderHeader()
     if (!S.readOk) render()
+  }
+
+  /* ── (2026-12-19 V-1219-03) 시트 권한 없음 — 빈 보드 대신 안내와 「권한 요청」 ──
+     대시보드는 보는 사람의 Google 계정 토큰으로 Sheets API 를 읽는다(sheets.js). 시트를 공유받지 않은 계정에는 Google 이 403(없는 시트면 404)으로
+     답하고, sheets.js 가 그 오류에 code 'no-access' 를 붙인다. 그때 보드 · 거르기 · 요약을 숨기고 이 안내를 보인다:
+     「권한 요청」 = Google 시트 주소를 그 계정으로 새 탭에 연다 → Google 이 「액세스 권한 필요 · 액세스 요청」 화면을 보이고, 거기서 보낸 요청은
+     Google 이 시트 주인에게 메일로 알린다(공식 흐름). 대시보드는 권한을 주거나 공유를 바꾸지 않는다 — 읽기 권한이 없는 사람은 「받은 사건」에도
+     쓸 수 없어 보드 안에 요청을 남길 수도 없다. 1분 읽기는 그대로 돌아, 주인이 공유하면 저절로 보드로 돌아온다. */
+  function showNoAccess(err) {
+    const was = !!S.noAccess
+    S.noAccess = err ? { status: err.status || 403, at: Date.now() } : null
+    document.body.classList.toggle('no-access', !!S.noAccess)
+    let box = $('accessView')
+    if (!S.noAccess) { if (box) box.hidden = true; if (was) render(); return }
+    if (!box) {
+      box = el('section', { class: 'access-view', id: 'accessView', 'aria-labelledby': 'accessTitle', role: 'region' })
+      $('main').insertBefore(box, $('main').firstChild)
+    }
+    box.hidden = false
+    const me = (SRC && SRC.me && SRC.me()) || null
+    const url = SRC && SRC.accessUrl ? SRC.accessUrl() : ''
+    const missing = S.noAccess.status === 404
+    clear(box)
+    add(box, el('div', { class: 'access-card', 'data-access': missing ? 'not-found' : 'denied' }, [
+      el('div', { class: 'access-icon', 'aria-hidden': 'true' }, svgIcon('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2')),
+      el('h2', { id: 'accessTitle', text: '이 대시보드를 보려면 change 보드 시트를 볼 권한이 필요해요' }),
+      el('p', { class: 'access-lead' }, me && me.email
+        ? ['지금 로그인한 계정 ', el('b', { 'data-access-who': '1', text: me.email }), missing
+          ? ' 으로 시트를 열지 못했어요(Google 이 「찾을 수 없음」으로 답함 — 볼 권한이 없거나 시트 주소가 바뀌었을 때예요).'
+          : ' 에는 이 시트를 볼 권한이 없어요(Google 이 「권한 없음」으로 답함).']
+        : [missing ? '시트를 열지 못했어요(Google 이 「찾을 수 없음」으로 답함).' : '이 계정에는 시트를 볼 권한이 없어요(Google 이 「권한 없음」으로 답함).']),
+      el('ol', { class: 'access-steps' }, [
+        el('li', null, ['「권한 요청」을 누르면 Google 시트의 ', el('b', { text: '「액세스 요청」' }), ' 화면이 새 탭으로 열려요.']),
+        el('li', null, '같은 계정인지 확인하고, 하고 싶은 말을 적어 「요청」을 누르면 Google 이 시트 주인에게 메일로 알려요.'),
+        el('li', null, '주인이 공유하면 이 화면이 1분 안에 저절로 보드로 바뀌어요. 바로 보려면 「다시 읽기」를 누르세요.'),
+      ]),
+      el('div', { class: 'access-acts' }, [
+        url ? el('a', { class: 'btn primary', 'data-access-act': 'request', href: url, target: '_blank', rel: 'noopener',
+          title: 'Google 시트의 「액세스 요청」 화면 — 요청은 Google 이 시트 주인에게 메일로 보내요' }, [svgIcon('M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'), '권한 요청']) : null,
+        el('button', { type: 'button', class: 'btn', 'data-access-act': 'reload', onclick: () => load() }, '다시 읽기'),
+        SRC && SRC.signOut ? el('button', { type: 'button', class: 'btn', 'data-access-act': 'switch', onclick: () => SRC.signOut() }, '다른 계정으로 로그인') : null,
+      ]),
+      el('p', { class: 'access-foot faint small', text: '권한은 시트 주인이 정해요 — 이 화면은 권한을 주거나 공유 설정을 바꾸지 않아요. 회사 계정이 여럿이면 권한이 있는 계정으로 다시 로그인해 보세요.' }),
+    ]))
   }
 
   /* ── 보기 · 주소 ── */
