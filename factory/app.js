@@ -69,7 +69,8 @@
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
     answer: '답', 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기', research: '추가 연구', // (v1.8)
     marketing: '마케팅 · 홍보', 'marketing-skip': '홍보 안 함', // (v1.9)
-    video: '영상 만들기' } // (v1.10)
+    video: '영상 만들기', // (v1.10)
+    'qa-ask': '질문하기' } // (v1.25)
   // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남.
   // (v1.5) 「거절 — spec(비즈니스) · …」(문서를 거절함 — 받아들여진 거절 사건)은 주황 'rej', 「거절: …」(사건을 받지 않음)은 그대로 빨강
   function resultClass(r) {
@@ -762,7 +763,7 @@
       RS_STAGES.includes(c.stage) || c.research ? [secTitle('추가 연구 · 기술 검증'), researchBox(c)] : null, // (v1.8)
       c.deploy || c.stage === '검수 대기' ? [secTitle('Accept 하면 운영에 나가는 것'), deployBox(c)] : null, // (v1.6)
       mkVisible(c) ? [secTitle('마케팅 · 홍보'), mkBox(c)] : null, // (v1.9) Accept 반영이 끝난 종료 change
-      st.end && !eventsOf(c.key).length && !endFeedback() ? null : [secTitle('검수 · 피드백'), actsBox(c)], // (v1.19) 끝난 change 도 피드백
+      st.end && !eventsOf(c.key).length && !endFeedback() && !qaAskOn() ? null : [secTitle('검수 · 피드백'), actsBox(c)], // (v1.19) 끝난 change 도 피드백 · (v1.25) 질문하기
     ])
     return box
   }
@@ -1110,7 +1111,7 @@
         el('button', { type: 'button', class: 'btn sm primary', 'data-fb-send': '1', onclick: () => sendFeedback(c, ta) }, '피드백 보내기'),
       ]),
     ])
-    add(root, [el('div', { class: 'acts-top' }), fbBox, el('p', { class: 'act-msg', role: 'status', 'aria-live': 'polite' }), el('ol', { class: 'ev-list', 'aria-label': '이 change 에 보낸 사건' })])
+    add(root, [el('div', { class: 'acts-top' }), fbBox, cqBox(c), el('p', { class: 'act-msg', role: 'status', 'aria-live': 'polite' }), el('ol', { class: 'ev-list', 'aria-label': '이 change 에 보낸 사건' })])
     fillActs(root, c)
     return root
   }
@@ -2753,6 +2754,7 @@
     renderAsks()
     renderQa()
     document.querySelectorAll('.ask-box[data-ask-box]').forEach(fillAskBox)
+    document.querySelectorAll('.cq-box[data-cq-box]').forEach(fillCq) // (v1.25) change 카드의 질문 · 답
     refreshAskBells() // (2026-12-20) 카드 · 목록 행의 종 표시
     refreshMk() // (v1.9) 홍보 상태는 질문 큐 항목 · 걸린 승인 요청에서
     // 질문 칸을 보고 있으면 새 답을 읽은 것으로(이 방문 동안은 「새 답」 표시를 남긴다)
@@ -2968,6 +2970,13 @@
     S.asks.filter((a) => a.change === key).sort(newest).forEach((a) => { const st = askBellState(a); if (st) out[st].push(a) })
     return out
   }
+  // (v1.25) 이 change 에 한 질문의 칸반 표시: 기다림(접수 · 답하는 중 + 보냈는데 수집기가 아직 못 받은 것) · 아직 안 읽은 답
+  function qaBadgeOf(key) {
+    const list = qaAskList(key)
+    const pend = eventsOf(key).filter((e) => e.kind === 'qa-ask' && evStatus(e) === 'pending').length
+    return { wait: list.filter((q) => QA_OPEN.includes(q.status)).length + pend,
+      unread: list.filter((q) => q.status === '답함' && q.answeredText && S.seen.r[q.id] !== q.answeredText).length }
+  }
   function askSlot(c) { const n = el('span', { class: 'ask-slot', 'data-ask-key': c.key }); fillAskSlot(n, c); return n }
   function fillAskSlot(n, c) {
     clear(n)
@@ -2980,8 +2989,14 @@
     }
     if (g.wait.length) n.appendChild(mk('wait', g.wait))
     if (g.busy.length) n.appendChild(mk('busy', g.busy))
+    // (v1.25) 질문하기 — 답 기다림 「❓ 답 기다림」 · 답이 와서 아직 안 읽음 「💬 답 옴」(자세히를 열면 읽은 것으로 사라짐). 누르면 그 change 자세히
+    const qk = qaAskOn() ? qaBadgeOf(c.key) : { wait: 0, unread: 0 }
+    const mkQ = (st, count, label, tip) => el('button', { type: 'button', class: 'ask-bell qk-bell ' + st, 'data-qk-bell': st, 'data-qk-n': String(count), title: tip, 'aria-label': tip,
+      onclick: (e) => { e.stopPropagation(); openDetail(c.key, e.currentTarget) } }, [label])
+    if (qk.wait) n.appendChild(mkQ('wait', qk.wait, '❓ 답 기다림' + (qk.wait > 1 ? ' ' + qk.wait : ''), '질문에 답을 기다리는 중이에요(눌러서 자세히)'))
+    if (qk.unread) n.appendChild(mkQ('new', qk.unread, '💬 답 옴' + (qk.unread > 1 ? ' ' + qk.unread : ''), '질문에 답이 왔어요 — 자세히를 열면 읽은 것으로 쳐요'))
     const host = n.parentElement
-    const pad = (g.wait.length ? 52 : 0) + (g.busy.length ? 80 : 0)
+    const pad = (g.wait.length ? 52 : 0) + (g.busy.length ? 80 : 0) + (qk.wait ? 108 : 0) + (qk.unread ? 84 : 0)
     if (host) { host.classList.toggle('has-ask', pad > 0); host.style.setProperty('--ask-pad', pad ? pad + 8 + 'px' : '0px') }
   }
   function refreshAskBells() {
@@ -3016,10 +3031,64 @@
     wait.concat(rest).forEach((a) => ul.appendChild(askCard(a, true)))
   }
 
+  /* (v1.25) change 카드의 「질문하기」 — 피드백(재작업 지시)과 따로, 작업 지시가 아닌 단순 질문.
+     qa-ask 사건(key = change, 글 = 질문) → 수집기가 질문 큐에 분류 「질문」 · change 칸으로 두고 오케스트레이터가 qa.py answer 로 답한다.
+     답은 이 자리와 「질문 · 단순 작업」 칸 양쪽에 같은 카드로 보인다. 질문인지 피드백인지는 사람이 단추로 고른다 — 글 뜻은 읽지 않는다. */
+  const qaAskOn = () => S.queuesOn && contractAtLeast('1.25')
+  const qaAskList = (key) => S.qa.filter((q) => q.cls === '질문' && q.change === key && q.status !== 'change 로 옮김')
+  function cqBox(c) {
+    const box = el('div', { class: 'cq-box', 'data-cq-box': c.key })
+    fillCq(box)
+    return box
+  }
+  function fillCq(box) {
+    const key = box.getAttribute('data-cq-box')
+    const c = findChange(key)
+    clear(box)
+    box.hidden = !c || !qaAskOn()
+    if (box.hidden) return
+    const evs = eventsOf(key).filter((e) => e.kind === 'qa-ask')
+    const pend = evs.filter((e) => evStatus(e) === 'pending').pop()
+    const last = evs[evs.length - 1]
+    box.appendChild(el('p', { class: 'cq-lead faint small', text: '진행 상황 · 이유 같은 것을 물어요. 질문은 작업 지시가 아니라서 재작업 · 보류가 되지 않고, 답은 여기와 「질문 · 단순 작업」 칸에 보여요.' }))
+    const why = sendWhy(ROLES)
+    if (why) box.appendChild(el('p', { class: 'act-note', 'data-cq-why': whyTag(), text: why }))
+    else box.appendChild(el('button', { type: 'button', class: 'btn', 'data-cq-ask': key, disabled: S.sending[key] || pend ? '' : null, onclick: () => askQuestion(c) },
+      [el('b', { text: S.sending[key] === 'qa-ask' ? '보내는 중…' : '질문하기' }), el('span', { class: 'act-sub', text: '답만 받아요 · 재작업 아님' })]))
+    if (pend) box.appendChild(el('p', { class: 'act-note', 'data-cq-pending': '1', text: '처리 중 — 수집기가 1분 안에 질문으로 받아요.' }))
+    else if (last && evStatus(last) === 'bad') box.appendChild(el('p', { class: 'act-msg bad', role: 'status', 'data-cq-bad': '1', text: '질문을 받지 않았어요 — ' + last.result }))
+    const list = qaAskList(key)
+    const wait = list.filter((q) => QA_OPEN.includes(q.status)).sort(newest), rest = list.filter((q) => !QA_OPEN.includes(q.status)).sort(newest)
+    if (list.length) {
+      const ul = el('ul', { class: 'q-list' })
+      wait.concat(rest).forEach((q) => ul.appendChild(qaCard(q, true)))
+      box.appendChild(ul)
+    }
+    // 이 자세히 보기에서 답을 봤으면 읽은 것으로(질문 칸을 열어 보는 것과 같음 — 종 · 새 답 표시가 줄어듦)
+    if (!box.isConnected) queueMicrotask(() => { if (box.isConnected) fillCq(box) }) // 자세히에 붙은 뒤 한 번 더(그때 읽은 것으로 침 — renderDrawer 가 같은 차례에 붙인다)
+    // (2026-12-20) 서랍이 지금 이 change 로 열려 있을 때만 — 닫힌 서랍(hidden)에 남은 칸이 20초 읽기마다 새 답을 읽은 것으로 치면 칸반 「💬 답 옴」이 뜨지 않았다
+    if (!document.hidden && box.isConnected && S.open === key && !$('drawer').hidden) {
+      const fresh = list.filter((q) => q.status === '답함' && q.answeredText && S.seen.r[q.id] !== q.answeredText)
+      if (fresh.length) {
+        fresh.forEach((q) => { S.seen.r[q.id] = q.answeredText; S.justRead[q.id] = q.answeredText })
+        seenSave()
+        spN('qa', S.qa.filter((q) => !QA_DONE.includes(q.status)).length, unreadQa().length > 0)
+        renderBell()
+        setTimeout(refreshAskBells, 0) // 칸반 「답 옴」 배지는 자세히를 열면 사라짐(justRead 는 이 방문 동안 질문 칸 표시용이라 따로 센다)
+      }
+    }
+  }
+  function askQuestion(c) {
+    if (sendWhy(ROLES) || S.sending[c.key]) return
+    confirmBox({ title: '질문하기 — ' + c.key, ok: '질문 보내기', input: '묻고 싶은 것', required: true, need: '물을 것을 적어야 보낼 수 있어요.',
+      body: [el('b', { text: c.key }), ' 에 대해 물어요. 오케스트레이터가 답하고, 답은 이 자리와 「질문 · 단순 작업」 칸에 보여요. 질문은 작업 지시가 아니에요 — 고치게 하려면 「피드백 보내기」를 쓰세요.'] })
+      .then((r) => { if (r) send(c, 'qa-ask', r.text) })
+  }
+
   /* 질문 카드 */
   const qaStCls = (s) => (s === '답함' ? 'good' : s === '확인함' || s === '안 함' ? '' : s === 'change 로 옮김' ? 'moved' : s === '못 함' ? 'bad' : 'wait')
   const QA_CLS_PILL = { 질문: 'cls-q', '단순 작업': 'cls-t', 마케팅: 'cls-m' } // (v1.9 마케팅)
-  function qaCard(q) {
+  function qaCard(q, inDetail) {
     const pend = eventsOf(q.id).filter((e) => QA_EV[e.kind] && evStatus(e) === 'pending').pop()
     const unread = q.status === '답함' && q.answeredText && (S.seen.r[q.id] !== q.answeredText || S.justRead[q.id] === q.answeredText)
     const follows = S.qa.filter((x) => x.follow === q.id).sort(newest)
@@ -3038,7 +3107,7 @@
       el('p', { class: 'q-text', text: q.text || '(글 없음)' }),
       q.interpret ? el('p', { class: 'q-interp', text: '작업자 해석: ' + q.interpret }) : null,
       q.answer ? qaAnswerBox(q, unread) : null,
-      moved ? el('p', { class: 'q-change' }, [q.status === 'change 로 옮김' ? 'change 로 옮김' : q.cls === '마케팅' ? '홍보할 change' : '관련 change',
+      moved && !(inDetail && q.cls === '질문' && q.status !== 'change 로 옮김') ? el('p', { class: 'q-change' }, [q.status === 'change 로 옮김' ? 'change 로 옮김' : q.cls === '마케팅' ? '홍보할 change' : q.cls === '질문' ? '질문한 change' : '관련 change',
         mc ? el('button', { type: 'button', class: 'pill key on', 'data-moved': moved[1], onclick: (e) => openDetail(moved[1], e.currentTarget) }, moved[1])
           : el('span', { class: 'pill key', 'data-moved': moved[1], text: moved[1] })]) : null,
       follows.length ? el('p', { class: 'q-follow' }, ['이어서 물음: '].concat(follows.map((f, i) => [i ? ' · ' : '',
