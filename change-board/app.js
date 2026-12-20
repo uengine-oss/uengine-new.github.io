@@ -601,7 +601,7 @@
       if (!items.length) ul.appendChild(el('li', { class: 'kb-empty', text: '없음' }))
       // 한 열이 길면 앞 KB_LIMIT 장만 — 나머지는 「N개 더 보기」(찾기 · 저장소로 좁히면 다 보일 때가 많다)
       const shown = S.kbAll[st.name] || items.length <= KB_LIMIT + 2 ? items : items.slice(0, KB_LIMIT)
-      shown.forEach((c) => ul.appendChild(el('li', null, [kcCard(c, st), c.stage === '종료' ? mkRow(c) : null]))) // (v1.9) 종료 카드 아래 홍보 단추
+      shown.forEach((c) => ul.appendChild(el('li', { class: 'kb-li' }, [kcCard(c, st), askSlot(c), c.stage === '종료' ? mkRow(c) : null]))) // (v1.9) 종료 카드 아래 홍보 단추
       if (shown.length < items.length) {
         ul.appendChild(el('li', { class: 'kb-more-li' }, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
           onclick: () => { S.kbAll[st.name] = 1; render() } }, (items.length - shown.length) + '개 더 보기')]))
@@ -719,7 +719,7 @@
       svgIcon('M6 9l6 6 6-6', 'lv-chev'),
     ])
     const body = el('div', { class: 'lv-body', id: bodyId, hidden: !open })
-    const li = el('li', { class: 'lv-card ' + st.cls + (open ? ' is-open' : ''), 'data-key': c.key }, [toggle, body])
+    const li = el('li', { class: 'lv-card ' + st.cls + (open ? ' is-open' : ''), 'data-key': c.key }, [toggle, body, askSlot(c)])
     if (open) body.appendChild(detail(c))
     toggle.addEventListener('click', () => {
       const on = !S.lvOpen[c.key]
@@ -2751,6 +2751,7 @@
     renderAsks()
     renderQa()
     document.querySelectorAll('.ask-box[data-ask-box]').forEach(fillAskBox)
+    refreshAskBells() // (2026-12-20) 카드 · 목록 행의 종 표시
     refreshMk() // (v1.9) 홍보 상태는 질문 큐 항목 · 걸린 승인 요청에서
     // 질문 칸을 보고 있으면 새 답을 읽은 것으로(이 방문 동안은 「새 답」 표시를 남긴다)
     if (S.space === 'qa' && !document.hidden) {
@@ -2951,6 +2952,52 @@
     $('asksDoneN').textContent = String(done.length)
     const dl = clear($('asksDoneList'))
     done.slice(0, 60).forEach((a) => dl.appendChild(askCard(a)))
+  }
+  /* (2026-12-20 dashboard-card-ask-bell) 칸반 카드 · 목록 행의 종 — 답 기다리는 승인 요청이 걸린 change 는 그 요청이 멈추게 하는 것이다.
+     상태: 답 기다림(wait — 진한 빨강 「🔔 N」) · 답을 보냈거나 답을 받아 처리 중(busy — 흐린 「🔔 처리 중」) · 처리함 · 못 함 · 취소(없음).
+     걸린 change 가 없는 요청은 여기 오지 않는다(종 알림 · 탭에만). 원천은 S.asks(탭 「승인 요청」 · 스냅숏 asks)의 change 칸 하나뿐. */
+  function askBellState(a) {
+    if (a.answer === ASK_WAIT) return askEvents(a).some((e) => evStatus(e) === 'pending') ? 'busy' : 'wait'
+    if (a.answer === '취소') return null
+    return a.handled === '처리함' || a.handled === '못 함' ? null : 'busy'
+  }
+  function askBellsOf(key) {
+    const out = { wait: [], busy: [] }
+    S.asks.filter((a) => a.change === key).sort(newest).forEach((a) => { const st = askBellState(a); if (st) out[st].push(a) })
+    return out
+  }
+  function askSlot(c) { const n = el('span', { class: 'ask-slot', 'data-ask-key': c.key }); fillAskSlot(n, c); return n }
+  function fillAskSlot(n, c) {
+    clear(n)
+    const g = askBellsOf(c.key)
+    const mk = (st, list) => {
+      const label = st === 'wait' ? String(list.length) : '처리 중' + (list.length > 1 ? ' ' + list.length : '')
+      const tip = (st === 'wait' ? '답을 기다리는 승인 요청 — 이 change 가 멈춰 있어요' : '답을 받아 처리 중인 승인 요청') + '\n' + list.map((a) => a.id + ' ' + a.title).join('\n') + '\n(눌러서 승인 요청 칸으로)'
+      return el('button', { type: 'button', class: 'ask-bell ' + st, 'data-ask-bell': st, 'data-ask-n': String(list.length), 'data-ask-ids': list.map((a) => a.id).join(' '),
+        title: tip, 'aria-label': tip.replace(/\n/g, ' · '), onclick: (e) => { e.stopPropagation(); showAsk(list[0].id) } }, ['🔔 ', el('span', { class: 'ask-bell-n', text: label })])
+    }
+    if (g.wait.length) n.appendChild(mk('wait', g.wait))
+    if (g.busy.length) n.appendChild(mk('busy', g.busy))
+    const host = n.parentElement
+    const pad = (g.wait.length ? 52 : 0) + (g.busy.length ? 80 : 0)
+    if (host) { host.classList.toggle('has-ask', pad > 0); host.style.setProperty('--ask-pad', pad ? pad + 8 + 'px' : '0px') }
+  }
+  function refreshAskBells() {
+    document.querySelectorAll('.ask-slot[data-ask-key]').forEach((n) => { const c = findChange(n.getAttribute('data-ask-key')); if (c) fillAskSlot(n, c) })
+  }
+  // 종을 누르면 그 승인 요청 카드로(끝난 것 칸이 접혀 있으면 펼침) — 답하는 단추는 그 카드에 그대로 있다
+  function showAsk(id) {
+    setSpace('asks')
+    setTimeout(() => {
+      const n = document.querySelector('#asksView .q-card.ask[data-ask="' + CSS.escape(id) + '"]')
+      if (!n) return
+      const d = n.closest('details')
+      if (d && !d.open) d.open = true
+      try { n.scrollIntoView({ block: 'center' }) } catch (e) { /* 없음 */ }
+      n.classList.remove('flash')
+      void n.offsetWidth
+      n.classList.add('flash')
+    }, 30)
   }
   // 자세히 보기 안 — 그 change 에 걸린 승인 요청(답 기다림 먼저)
   function askBox(c) {
@@ -4236,7 +4283,7 @@
       svgIcon('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2M11 8v6M8 11h6'), '조사 ', el('span', { class: 'sp-n num', id: 'spN-scout' })]))
     const view = el('section', { class: 'qv', id: 'scoutView', 'aria-labelledby': 'scoutTitle', role: 'tabpanel', hidden: true }, [
       el('div', { class: 'qv-head' }, [el('h2', { id: 'scoutTitle', text: '조사' }), el('span', { class: 'kb-count num', id: 'scoutCount', title: '열린 것(새로 · 추가 조사 중 · 보고 있음)', text: '0' }),
-        el('span', { class: 'faint small', text: '조사 에이전트가 매일 새벽 5시에 시장 · UI/UX · 재작업 해법 · 기술 동향에서 새로 본 것만 올려요' }),
+        el('span', { class: 'faint small', text: '조사 에이전트가 매일 새벽 5시에 시장 · UI/UX · 재작업 해법 · 기술 동향에서 새로 본 것만 올려요 — 처리하지 않은 조사가 많이 쌓이면 주 1회로 줄여요' }), // (2026-12-20 V-1220-04 — 기준 · 요일은 이 맥 설정, 지금 빈도는 run.py status)
         el('div', { class: 'sc-req', id: 'scoutReq' })]),
       el('div', { class: 'sc-filters' }, [
         el('div', { class: 'lv-chips', id: 'scoutKinds', role: 'group', 'aria-label': '갈래로 거르기' }),
