@@ -430,6 +430,7 @@
     answer: 1, 'qa-ack': 1, 'qa-followup': 1, 'qa-reclass': 1, research: 1, // (v1.8 승인 요청 · 질문 · 추가 연구)
     marketing: 1, 'marketing-skip': 1, // (v1.9 마케팅 · 홍보)
     video: 1, // (v1.10 영상 만들기)
+    'qa-ask': 1, // (v1.25 change 카드 질문하기)
     'scout-deepen': 1, 'scout-adopt': 1, 'scout-drop': 1, 'scout-request': 1 } // (v1.14 조사 — 추가 조사 · 채택 · 버림 · 조사 요청)
   function send(ev) {
     if (!ev || !KINDS[ev.kind] || !ev.key) return Promise.reject(new Error('보낼 수 없는 사건이에요.'))
