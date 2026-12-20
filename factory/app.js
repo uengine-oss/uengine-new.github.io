@@ -367,7 +367,7 @@
         planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'),
         type: g('유형'), requester: g('요청자'), rework: g('재작업') }))
     })
-    return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), title: str(raw.title),
+    return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), domainRoles: parseDomainRoles(raw.roles), title: str(raw.title),
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
       stats: raw.stats ? statsFromSheet(raw.stats) : null, reviewers: raw.reviewers ? reviewersFromSheet(raw.reviewers) : null, // (v1.13)
       scout: parseQueue(raw.scout, SCOUT_COLS, normScout), // (v1.14) 조사
@@ -2628,9 +2628,9 @@
   const DEC_TOKEN = { approve: '승인', reject: '거절', comment: '의견' }
   const QA_EV = { 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기' }
   const SEEN_KEY = 'change-board-queue-seen', NOTIFY_KEY = 'change-board-notify'
-  const SPACES = ['changes', 'requests', 'qa', 'asks', 'scout'] // (v1.14 조사 · v1.20 요청)
+  const SPACES = ['changes', 'requests', 'qa', 'asks', 'scout', 'cs'] // (v1.14 조사 · v1.20 요청)
   // 칸이 켜져 있는지 — 변경은 늘, 조사 · 요청은 그 탭이 있는 약속 판 시트에서만, 질문 · 승인 요청은 두 탭이 있을 때
-  const spaceOn = (sp) => sp === 'changes' || (sp === 'scout' ? scoutOn() : sp === 'requests' ? reqOn() : S.queuesOn)
+  const spaceOn = (sp) => sp === 'changes' || (sp === 'cs' ? csOn() : sp === 'scout' ? scoutOn() : sp === 'requests' ? reqOn() : S.queuesOn)
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -2704,6 +2704,8 @@
     $('qaView').hidden = sp !== 'qa'
     if ($('scoutView')) $('scoutView').hidden = sp !== 'scout' // (v1.14)
     if ($('reqView')) $('reqView').hidden = sp !== 'requests' // (v1.20)
+    if ($('csView')) $('csView').hidden = sp !== 'cs' // (CS) 현장 · CS
+    if (sp === 'cs' && changed) { renderCs(); if (!S.cs.data) csLoad(); else if (S.cs.view === 'wiki') csWikiLoad() }
     SPACES.forEach((x) => { const t = $('spTab-' + x); if (!t) return; t.setAttribute('aria-selected', String(x === sp)); t.tabIndex = x === sp ? 0 : -1 })
     setUrl()
     if (changed) renderQueues()
@@ -2741,7 +2743,7 @@
   }
   function renderQueues() {
     if (!$('spaces')) return
-    $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn()) // (v1.14 조사 · v1.20 요청 칸만 있어도)
+    $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn() || csOn()) // (v1.14 조사 · v1.20 요청 칸만 있어도)
     if (!spaceOn(S.space)) setSpace('changes')
     const waiting = S.asks.filter((a) => a.answer === ASK_WAIT)
     spN('changes', S.changes.filter((c) => !stageOf(c.stage).end).length, false)
@@ -4299,7 +4301,7 @@
     const on = scoutOn()
     if (on) ensureScoutDom()
     if ($('spTab-scout')) $('spTab-scout').hidden = !on
-    $('spaces').hidden = !(S.queuesOn || on || reqOn())
+    $('spaces').hidden = !(S.queuesOn || on || reqOn() || csOn())
     if (!on && S.space === 'scout') setSpace('changes')
     renderScout()
     refreshArchTile() // (v1.16) 통계 「아키텍처 경고」 — 조사 줄만 바뀌어도
@@ -4592,7 +4594,7 @@
     const on = reqOn()
     if (on) ensureReqDom()
     if ($('spTab-requests')) $('spTab-requests').hidden = !on
-    $('spaces').hidden = !(S.queuesOn || scoutOn() || on)
+    $('spaces').hidden = !(S.queuesOn || scoutOn() || on || csOn())
     if (!on && S.space === 'requests') setSpace('changes')
     renderReqLedger()
   }
@@ -4653,6 +4655,362 @@
     more.textContent = '더 보기(' + rest + '개 더)'
   }
 
+  /* ── (CS) 「현장 · CS」 메뉴 — 사이트 · 지원이력(이슈) 칸반 · 목록 · 위키 블로그 · 이슈 올리기(접수함) · 질문 칸 ──
+     `cs` 역할 = 쓰기(접수함 · 질문 · `_inbox` 새 줄만), `sales` 역할 = 읽기 전용(쓰기 단추 없음). 메뉴 가림은 편의일 뿐이고 접근 통제는 구글 공유 권한이다:
+     CS 시트 · 위키 폴더는 사용자 본인 토큰으로 직접 읽는다(서버 · 프록시 없음). 시트 · 위키 글은 모두 글자로(HTML 로 실행하지 않음). */
+  const CS_STATUS = ['접수', '처리중', '해결', '보류']
+  const CS_DESC = { 접수: '올라왔고 CS 가 아직 안 봤어요', 처리중: 'CS 담당이 처리하는 중', 해결: '처리가 끝났어요', 보류: '기다리는 중 · 나중에' }
+  const CS_COLOR = { 접수: 'var(--blue)', 처리중: 'var(--warn)', 해결: 'var(--green)', 보류: 'var(--gray-bar)' }
+  const CS_VIEWS = [['board', '칸반'], ['list', '목록'], ['wiki', '위키'], ['ask', '질문']]
+  const CS_HEARTBEAT = '폴러 마지막 시각', CS_STALE_MS = 5 * 60000
+  S.cs = { view: 'board', site: '', q: '', data: null, denied: null, err: '', wiki: { list: null, path: '', text: '', err: '', need: false, loading: false, sel: '' }, msg: '', busy: false, open: {} }
+  const csSrc = () => (SRC && SRC.cs && SRC.cs.enabled ? SRC.cs : null)
+  // 「역할」 탭 F(sales) · G(cs) 열 — 공장 안 역할(C~E)과 따로 읽는다(이 메뉴만 열어 주고 공장의 승인 · 사건 쓰기 권한은 주지 않는다)
+  function parseDomainRoles(rows) {
+    if (!Array.isArray(rows)) return null
+    const out = {}
+    rows.forEach((r) => {
+      r = Array.isArray(r) ? r : []
+      const email = str(r[0]).toLowerCase()
+      if (email.indexOf('@') < 0) return
+      const sales = checkedCell(r[5]), cs = checkedCell(r[6])
+      if (!sales && !cs) return
+      const p = out[email] || (out[email] = { sales: false, cs: false, name: '' })
+      p.sales = p.sales || sales; p.cs = p.cs || cs
+      p.name = p.name || str(r[1]).replace(/\s+/g, ' ')
+    })
+    return out
+  }
+  // 「역할」 탭이 없거나 비었으면 cs · sales 는 아무에게도 주지 않는다(메뉴 · 드라이브 동의가 닫힌다)
+  function csMine() { const p = S.domainRoles && S.domainRoles[meEmail()]; return p || null }
+  const csName = () => (csMine() && csMine().name) || whoName(meEmail()) // 접수자 이름 — 「역할」 탭 이름, 없으면 계정의 @ 앞
+  const csOn = () => !!(csSrc() && csMine() && (csMine().cs || csMine().sales))
+  const csWrite = () => !!(csMine() && csMine().cs)
+  const CS_COLS = {
+    sites: ['사이트ID', '고객ID', '사이트명', '제품', '설치 판', '상태'],
+    support: ['지원ID', '사이트ID', '날짜', '증상', '원인', '조치', '올리기 전 판', '올린 판', '남은 위험', '출처', '상태', '접수자', '처리상태', '이슈ID'],
+    intake: ['접수시각', '사이트ID', '날짜', '증상', '원인', '조치', '판', '남은 위험', '접수자', '출처', '지문', '처리', '처리 메모', '이슈ID'],
+    questions: ['질문ID', '시각', '출처', '접수자', '등급', '질문', '확인', '마감', '상태', '답', '근거', '처리 시각'],
+  }
+  function csNorm(raw) {
+    const t = (k) => tabRows(raw[k] || [], CS_COLS[k])
+    return {
+      sites: t('sites').filter((s) => /^ST-\d{4}$/.test(s['사이트ID'])),
+      support: t('support').filter((r) => /^SP-\d{4}$/.test(r['지원ID']) && r['상태'] !== '취소됨').map((r) => ({ ...r, 처리상태: CS_STATUS.includes(r['처리상태']) ? r['처리상태'] : '접수' })),
+      intake: t('intake').filter((r) => r['사이트ID'] || r['증상']),
+      questions: t('questions').filter((r) => r['질문ID']),
+      beat: parseTime(((raw.settings || []).find((x) => str(x[0]) === CS_HEARTBEAT) || [])[1]),
+    }
+  }
+  const csSiteName = (id) => { const s = (S.cs.data ? S.cs.data.sites : []).find((x) => x['사이트ID'] === id); return s ? s['사이트명'] : '' }
+  const csUid = () => { const d = new Date(Date.now() + 9 * 3600000), p = (n) => (n < 10 ? '0' : '') + n; return p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) }
+  const csNow = () => { const d = new Date(Date.now() + 9 * 3600000), p = (n) => (n < 10 ? '0' : '') + n; return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds()) + '+09:00' }
+  const csSay = (m) => { S.cs.msg = m || ''; const n = $('csMsg'); if (n) { n.textContent = S.cs.msg; n.hidden = !S.cs.msg } }
+  function ensureCsDom() {
+    if ($('csView')) return
+    const tabs = document.querySelector('#spaces .sp-tabs')
+    tabs.appendChild(el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-cs', 'data-space': 'cs', 'aria-selected': 'false', 'aria-controls': 'csView', tabindex: '-1' },
+      [svgIcon('M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6'), '현장 · CS ', el('span', { class: 'sp-n num', id: 'spN-cs' })]))
+    const seg = el('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'CS 보기', id: 'csSeg' }, CS_VIEWS.map((v) => el('button', { type: 'button', role: 'radio', 'data-cs-view': v[0], 'aria-checked': 'false' }, v[1])))
+    seg.addEventListener('click', (e) => { const b = e.target.closest('button[data-cs-view]'); if (!b) return; S.cs.view = b.getAttribute('data-cs-view'); csSay(''); renderCs(); if (S.cs.view === 'wiki') csWikiLoad() })
+    const view = el('section', { class: 'qv cs', id: 'csView', 'aria-labelledby': 'csTitle', role: 'tabpanel', hidden: true }, [
+      el('div', { class: 'qv-head' }, [el('h2', { id: 'csTitle', text: '현장 · CS' }), el('span', { class: 'kb-count num', id: 'csCount', title: '처리 중인 이슈 수', text: '0' }),
+        el('span', { class: 'faint small', id: 'csHint' })]),
+      el('div', { class: 'cs-bar' }, [seg,
+        el('label', { class: 'sel', id: 'csSiteWrap' }, [el('span', { text: '사이트' }), el('select', { id: 'csSite', 'aria-label': '사이트' }, [el('option', { value: '', text: '모두' })])]),
+        el('label', { class: 'search', id: 'csSearchWrap' }, [svgIcon('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2'),
+          el('input', { id: 'csQuery', type: 'search', autocomplete: 'off', placeholder: '증상 · 조치 · 번호로 찾기', 'aria-label': 'CS 찾기' })]),
+        el('button', { type: 'button', class: 'btn sm', id: 'csRefresh', title: 'CS 시트 다시 읽기', onclick: () => csLoad(true) }, '새로 읽기')]),
+      el('p', { class: 'cs-msg', id: 'csMsg', role: 'status', hidden: true }),
+      el('div', { id: 'csBody' }),
+    ])
+    $('asksView').before(view)
+    $('csSite').addEventListener('change', (e) => { S.cs.site = e.target.value; renderCs() })
+    $('csQuery').addEventListener('input', (e) => { S.cs.q = e.target.value; renderCs() })
+  }
+  function applyCs() {
+    const on = csOn()
+    if (on) ensureCsDom()
+    if ($('spTab-cs')) $('spTab-cs').hidden = !on
+    $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn() || on)
+    if (!on && S.space === 'cs') { setSpace('changes'); return }
+    if (!on) return
+    $('csHint').textContent = csWrite() ? '사이트 · 지원이력(이슈) · 위키를 보고 이슈 · 질문을 올려요 — 올린 것은 CS 오케스트레이터가 확인해 지원이력으로 옮겨요'
+      : '읽기 전용 — 사이트 · 지원이력 · 위키를 볼 수 있어요(CS 시트 · 폴더를 보기로 공유받은 경우). 쓰는 것은 CS 쪽만 해요'
+    if (S.cs.data == null && !S.cs.loading && S.space === 'cs') csLoad()
+    renderCs()
+  }
+  function csLoad(manual) {
+    const src = csSrc()
+    if (!src || !csOn() || S.cs.loading) return
+    S.cs.loading = true
+    Promise.resolve().then(() => src.read()).then((raw) => {
+      S.cs.loading = false; S.cs.denied = null; S.cs.err = ''
+      S.cs.data = csNorm(raw || {})
+      S.cs.read = Date.now()
+      renderCs()
+    }, (e) => {
+      S.cs.loading = false
+      if (e && e.code === 'no-access') S.cs.denied = e; else S.cs.err = (e && e.message) || '읽지 못했어요'
+      renderCs()
+    })
+  }
+  function csPoll() { if (S.space === 'cs' && csOn() && !document.hidden && (!S.cs.read || Date.now() - S.cs.read > 55000)) csLoad() }
+  function renderCs() {
+    if (!$('csView') || !csOn()) return
+    const body = clear($('csBody')), d = S.cs.data
+    if (S.space === 'cs') { const t = $('spTab-cs'), bar = t.parentNode, tr = t.getBoundingClientRect(), br = bar.getBoundingClientRect() // 휴대폰에서 칸 단추 줄이 넘치면 고른 칸이 보이게 — 가로로만 민다
+      if (tr.right > br.right) bar.scrollLeft += tr.right - br.right + 6; else if (tr.left < br.left) bar.scrollLeft -= br.left - tr.left + 6 }
+    $('csSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.getAttribute('data-cs-view') === S.cs.view)))
+    const v = S.cs.view
+    $('csSiteWrap').hidden = !d || v === 'wiki' || v === 'ask'
+    $('csSearchWrap').hidden = v === 'wiki' || v === 'ask'
+    if (S.cs.denied) {
+      body.appendChild(el('div', { class: 'cs-deny', 'data-cs': 'denied' }, [el('h3', { text: 'CS 시트를 볼 권한이 없어요' }),
+        el('p', { text: '이 계정은 CS 시트를 공유받지 않았어요. 접근을 요청하면 CS 담당이 공유해 줘요(공유받기 전에는 아무것도 열리지 않아요).' }),
+        el('a', { class: 'btn primary sm', href: csSrc().accessUrl(), target: '_blank', rel: 'noopener noreferrer' }, '접근 요청 열기'),
+        el('button', { type: 'button', class: 'btn sm', onclick: () => csLoad(true) }, '다시 읽기')]))
+      return
+    }
+    if (!d) { body.appendChild(el('p', { class: 'q-empty', text: S.cs.err || (S.cs.loading ? 'CS 시트를 읽는 중이에요…' : '아직 읽지 않았어요.') })); return }
+    if (S.cs.err) body.appendChild(el('p', { class: 'cs-warn', text: 'CS 시트를 다시 읽지 못했어요 — ' + S.cs.err }))
+    const sel = $('csSite')
+    if (sel.options.length !== d.sites.length + 1 || sel.getAttribute('data-n') !== String(d.sites.length)) {
+      clear(sel).appendChild(el('option', { value: '', text: '모두' }))
+      d.sites.forEach((s) => sel.appendChild(el('option', { value: s['사이트ID'], text: s['사이트ID'] + ' · ' + (s['사이트명'] || '') })))
+      sel.setAttribute('data-n', String(d.sites.length)); sel.value = S.cs.site
+    }
+    const open = d.support.filter((r) => r['처리상태'] === '접수' || r['처리상태'] === '처리중').length
+    $('csCount').textContent = String(open)
+    spN('cs', open, false)
+    if (d.beat && Date.now() - d.beat > CS_STALE_MS) body.appendChild(el('p', { class: 'cs-warn', 'data-cs': 'stale', text: 'CS 오케스트레이터가 꺼져 있는 것 같아요(마지막 폴링 ' + rel(d.beat) + ') — 올린 것은 켜진 뒤에 처리돼요.' }))
+    if (v === 'board') renderCsBoard(body, d)
+    else if (v === 'list') renderCsList(body, d)
+    else if (v === 'wiki') renderCsWiki(body)
+    else renderCsAsk(body, d)
+  }
+  const csMatch = (r) => {
+    if (S.cs.site && r['사이트ID'] !== S.cs.site) return false
+    const q = S.cs.q.trim().toLowerCase()
+    return !q || [r['지원ID'], r['사이트ID'], r['증상'], r['원인'], r['조치'], r['이슈ID'], r['접수자']].some((x) => String(x || '').toLowerCase().includes(q))
+  }
+  function csCard(r, pending) {
+    const id = r['지원ID'] || '접수함', st = r['처리상태'] || '접수'
+    const title = cut(String(r['증상'] || '(증상 없음)'), 90)
+    const site = r['사이트ID'], det = [['원인', r['원인']], ['조치', r['조치']], ['남은 위험', r['남은 위험']]].filter((x) => str(x[1]))
+    const key = (pending ? 'in:' : 'sp:') + (r['지원ID'] || r['지문'] || r['접수시각'])
+    return el('article', { class: 'kc cs-card' + (pending ? ' pending' : ''), 'data-cs-card': r['지원ID'] || '', 'data-cs-state': pending ? '접수함' : st, style: '--st:' + (pending ? 'var(--axis)' : CS_COLOR[st]) }, [
+      el('span', { class: 'kc-key mono' }, [id, r['이슈ID'] ? el('span', { class: 'pill key', 'data-cs-issue': r['이슈ID'], title: '영업 이슈 번호', text: r['이슈ID'] }) : null]),
+      el('span', { class: 'kc-title', text: title }),
+      el('span', { class: 'kc-meta' }, [
+        site ? el('span', { class: 'mono', 'data-cs-site': site, title: csSiteName(site), text: site }) : null,
+        csSiteName(site) ? el('span', { text: cut(csSiteName(site), 16) }) : null,
+        r['날짜'] ? el('span', { text: r['날짜'] }) : null,
+        (r['올리기 전 판'] || r['올린 판'] || r['판']) ? el('span', { class: 'mono', text: (r['올리기 전 판'] || r['판'] || '?') + (r['올린 판'] ? ' → ' + r['올린 판'] : '') }) : null,
+        pending ? el('span', { class: 'pill draft', 'data-cs-pill': 'pending', title: '접수함에 올라왔고 CS 오케스트레이터가 아직 확인하지 않았어요', text: 'CS 확인 전' })
+          : (r['상태'] === '현장등록' ? el('span', { class: 'pill draft', 'data-cs-pill': 'field', title: '현장에서 올린 기록 — 확정 전', text: '확정 전 현장 기록' }) : null),
+        r['접수자'] ? el('span', { class: 'faint', text: r['접수자'] }) : null]),
+      det.length ? el('details', { class: 'cs-det', 'data-cs-det': '1' }, [el('summary', { text: '자세히' })].concat(det.map((x) => el('p', {}, [el('b', { text: x[0] + ' ' }), String(x[1])])))) : null,
+    ])
+  }
+  function renderCsBoard(body, d) {
+    const rows = d.support.filter(csMatch)
+    const pend = d.intake.filter((r) => !r['처리']).filter(csMatch)
+    const wrap = el('div', { class: 'kb-wrap cs-kb' }, [])
+    const kb = el('div', { class: 'kb', style: 'grid-template-columns: repeat(4, minmax(236px, 1fr))', role: 'list' })
+    CS_STATUS.forEach((st) => {
+      const list = rows.filter((r) => r['처리상태'] === st).sort((a, b) => (b['지원ID'] < a['지원ID'] ? -1 : 1))
+      const cards = (st === '접수' ? pend.map((r) => csCard(r, true)) : []).concat(list.map((r) => csCard(r, false)))
+      const n = list.length + (st === '접수' ? pend.length : 0)
+      kb.appendChild(el('section', { class: 'kb-col' + (n ? '' : ' is-empty'), 'data-cs-col': st, role: 'listitem' }, [
+        el('div', { class: 'kb-head' }, [el('i', { class: 'dot', style: 'background:' + CS_COLOR[st] }), el('h2', { text: st }), el('span', { class: 'kb-count num', text: String(n) })]),
+        el('p', { class: 'kb-desc', text: CS_DESC[st] }),
+        el('ul', { class: 'kb-cards' }, n ? cards.map((c) => el('li', {}, c)) : [el('li', { class: 'kb-empty', text: '없어요' })])]))
+    })
+    wrap.appendChild(kb)
+    body.appendChild(wrap)
+    const bad = d.intake.filter((r) => r['처리'] === '거절' || r['처리'] === '변경경고').filter(csMatch)
+    if (bad.length) body.appendChild(el('details', { class: 'cs-bad', open: '' }, [el('summary', {}, ['접수함에서 옮기지 못한 것 ', el('b', { class: 'num', text: String(bad.length) })]),
+      el('ul', { class: 'q-list' }, bad.map((r) => el('li', { class: 'q-card', 'data-cs-bad': r['처리'] }, [el('div', { class: 'q-top' }, [el('span', { class: 'pill bad', text: r['처리'] }), el('span', { class: 'q-id mono', text: r['사이트ID'] || '' }), el('span', { class: 'q-from', text: r['접수자'] || '' })]),
+        el('p', { class: 'q-text', text: cut(String(r['증상'] || ''), 140) }), el('p', { class: 'faint small', text: r['처리 메모'] || '' })])))]))
+    if (csWrite()) body.appendChild(csIntakeForm(d))
+  }
+  function renderCsList(body, d) {
+    const rows = d.support.filter(csMatch).sort((a, b) => (b['날짜'] < a['날짜'] ? -1 : b['날짜'] > a['날짜'] ? 1 : b['지원ID'] < a['지원ID'] ? -1 : 1))
+    const pend = d.intake.filter((r) => !r['처리']).filter(csMatch)
+    const ul = el('ul', { class: 'cs-list' })
+    pend.map((r) => csCard(r, true)).concat(rows.map((r) => csCard(r, false))).forEach((c) => ul.appendChild(el('li', {}, [c, ])))
+    if (!ul.children.length) ul.appendChild(el('li', { class: 'q-empty', text: '이슈가 없어요.' }))
+    body.appendChild(ul)
+    if (csWrite()) body.appendChild(csIntakeForm(d))
+  }
+  // 접수함 한 줄 — 지문은 CS 오케스트레이터가 같은 방식으로 다시 계산해 맞춰 본다(공백을 접고 | 로 이은 글의 sha256 앞 16자리)
+  async function csFingerprint(site, date, symptom, action) {
+    const text = [site, date, symptom, action, ''].map((p) => String(p || '').split(/\s+/).filter(Boolean).join(' ')).join('|')
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+    return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16)
+  }
+  function csIntakeForm(d) {
+    const f = {}
+    const field = (k, label, node) => el('label', { class: 'cs-f' }, [el('span', { text: label }), (f[k] = node)])
+    const input = (type, ph) => el('input', { type, placeholder: ph || '', autocomplete: 'off' })
+    const today = csNow().slice(0, 10)
+    f.site = el('select', { 'aria-label': '사이트' }, [el('option', { value: '', text: '사이트 고르기' })].concat(d.sites.map((s) => el('option', { value: s['사이트ID'], text: s['사이트ID'] + ' · ' + (s['사이트명'] || '') }))))
+    f.date = input('date'); f.date.value = today
+    f.symptom = el('textarea', { rows: '3', placeholder: '무슨 일이 있었나요(증상)', maxlength: '800' })
+    f.cause = el('textarea', { rows: '2', placeholder: '원인(모르면 비워 두세요)', maxlength: '800' })
+    f.action = el('textarea', { rows: '3', placeholder: '한 조치', maxlength: '800' })
+    f.ver = input('text', '판(예: 4.2)'); f.risk = input('text', '남은 위험'); f.issue = input('text', 'IS-0123(영업 이슈가 있을 때만)')
+    const btn = el('button', { type: 'button', class: 'btn primary', id: 'csIntakeSend' }, '이슈 올리기')
+    const form = el('form', { class: 'cs-form', id: 'csIntake', 'data-cs-form': 'intake' }, [
+      el('h3', { text: '이슈 올리기' }), el('p', { class: 'faint small', text: '접수함에 새 줄로 덧붙여요 — CS 오케스트레이터가 확인해 지원이력에 옮기고, 올린 뒤에는 고칠 수 없어요(정정은 새 줄로).' }),
+      el('div', { class: 'cs-fgrid' }, [field('site', '사이트', f.site), field('date', '날짜', f.date)]),
+      field('symptom', '증상', f.symptom), field('cause', '원인', f.cause), field('action', '조치', f.action),
+      el('div', { class: 'cs-fgrid' }, [field('ver', '판', f.ver), field('risk', '남은 위험', f.risk)]), field('issue', '영업 이슈 번호(선택)', f.issue),
+      el('div', { class: 'cs-fact' }, [btn])])
+    form.addEventListener('submit', (e) => e.preventDefault())
+    btn.addEventListener('click', async () => {
+      if (S.cs.busy) return
+      const site = f.site.value, symptom = f.symptom.value.trim(), action = f.action.value.trim(), issue = f.issue.value.trim()
+      if (!site) { csSay('사이트를 골라 주세요.'); return }
+      if (!symptom || !action) { csSay('증상과 조치를 적어 주세요.'); return }
+      if (issue && !/^IS-\d{4,}$/.test(issue)) { csSay('영업 이슈 번호는 IS- 와 숫자 4자리 이상이에요(예: IS-0123). 없으면 비워 두세요.'); return }
+      S.cs.busy = true; btn.disabled = true; csSay('보내는 중…')
+      try {
+        const date = f.date.value || today, fp = await csFingerprint(site, date, symptom, action)
+        const row = [csNow(), site, date, symptom, f.cause.value.trim(), action, f.ver.value.trim(), f.risk.value.trim(), csName(), '원격', fp, '', '', issue]
+        await csSrc().append('접수함', row)
+        d.intake.push(Object.fromEntries(CS_COLS.intake.map((k, i) => [k, row[i]])))
+        csSay('접수함에 올렸어요 — CS 가 확인하면 칸반의 「접수」 칸에서 지원이력으로 바뀌어요.')
+        ;[f.symptom, f.cause, f.action, f.ver, f.risk, f.issue].forEach((n) => { n.value = '' })
+        setTimeout(() => csLoad(true), 4000)
+      } catch (e) { csSay('보내지 못했어요 — ' + ((e && e.message) || e)) } finally { S.cs.busy = false; btn.disabled = false; renderCs() }
+    })
+    return form
+  }
+  // 질문 칸 — 출처 「화면」 · 등급 「읽기」 · 확인 칸 비움. 답은 CS 오케스트레이터가 응답 칸에 써서 같은 칸에 보인다(이 화면에서는 고치지 않음)
+  function renderCsAsk(body, d) {
+    if (!csWrite()) { body.appendChild(el('p', { class: 'q-empty', 'data-cs': 'ask-ro', text: '질문 칸은 CS(현장) 역할만 쓸 수 있어요. 영업은 영업 비서 · AI CTO 에게 물어 주세요.' })); return }
+    const me = csName()
+    const ta = el('textarea', { rows: '3', placeholder: 'CS 에게 물어볼 것(예: ST-0003 판 올리기에서 걸리는 것)', maxlength: '1000', id: 'csAskText' })
+    const btn = el('button', { type: 'button', class: 'btn primary', id: 'csAskSend' }, '질문 보내기')
+    btn.addEventListener('click', async () => {
+      const text = ta.value.trim()
+      if (!text) { csSay('물어볼 것을 적어 주세요.'); return }
+      if (S.cs.busy) return
+      S.cs.busy = true; btn.disabled = true; csSay('보내는 중…')
+      try {
+        const dl = new Date(Date.now() + 9 * 3600000 + 120000).toISOString().slice(0, 19) + '+09:00'
+        const row = ['Q-' + csUid(), csNow(), '화면', me, '읽기', text, '', dl]
+        await csSrc().append('질문', row)
+        d.questions.push(Object.fromEntries(CS_COLS.questions.map((k, i) => [k, row[i] || ''])))
+        ta.value = ''; csSay('질문을 보냈어요 — CS 가 답하면 아래에 보여요.'); setTimeout(() => csLoad(true), 5000)
+      } catch (e) { csSay('보내지 못했어요 — ' + ((e && e.message) || e)) } finally { S.cs.busy = false; btn.disabled = false; renderCs() }
+    })
+    body.appendChild(el('div', { class: 'cs-form', 'data-cs-form': 'ask' }, [el('h3', { text: '질문 칸' }), el('p', { class: 'faint small', text: '읽기 질문만 보내요(출처 「화면」 · 확인 칸 비움). 사례 등록은 이슈 올리기로 해요.' }), ta, el('div', { class: 'cs-fact' }, [btn])]))
+    const mine = d.questions.filter((q) => q['접수자'] === me && q['출처'] === '화면').sort((a, b) => (b['질문ID'] < a['질문ID'] ? -1 : 1)).slice(0, 12)
+    const ul = el('ul', { class: 'q-list cs-asks' })
+    mine.forEach((q) => ul.appendChild(el('li', { class: 'q-card', 'data-cs-q': q['질문ID'], 'data-status': q['상태'] || '접수' }, [
+      el('div', { class: 'q-top' }, [el('span', { class: 'q-id mono', text: q['질문ID'] }), el('span', { class: 'pill ' + (q['상태'] === '답함' ? 'good' : q['상태'] === '실패' ? 'bad' : 'wait'), text: q['상태'] || '접수' }),
+        el('span', { class: 'q-when', text: q['마감'] === '만료' ? '시간 제한이 지났어요' : '' })]),
+      el('p', { class: 'q-text', text: cut(q['질문'], 200) }),
+      q['답'] ? mdBox(q['답'], 'md cs-answer') : null,
+      q['근거'] ? el('p', { class: 'faint small', text: '근거 ' + String(q['근거']).split('\n').filter(Boolean).join(' · ') }) : null])))
+    if (!mine.length) ul.appendChild(el('li', { class: 'q-empty', text: '보낸 질문이 아직 없어요.' }))
+    body.appendChild(ul)
+  }
+  // ── 위키 블로그 ──
+  function csFront(text) {
+    const m = /^---\n([\s\S]*?)\n---\n?/.exec(text.replace(/\r\n?/g, '\n'))
+    if (!m) return { front: {}, body: text }
+    const front = {}
+    m[1].split('\n').forEach((ln) => { const i = ln.indexOf(':'); if (i > 0 && !/^[\s-]/.test(ln)) front[ln.slice(0, i).trim()] = ln.slice(i + 1).trim().replace(/^\[|\]$/g, '') })
+    return { front, body: text.slice(m[0].length) }
+  }
+  function csWikiLoad() {
+    const src = csSrc(), w = S.cs.wiki
+    if (!src || w.loading || w.list) return
+    if (!src.wikiEnabled) { w.err = '위키 폴더가 설정되지 않았어요.'; renderCs(); return }
+    if (!src.hasDriveRead()) { w.need = true; renderCs(); return }
+    w.loading = true; w.need = false
+    src.wikiList().then((list) => { w.loading = false; w.list = list; w.err = ''; csWikiPick(w.sel || (list.find((x) => x.path === 'index.md') || list[0] || {}).path) },
+      (e) => { w.loading = false; if (e && e.code === 'need-drive') w.need = true; else w.err = (e && e.message) || '위키를 읽지 못했어요'; renderCs() })
+  }
+  function csWikiPick(path) {
+    const w = S.cs.wiki, src = csSrc(), item = w.list && w.list.find((x) => x.path === path)
+    if (!item) { renderCs(); return }
+    w.sel = path; w.text = ''; w.err = ''; w.docLoading = true; renderCs()
+    src.wikiRead(item.id).then((t) => { w.docLoading = false; w.text = t; renderCs() }, (e) => { w.docLoading = false; w.err = (e && e.message) || '글을 읽지 못했어요'; renderCs() })
+  }
+  function renderCsWiki(body) {
+    const w = S.cs.wiki
+    if (w.need || !csSrc().hasDriveRead()) {
+      body.appendChild(el('div', { class: 'cs-deny', 'data-cs': 'need-drive' }, [el('h3', { text: '구글 드라이브 읽기 권한이 필요해요' }),
+        el('p', { text: '위키 글(.md)을 읽으려면 구글 드라이브 읽기 권한을 한 번 허락해야 해요. 허락하지 않아도 사이트 · 이슈 보기는 그대로 써요.' }),
+        el('button', { type: 'button', class: 'btn primary sm', id: 'csGrant', onclick: () => { csSrc().wikiGrant().then(() => { w.need = false; w.list = null; csWikiLoad() }, (e) => { w.err = (e && e.message) || ''; renderCs() }) } }, '권한 주기'),
+        w.err ? el('p', { class: 'cs-warn', text: w.err }) : null]))
+      return
+    }
+    if (w.err && !w.list) { body.appendChild(el('p', { class: 'cs-warn', text: w.err })); return }
+    if (!w.list) { body.appendChild(el('p', { class: 'q-empty', text: '위키를 읽는 중이에요…' })); csWikiLoad(); return }
+    const q = S.cs.q.trim().toLowerCase()
+    const docs = w.list.filter((x) => !q || x.path.toLowerCase().includes(q))
+    const group = (p) => (p.indexOf('/') > 0 ? p.split('/')[0] : '문서')
+    const sel = el('select', { class: 'cs-wsel', 'aria-label': '위키 글 고르기' }, docs.map((x) => el('option', { value: x.path, text: x.path })))
+    sel.value = w.sel
+    sel.addEventListener('change', () => csWikiPick(sel.value))
+    const tree = el('nav', { class: 'cs-wtree', 'aria-label': '위키 목록' })
+    const seen = []
+    docs.forEach((x) => {
+      const g = group(x.path)
+      if (!seen.includes(g)) { seen.push(g); tree.appendChild(el('h4', { text: g === '_inbox' ? '초안(확정 전)' : g })) }
+      tree.appendChild(el('button', { type: 'button', class: 'cs-wlink' + (x.path === w.sel ? ' on' : ''), 'data-wiki': x.path, onclick: () => csWikiPick(x.path), text: x.path.split('/').pop() }))
+    })
+    const page = el('article', { class: 'cs-wpage', 'data-cs': 'wiki-page' })
+    if (w.docLoading) page.appendChild(el('p', { class: 'q-empty', text: '글을 읽는 중이에요…' }))
+    else if (w.err) page.appendChild(el('p', { class: 'cs-warn', text: w.err }))
+    else if (w.text) {
+      const { front, body: md } = csFront(w.text)
+      page.appendChild(el('div', { class: 'cs-wmeta' }, [front.type ? el('span', { class: 'pill plan', text: front.type }) : null,
+        front.status ? el('span', { class: 'pill ' + (front.status === 'verified' ? 'good' : 'draft'), 'data-cs-wstatus': front.status, text: front.status === 'verified' ? '확정' : front.status === 'draft' || front.status === 'field-reported' ? '확정 전' : front.status }) : null,
+        front.sites ? el('span', { class: 'mono faint', text: front.sites }) : null, el('span', { class: 'faint small mono', text: w.sel })]))
+      const box = mdBox(md, 'md cs-wmd')
+      // 상대 링크(.md)는 위키 안 이동 — 그 밖은 글자로 남는다(HTML · 스크립트는 실행하지 않음)
+      box.querySelectorAll('.rel-link').forEach((n) => {
+        const url = n.getAttribute('title') || '', base = w.sel.split('/').slice(0, -1)
+        if (!/\.md(#.*)?$/.test(url) || /^[a-z]+:/i.test(url)) return
+        const parts = base.slice(); url.replace(/#.*$/, '').split('/').forEach((s) => { if (s === '..') parts.pop(); else if (s && s !== '.') parts.push(s) })
+        const target = parts.join('/')
+        if (w.list.some((x) => x.path === target)) { n.classList.add('on'); n.setAttribute('role', 'link'); n.setAttribute('tabindex', '0'); n.setAttribute('data-wiki-link', target)
+          n.addEventListener('click', () => csWikiPick(target)); n.addEventListener('keydown', (e) => { if (e.key === 'Enter') csWikiPick(target) }) }
+      })
+      page.appendChild(box)
+    } else page.appendChild(el('p', { class: 'q-empty', text: '왼쪽(또는 위)에서 글을 골라 주세요.' }))
+    body.appendChild(el('div', { class: 'cs-wiki' }, [el('div', { class: 'cs-wside' }, [sel, tree]), page]))
+    if (csWrite()) body.appendChild(csDraftForm())
+  }
+  function csDraftForm() {
+    const title = el('input', { type: 'text', placeholder: '제목(예: 4.3 올리기에서 알게 된 것)', maxlength: '120', autocomplete: 'off' })
+    const site = el('input', { type: 'text', placeholder: '사이트 ID(선택, 예: ST-0003)', maxlength: '12', autocomplete: 'off' })
+    const text = el('textarea', { rows: '4', placeholder: '위키에 남기고 싶은 현장 지식 — 연락처 · 비밀번호 · 키는 쓰지 마세요', maxlength: '4000' })
+    const btn = el('button', { type: 'button', class: 'btn primary', id: 'csDraftSend' }, '초안 보내기')
+    btn.addEventListener('click', async () => {
+      if (S.cs.busy) return
+      if (!title.value.trim() || !text.value.trim()) { csSay('제목과 글을 적어 주세요.'); return }
+      if (site.value.trim() && !/^ST-\d{4}$/.test(site.value.trim())) { csSay('사이트 ID 는 ST- 와 숫자 4자리예요.'); return }
+      S.cs.busy = true; btn.disabled = true; csSay('보내는 중…')
+      try {
+        const id = 'field-' + csUid()
+        const md = '---\nid: ' + id + '\ntype: case\ntitle: ' + title.value.trim().replace(/\n/g, ' ') + '\nsummary: ' + title.value.trim().replace(/\n/g, ' ') + '\nsites: [' + site.value.trim() + ']\nstatus: draft\nsource: field\nupdated: ' + csNow().slice(0, 10) + '\n---\n\n' + text.value.trim() + '\n'
+        await csSrc().wikiPut(id + '.md', md)
+        title.value = ''; text.value = ''; site.value = ''
+        csSay('위키 「_inbox」 에 초안으로 보냈어요 — CS 담당이 확인해 반영해요(원문은 이 화면에서 고치지 않아요).')
+      } catch (e) { csSay('보내지 못했어요 — ' + ((e && e.message) || e)) } finally { S.cs.busy = false; btn.disabled = false }
+    })
+    return el('div', { class: 'cs-form', 'data-cs-form': 'draft' }, [el('h3', { text: '위키 초안 보내기' }), el('p', { class: 'faint small', text: '위키 「_inbox」 폴더에 새 파일 하나로만 보내요. 확정은 CS 담당이 해요.' }), title, site, text, el('div', { class: 'cs-fact' }, [btn])])
+  }
+  setInterval(csPoll, 20000)
+
   /* ── 불러오기 ── */
   function load() {
     if (S.loading || !SRC) return
@@ -4668,6 +5026,7 @@
     const first = !S.readOk
     S.changes = m.changes; S.info = m.info; S.title = m.title || S.title
     S.roles = m.roles || null
+    S.domainRoles = m.domainRoles || null // (CS) 「역할」 탭 F(sales) · G(cs)
     S.stats = m.stats || null; S.reviewers = m.reviewers || null // (v1.13)
     linkIssues(S.stats) // (v1.15) 같은 이슈 묶음
     S.throughput = m.throughput || null // (v1.21) 처리 현황
@@ -4682,6 +5041,7 @@
     applyQueues(m.asks, m.qa) // (v1.8) 승인 요청 · 질문 — 종 · 칸 · 알림
     applyScout(m.scout) // (v1.14) 조사
     applyReqs(m.requests) // (v1.20) 요청 장부
+    applyCs() // (CS) 「현장 · CS」 메뉴(cs · sales 역할)
     if (first || sig !== S.sig) {
       S.sig = sig
       fillRepos()
@@ -4927,7 +5287,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.preview && Date.now() - S.lastRead > REFRESH_MS) load() })
 
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)

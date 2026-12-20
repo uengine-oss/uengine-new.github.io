@@ -29,6 +29,7 @@
   var SCOPES = 'https://www.googleapis.com/auth/spreadsheets.readonly openid email profile'
   var WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets'
   var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
+  var DRIVE_READ_SCOPE = 'https://www.googleapis.com/auth/drive.readonly' // (CS) 「현장 · CS」 위키 글 읽기 — 그 메뉴를 처음 열 때 따로 묻는다(cs · sales 역할자만)
   var EVENTS = '받은 사건'
   var ROLES = '역할' // (v1.3) 역할 데이터베이스 — 시트 주인이 고치는 탭(이메일 · 이름 · po · uiux · architect 체크박스)
   var ASKS = '승인 요청', QA = '질문' // (v1.8) 수집기가 비추는 두 탭 — 없으면(옛 수집기) 읽지 않는다(없는 범위는 batchGet 전체를 실패시킨다)
@@ -206,7 +207,9 @@
   // 쓰기 권한을 더 받은 토큰: 같은 사람인지(다른 계정을 고르면 돌려준다) · 쓰기 범위가 정말 들었는지(세부 동의에서 뺄 수 있다)
   function onUpgrade(r, u) {
     if (!r || r.error || !r.access_token) { u.reject(new Error('쓰기 권한을 받지 못해 보내지 않았어요 — ' + ((r && (r.error_description || r.error)) || '알 수 없는 오류') + '.')); return }
-    if (!hasScope(r.scope, WRITE_SCOPE)) { u.reject(new Error('시트 편집 권한을 허락하지 않아 보내지 않았어요 — 보내려면 다시 눌러 「스프레드시트 보기 · 수정」을 허락해 주세요.')); return }
+    if (u.need === DRIVE_READ_SCOPE) { if (!hasScope(r.scope, DRIVE_READ_SCOPE)) { u.reject(new Error('구글 드라이브 읽기 권한을 허락하지 않았어요 — 위키를 보려면 다시 눌러 「Google 드라이브 파일 보기」를 허락해 주세요.')); return } }
+    else if (u.need === DRIVE_SCOPE) { if (!hasScope(r.scope, DRIVE_SCOPE)) { u.reject(new Error('드라이브 파일 권한을 허락하지 않아 보내지 않았어요 — 다시 눌러 허락해 주세요.')); return } }
+    else if (!hasScope(r.scope, WRITE_SCOPE)) { u.reject(new Error('시트 편집 권한을 허락하지 않아 보내지 않았어요 — 보내려면 다시 눌러 「스프레드시트 보기 · 수정」을 허락해 주세요.')); return }
     fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + r.access_token } })
       .then(function (x) { if (!x.ok) throw new Error('사용자 정보를 읽지 못했어요(' + x.status + ')'); return x.json() })
       .then(function (p) {
@@ -224,7 +227,7 @@
   // 쓰기 토큰 — 단추를 누른 그 자리에서 부른다(팝업은 사람이 누른 직후에만 열린다). opt.drive: 드라이브(drive.file)도 같은 동의로 —
   // 세부 동의에서 드라이브만 빼면 쓰기 토큰은 그대로 쓰고, 올리기가 「허락하지 않음」으로 멈춘다(글은 보낼 수 있다)
   function writeAuth(opt) {
-    var want = [WRITE_SCOPE].concat(opt && opt.drive ? [DRIVE_SCOPE] : [])
+    var want = opt && opt.only ? opt.only : [WRITE_SCOPE].concat(opt && opt.drive ? [DRIVE_SCOPE] : [])
     if (!valid(auth)) {
       return ready().then(function () { throw new Error('다시 로그인했어요 — 한 번 더 눌러 주세요.') })
     }
@@ -237,7 +240,7 @@
     if (!c) return Promise.reject(new Error('Google 로그인을 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요.'))
     var me = auth.me
     return new Promise(function (resolve, reject) {
-      upgrade = { resolve: resolve, reject: reject, me: me }
+      upgrade = { resolve: resolve, reject: reject, me: me, need: want[0] }
       c.requestAccessToken({ scope: SCOPES + ' ' + want.join(' '), prompt: '', login_hint: me.email })
     })
   }
@@ -397,7 +400,7 @@
       var ti = ranges.length // (v1.21) 「처리 현황」
       if (mt.hasThroughput) ranges.push(q(THROUGHPUT))
       // (v1.3) 「역할」은 값 그대로(체크박스 = 참 · 거짓) 따로 읽는다 — 못 읽으면 null(화면은 「쓸 수 있는 사람 = 모든 역할」로)
-      var roles = mt.hasRoles ? api('/values/' + q(ROLES) + '!A2:E?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE')
+      var roles = mt.hasRoles ? api('/values/' + q(ROLES) + '!A2:G?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE')
         .then(function (j) { return j.values || [] }, function () { return null }) : Promise.resolve(null)
       return Promise.all([batch(ranges), roles]).then(function (x) {
         var r = x[0]
@@ -848,7 +851,107 @@
     var u = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CFG.sheetId || '') + '/edit'
     return auth && auth.me && auth.me.email ? u + '?authuser=' + encodeURIComponent(auth.me.email) : u
   }
-  window.CB_SOURCE = { read: read, readQueues: readQueues, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
+  // ---------- (CS) 「현장 · CS」 — CS 시트 · 위키 폴더를 사용자 본인 토큰으로 직접 읽고 접수함 · 질문 · `_inbox/` 새 줄 · 새 파일만 쓴다 ----------
+  //   · 권한은 구글 공유 권한이 정한다(서버 · 프록시 없음). 시트는 읽기 범위로 읽고, 쓰는 단추를 처음 누를 때만 쓰기(spreadsheets · drive.file)를 묻는다.
+  //   · 위키 읽기는 drive.readonly 를 메뉴를 처음 열 때 따로 묻는다(거절하면 위키 · 사이트 보기만 닫힌다).
+  var CS_SHEET = CFG.csSheetId || '', CS_WIKI = CFG.csWikiFolderId || ''
+  var CS_TABS = ['사이트', '지원이력', '접수함', '질문', '설정']
+  function csApi(path, opt) {
+    return ready().then(function (a) {
+      return fetch(API + encodeURIComponent(CS_SHEET) + path, { headers: { Authorization: 'Bearer ' + a.access_token } })
+    }).then(function (r) {
+      if (r.status === 401) { dropToken(); return csApi(path) }
+      if (r.status === 403 || r.status === 404) { var e = new Error('CS 시트를 볼 권한이 없어요 — CS 시트를 공유받아야 해요.'); e.code = 'no-access'; e.status = r.status; throw e }
+      if (!r.ok) return r.text().then(function (t) { throw new Error('시트 API ' + r.status + ': ' + t.slice(0, 160)) })
+      return r.json()
+    })
+  }
+  function csRead() {
+    return csApi('/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING'
+      + CS_TABS.map(function (t) { return '&ranges=' + q(t) }).join('')).then(function (j) {
+      var v = (j.valueRanges || []).map(function (x) { return x.values || [] })
+      return { sites: v[0] || [], support: v[1] || [], intake: v[2] || [], questions: v[3] || [], settings: v[4] || [] }
+    })
+  }
+  // 접수함 · 질문 새 줄만(RAW — 글이 수식으로 읽히지 않게). 편집 권한이 없으면 403 → 「이 시트에 쓸 권한이 없어요」
+  function csAppend(tab, row) {
+    if (tab !== '접수함' && tab !== '질문') return Promise.reject(new Error('쓸 수 없는 탭이에요.'))
+    return writeAuth().then(function (a) {
+      return fetch(API + encodeURIComponent(CS_SHEET) + '/values/' + q(tab) + '!A:' + (tab === '접수함' ? 'N' : 'H') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + a.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ majorDimension: 'ROWS', values: [row] }),
+      }).then(function (r) {
+        if (r.ok) return r.json().then(function (j) { return { range: (j.updates && j.updates.updatedRange) || '' } }, function () { return { range: '' } })
+        return r.text().then(function (t) {
+          if (r.status === 401) { dropToken(); throw new Error('로그인이 끝났어요 — 다시 로그인한 뒤 눌러 주세요.') }
+          if (r.status === 403 || r.status === 400) { var e = new Error('이 시트의 「' + tab + '」 탭에 쓸 권한이 없어요 — 편집 공유(현장 · 접수)를 받은 계정만 덧붙일 수 있어요.'); e.code = 'forbidden'; throw e }
+          throw new Error('시트 API ' + r.status + ': ' + t.slice(0, 160))
+        })
+      })
+    })
+  }
+  function hasDriveRead() { return !!(auth && hasScope(auth.scope, DRIVE_READ_SCOPE)) }
+  function wikiGrant() { return writeAuth({ only: [DRIVE_READ_SCOPE] }) }
+  var DRIVE_API = 'https://www.googleapis.com/drive/v3/files'
+  function driveGet(url) {
+    return ready().then(function (a) { return fetch(url, { headers: { Authorization: 'Bearer ' + a.access_token } }) }).then(function (r) {
+      if (r.status === 401) { dropToken(); return driveGet(url) }
+      if (r.status === 403 || r.status === 404) { var e = new Error('위키 폴더를 읽을 권한이 없어요.'); e.code = hasDriveRead() ? 'no-access' : 'need-drive'; throw e }
+      if (!r.ok) return r.text().then(function (t) { throw new Error('드라이브 ' + r.status + ': ' + t.slice(0, 120)) })
+      return r
+    })
+  }
+  // 위키 폴더 아래 `.md` 목록(깊이 3까지) → [{ path, id }]. drive.readonly 가 없으면 need-drive
+  function wikiList() {
+    if (!CS_WIKI) return Promise.reject(Object.assign(new Error('위키 폴더가 설정되지 않았어요.'), { code: 'no-wiki' }))
+    if (!hasDriveRead()) return Promise.reject(Object.assign(new Error('구글 드라이브 읽기 권한이 필요해요.'), { code: 'need-drive' }))
+    var out = []
+    function walk(id, prefix, depth) {
+      var u = DRIVE_API + '?q=' + encodeURIComponent("'" + id + "' in parents and trashed = false") + '&fields=' + encodeURIComponent('files(id,name,mimeType)') + '&supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000'
+      return driveGet(u).then(function (r) { return r.json() }).then(function (j) {
+        var subs = []
+        ;(j.files || []).forEach(function (f) {
+          if (f.mimeType === 'application/vnd.google-apps.folder') { if (depth < 3) subs.push(f) }
+          else if (/\.md$/.test(f.name)) out.push({ path: prefix + f.name, id: f.id })
+        })
+        return Promise.all(subs.map(function (f) { return walk(f.id, prefix + f.name + '/', depth + 1) }))
+      })
+    }
+    return walk(CS_WIKI, '', 0).then(function () { return out.sort(function (a, b) { return a.path < b.path ? -1 : 1 }) })
+  }
+  function wikiRead(id) {
+    if (!hasDriveRead()) return Promise.reject(Object.assign(new Error('구글 드라이브 읽기 권한이 필요해요.'), { code: 'need-drive' }))
+    return driveGet(DRIVE_API + '/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true').then(function (r) { return r.text() })
+  }
+  // `_inbox/` 새 파일 하나(초안) — 쓰기 단추를 처음 누를 때 drive.file 을 묻는다. 기존 문서는 고치지 않는다
+  function wikiPut(name, text) {
+    if (!CS_WIKI) return Promise.reject(new Error('위키 폴더가 설정되지 않았어요.'))
+    return writeAuth({ only: [DRIVE_SCOPE] }).then(function (a) {
+      return fetch(DRIVE_API + '?q=' + encodeURIComponent("'" + CS_WIKI + "' in parents and name = '_inbox' and trashed = false") + '&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true',
+        { headers: { Authorization: 'Bearer ' + a.access_token } }).then(function (r) { return r.ok ? r.json() : { files: [] } }).then(function (j) {
+        var inbox = j.files && j.files[0] && j.files[0].id
+        if (!inbox) throw new Error('위키의 「_inbox」 폴더를 찾지 못했어요 — CS 담당에게 알려 주세요.')
+        var boundary = 'cb' + Date.now()
+        var body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: name, parents: [inbox], mimeType: 'text/markdown' })
+          + '\r\n--' + boundary + '\r\nContent-Type: text/markdown; charset=UTF-8\r\n\r\n' + text + '\r\n--' + boundary + '--'
+        return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + a.access_token, 'Content-Type': 'multipart/related; boundary=' + boundary }, body: body,
+        }).then(function (r) {
+          if (r.ok) return r.json()
+          if (r.status === 403 || r.status === 404) { var e = new Error('「_inbox」 폴더에 파일을 쓸 권한이 없어요 — 현장(편집) 공유를 받은 계정만 보낼 수 있어요.'); e.code = 'forbidden'; throw e }
+          return r.text().then(function (t) { throw new Error('드라이브 ' + r.status + ': ' + t.slice(0, 120)) })
+        })
+      })
+    })
+  }
+  function csAccessUrl() {
+    var u = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CS_SHEET) + '/edit'
+    return auth && auth.me && auth.me.email ? u + '?authuser=' + encodeURIComponent(auth.me.email) : u
+  }
+  var CS_API = { enabled: !!CS_SHEET, wikiEnabled: !!CS_WIKI, read: csRead, append: csAppend, hasDriveRead: hasDriveRead, wikiGrant: wikiGrant, wikiList: wikiList, wikiRead: wikiRead,
+    wikiPut: wikiPut, accessUrl: csAccessUrl }
+
+  window.CB_SOURCE = { cs: CS_API, read: read, readQueues: readQueues, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
     pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f) { return upKey(f) }, // (2026-12-19 이어 올리기)
     accessUrl: accessUrl, signOut: signOut }
