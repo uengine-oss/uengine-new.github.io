@@ -1,35 +1,22 @@
-// change 보드 서비스 워커(배포판에만 — build.mjs 가 판 번호와 껍데기 목록을 채워 페이지 옆에 쓴다).
-// 앱 껍데기(페이지 · 스크립트 · manifest · 아이콘)만 가진다 — 느리거나 끊긴 곳에서도 설치한 앱이 열리게. Google 로그인 · Sheets API · 토큰 ·
-// 시트 데이터 · Mermaid(외부 고정 판)는 여기를 지나지 않는다(이 워커가 답하지 않는 요청은 워커가 없는 것처럼 네트워크로 간다).
-// 새 빌드는 새 판: 설치 때 새 캐시를 채우고, 켜질 때 옛 캐시를 지운다.
+// 옛 주소의 마지막 서비스 워커(dashboard-factory-url) — 스스로 등록을 풀고 새 주소로 넘긴다.
 /* eslint-env serviceworker */
 'use strict'
-const VERSION = '3e433ef8581b'
-const PREFIX = 'change-board-'
-const CACHE = PREFIX + VERSION
-const SHELL = ["./","index.html","app.js","sheets.js","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png"]
-const BASE = new URL('./', self.location).pathname
-
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((p) => new Request(p, { cache: 'reload' })))).then(() => self.skipWaiting()))
-})
+const NEW_BASE = "/factory/"
+const OLD_PREFIX = "change-board-"
+const OLD_BASE = new URL('./', self.location).pathname
+self.addEventListener('install', () => { self.skipWaiting() })
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
-    .then(() => self.clients.claim()))
+  e.waitUntil((async () => {
+    try { for (const k of await caches.keys()) if (k.startsWith(OLD_PREFIX)) await caches.delete(k) } catch (x) { /* 없음 */ }
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    try { await self.registration.unregister() } catch (x) { /* 없음 */ }
+    for (const w of wins) {
+      try {
+        const u = new URL(w.url)
+        if (u.origin !== self.location.origin || !u.pathname.startsWith(OLD_BASE)) continue
+        await w.navigate(NEW_BASE + u.pathname.slice(OLD_BASE.length) + u.search + u.hash)
+      } catch (x) { /* 못 넘기면 그 창은 넘김 페이지가 넘긴다 */ }
+    }
+  })())
 })
-function shellPath(url) {
-  if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return ''
-  const rel = url.pathname.slice(BASE.length) || './'
-  return SHELL.indexOf(rel) >= 0 ? rel : ''
-}
-self.addEventListener('fetch', (e) => {
-  const req = e.request
-  if (req.method !== 'GET') return
-  const rel = shellPath(new URL(req.url))
-  if (!rel) return
-  // 네트워크 먼저(온라인이면 새 페이지), 안 되면 가진 껍데기
-  e.respondWith(fetch(req).then((res) => {
-    if (res && res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(rel, copy)).catch(() => {}) }
-    return res
-  }).catch(() => caches.open(CACHE).then((c) => c.match(rel, { ignoreSearch: true }).then((hit) => hit || c.match('./')))))
-})
+// 가져오기는 가로채지 않는다 — 옛 껍데기를 더는 내주지 않는다.
