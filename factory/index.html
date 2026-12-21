@@ -1016,6 +1016,34 @@ button.rw-item:hover { background: var(--surface-2); }
   .nr-audio { height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.nr-drawer.mc-mode .nr > :not(#mcInput):not(#mcSwitch):not(#nrMsg),
+.nr-drawer.mc-mode #nrTitle .sub, .nr-drawer.mc-mode #nrPasted, .nr-drawer.mc-mode #nrSkip { display:none !important; }
+.mc-input { display:grid; gap:16px; min-width:0; }
+.mc-input p { margin:0; line-height:1.55; }
+.mc-input input[type=file] { max-width:100%; font:inherit; }
+#mcFileList { overflow-wrap:anywhere; }
+#csSeg { max-width:100%; flex-wrap:wrap; height:auto; }
+.mc-head, .mc-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.mc-head { margin:16px 0; justify-content:space-between; }
+.mc-head h3, .mc-panel h3 { font-size:16px; margin:0; }
+.mc-board .kb { grid-template-columns:repeat(6,minmax(185px,1fr)); gap:8px; }
+.mc-card { display:grid; gap:9px; width:100%; text-align:left; font:inherit; color:var(--ink); overflow-wrap:anywhere; }
+.mc-card .mono { font-size:11px; }
+.mc-card .kc-title { white-space:normal; }
+.mc-cols { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px; align-items:start; }
+.mc-panel { border:1px solid var(--hair); border-radius:var(--radius); padding:16px; background:var(--surface); display:grid; gap:12px; overflow-wrap:anywhere; }
+.mc-panel p { margin:3px 0 0; white-space:pre-wrap; line-height:1.6; font-size:14px; }
+.mc-panel a { color:var(--blue-ink); }
+.mc-part { padding-top:12px; border-top:1px solid var(--hair); }
+.mc-part strong { font-size:13px; color:var(--ink-2); }
+.mc-panel .cs-msg { font-weight:600; }
+@media (max-width:780px) {
+  .mc-cols { grid-template-columns:minmax(0,1fr); }
+  .mc-board .kb { display:flex; flex-direction:column; align-items:stretch; }
+  .mc-board .kb-col.is-empty { display:none; }
+  .mc-actions .btn { min-height:40px; }
+  #mcInput textarea, #mcInput select { font-size:16px; }
+}
 </style>
 <style>
 /* (v1.14) 조사 — 칸 · 카드 · 버림 까닭(시트 「조사」 탭 · 약속 1.14 시트에서만 — 칸 단추와 칸은 app.js 가 만든다) */
@@ -1353,6 +1381,20 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button class="close" type="button" data-nr-close aria-label="닫기">×</button>
     </header>
     <div class="drawer-body nr">
+      <label class="nr-check nr-only-new" id="mcSwitch" hidden><input type="checkbox" id="mcToggle">
+        <span><b>유지보수</b><span class="faint">현장 · CS 접수함에만 기록합니다. 일반 요청의 글과 첨부는 따로 유지합니다.</span></span></label>
+      <div class="mc-input" id="mcInput" hidden>
+        <label class="nr-field"><span>사이트</span><select id="mcSite" aria-label="유지보수 사이트"></select></label>
+        <p class="cs-msg" id="mcHint" role="status"></p>
+        <label class="nr-field"><span id="mcLabel">현장 상황</span>
+          <textarea rows="6" maxlength="8000" autocomplete="off" id="mcText"></textarea></label>
+        <label class="nr-field"><span>영상 또는 음성 첨부 (선택)</span>
+          <input type="file" id="mcFiles" multiple accept=".mov,.mp4,.webm,.mp3,.m4a,.wav,.ogg">
+          <em>MP4, MOV, WebM, MP3, M4A, WAV, OGG 형식으로 최대 5개, 파일당 400 MiB, 30분까지</em></label>
+        <div id="mcFileList" class="small"></div>
+        <label class="nr-check"><input type="checkbox" id="mcConsent">
+          <span><b>현장 반출과 CS 저장 허용 범위를 확인했습니다.</b><span class="faint">고객 본명과 비밀번호, 개인정보를 글과 파일에서 제외하세요.</span></span></label>
+      </div>
       <label class="nr-field nr-only-new" id="nrKindField" hidden><span>종류 <em>(고르지 않으면 작업자가 질문 · 단순 작업 · change 로 나눠요)</em></span><select id="nrKind" aria-label="종류">
         <option value="">알아서 — 작업자가 내용을 보고 나눠요</option>
         <option value="question">질문 — 현황 조사 · 구현 설명 · 반영 확인처럼 답만</option>
