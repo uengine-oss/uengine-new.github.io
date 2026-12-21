@@ -740,76 +740,31 @@ if (!joinOnlyIdle) startFirebase().catch(showAuthError);
 
 // Keep the room's heartbeat running while the local Unity round waits for playback.
 const spots = [
-  ['Process GPT Lite', 'process-gpt-lite', 'processgptlite.html#episodes', 55002],
-  ['Ontological Studio', 'ontological-studio', 'ontologystudio.html#shorts', 54833],
+  ['Process GPT Lite', 'process-gpt-lite', 'processgptlite.html#episodes'],
+  ['Ontological Studio', 'ontological-studio', 'ontologystudio.html#shorts'],
 ];
 const dialog = $('sponsor'), video = $('spotVideo'), play = $('spotPlay'), statusLine = $('spotStatus');
-let pendingSpot = null, impression = null;
-const dayMs = 86400000, kstOffset = 9 * 3600000;
-const sponsorDay = ms => Math.floor((ms + kstOffset) / dayMs);
-let completedSpot = '';
-function rememberSpot(uid, day) {
-  completedSpot = uid + ':' + day;
-  store('golfAdDay:' + uid, String(day));
+let pendingSpot = null;
+const adDayKey = 'golfAdDay';
+const sponsorDay = () => String(Math.floor((Date.now() + 9 * 3600000) / 86400000));
+let completedDay = ''; // Also covers the running game if browser storage is blocked.
+function rememberSpot(day) {
+  completedDay = day;
+  store(adDayKey, day);
 }
-
-async function watchedToday(uid) {
-  const day = sponsorDay(Date.now());
-  if (completedSpot === uid + ':' + day || store('golfAdDay:' + uid) === String(day)) return true;
-  if (!db || !uid || auth.currentUser?.uid !== uid) return false;
-  // Use the existing index. Include yesterday for playback that crossed midnight.
-  let timeout;
-  try {
-    const recent = fb.query(fb.ref(db, 'adViews/' + uid), fb.orderByChild('shownAt'),
-      fb.startAt((day - 1) * dayMs - kstOffset));
-    const snapshot = await Promise.race([fb.get(recent),
-      new Promise(resolve => { timeout = setTimeout(resolve, 3000); })]);
-    const today = sponsorDay(Date.now());
-    if (snapshot && Object.values(snapshot.val() || {}).some(v =>
-      v.state === 'completed' && sponsorDay(v.updatedAt) === today)) {
-      rememberSpot(uid, today);
-      return true;
-    }
-    return store('golfAdDay:' + uid) === String(today);
-  } catch (e) {
-    console.warn('광고 완료 기록 확인 실패', e.code);
-    return false;
-  } finally { clearTimeout(timeout); }
-}
-
-// One push key per presentation, even on the same hole in a later round.
-// Firebase queues writes in order. A connectivity problem must not hold the player at the tee.
-function recordSpot(state, elapsed = watched()) {
-  if (!impression) return;
-  const v = impression;
-  const watchedMs = state === 'completed' ? v.durationMs :
-    Math.min(v.durationMs, Math.max(v.watchedMs, Math.floor(elapsed * 1000)));
-  if (state === v.state && (state !== 'playing' || watchedMs - v.watchedMs < 5000)) return;
-  v.state = state;
-  v.watchedMs = watchedMs;
-  const change = {state, watchedMs, updatedAt: fb.serverTimestamp()};
-  const op = state === 'shown'
-    ? fb.set(v.ref, {...change, ad: v.ad, hole: v.hole, durationMs: v.durationMs, shownAt: fb.serverTimestamp()})
-    : fb.update(v.ref, change);
-  op.catch(e => console.warn('광고 시청 기록 저장 실패', e.code));
-}
-window.addEventListener('pagehide', () => recordSpot('paused'));
 dialog.oncancel = e => e.preventDefault();
-let checkingSpot = false;
-async function showSponsor({hole, seed}) {
-  if (checkingSpot || pendingSpot || hole <= 0 || hole % 3) return;
-  const uid = user?.uid || '';
-  checkingSpot = true;
-  const skip = await watchedToday(uid);
-  checkingSpot = false;
+function showSponsor({hole, seed}) {
+  if (pendingSpot || hole <= 0 || hole % 3) return;
   const done = { t: 'sponsorDone', hole, seed };
-  if (skip) return toGame(done);
-  pendingSpot = done;
-  const [name, file, page, durationMs] = spots[(hole / 3 - 1) % spots.length];
-  if (db && user && auth.currentUser?.uid === user.uid) {
-    impression = {ref: fb.push(fb.ref(db, 'adViews/' + user.uid)), ad: file, hole, durationMs, watchedMs: 0};
-    recordSpot('shown', 0);
+  const day = sponsorDay();
+  if (completedDay === day || store(adDayKey) === day) return toGame(done);
+  // Honor a local completion saved by the previous web build today.
+  if (user?.uid && store(adDayKey + ':' + user.uid) === day) {
+    rememberSpot(day);
+    return toGame(done);
   }
+  pendingSpot = done;
+  const [name, file, page] = spots[Number(day) % spots.length];
   $('spotHole').textContent = hole + '홀 완료';
   $('spotTitle').textContent = name;
   $('spotLink').href = 'https://www.uengine.org/contents/' + page;
@@ -834,19 +789,16 @@ video.onplay = () => {
   play.textContent = '일시정지';
   statusLine.textContent = '광고를 끝까지 보면 다음 홀로 이동해요.';
 };
-video.onplaying = () => recordSpot('playing');
 video.onpause = () => {
-  if (!video.error && !video.ended) { play.textContent = '이어 보기 ▶'; recordSpot('paused'); }
+  if (!video.error && !video.ended) { play.textContent = '이어 보기 ▶'; }
 };
 document.addEventListener('visibilitychange', () => {
   if (pendingSpot && document.hidden) {
     video.pause();
-    if (!video.error && !video.ended) recordSpot('paused');
   }
 });
 video.onerror = () => {
   if (!pendingSpot) return;
-  recordSpot('error');
   statusLine.textContent = '영상을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.';
   play.textContent = '다시 시도';
 };
@@ -865,7 +817,6 @@ video.onseeking = () => {
 video.ontimeupdate = () => {
   if (!pendingSpot || !video.duration) return;
   const elapsed = watched();
-  if (!video.paused && elapsed > 0) recordSpot('playing', elapsed);
   $('spotProgress').value = elapsed / video.duration;
   if (!video.paused) play.textContent = '일시정지 · ' + Math.ceil(video.duration - elapsed) + '초';
 };
@@ -877,9 +828,16 @@ video.onended = () => {
     startSpot();
     return;
   }
-  recordSpot('completed', end);
-  rememberSpot(user?.uid || '', sponsorDay(Date.now()));
-  impression = null;
+  rememberSpot(sponsorDay());
+  finishSpot();
+};
+// A second open tab may already be at the same break.
+window.addEventListener('storage', e => {
+  if (e.key !== adDayKey || e.newValue !== sponsorDay()) return;
+  completedDay = e.newValue;
+  if (pendingSpot) finishSpot();
+});
+function finishSpot() {
   const done = pendingSpot;
   pendingSpot = null;
   dialog.close();
@@ -887,4 +845,4 @@ video.onended = () => {
   video.load();
   $('unity-canvas').focus();
   toGame(done);
-};
+}
