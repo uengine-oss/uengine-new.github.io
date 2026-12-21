@@ -745,6 +745,37 @@ const spots = [
 ];
 const dialog = $('sponsor'), video = $('spotVideo'), play = $('spotPlay'), statusLine = $('spotStatus');
 let pendingSpot = null, impression = null;
+const dayMs = 86400000, kstOffset = 9 * 3600000;
+const sponsorDay = ms => Math.floor((ms + kstOffset) / dayMs);
+let completedSpot = '';
+function rememberSpot(uid, day) {
+  completedSpot = uid + ':' + day;
+  store('golfAdDay:' + uid, String(day));
+}
+
+async function watchedToday(uid) {
+  const day = sponsorDay(Date.now());
+  if (completedSpot === uid + ':' + day || store('golfAdDay:' + uid) === String(day)) return true;
+  if (!db || !uid || auth.currentUser?.uid !== uid) return false;
+  // Use the existing index. Include yesterday for playback that crossed midnight.
+  let timeout;
+  try {
+    const recent = fb.query(fb.ref(db, 'adViews/' + uid), fb.orderByChild('shownAt'),
+      fb.startAt((day - 1) * dayMs - kstOffset));
+    const snapshot = await Promise.race([fb.get(recent),
+      new Promise(resolve => { timeout = setTimeout(resolve, 3000); })]);
+    const today = sponsorDay(Date.now());
+    if (snapshot && Object.values(snapshot.val() || {}).some(v =>
+      v.state === 'completed' && sponsorDay(v.updatedAt) === today)) {
+      rememberSpot(uid, today);
+      return true;
+    }
+    return store('golfAdDay:' + uid) === String(today);
+  } catch (e) {
+    console.warn('광고 완료 기록 확인 실패', e.code);
+    return false;
+  } finally { clearTimeout(timeout); }
+}
 
 // One push key per presentation, even on the same hole in a later round.
 // Firebase queues writes in order. A connectivity problem must not hold the player at the tee.
@@ -764,9 +795,16 @@ function recordSpot(state, elapsed = watched()) {
 }
 window.addEventListener('pagehide', () => recordSpot('paused'));
 dialog.oncancel = e => e.preventDefault();
-function showSponsor({hole, seed}) {
-  if (pendingSpot || hole <= 0 || hole % 3) return;
-  pendingSpot = { t: 'sponsorDone', hole, seed };
+let checkingSpot = false;
+async function showSponsor({hole, seed}) {
+  if (checkingSpot || pendingSpot || hole <= 0 || hole % 3) return;
+  const uid = user?.uid || '';
+  checkingSpot = true;
+  const skip = await watchedToday(uid);
+  checkingSpot = false;
+  const done = { t: 'sponsorDone', hole, seed };
+  if (skip) return toGame(done);
+  pendingSpot = done;
   const [name, file, page, durationMs] = spots[(hole / 3 - 1) % spots.length];
   if (db && user && auth.currentUser?.uid === user.uid) {
     impression = {ref: fb.push(fb.ref(db, 'adViews/' + user.uid)), ad: file, hole, durationMs, watchedMs: 0};
@@ -840,6 +878,7 @@ video.onended = () => {
     return;
   }
   recordSpot('completed', end);
+  rememberSpot(user?.uid || '', sponsorDay(Date.now()));
   impression = null;
   const done = pendingSpot;
   pendingSpot = null;
