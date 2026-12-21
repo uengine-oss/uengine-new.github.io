@@ -1987,11 +1987,11 @@
     const b = $('newReqBtn')
     if (!b) return
     b.hidden = !S.readOk || S.preview || !(SRC && SRC.send)
-    const why = newWhy()
+    const why = mcAllowed() ? '' : newWhy()
     b.disabled = !!why
     b.title = why || '새 요청 — 글 · 음성 · 첨부를 시트 「받은 사건」에 한 줄로 보내요(저장소는 알아서 정해도 돼요)'
     b.setAttribute('data-why', why ? (S.write === false ? 'write' : 'role') : '')
-    if (NR.open) fillNewFoot()
+    if (NR.open) { $('mcSwitch').hidden = !mcAllowed(); fillNewFoot() }
   }
   function fillNewRepos() {
     const sel = $('nrRepo'), keep = sel.value
@@ -2071,20 +2071,22 @@
   }
   const nrWhy = () => (NR.scout ? scoutReqWhy() : NR.research ? researchWhy(findChange(NR.research)) : newWhy()) // (v1.14 조사 요청)
   function openNew(opener, opt) {
-    if (newWhy() || NR.open) return
+    if (NR.open || (newWhy() && !mcAllowed())) return
     NR.open = true
     pushLayer('new', () => closeNew(true)) // (뒤로 가기 = 닫기)
     NR.opener = opener || null
     $('toast').hidden = true
     fillNewRepos()
     loadDraft()
+    $('mcSwitch').hidden = !mcAllowed()
+    if (mcAllowed() && (newWhy() || opt?.maintenance)) mcStart(opt?.maintenance || 'open', opt?.item)
     renderNrFiles()
     renderVoice()
     nrMsg('')
     $('newDrawer').hidden = false
     document.body.style.overflow = 'hidden'
     fillNewFoot()
-    if (!(opt && opt.noFocus)) setTimeout(() => { $('nrText').focus() }, 30) // (되살려 저절로 열 때는 휴대폰 자판을 띄우지 않는다)
+    if (!(opt && opt.noFocus)) setTimeout(() => { $(NR.mc ? 'mcText' : 'nrText').focus() }, 30) // (되살려 저절로 열 때는 휴대폰 자판을 띄우지 않는다)
   }
   /* ── (2026-12-19 dashboard-resumable-upload) 새로 고침 · 다시 열기 뒤 — 이 기기에 남은 올리던 첨부를 서랍에 되살려 이어 올린다 ──
      휴대폰 브라우저는 뒤에 둔 탭을 지웠다가 돌아오면 다시 읽는다(안드로이드 크롬). 「보내기」를 누른 뒤 올리던 파일 · 음성은 sheets.js 가 IndexedDB 에
@@ -2128,7 +2130,9 @@
   }
   function closeNew(fromBack) {
     if (!NR.open) return
+    if (NR.mc?.busy) { nrMsg('접수가 끝나면 닫을 수 있습니다.'); return }
     if (fromBack !== true) popLayer('new')
+    if (NR.mc) mcEnd()
     // 녹음 중이면 멈추고 그 녹음은 남긴다(다시 열면 그대로) · 마이크를 묻는 중이면 그만둔다
     if (VO.rec && VO.rec.recorder) stopVoice()
     else if (VO.rec) { VO.rec = null; renderVoice() }
@@ -2150,6 +2154,7 @@
   function addFiles(list, opt) {
     const r = { added: [], over: 0 }
     if (!NR.open || NR.sending) return r
+    if (NR.mc) { nrMsg('유지보수 첨부는 파일 선택을 이용해 주세요.', true); return r }
     const pasted = !!(opt && opt.pasted), now = Date.now()
     Array.prototype.forEach.call(list || [], (f0) => {
       if (NR.files.length >= UP.MAX_FILES) { r.over++; return }
@@ -2216,7 +2221,7 @@
     }, 30)
   }
   function onPaste(e) {
-    if (!NR.open || NR.sending) return
+    if (NR.mc || !NR.open || NR.sending) return
     const cd = e.clipboardData
     if (!cd) return
     // 서랍 안(글 칸 · 링크 칸 · 단추 등)이나 아무 데도 고르지 않은 화면에서 붙여 넣은 것만
@@ -2492,6 +2497,7 @@
     return (parts.join(' · ') || '파일') + ' 빼고 보내기'
   }
   function fillNewFoot() {
+    if (NR.mc) return mcFoot()
     const me = S.me || (SRC && SRC.me && SRC.me())
     const mine = myRoles()
     $('nrWho').textContent = '보내는 사람 ' + ((me && (me.name || me.email)) || '로그인한 계정') + (mine && mine.length ? '(' + mine.map((r) => ROLE_KO[r]).join(' · ') + ')' : '') +
@@ -2508,6 +2514,7 @@
     skip.disabled = NR.sending
   }
   function sendNew(opt) {
+    if (NR.mc) return mcSubmit()
     if (NR.sending) return
     const why = nrWhy()
     if (why) { nrMsg(why, true); return }
@@ -4730,7 +4737,7 @@
   const CS_STATUS = ['접수', '처리중', '해결', '보류']
   const CS_DESC = { 접수: '올라왔고 CS 가 아직 안 봤어요', 처리중: 'CS 담당이 처리하는 중', 해결: '처리가 끝났어요', 보류: '기다리는 중 · 나중에' }
   const CS_COLOR = { 접수: 'var(--blue)', 처리중: 'var(--warn)', 해결: 'var(--green)', 보류: 'var(--gray-bar)' }
-  const CS_VIEWS = [['board', '칸반'], ['list', '목록'], ['wiki', '위키'], ['ask', '질문']]
+  const CS_VIEWS = [['board', '칸반'], ['maintenance', '유지보수'], ['list', '목록'], ['wiki', '위키'], ['ask', '질문']]
   const CS_HEARTBEAT = '폴러 마지막 시각', CS_STALE_MS = 5 * 60000
   S.cs = { view: 'board', site: '', q: '', data: null, denied: null, err: '', wiki: { list: null, path: '', text: '', err: '', need: false, loading: false, sel: '' }, msg: '', busy: false, open: {} }
   const csSrc = () => (SRC && SRC.cs && SRC.cs.enabled ? SRC.cs : null)
@@ -4766,7 +4773,8 @@
     return {
       sites: t('sites').filter((s) => /^ST-\d{4}$/.test(s['사이트ID'])),
       support: t('support').filter((r) => /^SP-\d{4}$/.test(r['지원ID']) && r['상태'] !== '취소됨').map((r) => ({ ...r, 처리상태: CS_STATUS.includes(r['처리상태']) ? r['처리상태'] : '접수' })),
-      intake: t('intake').filter((r) => r['사이트ID'] || r['증상']),
+      intake: t('intake').filter((r) => (r['사이트ID'] || r['증상']) && !r['조치'].startsWith('MAINT1:')),
+      maintenance: t('intake').filter((r) => r['조치'].startsWith('MAINT1:')),
       questions: t('questions').filter((r) => r['질문ID']),
       beat: parseTime(((raw.settings || []).find((x) => str(x[0]) === CS_HEARTBEAT) || [])[1]),
     }
@@ -4781,7 +4789,7 @@
     tabs.appendChild(el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-cs', 'data-space': 'cs', 'aria-selected': 'false', 'aria-controls': 'csView', tabindex: '-1' },
       [svgIcon('M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6'), '현장 · CS ', el('span', { class: 'sp-n num', id: 'spN-cs' })]))
     const seg = el('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'CS 보기', id: 'csSeg' }, CS_VIEWS.map((v) => el('button', { type: 'button', role: 'radio', 'data-cs-view': v[0], 'aria-checked': 'false' }, v[1])))
-    seg.addEventListener('click', (e) => { const b = e.target.closest('button[data-cs-view]'); if (!b) return; S.cs.view = b.getAttribute('data-cs-view'); csSay(''); renderCs(); if (S.cs.view === 'wiki') csWikiLoad() })
+    seg.addEventListener('click', (e) => { const b = e.target.closest('button[data-cs-view]'); if (!b) return; S.cs.caseId = ''; S.cs.view = b.getAttribute('data-cs-view'); csSay(''); renderCs(); if (S.cs.view === 'wiki') csWikiLoad() })
     const view = el('section', { class: 'qv cs', id: 'csView', 'aria-labelledby': 'csTitle', role: 'tabpanel', hidden: true }, [
       el('div', { class: 'qv-head' }, [el('h2', { id: 'csTitle', text: '현장 · CS' }), el('span', { class: 'kb-count num', id: 'csCount', title: '처리 중인 이슈 수', text: '0' }),
         el('span', { class: 'faint small', id: 'csHint' })]),
@@ -4794,8 +4802,8 @@
       el('div', { id: 'csBody' }),
     ])
     $('asksView').before(view)
-    $('csSite').addEventListener('change', (e) => { S.cs.site = e.target.value; renderCs() })
-    $('csQuery').addEventListener('input', (e) => { S.cs.q = e.target.value; renderCs() })
+    $('csSite').addEventListener('change', (e) => { S.cs.site = e.target.value; S.cs.caseId = ''; renderCs() })
+    $('csQuery').addEventListener('input', (e) => { S.cs.q = e.target.value; S.cs.caseId = ''; renderCs() })
   }
   function applyCs() {
     const on = csOn()
@@ -4804,8 +4812,6 @@
     $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn() || on)
     if (!on && S.space === 'cs') { setSpace('changes'); return }
     if (!on) return
-    $('csHint').textContent = csWrite() ? '사이트 · 지원이력(이슈) · 위키를 보고 이슈 · 질문을 올려요 — 올린 것은 CS 오케스트레이터가 확인해 지원이력으로 옮겨요'
-      : '읽기 전용 — 사이트 · 지원이력 · 위키를 볼 수 있어요(CS 시트 · 폴더를 보기로 공유받은 경우). 쓰는 것은 CS 쪽만 해요'
     if (S.cs.data == null && !S.cs.loading && S.space === 'cs') csLoad()
     renderCs()
   }
@@ -4826,6 +4832,7 @@
   }
   function csPoll() { if (S.space === 'cs' && csOn() && !document.hidden && (!S.cs.read || Date.now() - S.cs.read > 55000)) csLoad() }
   function renderCs() {
+    if (NR.mc) mcSites()
     if (!$('csView') || !csOn()) return
     const body = clear($('csBody')), d = S.cs.data
     if (S.space === 'cs') { const t = $('spTab-cs'), bar = t.parentNode, tr = t.getBoundingClientRect(), br = bar.getBoundingClientRect() // 휴대폰에서 칸 단추 줄이 넘치면 고른 칸이 보이게 — 가로로만 민다
@@ -4844,16 +4851,19 @@
     if (!d) { body.appendChild(el('p', { class: 'q-empty', text: S.cs.err || (S.cs.loading ? 'CS 시트를 읽는 중이에요…' : '아직 읽지 않았어요.') })); return }
     if (S.cs.err) body.appendChild(el('p', { class: 'cs-warn', text: 'CS 시트를 다시 읽지 못했어요 — ' + S.cs.err }))
     const sel = $('csSite')
-    if (sel.options.length !== d.sites.length + 1 || sel.getAttribute('data-n') !== String(d.sites.length)) {
+    if (sel._sites !== d.sites || sel._mode !== v) {
       clear(sel).appendChild(el('option', { value: '', text: '모두' }))
-      d.sites.forEach((s) => sel.appendChild(el('option', { value: s['사이트ID'], text: s['사이트ID'] + ' · ' + (s['사이트명'] || '') })))
-      sel.setAttribute('data-n', String(d.sites.length)); sel.value = S.cs.site
+      d.sites.forEach((s) => sel.appendChild(el('option', { value: s['사이트ID'], text: v === 'maintenance' ? s['사이트ID'] : s['사이트ID'] + ' · ' + (s['사이트명'] || '') })))
+      sel._sites = d.sites; sel._mode = v; sel.value = S.cs.site
     }
-    const open = d.support.filter((r) => r['처리상태'] === '접수' || r['처리상태'] === '처리중').length
+    const open = v === 'maintenance' ? mcCases(d).filter(t => t.status !== '해결').length : d.support.filter((r) => r['처리상태'] === '접수' || r['처리상태'] === '처리중').length
+    if (v === 'maintenance') $('csHint').textContent = csWrite() ? '현장 접수부터 본사 시험과 현장 확인까지 추적합니다. 고객 이름은 입력하지 마세요.' : '읽기 전용 · 유지보수 진행 상황과 처리 기록을 볼 수 있습니다.'
+    else $('csHint').textContent = csWrite() ? '사이트와 지원이력을 확인하고 이슈와 질문을 올립니다.' : '읽기 전용 · 사이트, 지원이력, 위키를 볼 수 있습니다.'
     $('csCount').textContent = String(open)
     spN('cs', open, false)
     if (d.beat && Date.now() - d.beat > CS_STALE_MS) body.appendChild(el('p', { class: 'cs-warn', 'data-cs': 'stale', text: 'CS 오케스트레이터가 꺼져 있는 것 같아요(마지막 폴링 ' + rel(d.beat) + ') — 올린 것은 켜진 뒤에 처리돼요.' }))
     if (v === 'board') renderCsBoard(body, d)
+    else if (v === 'maintenance') renderMaintenance(body, d)
     else if (v === 'list') renderCsList(body, d)
     else if (v === 'wiki') renderCsWiki(body)
     else renderCsAsk(body, d)
@@ -5077,6 +5087,244 @@
       } catch (e) { csSay('보내지 못했어요 — ' + ((e && e.message) || e)) } finally { S.cs.busy = false; btn.disabled = false }
     })
     return el('div', { class: 'cs-form', 'data-cs-form': 'draft' }, [el('h3', { text: '위키 초안 보내기' }), el('p', { class: 'faint small', text: '위키 「_inbox」 폴더에 새 파일 하나로만 보내요. 확정은 CS 담당이 해요.' }), title, site, text, el('div', { class: 'cs-fact' }, [btn])])
+  }
+  // 유지보수는 일반 새 요청과 파일, 임시 저장, 전송 경로를 공유하지 않는다.
+  const MC_STATES = ['접수', '분석중', '확인필요', '현장대기', '해결', '실패']
+  const MC_ACTION = { open: '유지보수 접수', question: '질문 등록', field: '현장 결과 등록', retry: '보완 후 재시험', promote: '일반 위키 검토 요청' }
+  const mcAllowed = () => !!(csOn() && csWrite() && !S.preview)
+  const mcId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('')
+  const mcEmpty = '등록된 사이트가 없습니다. CS 관리 시트의 사이트 탭에 사이트를 등록한 뒤 다시 읽어 주세요.'
+  const mcAllowsMediaOnly = kind => kind === 'open' || kind === 'field'
+  const mcHasContent = kind => !!$('mcText').value.trim() || (mcAllowsMediaOnly(kind) && $('mcFiles').files.length > 0)
+  function mcStart(kind, item) {
+    if (!mcAllowed() || NR.sending || VO.rec || NR.research || NR.mc) return
+    NR.mc = { kind, caseId: item ? item.id : 'MC-' + mcId(), site: item ? item.site : '', owner: meEmail() }
+    document.querySelector('.nr-drawer').classList.add('mc-mode')
+    $('mcInput').hidden = false
+    $('mcToggle').checked = true
+    $('mcToggle').disabled = !!newWhy() || !!item
+    $('mcLabel').textContent = (kind === 'open' ? '현장 상황과 증상' : MC_ACTION[kind]) + (mcAllowsMediaOnly(kind) ? ' (영상·음성 첨부 시 생략 가능)' : '')
+    $('mcText').placeholder = { open: '어떤 작업에서 문제가 생겼나요? 환경, 최근 변경, 기대한 결과를 적어 주세요.',
+      field: '실제 실행 결과와 시험 결과가 어떻게 달랐나요?', question: '이 건에 관해 본사에 물어볼 내용을 적어 주세요.',
+      retry: '질문에 대한 답이나 보완한 조건을 적어 주세요.' }[kind]
+    $('mcText').value = ''; $('mcFiles').value = ''; $('mcConsent').checked = false
+    $('mcFileList').textContent = ''
+    nrMsg(''); mcSites()
+    if (!S.cs.data || S.cs.denied || S.cs.err) csLoad()
+  }
+  function mcEnd() {
+    NR.mc = null
+    document.querySelector('.nr-drawer').classList.remove('mc-mode')
+    $('mcInput').hidden = true
+    $('mcToggle').checked = false; $('mcToggle').disabled = false
+    $('mcText').value = ''; $('mcFiles').value = ''; $('mcFileList').textContent = ''
+    $('mcConsent').checked = false; clear($('mcSite')); $('mcHint').textContent = ''
+    for (const id of ['mcText', 'mcFiles', 'mcConsent']) $(id).disabled = false
+    nrMsg('')
+  }
+  function mcSites() {
+    const m = NR.mc
+    if (!m) return
+    const sel = $('mcSite'), sites = S.cs.data?.sites || []
+    const keep = m.site || sel.value || S.cs.site
+    clear(sel).appendChild(el('option', { value: '', text: '사이트 고르기' }))
+    sites.forEach(t => sel.appendChild(el('option', { value: t.사이트ID, text: t.사이트ID })))
+    sel.value = keep
+    if (sel.selectedIndex === -1) sel.value = ''
+    $('mcHint').textContent = S.cs.denied ? 'CS 시트 열람 권한이 필요합니다.' : S.cs.err ? '사이트 목록을 다시 읽어 주세요.'
+      : !S.cs.data ? '사이트를 확인하고 있어요.' : !sites.length ? mcEmpty
+      : m.site ? m.caseId + '에 이어서 기록합니다.' : '영상과 음성은 이 건의 CS 전용 폴더에만 저장합니다.'
+    mcFoot()
+  }
+  function mcFoot() {
+    const m = NR.mc, busy = !!m.busy
+    const denied = !mcAllowed() || m.owner !== meEmail() || S.cs.denied || S.cs.err
+    $('nrWho').textContent = denied ? 'CS 계정과 시트 권한을 확인하세요.' : '현장 · CS 전용'
+    $('nrSkip').hidden = true
+    $('nrSend').textContent = busy ? '접수 중…' : MC_ACTION[m.kind]
+    $('nrSend').disabled = !!(busy || denied || !$('mcSite').value || !mcHasContent(m.kind) || !$('mcConsent').checked)
+    $('nrSend').title = mcAllowsMediaOnly(m.kind) ? '사이트와 서술 또는 첨부, 반출 확인이 필요합니다.' : '사이트, 서술, 반출 확인이 필요합니다.'
+    $('mcSite').disabled = busy || !!m.site || !!m.row
+    $('mcToggle').disabled = busy || !!m.site || !!newWhy()
+    for (const id of ['mcText', 'mcFiles', 'mcConsent']) $(id).disabled = busy || !!m.row
+  }
+  $('mcToggle').addEventListener('change', () => {
+    if ($('mcToggle').checked) {
+      mcStart('open')
+      if (!NR.mc) { $('mcToggle').checked = false; nrMsg('기존 요청의 녹음이나 전송을 마친 뒤 선택하세요.', true) }
+    } else if (NR.mc && !NR.mc.busy) { mcEnd(); fillNewFoot() }
+  })
+  for (const id of ['mcText', 'mcSite', 'mcConsent', 'mcFiles']) $(id).addEventListener('input', () => {
+    if (NR.mc) {
+      $('mcFileList').textContent = Array.from($('mcFiles').files, f => f.name + ' (' + fmtSize(f.size) + ')').join(', ')
+      mcFoot()
+    }
+  })
+  async function mcSubmit() {
+    const m = NR.mc
+    if (!m || m.busy || $('nrSend').disabled) return
+    const site = $('mcSite').value, text = $('mcText').value.trim(), files = Array.from($('mcFiles').files)
+    if (!mcHasContent(m.kind) || !$('mcConsent').checked || !S.cs.data?.sites.some(t => t.사이트ID === site) || (m.site && site !== m.site)) return
+    if (files.length > 5 || files.some(f => !/\.(mp4|mov|webm|m4a|mp3|wav|ogg)$/i.test(f.name) || !f.size || f.size > 400 * 1024 * 1024)) {
+      nrMsg('허용된 영상·음성 파일을 최대 5개, 각 400 MiB 이내로 선택해 주세요.', true); return
+    }
+    const active = () => NR.mc === m && m.owner === meEmail() && mcAllowed() && !S.cs.denied
+    if (!active()) return
+    m.busy = true; mcFoot(); nrMsg(files.length ? '첨부 권한과 폴더를 확인합니다.' : '접수 중…')
+    try {
+      if (!m.row) {
+        const refs = files.length ? await csSrc().maintenanceUpload(m.caseId, files, (i, pct) => {
+          if (active()) nrMsg('첨부 ' + i + '/' + files.length + '  ' + pct + '%')
+        }) : []
+        if (!active()) return
+        m.row = mcRow(m.caseId, site, m.kind, text, refs)
+      }
+      await mcAppend(m.row)
+      if (!active()) return
+      m.busy = false; closeNew()
+      S.cs.view = 'maintenance'; S.cs.caseId = m.caseId; S.cs.q = ''; S.cs.site = ''
+      $('csQuery').value = ''; $('csSite').value = ''
+      setSpace('cs', { focus: true }); renderCs(); csSay(MC_ACTION[m.kind] + ' 완료. 다음 처리 결과는 이 건에 표시됩니다.')
+    } catch (e) {
+      if (NR.mc === m) nrMsg(e.code === 'forbidden' ? 'CS 접수함에 쓸 권한이 없습니다. 편집 공유를 확인하세요.'
+        : m.row ? '접수 결과를 확인하지 못했습니다. 다시 누르면 같은 접수 번호로 확인합니다.' : '첨부를 올리지 못했습니다. CS 드라이브 폴더와 권한을 확인하세요. ' + e.message, true)
+    } finally { m.busy = false; if (NR.mc === m) mcFoot() }
+  }
+  function mcRow(caseId, site, kind, text, files) {
+    const now = csNow()
+    return [now, site, now.slice(0, 10), text, '', 'MAINT1:' + JSON.stringify({ caseId, kind, files }), '', '', csName(), '원격', mcId()]
+  }
+  async function mcAppend(row) {
+    if (!mcAllowed() || S.cs.denied) throw new Error('CS 역할을 확인하세요.')
+    await csSrc().append('접수함', row)
+    const events = S.cs.data?.maintenance
+    if (events && !events.some(e => e.지문 === row[10])) events.push(Object.fromEntries(CS_COLS.intake.map((k, i) => [k, row[i] ?? ''])))
+    S.cs.read = 0
+  }
+  // 접수함은 추가 전용이다. 같은 사건의 최신 처리 결과와 과거 대화를 별도로 보여 준다.
+  function mcParse(value) {
+    if (!value.startsWith('MAINT1:')) return null
+    try { return JSON.parse(value.slice(7)) } catch { return null }
+  }
+  function mcCases(d) {
+    const cases = new Map(), seen = new Set()
+    for (const row of d.maintenance) {
+      const ev = mcParse(row.조치), reply = mcParse(row['처리 메모'])
+      if (!ev || !/^MC-[a-f0-9]{16}$/.test(ev.caseId) || !Object.hasOwn(MC_ACTION, ev.kind) ||
+          !/^ST-\d{4}$/.test(row.사이트ID) || !/^[a-f0-9]{16}$/.test(row.지문) || seen.has(row.지문)) continue
+      const id = ev.caseId
+      if (ev.kind === 'open' && !cases.has(id)) cases.set(id, { id, site: row.사이트ID, text: row.증상 || '첨부로 접수한 현장 기록', history: [], result: {}, status: '접수' })
+      const item = cases.get(id)
+      if (!item || item.site !== row.사이트ID) continue
+      seen.add(row.지문)
+      const ok = !['거절', '변경경고', '검토필요'].includes(row.처리) && reply?.caseId === id && MC_STATES.includes(reply.status)
+      const out = {}
+      if (ok) {
+        for (const k of ['summary', 'answer', 'gap', 'question', 'simulation', 'draft', 'scriptUrl', 'draftUrl', 'wiki', 'supportId', 'defectTitle', 'defectBody', 'wikiPreview', 'evidence']) {
+          if (typeof reply[k] === 'string') out[k] = reply[k]
+        }
+        for (const k of ['defect', 'reusable']) if (typeof reply[k] === 'boolean') out[k] = reply[k]
+      }
+      item.status = ok ? reply.status : (row.처리 || row['처리 메모']) ? '실패' : '접수'
+      item.date = row.접수시각
+      item.history.push({ kind: ev.kind, time: row.접수시각, text: row.증상 || '현장 기록 첨부', refs: Array.isArray(ev.files) ? ev.files : [], out, status: item.status })
+      // 처리 중이거나 반려된 건에 이전 반입 파일·승격 버튼을 노출하지 않는다.
+      item.result = out
+      if (item.status === '실패') {
+        if (!out.question) out.question = '접수 내용과 사이트, 처리 상태를 CS 담당자에게 확인해 주세요.'
+        out.scriptUrl = out.draftUrl = ''
+        out.defect = out.reusable = false
+      }
+      if (ev.kind === 'promote') item.promoted = item.status !== '실패'
+    }
+    return Array.from(cases.values()).reverse()
+  }
+  function mcButton(text, onclick, id, primary) {
+    return el('button', { type: 'button', class: 'btn sm' + (primary ? ' primary' : ''), id, onclick }, text)
+  }
+  function renderMaintenance(body, d) {
+    const list = mcCases(d)
+    const selected = list.find(t => t.id === S.cs.caseId)
+    if (selected) { mcDetail(body, selected, d); return }
+    const matches = list.filter(t => (!S.cs.site || S.cs.site === t.site) &&
+      [t.id, t.site, t.text, t.result.summary, t.result.supportId].join(' ').toLowerCase().includes(S.cs.q.trim().toLowerCase()))
+    body.appendChild(el('div', { class: 'mc-head' }, [el('h3', { text: '유지보수 ' + matches.length + '건' }),
+      mcAllowed() ? mcButton('유지보수 접수', e => openNew(e.currentTarget, { maintenance: 'open' }), 'mcOpen', true) : null]))
+    if (!d.sites.length) body.appendChild(el('p', { class: 'cs-msg', text: mcEmpty }))
+    if (!matches.length) { body.appendChild(el('p', { class: 'q-empty', text: list.length ? '조건에 맞는 유지보수 건이 없습니다.' : '접수한 건이 없습니다. 현장 증상부터 등록하세요.' })); return }
+    const colors = ['var(--axis)', 'var(--blue)', 'var(--warn)', 'var(--plan)', 'var(--good)', 'var(--crit)']
+    const kb = el('div', { class: 'kb' })
+    MC_STATES.forEach((state, i) => {
+      const items = matches.filter(t => t.status === state).sort((a, b) => b.date.localeCompare(a.date))
+      const cards = items.map(t => el('li', {}, el('button', { type: 'button', class: 'kc mc-card', 'data-case': t.id, style: '--st:' + colors[i],
+        onclick: () => { S.cs.caseId = t.id; csSay(''); renderCs(); $('mcBack').focus() } }, [
+        el('span', { class: 'mono', text: t.site + '  /  ' + t.id.slice(-6) }),
+        el('span', { class: 'kc-title', text: cut(t.text, 88) }),
+        el('span', { class: 'kc-meta', text: cut(t.result.question || t.result.summary || '처리 결과 대기', 60) }),
+        el('span', { class: 'faint small', text: t.date.slice(5, 16).replace('T', ' ') + '   기록 ' + t.history.length + '개' })])))
+      kb.appendChild(el('section', { class: 'kb-col' + (items.length ? '' : ' is-empty'), 'data-mc-state': state }, [
+        el('div', { class: 'kb-head' }, [el('i', { class: 'dot', style: 'background:' + colors[i] }), el('h2', { text: state }), el('span', { class: 'kb-count', text: String(items.length) })]),
+        el('ul', { class: 'kb-cards' }, cards)]))
+    })
+    body.appendChild(el('div', { class: 'kb-wrap mc-board' }, kb))
+  }
+  const mcLink = (url, label) => /^https:\/\/drive\.google\.com\/(file\/d\/|open\?id=)[\w-]+(?:\/[^\s]*)?$/.test(url || '')
+    ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: label }) : null
+  function mcDetail(body, item, data) {
+    const r = item.result
+    const actions = el('div', { class: 'mc-actions' })
+    body.appendChild(el('div', { class: 'mc-head' }, [mcButton('유지보수 목록', () => { S.cs.caseId = ''; csSay(''); renderCs()
+      document.querySelector('[data-case="' + item.id + '"]')?.focus() }, 'mcBack'), actions]))
+    const part = (k, v) => v ? el('div', { class: 'mc-part' }, [el('strong', { text: k }), el('p', { text: v })]) : null
+    const support = data.support.find(t => t.지원ID === r.supportId && t.사이트ID === item.site)
+    const summary = el('section', { class: 'mc-panel' }, [
+      el('h3', { text: item.site + '  /  ' + item.status }), el('span', { class: 'mono faint small', text: item.id }),
+      el('p', { class: 'cs-msg', text: item.text }), part('분석 요약', r.summary), part('분석 근거', r.evidence),
+      part('추가 확인 질문', r.question), part('재현 및 시험 결과', r.simulation || '시험 전'),
+      part('현장과 시험의 차이', r.gap || '현장 결과 대기'), part('반입 메일 초안', r.draft || '초안 대기'),
+      mcLink(r.scriptUrl, '반입용 Python 스크립트 열기'), mcLink(r.draftUrl, '메일 초안 파일 열기'),
+      part('지원이력', support ? support.지원ID + '  ' + support.증상 : r.supportId ? '현재 사이트의 지원이력에서 번호를 확인해 주세요.' : ''),
+      part('일반 위키 검토', r.wiki), r.reusable && part('일반화한 위키 초안', r.wikiPreview),
+      r.defect && part('제품개선 검토', r.defectTitle || '제품 결함 후보')])
+    const history = el('section', { class: 'mc-panel' }, [el('h3', { text: '현장과 본사의 기록' })])
+    for (const h of item.history.slice().reverse()) {
+      const files = h.refs.map((file, i) => /^[\w-]+$/.test(file?.id || '') ? mcLink('https://drive.google.com/file/d/' + file.id + '/view', '첨부 ' + (i + 1)) : null)
+      history.appendChild(el('article', { class: 'mc-part' }, [
+        el('strong', { text: MC_ACTION[h.kind] + '  /  ' + h.status + '  /  ' + h.time.slice(0, 16).replace('T', ' ') }),
+        el('p', { text: h.text }), el('div', { class: 'mc-actions' }, files),
+        h.out.answer && el('p', { class: 'cs-answer', text: '본사 답변  ' + h.out.answer }),
+        h.out.question && el('p', { class: 'cs-answer', text: '본사 질문  ' + h.out.question }),
+        h.out.gap && el('p', { text: '현장 차이  ' + h.out.gap })]))
+    }
+    body.appendChild(el('div', { class: 'mc-cols' }, [summary, history]))
+    if (!mcAllowed()) return
+    for (const kind of ['question', 'field', 'retry']) {
+      actions.appendChild(mcButton(MC_ACTION[kind], e => openNew(e.currentTarget, { maintenance: kind, item }), 'mc-' + kind, kind === 'field'))
+    }
+    if (r.reusable && r.wikiPreview && !item.promoted) actions.appendChild(mcButton('일반 위키 승격', async e => {
+      if (S.cs.busy || !confirm('고객명과 내부 정보가 없는지 확인하세요. 아래 내용을 일반 위키 검토 초안으로 등록할까요?\n\n' + r.wikiPreview)) return
+      S.cs.busy = true; e.currentTarget.disabled = true
+      try {
+        await mcAppend(mcRow(item.id, item.site, 'promote', '일반 위키 검토 초안 등록 요청', []))
+        csSay('일반 위키 검토를 요청했습니다. 검토가 끝나기 전에는 게시되지 않습니다.')
+      } catch { csSay('위키 검토 요청에 실패했습니다. CS 시트 권한과 접수 상태를 확인하세요.') }
+      finally { S.cs.busy = false; renderCs() }
+    }, 'mcPromote'))
+    if (r.defect) {
+      if (newWhy()) summary.appendChild(el('p', { class: 'faint', text: '제품개선 요청은 일반 공장 등록 권한이 필요합니다.' }))
+      else actions.appendChild(mcButton('제품개선 요청', e => {
+        const draft = [r.defectTitle, r.defectBody].filter(Boolean).join('\n\n')
+        if (!draft || /https?:|\b(?:ST|SP|MC|CU)-[\w-]+|@/i.test(draft) || data.sites.some(t => t.사이트명 && draft.includes(t.사이트명))) {
+          csSay('고객 정보가 없는 제품개선 초안을 먼저 확인해 주세요.'); return
+        }
+        if (!confirm('아래 글에 고객 정보가 없는지 확인하세요. 일반 공장의 새 요청에 검토용으로 채울까요?\n\n' + draft)) return
+        openNew(e.currentTarget)
+        if (!NR.open || NR.mc) return
+        if (nrHasContent()) { nrMsg('작성 중인 일반 요청을 먼저 마치거나 비운 뒤 제품개선을 다시 선택하세요.', true); return }
+        $('nrKind').value = ''; $('nrRepo').value = AUTO; syncKind()
+        $('nrText').value = draft; nrMsg('검토용 초안입니다. 개인 정보와 고객 정보가 없는지 확인한 뒤 직접 보내세요.'); fillNewFoot()
+      }, 'mcDefect'))
+    }
   }
   setInterval(csPoll, 20000)
 

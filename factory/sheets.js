@@ -878,7 +878,7 @@
   function csAppend(tab, row) {
     if (tab !== '접수함' && tab !== '질문') return Promise.reject(new Error('쓸 수 없는 탭이에요.'))
     return writeAuth().then(function (a) {
-      return fetch(API + encodeURIComponent(CS_SHEET) + '/values/' + q(tab) + '!A:' + (tab === '접수함' ? 'N' : 'H') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
+      return fetch(API + encodeURIComponent(CS_SHEET) + '/values/' + q(tab) + '!A:' + (tab === '접수함' ? (row.length === 11 ? 'K' : 'N') : 'H') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
         method: 'POST', headers: { Authorization: 'Bearer ' + a.access_token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ majorDimension: 'ROWS', values: [row] }),
       }).then(function (r) {
@@ -912,7 +912,7 @@
       return driveGet(u).then(function (r) { return r.json() }).then(function (j) {
         var subs = []
         ;(j.files || []).forEach(function (f) {
-          if (f.mimeType === 'application/vnd.google-apps.folder') { if (depth < 3) subs.push(f) }
+          if (f.mimeType === 'application/vnd.google-apps.folder') { if (depth < 3 && !(prefix === '_inbox/' && f.name === 'maintenance')) subs.push(f) }
           else if (/\.md$/.test(f.name)) out.push({ path: prefix + f.name, id: f.id })
         })
         return Promise.all(subs.map(function (f) { return walk(f.id, prefix + f.name + '/', depth + 1) }))
@@ -945,12 +945,67 @@
       })
     })
   }
+  // CS 첨부는 일반 요청의 공유·이어올리기 저장소와 분리한다. 폴더 권한을 상속하고 공유 권한은 만들지 않는다.
+  async function maintenanceUpload(caseId, files, progress) {
+    if (!/^[\w-]+$/.test(CS_WIKI) || !/^MC-[a-f0-9]{16}$/.test(caseId)) throw new Error('CS 위키와 접수 번호를 확인해 주세요.')
+    var a = await writeAuth({ only: [WRITE_SCOPE, DRIVE_READ_SCOPE, DRIVE_SCOPE] })
+    if (![WRITE_SCOPE, DRIVE_READ_SCOPE, DRIVE_SCOPE].every(function (s) { return hasScope(a.scope, s) })) throw new Error('CS 시트와 드라이브 접근을 허용해 주세요.')
+    var authHeader = { Authorization: 'Bearer ' + a.access_token }
+    async function request(url, method, body, extra) {
+      if (!valid(a) || auth !== a) throw new Error('로그인을 다시 확인해 주세요.')
+      var r = await fetch(url, { method: method, headers: Object.assign({}, authHeader, extra), body: body })
+      if (!r.ok && !(method === 'PUT' && r.status === 308)) throw driveFail(r.status, null)
+      return r
+    }
+    var folder = 'application/vnd.google-apps.folder'
+    async function child(parent, name, create) {
+      var query = "'" + parent + "' in parents and name = '" + name + "' and mimeType = '" + folder + "' and trashed = false"
+      var url = DRIVE_API + '?supportsAllDrives=true&includeItemsFromAllDrives=true&fields=incompleteSearch,nextPageToken,files(id)&q=' + encodeURIComponent(query)
+      var list = await (await request(url, 'GET')).json()
+      if (list.nextPageToken || list.incompleteSearch || (list.files || []).length > 1) throw new Error('같은 이름의 CS 폴더를 확인해 주세요.')
+      var item = (list.files || [])[0]
+      if (!item && create) {
+        item = await (await request(DRIVE_API + '?supportsAllDrives=true&fields=id', 'POST',
+          JSON.stringify({ name: name, mimeType: folder, parents: [parent] }), { 'Content-Type': 'application/json' })).json()
+      }
+      if (!item || !/^[\w-]+$/.test(item.id || '')) throw new Error('CS 위키의 _inbox 폴더를 확인해 주세요.')
+      return item.id
+    }
+    var inbox = await child(CS_WIKI, '_inbox', false)
+    var dest = await child(await child(inbox, 'maintenance', true), caseId, true)
+    var result = []
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i], mime = f.type || { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
+        m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg' }[f.name.split('.').pop().toLowerCase()]
+      var start = await request(UPLOAD_URL + '&supportsAllDrives=true', 'POST', JSON.stringify({ name: f.name, mimeType: mime, parents: [dest] }),
+        { 'Content-Type': 'application/json', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(f.size) })
+      var url = start.headers.get('Location')
+      if (!url || new URL(url).origin !== 'https://www.googleapis.com') throw new Error('첨부 업로드 주소를 확인해 주세요.')
+      for (var offset = 0; offset < f.size;) {
+        var end = Math.min(offset + chunkSize(), f.size)
+        var r = await request(url, 'PUT', f.slice(offset, end), { 'Content-Type': mime, 'Content-Range': 'bytes ' + offset + '-' + (end - 1) + '/' + f.size })
+        if (r.status === 308) {
+          var match = /^bytes=0-(\d+)$/.exec(r.headers.get('Range') || '')
+          var next = match ? Number(match[1]) + 1 : 0
+          if (next <= offset || next > end || next >= f.size) throw new Error('첨부 전송을 확인하지 못했어요.')
+          offset = next
+        } else {
+          var item = await r.json()
+          if (!/^[\w-]+$/.test(item.id || '') || end !== f.size) throw new Error('첨부 파일 저장을 확인하지 못했어요.')
+          result.push({ id: item.id, name: f.name, mime: mime })
+          offset = end
+        }
+        if (progress) progress(i + 1, Math.floor(100 * offset / f.size))
+      }
+    }
+    return result
+  }
   function csAccessUrl() {
     var u = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CS_SHEET) + '/edit'
     return auth && auth.me && auth.me.email ? u + '?authuser=' + encodeURIComponent(auth.me.email) : u
   }
   var CS_API = { enabled: !!CS_SHEET, wikiEnabled: !!CS_WIKI, read: csRead, append: csAppend, hasDriveRead: hasDriveRead, wikiGrant: wikiGrant, wikiList: wikiList, wikiRead: wikiRead,
-    wikiPut: wikiPut, accessUrl: csAccessUrl }
+    maintenanceUpload: maintenanceUpload, wikiPut: wikiPut, accessUrl: csAccessUrl }
 
   window.CB_SOURCE = { cs: CS_API, read: read, readQueues: readQueues, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
