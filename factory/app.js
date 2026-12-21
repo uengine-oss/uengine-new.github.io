@@ -5179,12 +5179,12 @@
         if (!active()) return
         m.row = mcRow(m.caseId, site, m.kind, text, refs)
       }
-      await mcAppend(m.row)
+      const warning = await mcAppend(m.row)
       if (!active()) return
       m.busy = false; closeNew()
       S.cs.view = 'maintenance'; S.cs.caseId = m.caseId; S.cs.q = ''; S.cs.site = ''
       $('csQuery').value = ''; $('csSite').value = ''
-      setSpace('cs', { focus: true }); renderCs(); csSay(MC_ACTION[m.kind] + ' 완료. 다음 처리 결과는 이 건에 표시됩니다.')
+      setSpace('cs', { focus: true }); renderCs(); csSay(warning || MC_ACTION[m.kind] + ' 완료. 다음 처리 결과는 이 건에 표시됩니다.')
     } catch (e) {
       if (NR.mc === m) nrMsg(e.code === 'forbidden' ? 'CS 접수함에 쓸 권한이 없습니다. 편집 공유를 확인하세요.'
         : m.row ? '접수 결과를 확인하지 못했습니다. 다시 누르면 같은 접수 번호로 확인합니다.' : '첨부를 올리지 못했습니다. CS 드라이브 폴더와 권한을 확인하세요. ' + e.message, true)
@@ -5194,12 +5194,53 @@
     const now = csNow()
     return [now, site, now.slice(0, 10), text, '', 'MAINT1:' + JSON.stringify({ caseId, kind, files }), '', '', csName(), '원격', mcId()]
   }
+  // 일반 공장에는 불투명한 사건 번호와 지문만 보낸다. 서술·사이트·첨부는 CS 전용이다.
+  const mcForwarded = new Set(), mcForwarding = new Set()
+  const mcNotice = (id, fp) => 'review=none\n\n[maintenance-case] ' + id + ' ' + fp
+  const mcKnown = (text, events = S.events) => mcForwarded.has(text) ||
+    events.some(e => e.key === 'auto' && e.kind === 'propose' && e.text === text)
+  async function mcForward(id, fp, retry = false) {
+    if (!/^MC-[a-f0-9]{16}$/.test(id) || !/^[a-f0-9]{16}$/.test(fp)) return '접수 번호를 확인하세요.'
+    const text = mcNotice(id, fp), owner = meEmail()
+    if (mcKnown(text)) return ''
+    if (mcForwarding.has(text)) return '공장 접수 중입니다.'
+    const denied = 'CS 저장 완료. 일반 공장의 「받은 사건」 편집 권한을 확인한 뒤 공장 접수를 재시도하세요.'
+    mcForwarding.add(text)
+    try {
+      if (retry) {
+        const raw = await SRC.read()
+        if (!Array.isArray(raw.events)) return denied
+        if (mcKnown(text, parseEvents(raw.events))) { mcForwarded.add(text); return '' }
+      }
+      if (!mcAllowed() || S.cs.denied || !canSend() || S.write === false || owner !== meEmail()) return denied
+      await SRC.send({ key: 'auto', kind: 'propose', text })
+      mcForwarded.add(text)
+      return ''
+    } catch (e) {
+      return e.code === 'forbidden' ? denied : 'CS 저장 완료. 일반 공장 접수를 확인하지 못했습니다. 아래 기록에서 공장 접수를 재시도하세요.'
+    } finally { mcForwarding.delete(text) }
+  }
+  const mcUncertain = new Set(), mcPromotions = new Map()
   async function mcAppend(row) {
-    if (!mcAllowed() || S.cs.denied) throw new Error('CS 역할을 확인하세요.')
-    await csSrc().append('접수함', row)
+    const owner = meEmail(), fp = row[10]
+    const allowed = () => mcAllowed() && !S.cs.denied && meEmail() === owner
+    if (!allowed()) throw new Error('CS 역할을 확인하세요.')
+    if (mcUncertain.has(fp)) {
+      const prior = csNorm(await csSrc().read()).maintenance.find(e => e.지문 === fp)
+      if (prior && (prior.조치 !== row[5] || prior.사이트ID !== row[1])) throw new Error('접수 번호를 확인하세요.')
+      if (!prior) mcUncertain.delete(fp)
+    }
+    if (!allowed()) throw new Error('CS 역할을 확인하세요.')
+    if (!mcUncertain.has(fp)) {
+      mcUncertain.add(fp)
+      await csSrc().append('접수함', row)
+    }
+    mcUncertain.delete(fp)
+    if (!allowed()) throw new Error('CS 역할을 확인하세요.')
     const events = S.cs.data?.maintenance
-    if (events && !events.some(e => e.지문 === row[10])) events.push(Object.fromEntries(CS_COLS.intake.map((k, i) => [k, row[i] ?? ''])))
+    if (events && !events.some(e => e.지문 === fp)) events.push(Object.fromEntries(CS_COLS.intake.map((k, i) => [k, row[i] ?? ''])))
     S.cs.read = 0
+    return mcForward(mcParse(row[5]).caseId, fp)
   }
   // 접수함은 추가 전용이다. 같은 사건의 최신 처리 결과와 과거 대화를 별도로 보여 준다.
   function mcParse(value) {
@@ -5220,19 +5261,19 @@
       const ok = !['거절', '변경경고', '검토필요'].includes(row.처리) && reply?.caseId === id && MC_STATES.includes(reply.status)
       const out = {}
       if (ok) {
-        for (const k of ['summary', 'answer', 'gap', 'question', 'simulation', 'draft', 'scriptUrl', 'draftUrl', 'wiki', 'supportId', 'defectTitle', 'defectBody', 'wikiPreview', 'evidence']) {
+        for (const k of ['summary', 'answer', 'gap', 'question', 'simulation', 'draft', 'scriptUrl', 'draftUrl', 'forkUrl', 'wiki', 'supportId', 'defectTitle', 'defectBody', 'wikiPreview', 'evidence']) {
           if (typeof reply[k] === 'string') out[k] = reply[k]
         }
         for (const k of ['defect', 'reusable']) if (typeof reply[k] === 'boolean') out[k] = reply[k]
       }
       item.status = ok ? reply.status : (row.처리 || row['처리 메모']) ? '실패' : '접수'
       item.date = row.접수시각
-      item.history.push({ kind: ev.kind, time: row.접수시각, text: row.증상 || '현장 기록 첨부', refs: Array.isArray(ev.files) ? ev.files : [], out, status: item.status })
+      item.history.push({ fp: row.지문, kind: ev.kind, time: row.접수시각, text: row.증상 || '현장 기록 첨부', refs: Array.isArray(ev.files) ? ev.files : [], out, status: item.status })
       // 처리 중이거나 반려된 건에 이전 반입 파일·승격 버튼을 노출하지 않는다.
       item.result = out
       if (item.status === '실패') {
         if (!out.question) out.question = '접수 내용과 사이트, 처리 상태를 CS 담당자에게 확인해 주세요.'
-        out.scriptUrl = out.draftUrl = ''
+        out.scriptUrl = out.draftUrl = out.forkUrl = ''
         out.defect = out.reusable = false
       }
       if (ev.kind === 'promote') item.promoted = item.status !== '실패'
@@ -5282,6 +5323,8 @@
       el('p', { class: 'cs-msg', text: item.text }), part('분석 요약', r.summary), part('분석 근거', r.evidence),
       part('추가 확인 질문', r.question), part('재현 및 시험 결과', r.simulation || '시험 전'),
       part('현장과 시험의 차이', r.gap || '현장 결과 대기'), part('반입 메일 초안', r.draft || '초안 대기'),
+      /^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/tree\/[\w./-]+$/.test(r.forkUrl || '') && !r.forkUrl.includes('..')
+        ? el('a', {href:r.forkUrl, target:'_blank', rel:'noopener noreferrer', text:'작업 브랜치 열기'}) : null,
       mcLink(r.scriptUrl, '반입용 Python 스크립트 열기'), mcLink(r.draftUrl, '메일 초안 파일 열기'),
       part('지원이력', support ? support.지원ID + '  ' + support.증상 : r.supportId ? '현재 사이트의 지원이력에서 번호를 확인해 주세요.' : ''),
       part('일반 위키 검토', r.wiki), r.reusable && part('일반화한 위키 초안', r.wikiPreview),
@@ -5291,6 +5334,12 @@
       const files = h.refs.map((file, i) => /^[\w-]+$/.test(file?.id || '') ? mcLink('https://drive.google.com/file/d/' + file.id + '/view', '첨부 ' + (i + 1)) : null)
       history.appendChild(el('article', { class: 'mc-part' }, [
         el('strong', { text: MC_ACTION[h.kind] + '  /  ' + h.status + '  /  ' + h.time.slice(0, 16).replace('T', ' ') }),
+        h.status === '접수' && mcAllowed() && !mcKnown(mcNotice(item.id, h.fp))
+          ? mcButton('공장 접수 재시도', async e => {
+            e.currentTarget.disabled = true
+            const warning = await mcForward(item.id, h.fp, true)
+            csSay(warning || '일반 공장 접수를 확인했습니다.'); renderCs()
+          }, 'mcForward-' + h.fp) : null,
         el('p', { text: h.text }), el('div', { class: 'mc-actions' }, files),
         h.out.answer && el('p', { class: 'cs-answer', text: '본사 답변  ' + h.out.answer }),
         h.out.question && el('p', { class: 'cs-answer', text: '본사 질문  ' + h.out.question }),
@@ -5305,8 +5354,11 @@
       if (S.cs.busy || !confirm('고객명과 내부 정보가 없는지 확인하세요. 아래 내용을 일반 위키 검토 초안으로 등록할까요?\n\n' + r.wikiPreview)) return
       S.cs.busy = true; e.currentTarget.disabled = true
       try {
-        await mcAppend(mcRow(item.id, item.site, 'promote', '일반 위키 검토 초안 등록 요청', []))
-        csSay('일반 위키 검토를 요청했습니다. 검토가 끝나기 전에는 게시되지 않습니다.')
+        const key = JSON.stringify([meEmail(), item.site, item.id])
+        if (!mcPromotions.has(key)) mcPromotions.set(key, mcRow(item.id, item.site, 'promote', '일반 위키 검토 초안 등록 요청', []))
+        const warning = await mcAppend(mcPromotions.get(key))
+        mcPromotions.delete(key)
+        csSay(warning || '일반 위키 검토를 요청했습니다. 검토가 끝나기 전에는 게시되지 않습니다.')
       } catch { csSay('위키 검토 요청에 실패했습니다. CS 시트 권한과 접수 상태를 확인하세요.') }
       finally { S.cs.busy = false; renderCs() }
     }, 'mcPromote'))
