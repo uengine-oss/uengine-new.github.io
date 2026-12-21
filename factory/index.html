@@ -1018,6 +1018,31 @@ button.rw-item:hover { background: var(--surface-2); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .nr-drawer.mc-mode .nr > :not(#mcInput):not(#mcSwitch):not(#nrMsg),
 .nr-drawer.mc-mode #nrTitle .sub, .nr-drawer.mc-mode #nrPasted, .nr-drawer.mc-mode #nrSkip { display:none !important; }
+.site-pick { display:flex; gap:8px; align-items:end; }
+.site-pick label { flex:1; }
+.site-pick .btn { flex:none; }
+#siteDialog { width:min(560px,94vw); max-height:92dvh; border:1px solid var(--hair); border-radius:var(--radius); padding:0; color:var(--ink); background:var(--surface); }
+#siteDialog::backdrop { background:rgba(15,22,37,.52); }
+#siteForm { display:grid; gap:16px; padding:20px; }
+#siteForm .mc-head, #siteForm p, #siteForm h2 { margin:0; }
+#siteForm h2 { font-size:19px; }
+#siteForm .site-actions { display:flex; gap:8px; justify-content:end; }
+#siteClose { border:0; border-radius:8px; background:var(--surface-2); color:var(--ink); font-size:20px; height:34px; width:34px; cursor:pointer; }
+#siteForm input { min-width:0; width:100%; background:var(--surface); border:1px solid var(--axis); color:var(--ink); border-radius:8px; padding:10px; font:inherit; font-size:16px; }
+#siteForm input:read-only { background:var(--surface-2); }
+#siteMsg { color:var(--crit); font-size:14px; }
+.site-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.site-status { padding:12px; margin-bottom:12px; border:1px solid var(--hair); border-radius:var(--radius); background:var(--surface); font-size:13px; }
+.site-status summary { cursor:pointer; font-weight:600; }
+.site-status article { padding:10px 0 0; overflow-wrap:anywhere; }
+.site-status a { color:var(--blue-ink); }
+@media (max-width:520px) {
+  .site-grid, #siteForm { gap:10px; }
+  #siteForm { padding:14px; }
+  .site-grid label:nth-child(-n+2) { grid-column:1/-1; }
+  #siteForm input { padding:8px; }
+  #siteForm .nr-field { gap:4px; }
+}
 .mc-input { display:grid; gap:16px; min-width:0; }
 .mc-input p { margin:0; line-height:1.55; }
 .mc-input input[type=file] { max-width:100%; font:inherit; }
@@ -1384,7 +1409,11 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <label class="nr-check nr-only-new" id="mcSwitch" hidden><input type="checkbox" id="mcToggle">
         <span><b>유지보수</b><span class="faint">내용과 첨부는 CS에 보관합니다. 일반 공장에는 사건 번호와 지문만 보냅니다.</span></span></label>
       <div class="mc-input" id="mcInput" hidden>
-        <label class="nr-field"><span>사이트</span><select id="mcSite" aria-label="유지보수 사이트"></select></label>
+        <div class="site-pick">
+          <label class="nr-field"><span>사이트</span><select id="mcSite" aria-label="유지보수 사이트"></select></label>
+          <button type="button" id="mcSiteAdd" class="btn">사이트 추가</button>
+        </div>
+        <div id="mcSiteStatus" hidden></div>
         <p class="cs-msg" id="mcHint" role="status"></p>
         <label class="nr-field"><span id="mcLabel">현장 상황</span>
           <textarea rows="6" maxlength="8000" autocomplete="off" id="mcText"></textarea></label>
@@ -1441,6 +1470,31 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <style>.vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }</style>
+<dialog id="siteDialog" aria-labelledby="siteTitle">
+  <form id="siteForm" autocomplete="off">
+    <div class="mc-head">
+      <h2 id="siteTitle">사이트 추가</h2>
+      <button type="button" class="close" id="siteClose" aria-label="사이트 추가 닫기">×</button>
+    </div>
+    <p class="cs-msg"><strong>제품 · Lite</strong><br>사이트 ID는 자동으로 부여됩니다. GitHub의 기본 포크 대신 Lite 웹 프런트만 복사한 사이트별 비공개 저장소를 만듭니다.</p>
+    <div class="site-grid">
+      <label class="nr-field"><span>고객 ID (필수)</span>
+        <input id="siteCustomer" name="고객ID" required pattern="CU-[0-9]{4}" placeholder="CU-0001" autofocus>
+        <em>영업에서 부여한 번호를 입력하세요.</em></label>
+      <label class="nr-field"><span>사이트명 (필수)</span>
+        <input id="siteName" name="사이트명" maxlength="80" required placeholder="예시 · 제1사업장"></label>
+      <label class="nr-field"><span>설치 판</span><input name="설치 판" placeholder="예시 · 1.4.2"></label>
+      <label class="nr-field"><span>운영체제 (OS)</span><input name="OS" placeholder="예시 · Ubuntu 24.04"></label>
+      <label class="nr-field"><span>DB 종류·확장</span><input name="DB 종류·확장" placeholder="PostgreSQL"></label>
+      <label class="nr-field"><span>DB 판</span><input name="DB 판" placeholder="예시 · 16"></label>
+    </div>
+    <label class="nr-field"><span>반입용 이메일</span><input name="반입용 이메일" type="email" placeholder="담당자 이메일 (선택)"></label>
+    <p class="small faint">입력한 정보는 CS에 보관하고 일반 공장에는 등록 지문만 보냅니다.</p>
+    <p id="siteMsg" role="alert" hidden></p>
+    <div class="site-actions"><button id="siteCancel" type="button" class="btn">취소</button>
+      <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
+  </form>
+</dialog>
 <script src="sheets.js"></script>
 <script src="app.js"></script>
 </body>
