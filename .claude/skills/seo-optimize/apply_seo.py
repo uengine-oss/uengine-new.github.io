@@ -10,7 +10,7 @@ uEngine 홈페이지 SEO 메타 일괄 적용기.
      - JSON-LD 구조화 데이터 (Organization / BlogPosting / SoftwareApplication / …)
      - <meta charset> 을 head 최상단으로 승격
      - <html lang="ko"> 보정
-  2. sitemap.xml / robots.txt 생성
+  2. sitemap.xml / robots.txt 생성 (docs/ · en/ 등 다른 빌드가 넣은 항목은 그대로 둔다)
   3. 문제 리포트 (중복 title·description, 길이 초과, 레지스트리 누락, h1 이상 등)
 
 메타데이터 출처 (우선순위 순)
@@ -36,6 +36,7 @@ import os
 import re
 import subprocess
 import sys
+from urllib.parse import unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -543,6 +544,42 @@ def apply_to_file(page: str, meta: dict, site: dict, dry: bool) -> bool:
 
 # ──────────────────────────────────────────────────────── sitemap / robots
 
+# 이 스크립트가 직접 만드는 항목 — 나머지(docs/ · en/ 등)는 각자의 빌드가 사이트맵에 넣은 것이라 그대로 둔다.
+MANAGED_RE = re.compile(r"^(index\.html|contents/([^/]+|blog/[^/]+|newsroom/[^/]+)\.html)$")
+# 사이트맵에 빠졌는지 살펴볼 곳 (찾으면 알리기만 하고 자동으로 넣지는 않는다)
+WATCHED = ("docs", "en")
+
+
+def loc_to_page(loc: str, base: str) -> str:
+    """사이트맵 주소 → 저장소 상대경로 (폴더 주소는 index.html)"""
+    path = unquote(html_mod.unescape(loc.strip()))[len(base):].lstrip("/")
+    return path + "index.html" if path == "" or path.endswith("/") else path
+
+
+def is_noindex(page: str) -> bool:
+    head = open(os.path.join(ROOT, page), encoding="utf-8", errors="replace").read(8000)
+    return bool(re.search(r"<meta[^>]+noindex", head, re.I))
+
+
+def foreign_blocks(base: str) -> tuple[list[str], set[str]]:
+    """기존 sitemap.xml 에서 이 스크립트가 만들지 않는 <url> 블록을 원문 그대로 모은다.
+    파일이 없어졌거나 noindex 가 된 페이지만 뺀다."""
+    path = os.path.join(ROOT, "sitemap.xml")
+    if not os.path.exists(path):
+        return [], set()
+    blocks, seen = [], set()
+    for m in re.finditer(r"[ \t]*<url>.*?</url>", open(path, encoding="utf-8").read(), re.S):
+        page = loc_to_page(re.search(r"<loc>(.*?)</loc>", m.group(0), re.S).group(1), base)
+        if MANAGED_RE.match(page) or page in seen:
+            continue
+        if not os.path.isfile(os.path.join(ROOT, page)) or is_noindex(page):
+            warn(f"sitemap: {page} 은(는) 파일이 없거나 noindex 라 뺐습니다")
+            continue
+        seen.add(page)
+        blocks.append(m.group(0))
+    return blocks, seen
+
+
 def write_sitemap(entries: list[dict], site: dict, dry: bool):
     base = site["baseUrl"].rstrip("/")
     rows = []
@@ -555,12 +592,22 @@ def write_sitemap(entries: list[dict], site: dict, dry: bool):
         rows.append(f"    <changefreq>{e['changefreq']}</changefreq>")
         rows.append(f"    <priority>{e['priority']}</priority>")
         rows.append("  </url>")
+    kept, kept_pages = foreign_blocks(base)
+    rows += kept
+    missing = sorted(
+        p for top in WATCHED
+        for p in (os.path.relpath(f, ROOT).replace(os.sep, "/")
+                  for f in glob.glob(os.path.join(ROOT, top, "**", "*.html"), recursive=True))
+        if p not in kept_pages and not is_noindex(p))
+    if missing:
+        note(f"sitemap 에 없는 페이지 {len(missing)}개 — 공개할 페이지면 sitemap.xml 에 직접 추가하세요: "
+             + ", ".join(missing[:10]) + (" …" if len(missing) > 10 else ""))
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
            + "\n".join(rows) + "\n</urlset>\n")
     if not dry:
         open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8").write(xml)
-    return len(entries)
+    return len(entries) + len(kept)
 
 
 def write_robots(site: dict, dry: bool):

@@ -103,11 +103,10 @@ pre-edit snapshots. They carry no language switch, so nothing links to a page th
 
 ## Watch out: sitemap.xml and the SEO skill
 
-`sitemap.xml` now lists both trees, each entry carrying `hreflang` alternates. It was produced by
-extending the existing file. **`.claude/skills/seo-optimize/apply_seo.py` regenerates
-`sitemap.xml` from `seo-meta.json` and does not know about `/en/`** — re-running that skill will
-drop every English URL and the alternates. Either teach that script about the English tree or
-re-apply the English entries afterwards.
+`sitemap.xml` lists both trees. `.claude/skills/seo-optimize/apply_seo.py` rebuilds only the
+Korean `index.html` and `contents/` entries and carries every other entry (`/en/`, `/docs/`) over
+from the existing file, dropping only pages that no longer exist or became `noindex`. New English
+pages still have to be added to `sitemap.xml` by hand; the script lists the ones that are missing.
 
 The per-page SEO block in each Korean page is still owned by the SEO skill; the English pages
 inherit it through the build, so run the SEO skill first and rebuild `en/` afterwards.
