@@ -68,6 +68,9 @@
 **The sample Supplier and my own Supplier get mixed up.**
 : Class names are global across ontologies (schemas). If you create a class with the same name in another ontology, the instances end up mixed under one label. In practice ontologies, use a different name such as `QualitySupplier`, or set the names in the build intent.
 
+**I want to use my ontology together with colleagues.**
+: Publish it to Ontologic Platform with the project button › **Publish to Platform…**. Available from Studio 0.1.4 ([chapter 25](publish-platform.html)).
+
 ## Actions
 
 **I made a plan, but it has 0 targets.**
@@ -94,6 +97,7 @@
 | Golden Question | A question the ontology must be able to answer — the starting point of the design and the test of completion |
 | Golden Command | A command the ontology must be able to carry out — the starting point of action design |
 | Publish | Releasing a built ontology for use in queries, actions and apps (a person decides) |
+| Publish to Platform | Uploading a project to Ontologic Platform so that other people can use it. Different from publishing inside Studio |
 | Action | “Something you can do” attached to a class — steps, compensation, policy |
 | Compensation | A call that puts an executed step back to its original state |
 | Saga | In an execution across several systems, a way to compensate the successful steps in reverse order if something fails |

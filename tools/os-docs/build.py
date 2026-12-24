@@ -61,6 +61,7 @@ CHAPTERS = [
     ("credentials", "고급 기능"),
     ("suggest-relationships", "고급 기능"),
     ("answerability", "고급 기능"),
+    ("publish-platform", "고급 기능"),
     ("cheatsheet", "부록"),
     ("faq", "부록"),
 ]

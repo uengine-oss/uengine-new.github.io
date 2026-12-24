@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 도구 연결하기 (MCP) — Ontologic Platform 문서</title>
+<meta name="description" content="Claude Code나 Claude Desktop 같은 AI 도구에서 Platform의 온톨로지를 조회합니다. 원하면 액션까지 맡길 수 있습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/ontological-platform/mcp.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="AI 도구 연결하기 (MCP) — Ontologic Platform 문서">
+<meta property="og:description" content="Claude Code나 Claude Desktop 같은 AI 도구에서 Platform의 온톨로지를 조회합니다. 원하면 액션까지 맡길 수 있습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/ontological-platform/mcp.html">
+<meta property="og:image" content="https://www.uengine.org/docs/ontological-platform/img/home.webp">
+<link rel="icon" href="../../images/ontological-studio/ol-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('opdocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../images/ontological-studio/ol-mark.svg" alt="" width="34" height="23"><span>Ontologic Platform <em>문서</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="문서 검색 (예: 활성화, 발행 순번)" autocomplete="off" aria-label="문서 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/ontologic.html">제품 소개</a>
+    <a href="../ontological-studio/">Studio 튜토리얼</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>Ontologic Platform 문서</a></li>
+<li><a href="concepts.html"><span class="n">01</span>개념과 구조</a></li>
+<li><a href="install.html"><span class="n">02</span>설치</a></li>
+<li><a href="accounts.html"><span class="n">03</span>계정 연동</a></li>
+<li><a href="tour.html"><span class="n">04</span>로그인과 화면 둘러보기</a></li>
+</ul>
+<div class="nav-part">배포</div><ul>
+<li><a href="publish.html"><span class="n">05</span>Studio에서 발행하기</a></li>
+<li><a href="import.html"><span class="n">06</span>프로젝트 가져오기</a></li>
+<li><a href="credentials.html"><span class="n">07</span>계정 정보와 LLM 키</a></li>
+<li><a href="versions.html"><span class="n">08</span>버전 관리</a></li>
+</ul>
+<div class="nav-part">온톨로지 사용</div><ul>
+<li><a href="browse.html"><span class="n">09</span>온톨로지 둘러보기</a></li>
+<li><a href="ask.html"><span class="n">10</span>자연어로 질의하기</a></li>
+<li><a href="apps.html"><span class="n">11</span>대시보드와 코드 앱</a></li>
+<li><a href="agents.html"><span class="n">12</span>Agent</a></li>
+<li><a href="actions.html"><span class="n">13</span>액션 승인과 실행</a></li>
+<li><a href="time-travel.html"><span class="n">14</span>시간 여행</a></li>
+<li><a href="mcp.html" class="on" aria-current="page"><span class="n">15</span>AI 도구 연결하기 (MCP)</a></li>
+</ul>
+<div class="nav-part">운영</div><ul>
+<li><a href="permissions.html"><span class="n">16</span>사용자와 권한</a></li>
+<li><a href="data-jobs.html"><span class="n">17</span>데이터 갱신 자동화</a></li>
+<li><a href="audit.html"><span class="n">18</span>감사 로그</a></li>
+<li><a href="runtime.html"><span class="n">19</span>실행부 업데이트와 운영</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="reference.html"><span class="n">20</span>설정과 명령 모음</a></li>
+<li><a href="faq.html"><span class="n">21</span>자주 묻는 질문과 용어</a></li>
+</ul><a class="side-up" href="../../contents/ontologic.html"><span>돌아가기</span>제품 소개</a></aside>
+  <main class="doc">
+    <div class="crumb">온톨로지 사용<span class="chap">15</span></div>
+    <h1>AI 도구 연결하기 (MCP)</h1>
+    <article>
+<blockquote>
+<p>Claude Code나 Claude Desktop 같은 AI 도구에서 Platform의 온톨로지를 조회합니다. 원하면 액션까지 맡길 수 있습니다.</p>
+</blockquote>
+<h2 id="토큰-발급">토큰 발급<a class="anchor" href="#토큰-발급" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li><strong>MCP 연결</strong>을 엽니다.</li>
+<li>「새 토큰」에 이름을 넣습니다. 나중에 구분할 수 있게 “내 노트북 Claude Code”처럼 쓰세요.</li>
+<li>기본 온톨로지와 기간(30·90·180·365일)을 고릅니다.</li>
+<li>「발급」을 누르고 나온 토큰을 복사합니다.</li>
+</ol>
+<figure><a href="img/mcp-issued.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="발급 직후의 화면. 붙여 넣을 명령과 설정이 함께 나옵니다 (토큰은 가렸습니다)" src="img/mcp-issued.webp" / loading="lazy" decoding="async"></a><figcaption>발급 직후의 화면. 붙여 넣을 명령과 설정이 함께 나옵니다 (토큰은 가렸습니다)</figcaption></figure>
+<div class="admonition warning">
+<p class="admonition-title">토큰은 한 번만 보입니다</p>
+<p>창을 닫으면 다시 볼 수 없습니다. 잃어버렸다면 폐기하고 새로 발급하세요. 토큰을 가진 사람은 내 권한으로 온톨로지를 조회할 수 있으니 저장소나 메신저에 올리지 마세요.</p>
+</div>
+<h2 id="claude-code에-연결하기">Claude Code에 연결하기<a class="anchor" href="#claude-code에-연결하기" title="Permanent link">#</a></h2>
+<div class="hl"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>ogp<span class="w"> </span><span class="s2">&quot;http://&lt;서버&gt;:29080/mcp&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--header<span class="w"> </span><span class="s2">&quot;Authorization: Bearer ogp_…&quot;</span>
+</code></pre></div>
+
+<p>설정 파일(JSON)을 쓰는 도구에는 다음 내용을 넣습니다.</p>
+<div class="hl"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;mcpServers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;ogp&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://&lt;서버&gt;:29080/mcp&quot;</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">&quot;headers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;Authorization&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Bearer ogp_…&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>연결했으면 “내가 볼 수 있는 온톨로지 목록을 보여 줘”라고 물어 확인하세요.</p>
+<h2 id="조회-도구">조회 도구<a class="anchor" href="#조회-도구" title="Permanent link">#</a></h2>
+<p>모든 토큰에서 쓸 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>도구</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ontology_list</code></td>
+<td>볼 수 있는 온톨로지 목록</td>
+</tr>
+<tr>
+<td><code>ontology_get_schema</code></td>
+<td>클래스, 관계, 액션 정의</td>
+</tr>
+<tr>
+<td><code>ontology_list_entities</code></td>
+<td>클래스의 인스턴스 목록</td>
+</tr>
+<tr>
+<td><code>ontology_resolve_entity</code></td>
+<td>이름으로 인스턴스 찾기</td>
+</tr>
+<tr>
+<td><code>ontology_graph_cypher</code></td>
+<td>읽기 전용 Cypher 실행. <code>valid_at</code>, <code>system_at</code>으로 과거 조회</td>
+</tr>
+<tr>
+<td><code>ontology_entity_history</code></td>
+<td>인스턴스 하나의 변경 이력</td>
+</tr>
+<tr>
+<td><code>ontology_query</code></td>
+<td>자연어 질의. 프로젝트의 LLM 키를 씀</td>
+</tr>
+</tbody>
+</table>
+<p>데이터를 바꾸는 Cypher는 거절합니다. 한 번에 받는 결과는 5,000행까지입니다.</p>
+<h2 id="액션-도구">액션 도구<a class="anchor" href="#액션-도구" title="Permanent link">#</a></h2>
+<p>토큰을 발급할 때 「액션 허용」을 켜면 다음 도구가 추가됩니다. 이미 발급한 토큰도 「내 토큰」에서 켜고 끌 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>도구</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ontology_list_actions</code></td>
+<td>할 수 있는 액션 목록</td>
+</tr>
+<tr>
+<td><code>ontology_plan_action</code></td>
+<td>계획 세우기</td>
+</tr>
+<tr>
+<td><code>ontology_get_plan</code></td>
+<td>계획 내용 확인</td>
+</tr>
+<tr>
+<td><code>ontology_approve_plan</code></td>
+<td>승인</td>
+</tr>
+<tr>
+<td><code>ontology_reject_plan</code></td>
+<td>거부</td>
+</tr>
+<tr>
+<td><code>ontology_execute_plan</code></td>
+<td>실행</td>
+</tr>
+<tr>
+<td><code>ontology_get_run</code></td>
+<td>실행 결과 확인</td>
+</tr>
+<tr>
+<td><code>ontology_compensate_run</code></td>
+<td>취소(보상)</td>
+</tr>
+<tr>
+<td><code>ontology_list_action_runs</code></td>
+<td>실행 기록</td>
+</tr>
+</tbody>
+</table>
+<figure><a href="img/mcp-actions.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="액션 허용 토큰. 「내 토큰」에서 허용 여부를 바꿀 수 있습니다" src="img/mcp-actions.webp" / loading="lazy" decoding="async"></a><figcaption>액션 허용 토큰. 「내 토큰」에서 허용 여부를 바꿀 수 있습니다</figcaption></figure>
+<div class="admonition warning">
+<p class="admonition-title">액션 허용 토큰은 신중하게 쓰세요</p>
+<p>이 토큰을 쓰는 AI 도구는 <strong>내 이름으로</strong> 업무 시스템을 바꿀 수 있습니다. 화면에서와 달리 승인 도구도 AI가 부를 수 있습니다. AI 도구에서 “도구를 쓰기 전에 확인” 설정을 끄지 마세요. 조회만 할 때는 액션 허용이 없는 토큰을 따로 써야 안전합니다.</p>
+</div>
+<p>할 수 있는 일은 내 권한을 넘지 않습니다. 승인 권한이 없는 사람의 토큰으로 승인하면 <code>forbidden</code>이 나옵니다.</p>
+<h2 id="토큰-관리">토큰 관리<a class="anchor" href="#토큰-관리" title="Permanent link">#</a></h2>
+<p>「내 토큰」에는 만든 날, 만료일, 마지막 사용 시각이 나옵니다. 쓰지 않는 토큰은 「폐기」하세요. 폐기하거나 만료된 토큰으로 접속하면 <code>401</code>이 나옵니다.</p>
+<p>Platform 관리자는 <strong>관리 › 사용자 · 키</strong>에서 모든 사용자의 토큰을 보고 폐기할 수 있습니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="time-travel.html"><span>이전</span>시간 여행</a><a class="next" href="permissions.html"><span>다음</span>사용자와 권한</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 화면은 예제 프로젝트로 찍었습니다. 설치한 버전에 따라 메뉴와 문구가 조금 다를 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#토큰-발급">토큰 발급</a></li><li><a href="#claude-code에-연결하기">Claude Code에 연결하기</a></li><li><a href="#조회-도구">조회 도구</a></li><li><a href="#액션-도구">액션 도구</a></li><li><a href="#토큰-관리">토큰 관리</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
