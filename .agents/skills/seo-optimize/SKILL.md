@@ -240,4 +240,7 @@ python3 -c "from PIL import Image; im=Image.open('in.gif'); im.seek(0); \
   큐레이션이 필요한 경고가 있으면 그 내용이 Claude 에게 전달된다.
 - **Stop** — 응답이 끝날 때 HTML 변경이 있었으면 전체 실행으로 `sitemap.xml` · `robots.txt` 를 갱신한다.
 
+전체 실행은 `index.html` 과 `contents/` 항목만 새로 만들고, `docs/` · `en/` 등 나머지 항목은 기존 `sitemap.xml` 에서 그대로 옮긴다.
+새 튜토리얼 페이지는 `sitemap.xml` 에 직접 추가한다. 빠진 페이지가 있으면 실행 결과에 목록이 나온다.
+
 훅이 돌더라도 **새 페이지의 `seo-meta.json` 항목은 사람(또는 Claude)이 써야 한다.** 훅은 누락을 알려줄 뿐이다.
