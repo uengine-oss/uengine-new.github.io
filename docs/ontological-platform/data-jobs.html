@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>데이터 갱신 자동화 — Ontologic Platform 문서</title>
+<meta name="description" content="법령 개정처럼 수시로 바뀌는 자료를 Agent가 정해진 시각에 확인하고, 바뀐 내용만 새 발행본으로 올립니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/ontological-platform/data-jobs.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="데이터 갱신 자동화 — Ontologic Platform 문서">
+<meta property="og:description" content="법령 개정처럼 수시로 바뀌는 자료를 Agent가 정해진 시각에 확인하고, 바뀐 내용만 새 발행본으로 올립니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/ontological-platform/data-jobs.html">
+<meta property="og:image" content="https://www.uengine.org/docs/ontological-platform/img/home.webp">
+<link rel="icon" href="../../images/ontological-studio/ol-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('opdocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../images/ontological-studio/ol-mark.svg" alt="" width="34" height="23"><span>Ontologic Platform <em>문서</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="문서 검색 (예: 활성화, 발행 순번)" autocomplete="off" aria-label="문서 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/ontologic.html">제품 소개</a>
+    <a href="../ontological-studio/">Studio 튜토리얼</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>Ontologic Platform 문서</a></li>
+<li><a href="concepts.html"><span class="n">01</span>개념과 구조</a></li>
+<li><a href="install.html"><span class="n">02</span>설치</a></li>
+<li><a href="accounts.html"><span class="n">03</span>계정 연동</a></li>
+<li><a href="tour.html"><span class="n">04</span>로그인과 화면 둘러보기</a></li>
+</ul>
+<div class="nav-part">배포</div><ul>
+<li><a href="publish.html"><span class="n">05</span>Studio에서 발행하기</a></li>
+<li><a href="import.html"><span class="n">06</span>프로젝트 가져오기</a></li>
+<li><a href="credentials.html"><span class="n">07</span>계정 정보와 LLM 키</a></li>
+<li><a href="versions.html"><span class="n">08</span>버전 관리</a></li>
+</ul>
+<div class="nav-part">온톨로지 사용</div><ul>
+<li><a href="browse.html"><span class="n">09</span>온톨로지 둘러보기</a></li>
+<li><a href="ask.html"><span class="n">10</span>자연어로 질의하기</a></li>
+<li><a href="apps.html"><span class="n">11</span>대시보드와 코드 앱</a></li>
+<li><a href="agents.html"><span class="n">12</span>Agent</a></li>
+<li><a href="actions.html"><span class="n">13</span>액션 승인과 실행</a></li>
+<li><a href="time-travel.html"><span class="n">14</span>시간 여행</a></li>
+<li><a href="mcp.html"><span class="n">15</span>AI 도구 연결하기 (MCP)</a></li>
+</ul>
+<div class="nav-part">운영</div><ul>
+<li><a href="permissions.html"><span class="n">16</span>사용자와 권한</a></li>
+<li><a href="data-jobs.html" class="on" aria-current="page"><span class="n">17</span>데이터 갱신 자동화</a></li>
+<li><a href="audit.html"><span class="n">18</span>감사 로그</a></li>
+<li><a href="runtime.html"><span class="n">19</span>실행부 업데이트와 운영</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="reference.html"><span class="n">20</span>설정과 명령 모음</a></li>
+<li><a href="faq.html"><span class="n">21</span>자주 묻는 질문과 용어</a></li>
+</ul><a class="side-up" href="../../contents/ontologic.html"><span>돌아가기</span>제품 소개</a></aside>
+  <main class="doc">
+    <div class="crumb">운영<span class="chap">17</span></div>
+    <h1>데이터 갱신 자동화</h1>
+    <article>
+<blockquote>
+<p>법령 개정처럼 수시로 바뀌는 자료를 Agent가 정해진 시각에 확인하고, 바뀐 내용만 새 발행본으로 올립니다.</p>
+</blockquote>
+<h2 id="언제-쓰나요">언제 쓰나요<a class="anchor" href="#언제-쓰나요" title="Permanent link">#</a></h2>
+<p>그래프에 <strong>저장된</strong> 데이터는 원천 데이터베이스와 연결되어 있지 않아서 누군가 고치지 않으면 그대로입니다. 법령, 고시, 공개 문서에서 가져온 데이터가 그렇습니다. 이런 데이터를 사람이 매번 확인하지 않고 최신으로 유지할 때 씁니다.</p>
+<p>원천 연결 클래스에는 필요하지 않습니다. 원천이 바뀌면 바로 반영됩니다.</p>
+<h2 id="바꿀-수-있는-것">바꿀 수 있는 것<a class="anchor" href="#바꿀-수-있는-것" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>바꿀 수 있음</th>
+<th>바꿀 수 없음</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>저장 클래스의 노드와 관계</td>
+<td>클래스·관계·액션 정의</td>
+</tr>
+<tr>
+<td></td>
+<td>앱, Agent</td>
+</tr>
+<tr>
+<td></td>
+<td>원천 데이터베이스의 데이터</td>
+</tr>
+</tbody>
+</table>
+<p>Agent가 그래프를 직접 고치지는 않습니다. 변경 내역을 제출하면 Platform이 스키마에 맞는지 검증한 뒤 발행합니다.</p>
+<h2 id="준비">준비<a class="anchor" href="#준비" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>발행 키</strong> — <strong>관리 › 데이터 갱신</strong>의 「발행 키」에 Supabase의 service_role 키를 넣고 「연결 확인」을 누릅니다. Studio의 발행 창에 넣는 키와 같습니다.</li>
+<li><strong>LLM 키</strong> — 프로젝트의 LLM 키로 실행합니다(<a href="credentials.html">7장</a>).</li>
+<li><strong>최신 버전 활성화</strong> — 마지막 발행본이 활성 상태여야 합니다. Studio에서 새로 발행했다면 먼저 불러와 활성화하세요.</li>
+</ul>
+<h2 id="작업-만들기">작업 만들기<a class="anchor" href="#작업-만들기" title="Permanent link">#</a></h2>
+<p>「새 작업」에 다음을 채우고 「등록」을 누릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>이름</td>
+<td>작업을 구분하는 이름</td>
+</tr>
+<tr>
+<td>Agent</td>
+<td>발행된 Agent 가운데 선택. 업무 시스템을 조회해야 하면 「질의·액션」 Agent</td>
+</tr>
+<tr>
+<td>실행 주기</td>
+<td>매일, 일정 간격(15분 이상), 수동</td>
+</tr>
+<tr>
+<td>발행 방식</td>
+<td>자동 발행, 확인 후 발행</td>
+</tr>
+<tr>
+<td>외부 자료 조회</td>
+<td>읽어도 되는 도메인과 웹 검색 사용 여부</td>
+</tr>
+<tr>
+<td>작업 내용</td>
+<td>Agent에 맡길 일</td>
+</tr>
+</tbody>
+</table>
+<p>작업 내용은 구체적으로 쓰세요. 어디서 읽고, 무엇과 비교하고, 무엇을 바꾸고, 무엇은 건드리지 않을지 적습니다.</p>
+<div class="hl"><pre><span></span><code>업무 시스템 law-api에서 「위험물안전관리법」의 현재 조문을 조회해,
+온톨로지의 Article과 내용이 다른 조문만 수정한다.
+신설된 조는 추가하고 폐지된 조는 삭제한다.
+</code></pre></div>
+
+<p>작업은 <strong>저장한 사람의 권한</strong>으로 실행됩니다.</p>
+<h2 id="발행-방식-고르기">발행 방식 고르기<a class="anchor" href="#발행-방식-고르기" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>방식</th>
+<th>동작</th>
+<th>맞는 경우</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>자동 발행</td>
+<td>검증을 통과하면 바로 발행하고 활성화</td>
+<td>믿을 수 있는 시스템의 정형 데이터</td>
+</tr>
+<tr>
+<td>확인 후 발행</td>
+<td>사람이 변경 내용을 보고 승인하면 발행</td>
+<td>웹 문서나 검색 결과를 쓰는 작업</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">외부 문서를 읽는 작업은 「확인 후 발행」을 권합니다</p>
+<p>새 작업의 기본값은 「자동 발행」입니다. 외부 문서에는 틀린 내용이나 Agent를 속이려는 문구가 있을 수 있습니다. 자동 발행을 고르면 그런 내용이 사람의 확인 없이 반영됩니다.</p>
+</div>
+<p>외부 자료는 허용한 도메인의 문서만 읽을 수 있고, 내부망 주소는 막습니다. 조회한 주소는 모두 실행 이력에 남습니다.</p>
+<h2 id="실행-이력과-승인">실행 이력과 승인<a class="anchor" href="#실행-이력과-승인" title="Permanent link">#</a></h2>
+<p>작업이 실행되면 「실행 이력」에 한 줄이 생깁니다. 행을 펼치면 추가, 수정, 삭제된 항목과 바뀐 값, 외부 조회 기록, Agent의 응답이 나옵니다.</p>
+<p>「확인 후 발행」 작업은 승인 대기 상태로 멈춥니다. 내용을 보고 「승인 후 발행」이나 「반려」를 누르세요. 승인하면 다음 순번의 발행본이 만들어지고 새 버전이 활성화됩니다.</p>
+<h2 id="studio와-맞추기">Studio와 맞추기<a class="anchor" href="#studio와-맞추기" title="Permanent link">#</a></h2>
+<p>Platform이 발행하면 발행 체인이 한 단계 앞서 나갑니다. Studio는 다음에 발행하기 전에 「받아오기」로 이 변경을 받아야 합니다(<a href="publish.html">5장</a>). 받아오지 않으면 Studio가 발행을 막습니다. 서로의 변경을 덮어쓰지 않게 하기 위해서입니다.</p>
+    </article>
+    <nav class="pager"><a class="prev" href="permissions.html"><span>이전</span>사용자와 권한</a><a class="next" href="audit.html"><span>다음</span>감사 로그</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 화면은 예제 프로젝트로 찍었습니다. 설치한 버전에 따라 메뉴와 문구가 조금 다를 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#언제-쓰나요">언제 쓰나요</a></li><li><a href="#바꿀-수-있는-것">바꿀 수 있는 것</a></li><li><a href="#준비">준비</a></li><li><a href="#작업-만들기">작업 만들기</a></li><li><a href="#발행-방식-고르기">발행 방식 고르기</a></li><li><a href="#실행-이력과-승인">실행 이력과 승인</a></li><li><a href="#studio와-맞추기">Studio와 맞추기</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

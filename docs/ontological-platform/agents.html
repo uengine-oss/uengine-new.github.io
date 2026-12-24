@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent — Ontologic Platform 문서</title>
+<meta name="description" content="프로젝트에 들어 있는 Agent가 무슨 일을 하는지 확인하고, 사용 기록을 봅니다. 코드 앱에서 Agent를 부르는 방법도 다룹니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/ontological-platform/agents.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Agent — Ontologic Platform 문서">
+<meta property="og:description" content="프로젝트에 들어 있는 Agent가 무슨 일을 하는지 확인하고, 사용 기록을 봅니다. 코드 앱에서 Agent를 부르는 방법도 다룹니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/ontological-platform/agents.html">
+<meta property="og:image" content="https://www.uengine.org/docs/ontological-platform/img/home.webp">
+<link rel="icon" href="../../images/ontological-studio/ol-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('opdocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../images/ontological-studio/ol-mark.svg" alt="" width="34" height="23"><span>Ontologic Platform <em>문서</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="문서 검색 (예: 활성화, 발행 순번)" autocomplete="off" aria-label="문서 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/ontologic.html">제품 소개</a>
+    <a href="../ontological-studio/">Studio 튜토리얼</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>Ontologic Platform 문서</a></li>
+<li><a href="concepts.html"><span class="n">01</span>개념과 구조</a></li>
+<li><a href="install.html"><span class="n">02</span>설치</a></li>
+<li><a href="accounts.html"><span class="n">03</span>계정 연동</a></li>
+<li><a href="tour.html"><span class="n">04</span>로그인과 화면 둘러보기</a></li>
+</ul>
+<div class="nav-part">배포</div><ul>
+<li><a href="publish.html"><span class="n">05</span>Studio에서 발행하기</a></li>
+<li><a href="import.html"><span class="n">06</span>프로젝트 가져오기</a></li>
+<li><a href="credentials.html"><span class="n">07</span>계정 정보와 LLM 키</a></li>
+<li><a href="versions.html"><span class="n">08</span>버전 관리</a></li>
+</ul>
+<div class="nav-part">온톨로지 사용</div><ul>
+<li><a href="browse.html"><span class="n">09</span>온톨로지 둘러보기</a></li>
+<li><a href="ask.html"><span class="n">10</span>자연어로 질의하기</a></li>
+<li><a href="apps.html"><span class="n">11</span>대시보드와 코드 앱</a></li>
+<li><a href="agents.html" class="on" aria-current="page"><span class="n">12</span>Agent</a></li>
+<li><a href="actions.html"><span class="n">13</span>액션 승인과 실행</a></li>
+<li><a href="time-travel.html"><span class="n">14</span>시간 여행</a></li>
+<li><a href="mcp.html"><span class="n">15</span>AI 도구 연결하기 (MCP)</a></li>
+</ul>
+<div class="nav-part">운영</div><ul>
+<li><a href="permissions.html"><span class="n">16</span>사용자와 권한</a></li>
+<li><a href="data-jobs.html"><span class="n">17</span>데이터 갱신 자동화</a></li>
+<li><a href="audit.html"><span class="n">18</span>감사 로그</a></li>
+<li><a href="runtime.html"><span class="n">19</span>실행부 업데이트와 운영</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="reference.html"><span class="n">20</span>설정과 명령 모음</a></li>
+<li><a href="faq.html"><span class="n">21</span>자주 묻는 질문과 용어</a></li>
+</ul><a class="side-up" href="../../contents/ontologic.html"><span>돌아가기</span>제품 소개</a></aside>
+  <main class="doc">
+    <div class="crumb">온톨로지 사용<span class="chap">12</span></div>
+    <h1>Agent</h1>
+    <article>
+<blockquote>
+<p>프로젝트에 들어 있는 Agent가 무슨 일을 하는지 확인하고, 사용 기록을 봅니다. 코드 앱에서 Agent를 부르는 방법도 다룹니다.</p>
+</blockquote>
+<h2 id="agent란">Agent란<a class="anchor" href="#agent란" title="Permanent link">#</a></h2>
+<p>Agent는 특정 업무에 맞춰 지시문을 정해 둔 질의 에이전트입니다. “장애 원인을 찾을 때는 경보, 장비, 선로 순서로 확인한다” 같은 업무 절차를 지시문에 담습니다. 같은 질문이라도 매번 같은 절차로 답하게 하려고 씁니다.</p>
+<p>Agent는 Studio에서 만들고 프로젝트와 함께 발행합니다. Platform에서는 고칠 수 없습니다.</p>
+<h2 id="목록과-설정">목록과 설정<a class="anchor" href="#목록과-설정" title="Permanent link">#</a></h2>
+<p><strong>Agent</strong>를 열면 두 탭이 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>탭</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>목록 · 설정</td>
+<td>Agent마다 모드, 입력 안내, 지시문, 사용 횟수</td>
+</tr>
+<tr>
+<td>사용 기록</td>
+<td>누가 언제 어디서 불렀고, 답했는지 실패했는지</td>
+</tr>
+</tbody>
+</table>
+<p>모드는 두 가지입니다.</p>
+<table>
+<thead>
+<tr>
+<th>모드</th>
+<th>할 수 있는 일</th>
+<th>쓸 수 있는 사람</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>질의</td>
+<td>온톨로지를 읽고 답함</td>
+<td>보기 이상</td>
+</tr>
+<tr>
+<td>액션 계획</td>
+<td>읽고 답하고, 액션 계획까지 세움</td>
+<td>액션 계획 이상</td>
+</tr>
+</tbody>
+</table>
+<p>어느 모드든 Agent가 직접 실행하지는 않습니다. 계획은 사람이 승인하고 실행합니다.</p>
+<h2 id="agent가-불리는-곳">Agent가 불리는 곳<a class="anchor" href="#agent가-불리는-곳" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>앱의 「질의·액션」 창</strong> — 요청에 맞는 Agent를 자동으로 고릅니다.</li>
+<li><strong>코드 앱</strong> — 앱의 버튼이나 화면에서 직접 부릅니다.</li>
+<li><strong>데이터 갱신 작업</strong> — 정해진 시각에 자료를 확인하는 일을 맡습니다(<a href="data-jobs.html">17장</a>).</li>
+</ul>
+<h2 id="코드-앱에서-부르기">코드 앱에서 부르기<a class="anchor" href="#코드-앱에서-부르기" title="Permanent link">#</a></h2>
+<p>코드 앱은 SDK의 <code>og.agent</code>로 Agent를 부릅니다. 아래 예는 화면에서 고른 장애 티켓을 함께 넘깁니다.</p>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">og</span><span class="p">.</span><span class="nx">agent</span><span class="p">(</span><span class="s1">&#39;fault-analyst&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;이 티켓의 원인을 찾아 줘&#39;</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">context</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ticket</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;TKT-001&#39;</span><span class="w"> </span><span class="p">},</span>
+<span class="p">})</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>제한</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>입력 글자 수</td>
+<td>4,000자</td>
+</tr>
+<tr>
+<td>한 사람이 한 프로젝트에서 동시에 실행하는 수</td>
+<td>2개</td>
+</tr>
+<tr>
+<td>한 번 실행하는 시간</td>
+<td>3분</td>
+</tr>
+</tbody>
+</table>
+<p>Agent는 <strong>앱을 보는 사람의 권한</strong>으로 실행됩니다. 앱을 만든 사람의 권한이 아닙니다. SDK 전체는 Studio 튜토리얼의 <a href="../ontological-studio/sdk.html">SDK 장</a>을 보세요.</p>
+<div class="admonition note">
+<p class="admonition-title">Agent가 답하지 않으면</p>
+<p>프로젝트에 LLM 키가 없으면 Agent는 실행되지 않습니다. 관리자가 <a href="credentials.html">7장</a>의 방법으로 키를 넣어야 합니다.</p>
+</div>
+    </article>
+    <nav class="pager"><a class="prev" href="apps.html"><span>이전</span>대시보드와 코드 앱</a><a class="next" href="actions.html"><span>다음</span>액션 승인과 실행</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 화면은 예제 프로젝트로 찍었습니다. 설치한 버전에 따라 메뉴와 문구가 조금 다를 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#agent란">Agent란</a></li><li><a href="#목록과-설정">목록과 설정</a></li><li><a href="#agent가-불리는-곳">Agent가 불리는 곳</a></li><li><a href="#코드-앱에서-부르기">코드 앱에서 부르기</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

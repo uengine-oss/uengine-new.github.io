@@ -29,6 +29,8 @@ To answer “Which inbound shipments are more than 3 days late, and which suppli
 <a href="project.html"><b>8 · Final project</b><span>A hands-on project that uses everything you learned</span></a>
 </div>
 
+To put a finished ontology on a server for other people to use, see [Chapter 25 · Publishing to Platform](publish-platform.html).
+
 Each chapter goes **concept → Try it → Check yourself**. The answers to the Check yourself questions are folded, so try them on your own first, then open the answers.
 
 ## Who this tutorial is for

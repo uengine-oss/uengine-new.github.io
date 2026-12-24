@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시간 여행 — Ontologic Platform 문서</title>
+<meta name="description" content="과거 어느 날의 값을 조회하고, 값이 언제 어떻게 바뀌었는지 확인합니다. 사내 규정 예제로 시점과 기록 기준의 차이를 알아봅니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/ontological-platform/time-travel.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="시간 여행 — Ontologic Platform 문서">
+<meta property="og:description" content="과거 어느 날의 값을 조회하고, 값이 언제 어떻게 바뀌었는지 확인합니다. 사내 규정 예제로 시점과 기록 기준의 차이를 알아봅니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/ontological-platform/time-travel.html">
+<meta property="og:image" content="https://www.uengine.org/docs/ontological-platform/img/home.webp">
+<link rel="icon" href="../../images/ontological-studio/ol-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('opdocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../images/ontological-studio/ol-mark.svg" alt="" width="34" height="23"><span>Ontologic Platform <em>문서</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="문서 검색 (예: 활성화, 발행 순번)" autocomplete="off" aria-label="문서 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/ontologic.html">제품 소개</a>
+    <a href="../ontological-studio/">Studio 튜토리얼</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>Ontologic Platform 문서</a></li>
+<li><a href="concepts.html"><span class="n">01</span>개념과 구조</a></li>
+<li><a href="install.html"><span class="n">02</span>설치</a></li>
+<li><a href="accounts.html"><span class="n">03</span>계정 연동</a></li>
+<li><a href="tour.html"><span class="n">04</span>로그인과 화면 둘러보기</a></li>
+</ul>
+<div class="nav-part">배포</div><ul>
+<li><a href="publish.html"><span class="n">05</span>Studio에서 발행하기</a></li>
+<li><a href="import.html"><span class="n">06</span>프로젝트 가져오기</a></li>
+<li><a href="credentials.html"><span class="n">07</span>계정 정보와 LLM 키</a></li>
+<li><a href="versions.html"><span class="n">08</span>버전 관리</a></li>
+</ul>
+<div class="nav-part">온톨로지 사용</div><ul>
+<li><a href="browse.html"><span class="n">09</span>온톨로지 둘러보기</a></li>
+<li><a href="ask.html"><span class="n">10</span>자연어로 질의하기</a></li>
+<li><a href="apps.html"><span class="n">11</span>대시보드와 코드 앱</a></li>
+<li><a href="agents.html"><span class="n">12</span>Agent</a></li>
+<li><a href="actions.html"><span class="n">13</span>액션 승인과 실행</a></li>
+<li><a href="time-travel.html" class="on" aria-current="page"><span class="n">14</span>시간 여행</a></li>
+<li><a href="mcp.html"><span class="n">15</span>AI 도구 연결하기 (MCP)</a></li>
+</ul>
+<div class="nav-part">운영</div><ul>
+<li><a href="permissions.html"><span class="n">16</span>사용자와 권한</a></li>
+<li><a href="data-jobs.html"><span class="n">17</span>데이터 갱신 자동화</a></li>
+<li><a href="audit.html"><span class="n">18</span>감사 로그</a></li>
+<li><a href="runtime.html"><span class="n">19</span>실행부 업데이트와 운영</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="reference.html"><span class="n">20</span>설정과 명령 모음</a></li>
+<li><a href="faq.html"><span class="n">21</span>자주 묻는 질문과 용어</a></li>
+</ul><a class="side-up" href="../../contents/ontologic.html"><span>돌아가기</span>제품 소개</a></aside>
+  <main class="doc">
+    <div class="crumb">온톨로지 사용<span class="chap">14</span></div>
+    <h1>시간 여행</h1>
+    <article>
+<blockquote>
+<p>과거 어느 날의 값을 조회하고, 값이 언제 어떻게 바뀌었는지 확인합니다. 사내 규정 예제로 시점과 기록 기준의 차이를 알아봅니다.</p>
+</blockquote>
+<h2 id="두-가지-시간">두 가지 시간<a class="anchor" href="#두-가지-시간" title="Permanent link">#</a></h2>
+<p>온톨로지 둘러보기의 표 위에는 날짜를 넣는 칸이 두 개 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>칸</th>
+<th>묻는 것</th>
+<th>예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>시점</td>
+<td>그날 <strong>실제로 적용되던</strong> 값</td>
+<td>2024년 6월 1일에 시행 중이던 일비</td>
+</tr>
+<tr>
+<td>기록 기준</td>
+<td>그때 <strong>시스템이 알고 있던</strong> 값</td>
+<td>정정하기 전에 화면에 보이던 일비</td>
+</tr>
+</tbody>
+</table>
+<p>대부분은 「시점」만 쓰면 됩니다. 「기록 기준」은 잘못 입력했다가 고친 값을 추적할 때 씁니다. “그날 왜 이 금액으로 처리했지?”를 확인하는 감사 업무가 대표적입니다.</p>
+<h2 id="예제로-이해하기">예제로 이해하기<a class="anchor" href="#예제로-이해하기" title="Permanent link">#</a></h2>
+<p>가상의 회사가 국내 출장 일비를 이렇게 바꿨습니다.</p>
+<ol>
+<li>원래 일비는 25,000원이었습니다.</li>
+<li>2025년 7월 1일부터 올렸는데, 담당자가 30,000원으로 잘못 입력했습니다.</li>
+<li>나중에 35,000원으로 정정했습니다. 시행일은 그대로 2025년 7월 1일입니다.</li>
+</ol>
+<p>조회하면 다음과 같이 나옵니다.</p>
+<table>
+<thead>
+<tr>
+<th>시점</th>
+<th>기록 기준</th>
+<th>일비</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2024-06-01</td>
+<td>비움</td>
+<td>25,000</td>
+<td>인상하기 전</td>
+</tr>
+<tr>
+<td>2025-08-01</td>
+<td>비움</td>
+<td>35,000</td>
+<td>정정한 값</td>
+</tr>
+<tr>
+<td>2025-08-01</td>
+<td>정정하기 전 시각</td>
+<td>30,000</td>
+<td>그때는 잘못 입력한 값을 알고 있었음</td>
+</tr>
+</tbody>
+</table>
+<figure><a href="img/time-2024.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="시점을 2024년 6월 1일로 넣은 화면. 일비가 25,000으로 나옵니다" src="img/time-2024.webp" / loading="lazy" decoding="async"></a><figcaption>시점을 2024년 6월 1일로 넣은 화면. 일비가 25,000으로 나옵니다</figcaption></figure>
+<figure><a href="img/time-known-before.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="기록 기준을 정정 전으로 넣은 화면. 같은 시점인데 30,000으로 나옵니다" src="img/time-known-before.webp" / loading="lazy" decoding="async"></a><figcaption>기록 기준을 정정 전으로 넣은 화면. 같은 시점인데 30,000으로 나옵니다</figcaption></figure>
+<p>「지금으로」를 누르면 두 칸을 비우고 현재 값으로 돌아갑니다.</p>
+<h2 id="변경-이력">변경 이력<a class="anchor" href="#변경-이력" title="Permanent link">#</a></h2>
+<p>인스턴스의 상세 창을 열면 아래쪽에 「변경 이력」이 있습니다. 어느 기간에 어떤 값이었고 무엇이 바뀌었는지 나옵니다. 「이 시점으로」를 누르면 표 전체가 그 시점으로 바뀝니다.</p>
+<figure><a href="img/time-article.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="규정 조항의 변경 이력. 발행할 때마다 바뀐 문구와 금액이 남습니다" src="img/time-article.webp" / loading="lazy" decoding="async"></a><figcaption>규정 조항의 변경 이력. 발행할 때마다 바뀐 문구와 금액이 남습니다</figcaption></figure>
+<h2 id="이력은-언제부터-쌓이나요">이력은 언제부터 쌓이나요<a class="anchor" href="#이력은-언제부터-쌓이나요" title="Permanent link">#</a></h2>
+<p>데이터가 있는 곳에 따라 다릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>종류</th>
+<th>이력이 시작되는 때</th>
+<th>설정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>저장 클래스</td>
+<td>Studio에서 발행한 시각</td>
+<td>필요 없음</td>
+</tr>
+<tr>
+<td>원천 연결 클래스</td>
+<td>데이터 이력을 켠 뒤 첫 수집</td>
+<td>관리자가 켬</td>
+</tr>
+</tbody>
+</table>
+<p>원천 데이터베이스는 지금 값만 갖고 있는 경우가 많습니다. 그래서 Platform이 주기적으로 원천을 읽고 바뀐 행만 따로 기록합니다.</p>
+<h3 id="데이터-이력-켜기">데이터 이력 켜기<a class="anchor" href="#데이터-이력-켜기" title="Permanent link">#</a></h3>
+<p><strong>관리 › 버전 · 권한</strong>의 「데이터 이력」에서 클래스마다 정합니다.</p>
+<figure><a href="img/snapshots.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="데이터 이력 설정. RuleLimit은 시행일 열을 유효 시작으로 씁니다" src="img/snapshots.webp" / loading="lazy" decoding="async"></a><figcaption>데이터 이력 설정. RuleLimit은 시행일 열을 유효 시작으로 씁니다</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>설정</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>수집</td>
+<td>이 클래스의 이력을 기록할지</td>
+</tr>
+<tr>
+<td>주기(분)</td>
+<td>원천을 읽는 간격. 기본 60분, 최소 5분</td>
+</tr>
+<tr>
+<td>방식</td>
+<td>「전체 비교」는 모든 행을 비교하고, 「추가만」은 새 행만 읽음</td>
+</tr>
+<tr>
+<td>커서 열</td>
+<td>「추가만」에서 어디까지 읽었는지 판단하는 열. 계속 커지는 번호나 시각</td>
+</tr>
+<tr>
+<td>유효 시작 열</td>
+<td>값이 적용되기 시작한 날이 적힌 열. 비우면 수집한 시각을 씀</td>
+</tr>
+</tbody>
+</table>
+<p>시행일처럼 업무에서 정한 날짜가 있으면 「유효 시작 열」에 꼭 지정하세요. 지정하지 않으면 시행일이 아니라 수집한 시각이 기준이 됩니다. 「지금 수집」을 누르면 다음 주기를 기다리지 않고 바로 읽습니다.</p>
+<h2 id="조회할-때의-제한">조회할 때의 제한<a class="anchor" href="#조회할-때의-제한" title="Permanent link">#</a></h2>
+<ul>
+<li>이력을 켜기 전의 과거는 조회할 수 없습니다. 다만 유효 시작 열을 지정했다면 그 열에 적힌 날짜부터 조회됩니다.</li>
+<li>MCP에서 시점을 넣어 Cypher를 실행할 때는 <code>(n:RuleLimit)</code>처럼 클래스를 반드시 적어야 합니다. <code>MATCH (n)</code>은 거절합니다.</li>
+<li>질의 에이전트와 대시보드는 지금 값을 씁니다.</li>
+</ul>
+    </article>
+    <nav class="pager"><a class="prev" href="actions.html"><span>이전</span>액션 승인과 실행</a><a class="next" href="mcp.html"><span>다음</span>AI 도구 연결하기 (MCP)</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 화면은 예제 프로젝트로 찍었습니다. 설치한 버전에 따라 메뉴와 문구가 조금 다를 수 있습니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#두-가지-시간">두 가지 시간</a></li><li><a href="#예제로-이해하기">예제로 이해하기</a></li><li><a href="#변경-이력">변경 이력</a></li><li><a href="#이력은-언제부터-쌓이나요">이력은 언제부터 쌓이나요</a><ul><li><a href="#데이터-이력-켜기">데이터 이력 켜기</a></li></ul></li><li><a href="#조회할-때의-제한">조회할 때의 제한</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
