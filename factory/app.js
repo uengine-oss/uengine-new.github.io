@@ -224,6 +224,9 @@
     return m && +m[2] > 0 ? [+m[1], +m[2]] : null
   }
   const YT = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/
+  // 유튜브 주소 · 썸네일 그림 — 자세히 보기 썸네일 · 칸반 카드 썸네일 · 기록 링크가 같이 쓴다(그림은 일부 공개 영상도 보이는 mqdefault)
+  const ytWatch = (id) => 'https://www.youtube.com/watch?v=' + id
+  const ytThumb = (id) => 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg'
   function parseVideos(v) {
     if (Array.isArray(v)) return v.map((x) => ({ id: str(x && x.id), label: str(x && x.label) })).filter((x) => /^[A-Za-z0-9_-]{11}$/.test(x.id))
     const out = []
@@ -602,7 +605,10 @@
       if (!items.length) ul.appendChild(el('li', { class: 'kb-empty', text: '없음' }))
       // 한 열이 길면 앞 KB_LIMIT 장만 — 나머지는 「N개 더 보기」(찾기 · 저장소로 좁히면 다 보일 때가 많다)
       const shown = S.kbAll[st.name] || items.length <= KB_LIMIT + 2 ? items : items.slice(0, KB_LIMIT)
-      shown.forEach((c) => ul.appendChild(el('li', { class: 'kb-li' }, [kcCard(c, st), askSlot(c), c.stage === '종료' ? mkRow(c) : null]))) // (v1.9) 종료 카드 아래 홍보 단추
+      shown.forEach((c) => { // (v1.9) 종료 카드 아래 홍보 단추 · (2026-12-25) 영상이 있으면 카드 위에 대표 영상 썸네일
+        const vt = kcThumb(c, st)
+        ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : '') }, [vt, kcCard(c, st), askSlot(c), c.stage === '종료' ? mkRow(c) : null]))
+      })
       if (shown.length < items.length) {
         ul.appendChild(el('li', { class: 'kb-more-li' }, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
           onclick: () => { S.kbAll[st.name] = 1; render() } }, (items.length - shown.length) + '개 더 보기')]))
@@ -613,6 +619,31 @@
         ul,
       ]))
     }
+  }
+  /* (2026-12-25 kanban-card-video-thumbnail) 영상이 있는 칸반 카드 — 카드 위쪽에 대표 영상 썸네일, 누르면 그 영상을 유튜브 새 탭에
+     (자세히 보기 썸네일과 같은 동작 — 자세히를 열지 않는다). 원천은 카드의 c.videos 하나뿐: 수집기(find_videos) · 시트 「영상」 칸이
+     record.md · proposal.md 의 지금 판만 기록 순서대로 담는다(다시 찍어 밀려난 「이전 버전」은 이미 빠져 있다).
+     대표 = 그중 첫 「데모」(이름은 수집기가 링크 앞 말로 정한 「데모」 · 「설명」 — 다시 찍으면 그 줄의 링크를 새 판으로 바꾸는 약속이라
+     첫 데모가 최신판), 데모가 없으면 첫 영상. 카드는 단추라 그 안에 링크를 넣지 않고 곁에(li 안 · 카드 바로 위) 둔다. */
+  function cardVideo(c) {
+    const list = c.videos || []
+    if (!list.length) return null
+    return { v: list.find((v) => v.label === '데모') || list[0], n: list.length }
+  }
+  function kcThumb(c, st) {
+    const pick = cardVideo(c)
+    if (!pick) return null
+    const { v, n } = pick
+    const label = v.label || '영상'
+    const tip = label + ' 영상 — 유튜브 새 탭에서 바로 보기' + (n > 1 ? ' · 영상 ' + n + '편(나머지는 카드를 눌러 자세히 보기에서)' : '')
+    return el('a', { class: 'kc-vt' + (st && st.end ? ' compact' : ''), href: ytWatch(v.id), target: '_blank', rel: 'noopener noreferrer',
+      'data-kc-video': v.id, 'data-kc-videos': String(n), title: tip, 'aria-label': c.key + ' — ' + tip }, [
+      // 그림을 못 받으면(연결 끊김) 브라우저의 깨진 그림 표 대신 어두운 바탕만 — 재생 표시 · 이름 · +N · 링크는 그대로
+      el('img', { src: ytThumb(v.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', onerror: (e) => e.currentTarget.classList.add('vt-broken') }),
+      el('span', { class: 'vplay', 'aria-hidden': 'true' }),
+      el('span', { class: 'kc-vt-label', text: label }),
+      n > 1 ? el('span', { class: 'kc-vt-more', 'aria-hidden': 'true', text: '+' + (n - 1) }) : null,
+    ])
   }
   function kcCard(c, st) {
     return el('button', { type: 'button', class: 'kc ' + st.cls + (st.end ? ' compact' : ''), 'data-key': c.key, 'aria-haspopup': 'dialog',
@@ -935,9 +966,9 @@
     return dl
   }
   function videoThumbs(c) {
-    return el('div', { class: 'vthumbs' }, c.videos.map((v) => el('a', { class: 'vcard', href: 'https://www.youtube.com/watch?v=' + v.id, target: '_blank', rel: 'noopener noreferrer',
+    return el('div', { class: 'vthumbs' }, c.videos.map((v) => el('a', { class: 'vcard', href: ytWatch(v.id), target: '_blank', rel: 'noopener noreferrer',
       'data-video': v.id, title: (v.label || '영상') + ' — 유튜브에서 열기' }, [
-      el('img', { src: 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg', alt: '', loading: 'lazy' }),
+      el('img', { src: ytThumb(v.id), alt: '', loading: 'lazy' }),
       el('span', { class: 'vplay', 'aria-hidden': 'true' }),
       el('span', { class: 'vcap', text: (v.label || '영상') + ' · 유튜브' }),
     ])))
@@ -1018,7 +1049,7 @@
         const label = old ? '이전 버전 · ' + kind : l.text && !/^https?:/.test(l.text) ? l.text : l.ctx
         const seen = videos.find((x) => x.id === ym[1])
         if (seen) { if (seen.old && !old) Object.assign(seen, { old: false, label }) ; return }
-        videos.push({ url: 'https://www.youtube.com/watch?v=' + ym[1], id: ym[1], label, old })
+        videos.push({ url: ytWatch(ym[1]), id: ym[1], label, old })
       })
     })
     videos.sort((a, b) => a.old - b.old)
