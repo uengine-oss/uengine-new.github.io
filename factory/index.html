@@ -252,6 +252,26 @@ body.layout-rows .kb-col.is-empty .kb-empty { padding: 0; text-align: left; font
 .kc-meta { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; color: var(--ink-2); }
 .kc-when { margin-right: 2px; }
 .kc.compact .kc-title { -webkit-line-clamp: 2; font-size: 13px; font-weight: 550; }
+/* (2026-12-25 kanban-card-video-thumbnail) 영상이 있는 카드 — 카드 바로 위의 대표 영상 썸네일(카드 단추 곁의 링크 · 누르면 유튜브 새 탭).
+   16:9 · 높이 상한(종료 · 버림 카드는 더 낮게) — 넓은 카드(휴대폰 폭)는 그림을 자르지 않고 가운데에 두어 카드가 부풀지 않는다. 그림은 지연 로딩 */
+.kc-vt { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; max-height: var(--kc-vt-max, 132px); overflow: hidden;
+  border: 1px solid var(--hair); border-bottom: 0; border-radius: 11px 11px 0 0; background: #101114; color: #fff; text-decoration: none; }
+.kc-vt.compact { --kc-vt-max: 96px; }
+.kc-vt img { width: 100%; height: 100%; object-fit: contain; display: block; transition: opacity .15s; }
+.kc-vt:hover img { opacity: .88; }
+.kc-vt img.vt-broken { visibility: hidden; } /* 그림을 못 받으면 깨진 그림 표 없이 바탕만 */
+.kc-vt .vplay { top: 50%; transition: background .15s; } /* 재생 표시 모양은 자세히 보기 썸네일(.vcard .vplay)과 한 벌 */
+.kc-vt:hover .vplay, .kc-vt:focus-visible .vplay { background: #e5252a; }
+.kc-vt.compact .vplay { width: 34px; height: 24px; border-radius: 7px; }
+.kc-vt.compact .vplay::after { border-left-width: 10px; border-top-width: 6px; border-bottom-width: 6px; }
+.kc-vt-label, .kc-vt-more { position: absolute; bottom: 6px; height: 20px; display: inline-flex; align-items: center; padding: 0 7px; border-radius: 6px; background: rgba(0, 0, 0, .74);
+  font-size: 11.5px; font-weight: 650; line-height: 1; white-space: nowrap; }
+.kc-vt-label { left: 6px; max-width: calc(100% - 56px); overflow: hidden; text-overflow: ellipsis; display: block; line-height: 20px; }
+.kc-vt-more { right: 6px; }
+.kc-vt:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.kb-li.has-vt > .kc { border-top-left-radius: 0; border-top-right-radius: 0; }
+.kb-li.has-vt.has-ask .kc-key { padding-right: 0; } /* 종은 썸네일 오른쪽 위에 얹힌다 — 열쇠 줄은 비켜 줄 것이 없다 */
+body.layout-rows .kb-cards > li.has-vt > .kc-vt { flex: none; margin-bottom: -6px; } /* 세로 보기 li 의 틈(6px) 없이 카드에 붙인다 */
 .meter { display: inline-flex; align-items: center; gap: 5px; }
 .meter b { font-weight: 600; color: var(--ink); }
 .meter .bar { display: inline-block; width: 38px; height: 5px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
@@ -309,8 +329,9 @@ body.layout-rows .kb-col.is-empty .kb-empty { padding: 0; text-align: left; font
 .vcard { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); position: relative; }
 .vcard:hover { border-color: var(--blue); }
 .vcard img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--surface-2); }
-.vcard .vplay { position: absolute; left: 50%; top: calc((100% - 30px) / 2); transform: translate(-50%, -50%); width: 42px; height: 30px; border-radius: 9px; background: rgba(0, 0, 0, .66); display: grid; place-items: center; }
-.vcard .vplay::after { content: ""; border-left: 12px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; margin-left: 3px; }
+.vcard .vplay, .kc-vt .vplay { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 42px; height: 30px; border-radius: 9px; background: rgba(0, 0, 0, .66); display: grid; place-items: center; }
+.vcard .vplay { top: calc((100% - 30px) / 2); }
+.vcard .vplay::after, .kc-vt .vplay::after { content: ""; border-left: 12px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; margin-left: 3px; }
 .vcard .vcap { font-size: 12px; padding: 0 9px 8px; line-height: 1.4; overflow-wrap: anywhere; }
 /* 출처 · 산출물 링크 */
 .prov-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; padding: 3px 9px 3px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 12.5px; line-height: 1.35; }
