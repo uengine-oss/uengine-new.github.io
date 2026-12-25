@@ -856,29 +856,37 @@
   //   · 권한은 구글 공유 권한이 정한다(서버 · 프록시 없음). 시트는 읽기 범위로 읽고, 쓰는 단추를 처음 누를 때만 쓰기(spreadsheets · drive.file)를 묻는다.
   //   · 위키 읽기는 drive.readonly 를 메뉴를 처음 열 때 따로 묻는다(거절하면 위키 · 사이트 보기만 닫힌다).
   var CS_SHEET = CFG.csSheetId || '', CS_WIKI = CFG.csWikiFolderId || ''
-  var CS_TABS = ['사이트', '지원이력', '접수함', '질문', '설정']
+  // (cs-customer-wiki-model) 「고객거울」 = 영업 고객 탭을 CS 시트로 비춘 것(고객ID · 고객명 …) — 위키 범위 칩 · 거르기에 고객 이름을 보이려고 읽는다
+  var CS_TABS = ['사이트', '지원이력', '접수함', '질문', '설정', '고객거울']
   function csApi(path, opt) {
     return ready().then(function (a) {
       return fetch(API + encodeURIComponent(CS_SHEET) + path, { headers: { Authorization: 'Bearer ' + a.access_token } })
     }).then(function (r) {
       if (r.status === 401) { dropToken(); return csApi(path) }
       if (r.status === 403 || r.status === 404) { var e = new Error('CS 시트를 볼 권한이 없어요 — CS 시트를 공유받아야 해요.'); e.code = 'no-access'; e.status = r.status; throw e }
-      if (!r.ok) return r.text().then(function (t) { throw new Error('시트 API ' + r.status + ': ' + t.slice(0, 160)) })
+      if (!r.ok) return r.text().then(function (t) { var e2 = new Error('시트 API ' + r.status + ': ' + t.slice(0, 160)); e2.status = r.status; throw e2 })
       return r.json()
     })
   }
+  // 「고객거울」 탭이 없으면 batchGet 전체가 400(범위를 못 읽음)이라 — 그 탭만 빼고 다시 읽고, 10분 동안은 빼고 읽는다(탭이 없으면 고객 이름 없이 ID 만 보인다)
+  var csNoMirrorAt = 0
   function csRead() {
+    var skip = csNoMirrorAt && Date.now() - csNoMirrorAt < 600000
+    var tabs = skip ? CS_TABS.slice(0, 5) : CS_TABS
     return csApi('/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING'
-      + CS_TABS.map(function (t) { return '&ranges=' + q(t) }).join('')).then(function (j) {
+      + tabs.map(function (t) { return '&ranges=' + q(t) }).join('')).then(function (j) {
       var v = (j.valueRanges || []).map(function (x) { return x.values || [] })
-      return { sites: v[0] || [], support: v[1] || [], intake: v[2] || [], questions: v[3] || [], settings: v[4] || [] }
+      return { sites: v[0] || [], support: v[1] || [], intake: v[2] || [], questions: v[3] || [], settings: v[4] || [], customers: v[5] || [] }
+    }, function (e) {
+      if (!skip && e && e.status === 400) { csNoMirrorAt = Date.now(); return csRead() }
+      throw e
     })
   }
   // 접수함 · 질문 새 줄만(RAW — 글이 수식으로 읽히지 않게). 편집 권한이 없으면 403 → 「이 시트에 쓸 권한이 없어요」
   function csAppend(tab, row) {
     if (tab !== '접수함' && tab !== '질문') return Promise.reject(new Error('쓸 수 없는 탭이에요.'))
     return writeAuth().then(function (a) {
-      return fetch(API + encodeURIComponent(CS_SHEET) + '/values/' + q(tab) + '!A:' + (tab === '접수함' ? (row.length === 11 ? 'K' : 'N') : 'H') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
+      return fetch(API + encodeURIComponent(CS_SHEET) + '/values/' + q(tab) + '!A:' + (tab === '접수함' ? 'N' : 'H') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
         method: 'POST', headers: { Authorization: 'Bearer ' + a.access_token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ majorDimension: 'ROWS', values: [row] }),
       }).then(function (r) {
@@ -902,23 +910,45 @@
       return r
     })
   }
-  // 위키 폴더 아래 `.md` 목록(깊이 3까지) → [{ path, id }]. drive.readonly 가 없으면 need-drive
-  function wikiList() {
+  // 위키 폴더 아래 `.md` 목록 → [{ path, id }]. drive.readonly 가 없으면 need-drive
+  //   (1) 위키 루트를 깊이 4까지 걷는다(`customers/CU-0102/sites/ST-0003.md` 는 깊이 3 폴더 안).
+  //   (2) extraRoots = [{ prefix: 'customers/CU-0101/', id: <폴더 ID> }, …](CS 시트 「설정」 탭의 `위키 폴더 <접두>` 줄) — 고객사 전용 폴더는
+  //       루트 공유 없이 그 폴더만 공유받을 수 있어 루트에서 못 내려간다. 그 폴더를 그 접두로 따로 걷고, 이미 본 폴더 · 파일 ID 는 뺀다.
+  //   (3) 따로 걷는 폴더(와 그 아래)가 403 · 404 면 조용히 건너뛴다(권한 없음 = 안 보임). 루트가 403 이어도 따로 걷기로 얻은 글이 있으면 그것만 보인다.
+  var WIKI_DEPTH = 4
+  function wikiList(extraRoots) {
     if (!CS_WIKI) return Promise.reject(Object.assign(new Error('위키 폴더가 설정되지 않았어요.'), { code: 'no-wiki' }))
     if (!hasDriveRead()) return Promise.reject(Object.assign(new Error('구글 드라이브 읽기 권한이 필요해요.'), { code: 'need-drive' }))
-    var out = []
-    function walk(id, prefix, depth) {
+    var out = [], seenFile = {}, seenPath = {}, walked = {}
+    function walk(id, prefix, depth, quiet) {
+      if (walked[id]) return Promise.resolve()
+      walked[id] = true
       var u = DRIVE_API + '?q=' + encodeURIComponent("'" + id + "' in parents and trashed = false") + '&fields=' + encodeURIComponent('files(id,name,mimeType)') + '&supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000'
       return driveGet(u).then(function (r) { return r.json() }).then(function (j) {
         var subs = []
         ;(j.files || []).forEach(function (f) {
-          if (f.mimeType === 'application/vnd.google-apps.folder') { if (depth < 3 && !(prefix === '_inbox/' && f.name === 'maintenance')) subs.push(f) }
-          else if (/\.md$/.test(f.name)) out.push({ path: prefix + f.name, id: f.id })
+          if (!f || !f.id || !f.name || f.name.indexOf('/') >= 0) return
+          if (f.mimeType === 'application/vnd.google-apps.folder') { if (depth < WIKI_DEPTH) subs.push(f) }
+          else if (/\.md$/.test(f.name) && !seenFile[f.id] && !seenPath[prefix + f.name]) { seenFile[f.id] = seenPath[prefix + f.name] = true; out.push({ path: prefix + f.name, id: f.id }) }
         })
-        return Promise.all(subs.map(function (f) { return walk(f.id, prefix + f.name + '/', depth + 1) }))
-      })
+        return Promise.all(subs.map(function (f) { return walk(f.id, prefix + f.name + '/', depth + 1, true) }))
+      }, function (e) { if (quiet && e && e.code === 'no-access') return; throw e })
     }
-    return walk(CS_WIKI, '', 0).then(function () { return out.sort(function (a, b) { return a.path < b.path ? -1 : 1 }) })
+    var extra = (Array.isArray(extraRoots) ? extraRoots : []).filter(function (x) { return x && wikiRootOk(x.prefix, x.id) })
+    var rootErr = null
+    return walk(CS_WIKI, '', 0, false).catch(function (e) { if (e && e.code === 'no-access' && extra.length) rootErr = e; else throw e }).then(function () {
+      return Promise.all(extra.map(function (x) { return walk(x.id, x.prefix, x.prefix.split('/').length - 1, true) }))
+    }).then(function () {
+      if (rootErr && !out.length) throw rootErr
+      return out.sort(function (a, b) { return a.path < b.path ? -1 : 1 })
+    })
+  }
+  // 접두는 위키 안 상대 경로 꼴(`general/` · `customers/CU-0101/` — 끝 `/`, 빈 칸 · `.` · `..` 없음), 폴더 ID 는 드라이브 ID 꼴(드라이브 질의에 그대로 넣으므로)
+  function wikiRootOk(prefix, id) {
+    if (typeof prefix !== 'string' || typeof id !== 'string' || !/^[A-Za-z0-9_-]{8,}$/.test(id)) return false
+    if (prefix.charAt(prefix.length - 1) !== '/' || prefix.charAt(0) === '/') return false
+    var segs = prefix.slice(0, -1).split('/')
+    return segs.length <= WIKI_DEPTH && segs.every(function (s) { return s && s !== '.' && s !== '..' })
   }
   function wikiRead(id) {
     if (!hasDriveRead()) return Promise.reject(Object.assign(new Error('구글 드라이브 읽기 권한이 필요해요.'), { code: 'need-drive' }))
@@ -945,67 +975,12 @@
       })
     })
   }
-  // CS 첨부는 일반 요청의 공유·이어올리기 저장소와 분리한다. 폴더 권한을 상속하고 공유 권한은 만들지 않는다.
-  async function maintenanceUpload(caseId, files, progress) {
-    if (!/^[\w-]+$/.test(CS_WIKI) || !/^MC-[a-f0-9]{16}$/.test(caseId)) throw new Error('CS 위키와 접수 번호를 확인해 주세요.')
-    var a = await writeAuth({ only: [WRITE_SCOPE, DRIVE_READ_SCOPE, DRIVE_SCOPE] })
-    if (![WRITE_SCOPE, DRIVE_READ_SCOPE, DRIVE_SCOPE].every(function (s) { return hasScope(a.scope, s) })) throw new Error('CS 시트와 드라이브 접근을 허용해 주세요.')
-    var authHeader = { Authorization: 'Bearer ' + a.access_token }
-    async function request(url, method, body, extra) {
-      if (!valid(a) || auth !== a) throw new Error('로그인을 다시 확인해 주세요.')
-      var r = await fetch(url, { method: method, headers: Object.assign({}, authHeader, extra), body: body })
-      if (!r.ok && !(method === 'PUT' && r.status === 308)) throw driveFail(r.status, null)
-      return r
-    }
-    var folder = 'application/vnd.google-apps.folder'
-    async function child(parent, name, create) {
-      var query = "'" + parent + "' in parents and name = '" + name + "' and mimeType = '" + folder + "' and trashed = false"
-      var url = DRIVE_API + '?supportsAllDrives=true&includeItemsFromAllDrives=true&fields=incompleteSearch,nextPageToken,files(id)&q=' + encodeURIComponent(query)
-      var list = await (await request(url, 'GET')).json()
-      if (list.nextPageToken || list.incompleteSearch || (list.files || []).length > 1) throw new Error('같은 이름의 CS 폴더를 확인해 주세요.')
-      var item = (list.files || [])[0]
-      if (!item && create) {
-        item = await (await request(DRIVE_API + '?supportsAllDrives=true&fields=id', 'POST',
-          JSON.stringify({ name: name, mimeType: folder, parents: [parent] }), { 'Content-Type': 'application/json' })).json()
-      }
-      if (!item || !/^[\w-]+$/.test(item.id || '')) throw new Error('CS 위키의 _inbox 폴더를 확인해 주세요.')
-      return item.id
-    }
-    var inbox = await child(CS_WIKI, '_inbox', false)
-    var dest = await child(await child(inbox, 'maintenance', true), caseId, true)
-    var result = []
-    for (var i = 0; i < files.length; i++) {
-      var f = files[i], mime = f.type || { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
-        m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg' }[f.name.split('.').pop().toLowerCase()]
-      var start = await request(UPLOAD_URL + '&supportsAllDrives=true', 'POST', JSON.stringify({ name: f.name, mimeType: mime, parents: [dest] }),
-        { 'Content-Type': 'application/json', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(f.size) })
-      var url = start.headers.get('Location')
-      if (!url || new URL(url).origin !== 'https://www.googleapis.com') throw new Error('첨부 업로드 주소를 확인해 주세요.')
-      for (var offset = 0; offset < f.size;) {
-        var end = Math.min(offset + chunkSize(), f.size)
-        var r = await request(url, 'PUT', f.slice(offset, end), { 'Content-Type': mime, 'Content-Range': 'bytes ' + offset + '-' + (end - 1) + '/' + f.size })
-        if (r.status === 308) {
-          var match = /^bytes=0-(\d+)$/.exec(r.headers.get('Range') || '')
-          var next = match ? Number(match[1]) + 1 : 0
-          if (next <= offset || next > end || next >= f.size) throw new Error('첨부 전송을 확인하지 못했어요.')
-          offset = next
-        } else {
-          var item = await r.json()
-          if (!/^[\w-]+$/.test(item.id || '') || end !== f.size) throw new Error('첨부 파일 저장을 확인하지 못했어요.')
-          result.push({ id: item.id, name: f.name, mime: mime })
-          offset = end
-        }
-        if (progress) progress(i + 1, Math.floor(100 * offset / f.size))
-      }
-    }
-    return result
-  }
   function csAccessUrl() {
     var u = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(CS_SHEET) + '/edit'
     return auth && auth.me && auth.me.email ? u + '?authuser=' + encodeURIComponent(auth.me.email) : u
   }
   var CS_API = { enabled: !!CS_SHEET, wikiEnabled: !!CS_WIKI, read: csRead, append: csAppend, hasDriveRead: hasDriveRead, wikiGrant: wikiGrant, wikiList: wikiList, wikiRead: wikiRead,
-    maintenanceUpload: maintenanceUpload, wikiPut: wikiPut, accessUrl: csAccessUrl }
+    wikiPut: wikiPut, accessUrl: csAccessUrl }
 
   window.CB_SOURCE = { cs: CS_API, read: read, readQueues: readQueues, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
