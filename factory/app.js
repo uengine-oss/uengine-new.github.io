@@ -63,7 +63,8 @@
     '연구', // (약속 v1.8 — 추가 연구: 「<요청됨|진행 중|가능|조건부 가능|불가|중단> · <시각>[ · <이름>]」)
     '정리', // (약속 v1.8.1 — 작업 트리 정리: 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「정리 남음(<까닭>)」(2026-12-19 전 수집기는 「지우지 못함(<까닭>)」))
     '영상 만들기', // (약속 v1.10 — 「있음 · N편」 · 「없음」 · 「<요청됨|만드는 중|못 만듦> · <시각>[ · <메모>]」)
-    '유형', '요청자', '재작업'] // (약속 v1.13 — 유형(시트 주인이 고를 수 있음) · 요청자 이름 · 재작업 횟수)
+    '유형', '요청자', '재작업', // (약속 v1.13 — 유형(시트 주인이 고를 수 있음) · 요청자 이름 · 재작업 횟수)
+    '작업 진행'] // (약속 v1.26 — 진행 훅이 모은 마지막 움직임 · 시험 · 사진 · 최근 일: 수집기 progress.progress_text)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
@@ -268,7 +269,58 @@
       cleanup: parseCleanup(c.cleanup), // (v1.8.1) { state: removed · kept · pruned, text, backup, gone } | null
       videoReq: parseVideoReq(c.videoReq), // (v1.10) { state: 요청됨 · 만드는 중 · 못 만듦, at, note } | null
       type: normType(c.type), requester: str(c.requester), rework: int(c.rework), // (v1.13)
+      progress: parseProgress(c.progress), // (v1.26) { lastAt, stale, staleMin, test, media, thumb, recent, uploadError } | null
     }
+  }
+  /* (v1.26 agent-progress-hook) 작업 진행 — 스냅숏 progress(사전) · 시트 「작업 진행」 칸(줄마다 정해진 앞말 — 수집기 progress.progress_text).
+     훅이 도구 호출마다 남긴 것(도구 · 경로 · 끝 코드)만 — 뜻은 읽지 않는다. 「N분 전」은 여기서 지금 시각으로 센다(칸 값은 1분마다 바뀌지 않게 시각만 담음). */
+  const PG_DRIVE = /^https:\/\/drive\.google\.com\/[^\s]+$/
+  // 시험 상태 → ok(통과) · wait(배경 실행 · 중단 · 끝 코드 모름 — 결과를 모름, 회색) · bad(실패)
+  const pgTestKind = (t) => (t.ok ? 'ok' : /^(배경|중단|끝 코드 모름)/.test(t.state) ? 'wait' : 'bad')
+  const PG_PILL = { ok: 'good', wait: 'pg-unk', bad: 'bad' }   // 결과를 모르는 시험은 회색(파랑 .wait 는 「기다림」 뜻이라 쓰지 않음)
+  const pgFileId = (id) => (/^[A-Za-z0-9_-]{10,}$/.test(str(id)) ? str(id) : '')
+  const pgThumb = (id) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w640'
+  const pgView = (id) => 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'
+  function parseProgress(v) {
+    if (v && typeof v === 'object') {
+      const t = v.test, m = v.media || {}, th = v.thumb
+      const lastAt = parseTime(v.lastAt)
+      if (!isFinite(lastAt)) return null
+      return { lastAt, stale: !!v.stale, staleMin: int(v.staleMin) || 30,
+        test: t && str(t.cmd) ? { cmd: str(t.cmd), state: str(t.state), ok: str(t.state) === '통과', at: parseTime(t.at) } : null,
+        media: { count: int(m.count) || 0, uploaded: int(m.uploaded) || 0, folder: PG_DRIVE.test(str(m.folder)) ? str(m.folder) : '' },
+        thumb: th && pgFileId(th.id) ? { id: pgFileId(th.id), name: str(th.name) } : null,
+        recent: (v.recent || []).map((r) => ({ when: isFinite(parseTime(r.at)) ? fmtFull(parseTime(r.at)) : '', at: parseTime(r.at), agent: str(r.agent), text: str(r.text) })).filter((r) => r.text),
+        uploadError: v.uploadError ? str(v.uploadError.why) || '올리지 못함' : '' }
+    }
+    const lines = str(v).split(/\n/)
+    let lastAt = NaN, stale = false, staleMin = 30, test = null, uploadError = ''
+    const media = { count: 0, uploaded: 0, folder: '' }
+    let thumb = null
+    const recent = []
+    for (const raw of lines) {
+      const line = raw.trim()
+      let m
+      if ((m = /^마지막 움직임 (\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: · 멈춘 듯\((\d+)분)?/.exec(line))) {
+        lastAt = parseTime(m[1]); stale = !!m[2]; if (m[2]) staleMin = +m[2]
+      } else if ((m = /^시험 (.+)$/.exec(line))) {
+        const p = m[1].split(' · ')
+        const when = p.length >= 3 && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(p[p.length - 1]) ? p.pop() : ''
+        const state = p.length >= 2 ? p.pop() : ''
+        test = { cmd: p.join(' · '), state, ok: state === '통과', at: when ? parseTime(when) : NaN }
+      } else if ((m = /^사진 · 영상 (\d+)(?: · 드라이브에 올림 (\d+))?/.exec(line))) {
+        media.count = +m[1]; media.uploaded = +(m[2] || 0)
+      } else if ((m = /^드라이브 (\S+)$/.exec(line))) {
+        if (PG_DRIVE.test(m[1])) media.folder = m[1]
+      } else if ((m = /^썸네일 (\S+)(?: · (.*))?$/.exec(line))) {
+        if (pgFileId(m[1])) thumb = { id: m[1], name: str(m[2]) }
+      } else if ((m = /^올리기 실패 (.*)$/.exec(line))) {
+        uploadError = m[1].split(' · ').slice(1).join(' · ') || '올리지 못함'
+      } else if ((m = /^- ((?:\d{2}-\d{2} )?\d{2}:\d{2}) (?:\[([^\]]+)\] )?(.+)$/.exec(line))) {
+        recent.push({ when: m[1], at: NaN, agent: str(m[2]), text: m[3] })
+      }
+    }
+    return isFinite(lastAt) ? { lastAt, stale, staleMin, test, media, thumb, recent, uploadError } : null
   }
   // (v1.10) 영상 만들기 — 스냅숏 videoReq { state, at, note } · 시트 「영상 만들기」 칸(있음 · N편 / 없음 / <상태> · <시각>[ · <메모>])
   const VR_STATES = ['요청됨', '만드는 중', '못 만듦']
@@ -339,7 +391,7 @@
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
         rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
-        type: c.type, requester: c.requester, rework: c.rework })
+        type: c.type, requester: c.requester, rework: c.rework, progress: c.progress })
     }).filter((c) => c.key)
     return { changes, events: [], roles: null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
       // (v1.8) 스냅숏의 asks · qa = 시트 줄과 같은 칸(머리 이름 → 값)
@@ -369,7 +421,7 @@
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
         planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'),
-        type: g('유형'), requester: g('요청자'), rework: g('재작업') }))
+        type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행') }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), domainRoles: parseDomainRoles(raw.roles), title: str(raw.title),
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
@@ -606,7 +658,7 @@
       // 한 열이 길면 앞 KB_LIMIT 장만 — 나머지는 「N개 더 보기」(찾기 · 저장소로 좁히면 다 보일 때가 많다)
       const shown = S.kbAll[st.name] || items.length <= KB_LIMIT + 2 ? items : items.slice(0, KB_LIMIT)
       shown.forEach((c) => { // (v1.9) 종료 카드 아래 홍보 단추 · (2026-12-25) 영상이 있으면 카드 위에 대표 영상 썸네일
-        const vt = kcThumb(c, st)
+        const vt = kcThumb(c, st) || kcProgThumb(c, st) // (v1.26) 영상이 없으면 진행 사진(가장 최근 올린 한 장)
         ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : '') }, [vt, kcCard(c, st), askSlot(c), c.stage === '종료' ? mkRow(c) : null]))
       })
       if (shown.length < items.length) {
@@ -645,12 +697,42 @@
       n > 1 ? el('span', { class: 'kc-vt-more', 'aria-hidden': 'true', text: '+' + (n - 1) }) : null,
     ])
   }
+  // (v1.26) 영상이 없는 카드 — 진행 사진 썸네일(드라이브 · uengine.org 로그인한 브라우저에서만 보임). 누르면 그 사진을 드라이브 새 탭에
+  function kcProgThumb(c, st) {
+    const p = c.progress
+    if (!p || !p.thumb || st.end) return null
+    const tip = '진행 사진 ' + (p.thumb.name || '') + ' — 드라이브 새 탭에서 보기(회사 계정으로 로그인한 브라우저만)'
+    return el('a', { class: 'kc-vt kc-pt', href: pgView(p.thumb.id), target: '_blank', rel: 'noopener noreferrer', 'data-kc-progress-thumb': p.thumb.id,
+      title: tip, 'aria-label': c.key + ' — ' + tip }, [
+      el('img', { src: pgThumb(p.thumb.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', referrerpolicy: 'no-referrer',
+        onerror: (e) => { e.currentTarget.classList.add('vt-broken'); e.currentTarget.parentNode.classList.add('pt-broken') } }),
+      el('span', { class: 'kc-pt-fallback', 'aria-hidden': 'true', text: '사진 — 드라이브에서 보기' }),
+      el('span', { class: 'kc-vt-label', text: '진행 사진' }),
+      p.media.count > 1 ? el('span', { class: 'kc-vt-more', 'aria-hidden': 'true', text: '사진 · 영상 ' + p.media.count }) : null,
+    ])
+  }
+  // (v1.26) 카드의 「진행」 줄 — 마지막 움직임 N분 전 · 멈춘 듯 · 마지막 시험 · 사진 수(끝난 · 버린 카드에는 없음)
+  function progLine(c, st) {
+    const p = c.progress
+    if (!p || (st && st.end)) return null
+    const t = p.test
+    return el('span', { class: 'kc-prog' + (p.stale ? ' stale' : ''), 'data-progress': p.stale ? 'stale' : 'live',
+      title: '진행(훅) — 마지막 움직임 ' + fmtFull(p.lastAt) + (p.stale ? ' · ' + p.staleMin + '분 넘게 움직임 없음' : '') + (p.recent[0] ? ' · ' + p.recent[0].text : '') }, [
+      el('b', { class: 'kc-prog-k', text: '진행' }),
+      el('span', { class: 'kc-prog-when', 'data-t': p.lastAt, text: rel(p.lastAt) }),
+      p.stale ? el('span', { class: 'pill bad', 'data-stale': '1', text: '멈춘 듯' }) : null,
+      t ? el('span', { class: 'pill ' + PG_PILL[pgTestKind(t)], 'data-test': pgTestKind(t), title: '마지막 시험 ' + t.cmd + ' · ' + t.state,
+        text: '시험 ' + (t.ok ? '통과' : t.state.replace(/\(끝 코드 (\d+)\)/, ' $1')) }) : null,
+      p.media.count ? el('span', { class: 'kc-prog-media', 'data-media': String(p.media.count), text: '사진 · 영상 ' + p.media.count }) : null,
+    ])
+  }
   function kcCard(c, st) {
     return el('button', { type: 'button', class: 'kc ' + st.cls + (st.end ? ' compact' : ''), 'data-key': c.key, 'aria-haspopup': 'dialog',
       onclick: (e) => openDetail(c.key, e.currentTarget) }, [
       el('span', { class: 'mono kc-key', text: c.key, title: c.key }),
       el('span', { class: 'kc-title', text: c.title || c.name }),
       failLine(c),
+      progLine(c, st), // (v1.26)
       el('span', { class: 'kc-meta' }, [
         el('span', { class: 'kc-when', 'data-t': c.updatedAt, title: '바뀐 때 ' + fmtFull(c.updatedAt), text: rel(c.updatedAt) }),
         typePill(c), reworkPill(c), // (v1.13)
@@ -744,6 +826,8 @@
           c.createdDay ? el('span', { title: fmtDay(c.createdAt) }, '만든 때 ' + relDay(c.createdAt))
             : el('span', { title: fmtFull(c.createdAt), 'data-t': c.createdAt, 'data-pre': '만든 때 ' }, '만든 때 ' + rel(c.createdAt)),
           c.tasks ? el('span', null, ['진행 ', meter(c.tasks)]) : null,
+          c.progress && !st.end ? el('span', { class: c.progress.stale ? 'lv-prog stale' : 'lv-prog', title: fmtFull(c.progress.lastAt), 'data-t': c.progress.lastAt, 'data-pre': c.progress.stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ' },
+            (c.progress.stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ') + rel(c.progress.lastAt)) : null, // (v1.26)
           c.videos.length ? el('span', null, ['영상 ', el('b', { class: 'num', text: String(c.videos.length) })]) : null,
           c.branch ? el('span', { class: 'mono' }, c.branch) : null,
         ]),
@@ -785,6 +869,7 @@
       c.request ? mdBox(c.request, 'req-body md') : el('p', { class: 'faint small', text: '요청 글이 없어요 — proposal 의 「## 요청」 절이 비어 있습니다.' }),
       secTitle('정보'),
       infoKv(c),
+      c.progress ? [secTitle('작업 진행', el('span', { class: 'sec-note', text: '훅이 모은 것 · 1분마다' })), progBox(c)] : null, // (v1.26) 작업 진행(「정보」의 「진행」은 tasks 체크 수라 이름을 나눔)
       secTitle('출처 · 산출물'),
       provBox(c),
       c.videos.length ? [secTitle('영상 · ' + c.videos.length + '편'), videoThumbs(c)] : videoVisible(c) ? [secTitle('영상'), videoBox(c)] : null, // (v1.10) 없으면 「영상 만들기」
@@ -796,6 +881,39 @@
       mkVisible(c) ? [secTitle('마케팅 · 홍보'), mkBox(c)] : null, // (v1.9) Accept 반영이 끝난 종료 change
       st.end && !eventsOf(c.key).length && !endFeedback() && !qaAskOn() ? null : [secTitle('검수 · 피드백'), actsBox(c)], // (v1.19) 끝난 change 도 피드백 · (v1.25) 질문하기
     ])
+    return box
+  }
+  // (v1.26) 자세히 「진행」 칸 — 마지막 움직임 · 멈춘 듯 · 마지막 시험 · 사진 · 영상 수와 드라이브 · 진행 사진 · 최근 일(훅이 남긴 도구 · 경로 · 끝 코드)
+  function progBox(c) {
+    const p = c.progress
+    const box = el('div', { class: 'pg-box', 'data-pg-box': c.key })
+    const dl = el('dl', { class: 'kv pg-kv' })
+    const put = (k, v) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', null, v)) }
+    put('마지막 움직임', [el('span', { 'data-t': p.lastAt, 'data-pre': '', text: rel(p.lastAt) }), el('span', { class: 'faint small', text: ' · ' + fmtFull(p.lastAt) }),
+      p.stale ? el('span', { class: 'pill bad pg-stale', 'data-stale': '1', text: '멈춘 듯 — ' + p.staleMin + '분 넘게 움직임 없음' }) : null])
+    if (p.test) put('마지막 시험', [el('span', { class: 'mono', text: p.test.cmd }), ' ',
+      el('span', { class: 'pill ' + PG_PILL[pgTestKind(p.test)], 'data-test': pgTestKind(p.test), text: p.test.state }),
+      isFinite(p.test.at) ? el('span', { class: 'faint small', text: ' · ' + fmtFull(p.test.at) }) : null])
+    if (p.media.count) put('사진 · 영상', [p.media.count + '개' + (p.media.uploaded ? ' · 드라이브에 ' + p.media.uploaded + '장' : ''),
+      p.media.folder ? [' · ', el('a', { class: 'lnk', href: p.media.folder, target: '_blank', rel: 'noopener noreferrer', text: '첨부 폴더 열기' })] : null])
+    if (p.uploadError) put('사진 올리기', el('span', { class: 'bad-ink', text: '실패 — ' + p.uploadError + ' (10분 뒤 다시 해 봐요)' }))
+    box.appendChild(dl)
+    if (p.thumb) {
+      box.appendChild(el('a', { class: 'pg-thumb', href: pgView(p.thumb.id), target: '_blank', rel: 'noopener noreferrer', 'data-pg-thumb': p.thumb.id, title: '드라이브 새 탭에서 보기' }, [
+        el('img', { src: pgThumb(p.thumb.id), alt: '진행 사진 ' + (p.thumb.name || ''), loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer',
+          onerror: (e) => e.currentTarget.parentNode.classList.add('pt-broken') }),
+        el('span', { class: 'pg-thumb-cap mono', text: p.thumb.name || '진행 사진' }),
+        el('span', { class: 'kc-pt-fallback', text: '사진을 불러오지 못했어요 — 회사 계정으로 로그인한 브라우저에서 드라이브로 열어 보세요' }),
+      ]))
+    }
+    if (p.recent.length) {
+      box.appendChild(el('ol', { class: 'pg-recent', 'aria-label': '최근 일' }, p.recent.map((r) => el('li', null, [
+        el('span', { class: 'pg-when mono', text: r.when }),
+        r.agent ? el('span', { class: 'pill pg-agent', title: '서브 에이전트', text: r.agent }) : null,
+        el('span', { class: 'pg-text', text: r.text }),
+      ]))))
+    }
+    box.appendChild(el('p', { class: 'faint small pg-note', text: '구현 에이전트가 도구를 쓸 때마다 훅이 도구 · 경로 · 끝 코드만 남겨요(명령 전체 · 파일 내용은 남기지 않음). 사진은 10분에 한 번 묶어 드라이브 첨부 폴더에 올려요.' }))
     return box
   }
   // (v1.6) 반영 목록 — Accept 전에는 「할 일」, Accept 가 진행되면 걸음마다 상태(수집기 action 이 고정한 목록)
