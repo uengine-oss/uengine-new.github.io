@@ -284,9 +284,14 @@
   function parseProgress(v) {
     if (v && typeof v === 'object') {
       const t = v.test, m = v.media || {}, th = v.thumb
-      const lastAt = parseTime(v.lastAt)
-      if (!isFinite(lastAt)) return null
-      return { lastAt, stale: !!v.stale, staleMin: int(v.staleMin) || 30,
+      const lastAt = parseTime(v.lastAt), n = v.now, cm = v.commit, tk = v.tasks
+      // (v1.27) events 0 = 훅 기록이 없는 구현 중 change(아는 것만 담음) — 옛 스냅숏에는 없다
+      if (!isFinite(lastAt) && v.events !== 0) return null
+      return { lastAt,
+        now: n && str(n.text) ? { at: parseTime(n.at), agent: str(n.agent), text: str(n.text) } : null,
+        commit: cm && isFinite(parseTime(cm.at)) ? { at: parseTime(cm.at), subject: str(cm.subject) } : null,
+        tasks: tk && int(tk.total) ? { done: int(tk.done) || 0, total: int(tk.total) } : null,
+        stale: !!v.stale, staleMin: int(v.staleMin) || 30,
         test: t && str(t.cmd) ? { cmd: str(t.cmd), state: str(t.state), ok: str(t.state) === '통과', at: parseTime(t.at) } : null,
         media: { count: int(m.count) || 0, uploaded: int(m.uploaded) || 0, folder: PG_DRIVE.test(str(m.folder)) ? str(m.folder) : '' },
         thumb: th && pgFileId(th.id) ? { id: pgFileId(th.id), name: str(th.name) } : null,
@@ -296,13 +301,21 @@
     const lines = str(v).split(/\n/)
     let lastAt = NaN, stale = false, staleMin = 30, test = null, uploadError = ''
     const media = { count: 0, uploaded: 0, folder: '' }
-    let thumb = null
+    let thumb = null, none = false, now = null, commit = null, tasks = null
     const recent = []
     for (const raw of lines) {
       const line = raw.trim()
       let m
       if ((m = /^마지막 움직임 (\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: · 멈춘 듯\((\d+)분)?/.exec(line))) {
         lastAt = parseTime(m[1]); stale = !!m[2]; if (m[2]) staleMin = +m[2]
+      } else if (line === '진행 기록 없음') { // (v1.27) 구현 중인데 훅 기록이 없음
+        none = true
+      } else if ((m = /^지금 하는 일 (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) · (?:\[([^\]]+)\] )?(.+)$/.exec(line))) {
+        now = { at: parseTime(m[1]), agent: str(m[2]), text: m[3] }
+      } else if ((m = /^마지막 커밋 (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) · (.*)$/.exec(line))) {
+        commit = { at: parseTime(m[1]), subject: m[2] }
+      } else if ((m = /^체크 (\d+)\/(\d+)$/.exec(line))) {
+        tasks = { done: +m[1], total: +m[2] }
       } else if ((m = /^시험 (.+)$/.exec(line))) {
         const p = m[1].split(' · ')
         const when = p.length >= 3 && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(p[p.length - 1]) ? p.pop() : ''
@@ -320,7 +333,7 @@
         recent.push({ when: m[1], at: NaN, agent: str(m[2]), text: m[3] })
       }
     }
-    return isFinite(lastAt) ? { lastAt, stale, staleMin, test, media, thumb, recent, uploadError } : null
+    return isFinite(lastAt) || none ? { lastAt, now, commit, tasks, stale, staleMin, test, media, thumb, recent, uploadError } : null
   }
   // (v1.10) 영상 만들기 — 스냅숏 videoReq { state, at, note } · 시트 「영상 만들기」 칸(있음 · N편 / 없음 / <상태> · <시각>[ · <메모>])
   const VR_STATES = ['요청됨', '만드는 중', '못 만듦']
@@ -711,15 +724,35 @@
       p.media.count > 1 ? el('span', { class: 'kc-vt-more', 'aria-hidden': 'true', text: '사진 · 영상 ' + p.media.count }) : null,
     ])
   }
-  // (v1.26) 카드의 「진행」 줄 — 마지막 움직임 N분 전 · 멈춘 듯 · 마지막 시험 · 사진 수(끝난 · 버린 카드에는 없음)
+  /* (v1.27 progress-readable) 카드 · 목록에 보이는 글 한 줄 — 「지금 하는 일」(에이전트가 쓴 설명 글) > 가지의 마지막 커밋 > 최근 일 > 「진행 기록 없음」.
+     구현 중이거나 방금(멈춘 듯 기준 안에) 움직인 change 만 — 검수 대기로 며칠 있는 카드가 옛 일을 「지금」이라 하지 않게. */
+  function pgNow(c) {
+    const p = c.progress
+    if (!p || stageOf(c.stage).end) return null
+    if (c.stage !== '구현 중' && !(Date.now() - p.lastAt < p.staleMin * 60000)) return null
+    if (p.now) return { kind: 'now', label: p.stale ? '멈추기 전' : '지금', text: p.now.text, at: p.now.at, agent: p.now.agent }
+    if (p.commit) return { kind: 'commit', label: '마지막 커밋', text: p.commit.subject, at: p.commit.at, agent: '' }
+    if (p.recent[0]) return { kind: 'recent', label: '최근', text: p.recent[0].text, at: p.lastAt, agent: p.recent[0].agent }
+    if (isFinite(p.lastAt)) return { kind: 'recent', label: '최근', text: '파일을 읽고 찾기만 했어요', at: p.lastAt, agent: '' } // 기록은 있음(읽기 · 찾기는 글로 남지 않음)
+    return { kind: 'none', label: '', text: '진행 기록 없음', at: NaN, agent: '' }
+  }
+  function nowLine(c, cls) {
+    const w = pgNow(c)
+    if (!w) return null
+    return el('span', { class: cls + (w.kind === 'none' ? ' none' : ''), 'data-now': w.kind, title: (w.label ? w.label + ' — ' : '') + w.text + (isFinite(w.at) ? ' · ' + fmtFull(w.at) : '') }, [
+      w.label ? el('b', { class: 'kc-now-k', text: w.label }) : null, w.label ? ' ' : null, w.text])
+  }
+  // (v1.26) 카드의 「진행」 줄 — 마지막 움직임 N분 전 · 멈춘 듯 · 마지막 시험(v1.27 — 결과를 알 때만) · 사진 수(끝난 · 버린 카드에는 없음)
   function progLine(c, st) {
     const p = c.progress
     if (!p || (st && st.end)) return null
-    const t = p.test
-    return el('span', { class: 'kc-prog' + (p.stale ? ' stale' : ''), 'data-progress': p.stale ? 'stale' : 'live',
-      title: '진행(훅) — 마지막 움직임 ' + fmtFull(p.lastAt) + (p.stale ? ' · ' + p.staleMin + '분 넘게 움직임 없음' : '') + (p.recent[0] ? ' · ' + p.recent[0].text : '') }, [
-      el('b', { class: 'kc-prog-k', text: '진행' }),
-      el('span', { class: 'kc-prog-when', 'data-t': p.lastAt, text: rel(p.lastAt) }),
+    const t = p.test && pgTestKind(p.test) !== 'wait' ? p.test : null
+    const live = isFinite(p.lastAt), at = live ? p.lastAt : p.commit ? p.commit.at : NaN // 훅 기록이 없으면 마지막 커밋 때
+    if (!isFinite(at)) return null
+    return el('span', { class: 'kc-prog' + (p.stale ? ' stale' : ''), 'data-progress': p.stale ? 'stale' : live ? 'live' : 'commit',
+      title: live ? '진행(훅) — 마지막 움직임 ' + fmtFull(p.lastAt) + (p.stale ? ' · ' + p.staleMin + '분 넘게 움직임 없음' : '') : '훅 기록 없음 — 마지막 커밋 ' + fmtFull(at) }, [
+      el('b', { class: 'kc-prog-k', text: live ? '진행' : '커밋' }),
+      el('span', { class: 'kc-prog-when', 'data-t': at, text: rel(at) }),
       p.stale ? el('span', { class: 'pill bad', 'data-stale': '1', text: '멈춘 듯' }) : null,
       t ? el('span', { class: 'pill ' + PG_PILL[pgTestKind(t)], 'data-test': pgTestKind(t), title: '마지막 시험 ' + t.cmd + ' · ' + t.state,
         text: '시험 ' + (t.ok ? '통과' : t.state.replace(/\(끝 코드 (\d+)\)/, ' $1')) }) : null,
@@ -732,6 +765,7 @@
       el('span', { class: 'mono kc-key', text: c.key, title: c.key }),
       el('span', { class: 'kc-title', text: c.title || c.name }),
       failLine(c),
+      nowLine(c, 'kc-now'), // (v1.27) 지금 하는 일(두 줄까지)
       progLine(c, st), // (v1.26)
       el('span', { class: 'kc-meta' }, [
         el('span', { class: 'kc-when', 'data-t': c.updatedAt, title: '바뀐 때 ' + fmtFull(c.updatedAt), text: rel(c.updatedAt) }),
@@ -820,13 +854,14 @@
       el('span', { class: 'lv-main' }, [
         el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
         el('span', { class: 'lv-title', text: c.title || c.name }),
+        nowLine(c, 'lv-now'), // (v1.27)
         el('span', { class: 'lv-meta' }, [
           el('span', null, '저장소 ' + (c.repo || c.repoShort)),
           el('span', { title: fmtFull(c.updatedAt), 'data-t': c.updatedAt, 'data-pre': '바뀐 때 ' }, '바뀐 때 ' + rel(c.updatedAt)),
           c.createdDay ? el('span', { title: fmtDay(c.createdAt) }, '만든 때 ' + relDay(c.createdAt))
             : el('span', { title: fmtFull(c.createdAt), 'data-t': c.createdAt, 'data-pre': '만든 때 ' }, '만든 때 ' + rel(c.createdAt)),
           c.tasks ? el('span', null, ['진행 ', meter(c.tasks)]) : null,
-          c.progress && !st.end ? el('span', { class: c.progress.stale ? 'lv-prog stale' : 'lv-prog', title: fmtFull(c.progress.lastAt), 'data-t': c.progress.lastAt, 'data-pre': c.progress.stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ' },
+          c.progress && isFinite(c.progress.lastAt) && !st.end ? el('span', { class: c.progress.stale ? 'lv-prog stale' : 'lv-prog', title: fmtFull(c.progress.lastAt), 'data-t': c.progress.lastAt, 'data-pre': c.progress.stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ' },
             (c.progress.stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ') + rel(c.progress.lastAt)) : null, // (v1.26)
           c.videos.length ? el('span', null, ['영상 ', el('b', { class: 'num', text: String(c.videos.length) })]) : null,
           c.branch ? el('span', { class: 'mono' }, c.branch) : null,
@@ -889,8 +924,14 @@
     const box = el('div', { class: 'pg-box', 'data-pg-box': c.key })
     const dl = el('dl', { class: 'kv pg-kv' })
     const put = (k, v) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', null, v)) }
-    put('마지막 움직임', [el('span', { 'data-t': p.lastAt, 'data-pre': '', text: rel(p.lastAt) }), el('span', { class: 'faint small', text: ' · ' + fmtFull(p.lastAt) }),
+    const w = p.now
+    if (w) put(p.stale ? '멈추기 전' : c.stage === '구현 중' ? '지금 하는 일' : '마지막으로 한 일', [el('span', { class: 'pg-now', text: w.text }), w.agent ? el('span', { class: 'pill pg-agent', title: '서브 에이전트', text: w.agent }) : null,
+      el('span', { class: 'faint small', 'data-t': w.at, 'data-pre': ' · ', text: ' · ' + rel(w.at) })])
+    if (!isFinite(p.lastAt)) put('마지막 움직임', '진행 기록 없음')
+    else put('마지막 움직임', [el('span', { 'data-t': p.lastAt, 'data-pre': '', text: rel(p.lastAt) }), el('span', { class: 'faint small', text: ' · ' + fmtFull(p.lastAt) }),
       p.stale ? el('span', { class: 'pill bad pg-stale', 'data-stale': '1', text: '멈춘 듯 — ' + p.staleMin + '분 넘게 움직임 없음' }) : null])
+    if (p.commit) put('마지막 커밋', [p.commit.subject, el('span', { class: 'faint small', text: ' · ' + fmtFull(p.commit.at) })])
+    if (p.tasks) put('할 일 체크', p.tasks.done + ' / ' + p.tasks.total)
     if (p.test) put('마지막 시험', [el('span', { class: 'mono', text: p.test.cmd }), ' ',
       el('span', { class: 'pill ' + PG_PILL[pgTestKind(p.test)], 'data-test': pgTestKind(p.test), text: p.test.state }),
       isFinite(p.test.at) ? el('span', { class: 'faint small', text: ' · ' + fmtFull(p.test.at) }) : null])
@@ -913,7 +954,7 @@
         el('span', { class: 'pg-text', text: r.text }),
       ]))))
     }
-    box.appendChild(el('p', { class: 'faint small pg-note', text: '구현 에이전트가 도구를 쓸 때마다 훅이 도구 · 경로 · 끝 코드만 남겨요(명령 전체 · 파일 내용은 남기지 않음). 사진은 10분에 한 번 묶어 드라이브 첨부 폴더에 올려요.' }))
+    box.appendChild(el('p', { class: 'faint small pg-note', text: !isFinite(p.lastAt) ? '이 change 작업 트리에서 훅이 남긴 기록이 아직 없어요 — 커밋과 할 일 체크만 보여요.' : '구현 에이전트가 도구를 쓸 때마다 훅이 도구 · 경로 · 끝 코드와 에이전트가 쓴 짧은 설명만 남겨요(명령 전체 · 파일 내용은 남기지 않음). 사진은 10분에 한 번 묶어 드라이브 첨부 폴더에 올려요.' }))
     return box
   }
   // (v1.6) 반영 목록 — Accept 전에는 「할 일」, Accept 가 진행되면 걸음마다 상태(수집기 action 이 고정한 목록)
@@ -2190,7 +2231,7 @@
     $('nrText').placeholder = RS_PH
     $('nrRsSub').textContent = c.key + ' — 우려 · 질문을 보내면 작업자가 조사해 research/ 에 「가능 · 조건부 가능 · 불가」 보고서를 남겨요'
     document.querySelector('.nr-drawer').classList.add('nr-research')
-    NR.open = true
+    S.touched = NR.open = true
     pushLayer('new', () => closeNew(true)) // (뒤로 가기 = 닫기)
     NR.opener = opener || null
     $('toast').hidden = true
@@ -2221,7 +2262,7 @@
   const nrWhy = () => (NR.scout ? scoutReqWhy() : NR.research ? researchWhy(findChange(NR.research)) : newWhy()) // (v1.14 조사 요청)
   function openNew(opener, opt) {
     if (NR.open || (newWhy() && !mcAllowed())) return
-    NR.open = true
+    S.touched = NR.open = true
     pushLayer('new', () => closeNew(true)) // (뒤로 가기 = 닫기)
     NR.opener = opener || null
     $('toast').hidden = true
@@ -4731,7 +4772,7 @@
     $('nrLinks').value = d.links || ''
     $('nrText').placeholder = SCOUT_REQ_PH
     document.querySelector('.nr-drawer').classList.add('nr-research', 'nr-scout')
-    NR.open = true
+    S.touched = NR.open = true
     pushLayer('new', () => closeNew(true)) // (뒤로 가기 = 닫기)
     NR.opener = opener || null
     $('toast').hidden = true
@@ -6089,6 +6130,35 @@
   setInterval(() => { if (S.readOk) { renderHeader(); tick() } }, 20000)
   setInterval(pollQueues, QUEUE_MS) // (v1.8) 「승인 요청」 · 「질문」만 — 숨은 탭은 알림을 켠 때만
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.preview && Date.now() - S.lastRead > REFRESH_MS) load() })
+  /* (v1.27 progress-readable) 열어 둔 탭은 데이터만 다시 읽고 코드는 옛 판 그대로였다 — 배포판 옆 version.json 의 판 번호를 5분마다 · 다시 볼 때
+     견주어 다르면: 숨은 탭이고 쓰던 것이 없으면 스스로 새로 고침, 아니면 「새로 고침」 띠. 같은 판으로는 10분에 한 번만 스스로 다시 연다(CDN 이
+     옛 페이지를 줄 때 되풀이하지 않게). */
+  const BUILD = str(CFG.build)
+  let newBuild = ''
+  const editing = () => !!(S.open || NR.open || NR.sending || NR.voice || NR.files.length || (VO.rec && VO.rec.recorder) || document.querySelector('dialog[open]') || S.touched)
+  // 연 뒤로 무엇이든 적거나 붙였거나 요청 서랍을 연 탭은 스스로 새로 고치지 않는다(닫아 둔 서랍의 글 · 첨부는 메모리에만 있을 수 있음) — 띠만
+  for (const ev of ['input', 'change', 'drop', 'paste']) document.addEventListener(ev, () => { S.touched = true }, true)
+  function applyBuild() {
+    if (!newBuild) return
+    $('updateBar').hidden = false
+    if (!document.hidden || editing()) return
+    try {
+      const k = 'cb-build-tried', p = (sessionStorage.getItem(k) || '').split(' ')
+      if (p[0] === newBuild && Date.now() - +p[1] < 600000) return
+      sessionStorage.setItem(k, newBuild + ' ' + Date.now())
+    } catch (e) { return }
+    location.reload()
+  }
+  function checkBuild() {
+    if (!BUILD || newBuild) { applyBuild(); return }
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+      .then((v) => { if (v && str(v.build) && str(v.build) !== BUILD) { newBuild = str(v.build); applyBuild() } }).catch(() => {})
+  }
+  if (BUILD && !S.preview) {
+    $('updateBtn').addEventListener('click', () => location.reload())
+    setInterval(checkBuild, Number(window.CB_BUILD_MS) || 300000)
+    document.addEventListener('visibilitychange', checkBuild)
+  }
 
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
   window.__cb = { cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
