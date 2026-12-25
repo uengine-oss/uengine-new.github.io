@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>유엔진 소프트웨어 공장 한 번에 설치하기 — 유엔진 소프트웨어 공장 튜토리얼</title>
-<meta name="description" content="1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 [uengine-oss/software-factory](https://github.com/uengine-oss/software-factory)에 올려 두었습니다. 새 맥에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 실행해」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 14일 빈 폴더에서 이 한 줄로 실제로 진행한 과정을 따라갑니다. 앞 회차(12월 7일)에서 겪은 함정도 함께 적었습니다.">
+<meta name="description" content="1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 [uengine-oss/software-factory](https://github.com/uengine-oss/software-factory)에 올려 두었습니다. 새 컴퓨터(macOS · Linux · Windows)에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 실행해」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 14일 빈 폴더에서 이 한 줄로 실제로 진행한 과정을 따라갑니다. 앞 회차(12월 7일)에서 겪은 함정도 함께 적었습니다.">
 <link rel="canonical" href="https://www.uengine.org/docs/ai-dev-pipeline/bootstrap.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="유엔진 소프트웨어 공장 한 번에 설치하기 — 유엔진 소프트웨어 공장 튜토리얼">
-<meta property="og:description" content="1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 [uengine-oss/software-factory](https://github.com/uengine-oss/software-factory)에 올려 두었습니다. 새 맥에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 실행해」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 14일 빈 폴더에서 이 한 줄로 실제로 진행한 과정을 따라갑니다. 앞 회차(12월 7일)에서 겪은 함정도 함께 적었습니다.">
+<meta property="og:description" content="1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 [uengine-oss/software-factory](https://github.com/uengine-oss/software-factory)에 올려 두었습니다. 새 컴퓨터(macOS · Linux · Windows)에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 실행해」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 14일 빈 폴더에서 이 한 줄로 실제로 진행한 과정을 따라갑니다. 앞 회차(12월 7일)에서 겪은 함정도 함께 적었습니다.">
 <meta property="og:url" content="https://www.uengine.org/docs/ai-dev-pipeline/bootstrap.html">
 <meta property="og:image" content="https://www.uengine.org/docs/ai-dev-pipeline/img/overview.webp">
 <link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
@@ -72,16 +72,17 @@
     <h1>유엔진 소프트웨어 공장 한 번에 설치하기</h1>
     <article>
 <blockquote>
-<p>1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 <a href="https://github.com/uengine-oss/software-factory">uengine-oss/software-factory</a>에 올려 두었습니다. 새 맥에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 실행해」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 14일 빈 폴더에서 이 한 줄로 실제로 진행한 과정을 따라갑니다. 앞 회차(12월 7일)에서 겪은 함정도 함께 적었습니다.</p>
+<p>1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 <a href="https://github.com/uengine-oss/software-factory">uengine-oss/software-factory</a>에 올려 두었습니다. 새 컴퓨터(macOS · Linux · Windows)에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 실행해」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 14일 빈 폴더에서 이 한 줄로 실제로 진행한 과정을 따라갑니다. 앞 회차(12월 7일)에서 겪은 함정도 함께 적었습니다.</p>
 </blockquote>
 <div class="video"><iframe src="https://www.youtube.com/embed/9i_ylIds00s" title="유엔진 소프트웨어 공장 한 번에 설치하기 — 영상 4:28" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 <h2 id="설치-기록과-현재-버전의-차이">설치 기록과 현재 버전의 차이<a class="anchor" href="#설치-기록과-현재-버전의-차이" title="Permanent link">#</a></h2>
-<p>아래 대화와 화면은 <code>91618ba</code>에서 실행한 당시 기록입니다. 이후 템플릿에서 다음 다섯 가지를 고쳤습니다. 예전 기록의 숫자와 문구는 그대로 두었으므로, 지금 설치할 때의 보고와 다를 수 있습니다. 영상도 수정 전 회차입니다.</p>
+<p>아래 대화와 화면은 <code>91618ba</code>에서 실행한 당시 기록입니다. 이후 템플릿에서 다음 여섯 가지를 고쳤습니다. 예전 기록의 숫자와 문구는 그대로 두었으므로, 지금 설치할 때의 보고와 다를 수 있습니다. 영상도 수정 전 회차입니다.</p>
 <ul>
 <li><strong>파이썬 경고:</strong> PATH의 파이썬이 깨져 있어도 다른 파이썬으로 점검을 끝낼 수 있으면 [경고]로 알립니다. 이 경고만으로 종료 코드가 1이 되지는 않습니다. 시스템 수리는 사람이 하고, 작업 공간 명령은 정상 파이썬으로 실행합니다.</li>
 <li><strong>자리표시자 개수:</strong> doctor와 치환 도구가 같은 파일 범위를 셉니다. <code>.env</code> · 토큰과 상태 폴더 · 설명용 견본 · 시험 파일은 집계와 치환에서 제외합니다. <code>--write</code> 실행 전후 개수도 표시합니다.</li>
 <li><strong>시트 주소 숨김:</strong> 수집기 · launchd 상태 · doctor · 설치와 재시작 보고에는 시트 연결 여부만 표시합니다. 「시트 열어 줘」라고 요청하면 주소를 출력하지 않고 브라우저에서 엽니다. 녹화할 때는 시트를 열지 않습니다.</li>
 <li><strong>빈 화면 정렬:</strong> 열린 change가 없으면 안내 문구가 화면 가운데에 표시됩니다. change 열 열 개의 너비가 빈 화면에 남던 문제를 고쳤습니다.</li>
+<li><strong>운영체제(2026-12-19):</strong> Linux · WSL2 · Windows에서도 설치하고 실행합니다. 1분마다 도는 수집기는 <code>schedule.py install</code>이 운영체제에 맞게 등록합니다(macOS launchd · Linux systemd 사용자 타이머 또는 crontab · Windows 작업 스케줄러 — 옛 이름 <code>launchd.py</code>도 그대로 동작). 메모리 씨앗은 Windows에서도 Claude Code가 읽는 폴더(<code>C--Users-…</code>)에 복사합니다. 순서는 아래 「운영체제별 설치 순서」에 있습니다.</li>
 <li><strong>미리 보기 주소 유지:</strong> <code>install/preview.py</code>가 작업 공간별 포트를 저장하고 서버를 재사용합니다. 기본 포트는 8791이며 다른 서버가 쓰고 있으면 충돌을 알립니다. 그때만 다른 포트를 지정하면 이후에도 그 포트를 씁니다.</li>
 </ul>
 <h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
@@ -122,7 +123,7 @@
 </tr>
 </tbody>
 </table>
-<p>템플릿은 공개 저장소가 아닙니다. 도입하는 회사에 따로 열어 줍니다. 이 장은 템플릿을 받은 회사가 어떤 과정을 거치는지, 그 과정에서 사람이 맡을 일은 무엇인지 보여 줍니다.</p>
+<p>템플릿은 공개 저장소입니다. 어느 회사든 받아서 설치할 수 있습니다. 이 장은 템플릿을 받은 회사가 어떤 과정을 거치는지, 그 과정에서 사람이 맡을 일은 무엇인지 보여 줍니다.</p>
 <p>설치를 한 번에 맡길 수 있는 까닭은 설치 절차 자체가 스킬(<code>software-factory</code>)로 들어 있기 때문입니다. 스킬은 단계마다 「사람이 할 일」과 「Claude가 할 일」을 나눠 두고, 이미 끝난 단계는 건너뜁니다. 그래서 중간에 멈췄다가 다시 「소프트웨어 공장 설치해 줘」라고 해도 이어서 진행하고, 다 된 폴더에서는 재시작만 합니다.</p>
 <table>
 <thead>
@@ -171,7 +172,7 @@
 <tr>
 <td>7 1분마다</td>
 <td>—</td>
-<td>launchd 등록 · 상태 확인</td>
+<td>주기 실행 등록(macOS launchd · Linux systemd 타이머 또는 crontab · Windows 작업 스케줄러) · 상태 확인</td>
 </tr>
 <tr>
 <td>8 대시보드</td>
@@ -191,7 +192,7 @@
 </tbody>
 </table>
 <h2 id="한-줄로-설치하기-설치-혹은-재시작">한 줄로 설치하기 — 설치 혹은 재시작<a class="anchor" href="#한-줄로-설치하기-설치-혹은-재시작" title="Permanent link">#</a></h2>
-<p>맥의 터미널에 아래 한 줄을 붙여 넣으면 저장소를 받고, 그 폴더에서 Claude Code를 열어 「소프트웨어 공장 설치해 줘」라는 요청까지 한 번에 보냅니다. 템플릿은 비공개 저장소이므로 접근 권한이 있는 GitHub 계정(<code>gh auth login</code>)을 사용해야 합니다. 터미널이 낯설면 Claude 창에 이 줄을 그대로 붙여 넣어도 됩니다.</p>
+<p>터미널(macOS · Linux · Windows는 WSL2의 Ubuntu 창)에 아래 한 줄을 붙여 넣으면 저장소를 받고, 그 폴더에서 Claude Code를 열어 「소프트웨어 공장 설치해 줘」라는 요청까지 한 번에 보냅니다. 템플릿은 공개 저장소이므로 GitHub 로그인 없이 받을 수 있습니다(PR · CI를 쓰려면 나중에 <code>gh auth login</code>). 터미널이 낯설면 Claude 창에 이 줄을 그대로 붙여 넣어도 됩니다.</p>
 <div class="hl"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/uengine-oss/software-factory.git<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>software-factory<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span><span class="o">&amp;&amp;</span><span class="w"> </span>claude<span class="w"> </span><span class="s2">&quot;소프트웨어 공장 설치해 줘&quot;</span>
@@ -212,7 +213,7 @@
 </tr>
 <tr>
 <td><strong>이미 설치됨</strong></td>
-<td>묻지 않고 <strong>재시작</strong>만 합니다 — 1분마다 실행되는 수집기를 다시 시작하고(<code>launchd.py install</code>), 이 창에서 감시(<code>watch.sh</code>)를 실행한 뒤, 대시보드 주소를 알려 줍니다</td>
+<td>묻지 않고 <strong>재시작</strong>만 합니다 — 1분마다 실행되는 수집기를 다시 시작하고(<code>schedule.py install</code>), 이 창에서 감시(<code>watch.sh</code>)를 실행한 뒤, 대시보드 주소를 알려 줍니다</td>
 </tr>
 </tbody>
 </table>
@@ -221,6 +222,88 @@
 </code></pre></div>
 
 <p>기존 문구인 「소프트웨어 공장 열어 줘」도 그대로 쓸 수 있습니다. 아래 실습 기록의 저장소 이름과 스킬 이름은 현재 명칭으로 맞췄습니다. 영상과 화면에는 이전 이름이 보일 수 있습니다.</p>
+<h3 id="운영체제별-설치-순서">운영체제별 설치 순서<a class="anchor" href="#운영체제별-설치-순서" title="Permanent link">#</a></h3>
+<p>준비물은 운영체제마다 다르지만, 받은 뒤 「소프트웨어 공장 설치해 줘」부터는 같습니다. 꼭 필요한 것은 Claude Code · git 2.38 이상 · Node 20 이상 · Python 3.9 이상 · openspec CLI입니다.</p>
+<table>
+<thead>
+<tr>
+<th>운영체제</th>
+<th>준비와 설치</th>
+<th>1분마다 도는 수집기</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows — <strong>WSL2(권장)</strong></td>
+<td>아래 ① — Ubuntu 창에서 Linux와 똑같이</td>
+<td>systemd 타이머 또는 crontab</td>
+</tr>
+<tr>
+<td>Windows — PowerShell 직접(대안)</td>
+<td>아래 ② — <code>install.ps1</code></td>
+<td>작업 스케줄러</td>
+</tr>
+<tr>
+<td>Linux(Ubuntu · Debian)</td>
+<td>아래 ③ — apt와 NodeSource</td>
+<td>systemd 타이머, 없으면 crontab</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>아래 ④ — Homebrew</td>
+<td>launchd</td>
+</tr>
+</tbody>
+</table>
+<ol class="steps">
+<li>
+<p><strong>Windows는 WSL2를 먼저 고릅니다.</strong> Ubuntu 창 안에서는 macOS · Linux와 같은 스크립트가 그대로 돌아 막히는 곳이 가장 적습니다. 처음 한 번만 PowerShell을 「관리자로 실행」해 WSL을 설치합니다.</p>
+<div class="hl"><pre><span></span><code><span class="n">wsl</span> <span class="p">-</span><span class="n">-install</span> <span class="n">-d</span> <span class="n">Ubuntu</span>
+</code></pre></div>
+
+<p>다시 시작하라고 하면 다시 시작하고, 열린 Ubuntu 창에서 리눅스 사용자 이름과 비밀번호를 만듭니다(사람 몫). 그 뒤 Ubuntu 창에서 Linux 줄대로 준비물을 설치하고 위 한 줄을 붙여 넣습니다. 저장소는 <code>~/work</code>처럼 리눅스 홈에 둡니다. Windows 드라이브(<code>/mnt/c/…</code>) 아래는 느리고 실행 권한과 줄바꿈이 꼬입니다.</p>
+<div class="admonition note">
+<p class="admonition-title">사람이 할 일 — WSL을 계속 켜 두기</p>
+<p><strong>무엇을:</strong> 일하는 동안 Ubuntu 창(또는 그 안의 Claude Code)을 열어 둡니다. <strong>왜:</strong> Windows는 WSL 창을 모두 닫으면 잠시 뒤 WSL을 멈춥니다. 그동안에는 1분마다 도는 수집기도 쉬고, 대시보드에서 누른 일은 시트에 쌓였다가 다시 켜면 처리됩니다. 수집기를 systemd 타이머로 돌리려면 Ubuntu에서 systemd를 켭니다(<code>/etc/wsl.conf</code>의 <code>[boot]</code> <code>systemd=true</code> → PowerShell <code>wsl --shutdown</code> 뒤 다시 열기). 켜지 않으면 crontab으로 돌고, 창을 열 때마다 <code>sudo service cron start</code>가 필요합니다.</p>
+</div>
+</li>
+<li>
+<p><strong>WSL을 쓸 수 없으면 PowerShell로 직접 설치합니다.</strong> <code>install.ps1</code>이 <code>install.sh</code>와 같은 여섯 단계(준비물 · 메모리 씨앗 · 영상 도구 · <code>.env</code> · 상태 폴더 · 저장소 목록 견본)를 진행합니다. 이 길은 GitHub Actions의 Windows(Windows PowerShell 5.1)에서 <code>install.ps1</code> → 점검(<code>doctor.ps1</code>) → 수집기 시험 → 작업 스케줄러 등록 · 한 회차 실행 · 해제까지 처음부터 끝까지 확인했습니다(2026-12-19). WSL2 길은 같은 Ubuntu 컨테이너에서 설치부터 1분마다 실행까지 확인했습니다.</p>
+<div class="hl"><pre><span></span><code><span class="n">winget</span> <span class="n">install</span> <span class="n">Git</span><span class="p">.</span><span class="n">Git</span> <span class="n">OpenJS</span><span class="p">.</span><span class="n">NodeJS</span><span class="p">.</span><span class="n">LTS</span> <span class="n">Python</span><span class="p">.</span><span class="n">Python</span><span class="p">.</span><span class="n">3</span><span class="p">.</span><span class="n">12</span> <span class="n">GitHub</span><span class="p">.</span><span class="nb">cli</span>
+<span class="c"># 새 PowerShell 창을 연다(PATH 반영)</span>
+<span class="n">npm</span> <span class="n">i</span> <span class="n">-g</span> <span class="nv">@fission</span><span class="n">-ai</span><span class="p">/</span><span class="n">openspec</span>
+<span class="nb">irm </span><span class="n">https</span><span class="p">://</span><span class="n">claude</span><span class="p">.</span><span class="n">ai</span><span class="p">/</span><span class="n">install</span><span class="p">.</span><span class="n">ps1</span> <span class="p">|</span> <span class="nb">iex</span>
+<span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">uengine-oss</span><span class="p">/</span><span class="n">software-factory</span><span class="p">.</span><span class="n">git</span>
+<span class="nb">cd </span><span class="n">software-factory</span>
+<span class="n">powershell</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="n">install</span><span class="p">\</span><span class="n">install</span><span class="p">.</span><span class="n">ps1</span>
+<span class="n">claude</span> <span class="s2">&quot;소프트웨어 공장 설치해 줘&quot;</span>
+</code></pre></div>
+
+<p>Windows에서는 <code>python3</code> 대신 <code>python</code>(또는 <code>py -3</code>)으로 부르고, 점검은 <code>install\doctor.ps1</code>입니다. 수집기는 작업 스케줄러에 등록되며 창 없이(<code>pythonw</code>) 로그온한 동안 1분마다 돕니다. 메모리 씨앗은 Claude Code가 읽는 <code>%USERPROFILE%\.claude\projects\C--Users-…\memory</code>에 복사됩니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">PowerShell 직접 설치에서 Git Bash가 있어야 하는 것</p>
+<p>change 도구(<code>.sh</code> — change 만들기 · 검수 요청 · 승인 요청 · 질문), 감시(<code>watch.sh</code> — Claude Code의 Monitor 도구), 세션 시작 훅(<code>.env</code> 설정값 넘기기)은 Git for Windows의 Git Bash로 돕니다. Git for Windows를 설치하면(<code>winget install Git.Git</code>) git과 Git Bash가 함께 깔립니다. 버림 change의 작업 트리 자동 정리는 Windows에서 쓰는 중인 프로세스를 확인할 수 없어 하지 않습니다(사람이 지우거나 WSL2를 씁니다).</p>
+</div>
+</li>
+<li>
+<p><strong>Linux는 apt로 준비물을 깔고 위 한 줄을 그대로 씁니다.</strong> Node는 20 이상이어야 하므로 apt 기본판(18) 대신 NodeSource에서 받습니다.</p>
+<div class="hl"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>git<span class="w"> </span>python3<span class="w"> </span>curl<span class="w"> </span>cron<span class="w"> </span>gh
+curl<span class="w"> </span>-fsSL<span class="w"> </span>https://deb.nodesource.com/setup_22.x<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>-E<span class="w"> </span>bash<span class="w"> </span>-<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>nodejs
+mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>prefix<span class="w"> </span>~/.local<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>i<span class="w"> </span>-g<span class="w"> </span>@fission-ai/openspec
+curl<span class="w"> </span>-fsSL<span class="w"> </span>https://claude.ai/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash
+</code></pre></div>
+
+<p>수집기는 사용자 systemd가 돌면 타이머(<code>~/.config/systemd/user/&lt;라벨&gt;.timer</code>)로, 없으면 crontab 한 줄(<code># changeboard:&lt;라벨&gt;</code>)로 1분마다 돕니다. 로그아웃한 뒤에도 돌리려면 <code>loginctl enable-linger $USER</code>를 실행합니다. git은 2.38 이상이어야 원격 없는 저장소의 Accept(충돌 미리 보기)가 됩니다.</p>
+</li>
+<li>
+<p><strong>macOS는 Homebrew로 준비물을 깔고 위 한 줄을 씁니다.</strong> 아래 「따라 하기」가 macOS에서 진행한 회차입니다. 수집기는 launchd(<code>~/Library/LaunchAgents/&lt;라벨&gt;.plist</code>)로 돕니다.</p>
+<div class="hl"><pre><span></span><code>brew<span class="w"> </span>install<span class="w"> </span>git<span class="w"> </span>node<span class="w"> </span>python<span class="w"> </span>gh
+npm<span class="w"> </span>i<span class="w"> </span>-g<span class="w"> </span>@fission-ai/openspec
+curl<span class="w"> </span>-fsSL<span class="w"> </span>https://claude.ai/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash
+</code></pre></div>
+
+</li>
+</ol>
 <p>2026년 12월 14일 빈 폴더에서 이 한 줄로 끝까지 진행해 보니, 한 줄을 넣고 설치가 끝나기까지 약 2분 45초가 걸렸습니다(사람이 값을 입력한 시간 포함). 창을 닫고 새 창에서 「소프트웨어 공장 열어 줘」라고 하자 28초 만에 묻지 않고 다시 띄웠습니다. 아래 「따라 하기」가 그 회차입니다.</p>
 <h2 id="따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기<a class="anchor" href="#따라-하기-①-말로-시키기" title="Permanent link">#</a></h2>
 <p>아래는 2026-12-14에 Claude Code 2.1.341(Opus 5.5, 노력 수준 medium, 자동 모드)로 빈 폴더 <code>/Users/Shared/ax-bootstrap-1214/work</code>에서 위의 한 줄부터 실제로 진행한 회차입니다. 템플릿은 main 가지(<code>91618ba</code>)입니다. 회사는 가상의 「예시회사」(GitHub 조직 <code>example-org</code>)이고, 지켜볼 저장소는 같은 폴더에 미리 만들어 둔 이 교재의 실습 저장소 notes-app(원격 없음)입니다. 화면에 나온 글은 줄이고 본문 폭에 맞게 줄을 나눴으며(화면의 표는 목록으로), 시트 주소는 가렸습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</p>
@@ -572,8 +655,41 @@ CHANGEBOARD_CLIENT_ID=&lt;…&gt;
 </code></pre></div>
 
 <p><code>short</code>는 change key의 앞부분(<code>notes/&lt;change 이름&gt;</code>)이고, <code>repo</code>가 <code>null</code>이면 원격이 없는 저장소이므로 Accept할 때 PR 없이 로컬 main에 병합합니다. 원격 저장소라면 <code>"example-org/notes-app"</code>처럼 적고, PR · CI · <code>gh</code>를 씁니다. 형식과 단계 계산은 <a href="change-board.html">12장</a>에 있습니다.</p>
-<h3 id="launchd">launchd<a class="anchor" href="#launchd" title="Permanent link">#</a></h3>
-<p>수집기는 <code>~/Library/LaunchAgents/&lt;라벨&gt;.plist</code>로 1분마다 실행됩니다. Claude Code 창을 닫아도 계속 돌고, 「소프트웨어 공장 실행해」는 이를 다시 써서 올립니다(멈췄던 것도 다시 뜹니다). 「수집기 상태 보여 줘」라고 하면 Claude가 <code>launchd.py status</code>로 등록 여부 · 마지막 스냅숏이 몇 초 전인지 · 시트 연결 여부를 보여 줍니다. 현재 버전은 시트 주소를 출력하지 않습니다. 시험을 마치고 수집기를 내릴 때는 <code>launchd.py uninstall</code>을 씁니다. 이 회차에서도 녹화를 마친 뒤 같은 방법으로 수집기를 내렸습니다. 리눅스라면 cron 한 줄로 대신합니다.</p>
+<h3 id="1분마다-도는-수집기launchd-systemd-crontab-작업-스케줄러">1분마다 도는 수집기(launchd · systemd · crontab · 작업 스케줄러)<a class="anchor" href="#1분마다-도는-수집기launchd-systemd-crontab-작업-스케줄러" title="Permanent link">#</a></h3>
+<p>macOS에서는 수집기가 <code>~/Library/LaunchAgents/&lt;라벨&gt;.plist</code>로 1분마다 실행됩니다. Claude Code 창을 닫아도 계속 돌고, 「소프트웨어 공장 실행해」는 이를 다시 써서 올립니다(멈췄던 것도 다시 뜹니다). 「수집기 상태 보여 줘」라고 하면 Claude가 <code>schedule.py status</code>로 등록 여부 · 마지막 스냅숏이 몇 초 전인지 · 시트 연결 여부를 보여 줍니다. 현재 버전은 시트 주소를 출력하지 않습니다. 시험을 마치고 수집기를 내릴 때는 <code>schedule.py uninstall</code>을 씁니다. 이 회차에서도 녹화를 마친 뒤 같은 방법으로 수집기를 내렸습니다(당시 이름은 <code>launchd.py</code> — 지금도 같은 명령으로 동작합니다).</p>
+<p>다른 운영체제에서는 같은 명령이 그 운영체제의 방법으로 등록합니다.</p>
+<table>
+<thead>
+<tr>
+<th>운영체제</th>
+<th>등록되는 것</th>
+<th>알아 둘 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>macOS</td>
+<td>launchd 사용자 작업</td>
+<td>맥이 잠자면 쉬었다가 깨면 이어 돕니다</td>
+</tr>
+<tr>
+<td>Linux · WSL2(systemd 켬)</td>
+<td>systemd 사용자 타이머(<code>&lt;라벨&gt;.timer</code> · <code>.service</code>)</td>
+<td>로그아웃 뒤에도 돌리려면 <code>loginctl enable-linger $USER</code></td>
+</tr>
+<tr>
+<td>Linux · WSL2(systemd 없음)</td>
+<td>crontab 한 줄(끝에 <code># changeboard:&lt;라벨&gt;</code>)</td>
+<td>cron 데몬이 돌아야 합니다(<code>sudo service cron start</code>)</td>
+</tr>
+<tr>
+<td>Windows(PowerShell)</td>
+<td>작업 스케줄러 작업(이름 = 라벨)</td>
+<td>창 없이(<code>pythonw</code>) 로그온한 동안 돌고, 노트북 배터리에서도 돕니다</td>
+</tr>
+</tbody>
+</table>
+<p>등록할 방법이 없는 곳(컨테이너 등)에서는 창을 열어 둔 동안만 <code>schedule.py loop</code>로 돌립니다.</p>
 <h3 id="시트">시트<a class="anchor" href="#시트" title="Permanent link">#</a></h3>
 <p>첫 회차에 수집기가 <code>CHANGEBOARD_SHEET_TITLE</code>을 제목으로 시트를 만듭니다. 이 회차의 시트 제목은 「예시회사 소프트웨어 공장 — 시험」입니다(따로 정하지 않으면 회사 값을 넣은 「&lt;회사 이름&gt; 소프트웨어 공장」). 탭과 그 뜻은 <a href="change-board.html">12장</a>과 같고, v1.8부터 「승인 요청」 · 「질문」 탭이 추가됐습니다. 시트 ID는 커밋하지 않습니다. 현재 버전은 설치 · 다시 열기 보고와 수집기 출력에 시트 주소를 표시하지 않습니다. 시트를 열려면 「시트 열어 줘」라고 말합니다. <code>python3 install/open-sheet.py</code>가 주소를 출력하지 않고 브라우저에서 엽니다. 아래 설치 기록의 시트 주소는 가려 두었습니다.</p>
 <h2 id="자주-겪는-함정">자주 겪는 함정<a class="anchor" href="#자주-겪는-함정" title="Permanent link">#</a></h2>
@@ -663,6 +779,26 @@ CHANGEBOARD_CLIENT_ID=&lt;…&gt;
 <td>커밋 전에 바뀐 파일을 확인하고, 원하지 않는 변경은 말로 요청해 되돌립니다</td>
 </tr>
 <tr>
+<td>(다른 회사 사전 점검 12-18) Windows에서 <code>install.sh</code>가 <code>$'\r': command not found</code>로 멈춤</td>
+<td><code>.gitattributes</code>가 없어 <code>core.autocrlf</code>가 <code>.sh</code>를 CRLF로 받음</td>
+<td>고침(12-19) — <code>.gitattributes</code>로 <code>.sh</code> · <code>.py</code>는 LF, <code>.ps1</code>은 CRLF로 고정했습니다. 예전에 받은 폴더는 <code>git rm -r --cached -q . &amp;&amp; git reset --hard</code>로 다시 받습니다</td>
+</tr>
+<tr>
+<td>(12-18) Windows에서 메모리 씨앗 45개가 엉뚱한 폴더(<code>-c-Users-…</code>)에 복사됨</td>
+<td>Git Bash 경로(<code>/c/Users/…</code>)로 이름을 계산함. Claude Code는 <code>C--Users-…</code>를 씀</td>
+<td>고침(12-19) — 설치가 Claude Code와 같은 규칙으로 계산합니다(Windows 경로 · 저장소 기준 · <code>CLAUDE_CONFIG_DIR</code>)</td>
+</tr>
+<tr>
+<td>(12-18) Windows · Linux에서 수집기 1분마다를 손으로 등록해야 함 · Windows에서 <code>import fcntl</code> 오류</td>
+<td>launchd 전용 · 맥 전용 파일 잠금</td>
+<td>고침(12-19) — <code>schedule.py install</code>이 systemd 타이머 · crontab · 작업 스케줄러로 등록하고, 파일 잠금은 운영체제마다 맞는 방법을 씁니다</td>
+</tr>
+<tr>
+<td>(12-18) Linux(git 2.39 · lsof 없음)에서 수집기 시험 14건 실패</td>
+<td>git 2.40부터 있는 <code>merge-tree --quiet</code> · <code>lsof</code>에 기댐</td>
+<td>고침(12-19) — git 2.38 · 2.39는 <code>--quiet</code> 없이, <code>lsof</code>가 없으면 <code>/proc</code>로 확인합니다</td>
+</tr>
+<tr>
 <td>진행 메모가 영어로 나옴</td>
 <td>모델이 진행 중 짧은 메모(「Fresh install. …」 「Already installed → restart.」)를 영어로 쓰기도 함</td>
 <td>보고까지 영어로 바뀌면 「답은 한국어로 해 줘」라고 한 번 말합니다</td>
@@ -683,7 +819,7 @@ CHANGEBOARD_CLIENT_ID=&lt;…&gt;
     <nav class="pager"><a class="prev" href="index.html"><span>이전</span>시작하기</a><a class="next" href="evolution.html"><span>다음</span>일하는 방식이 자라 온 길</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 절차와 수치는 2026년 11~12월 uEngine이 Process GPT Lite와 소프트웨어 공장을 개발하며 실제로 쓴 Claude Code 환경을 바탕으로 했습니다. Claude Code 채팅 장면은 2026년 12월 6일 Claude Code 2.1.333(Opus 5.5)에게 지어낸 실습 저장소(example-org/notes-app)에서 실제로 말로 시켜 얻은 것이고(「한 번에 설치하기」 장은 2026년 12월 14일 빈 폴더에서 이식 템플릿을 한 줄로 받아 Claude Code 2.1.341(Opus 5.5)로 설치한 회차), 일부 명령 출력은 같은 실습의 앞선 회차에서 얻었습니다. 대시보드 화면은 지어낸 예시 데이터로 찍었습니다. 경로 · 계정 · 주소는 일반적인 예로 바꿨고, 사람 이름은 역할이나 지어낸 이름으로 바꿨습니다. 모델이 쓰는 문장은 실행할 때마다 달라질 수 있습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#설치-기록과-현재-버전의-차이">설치 기록과 현재 버전의 차이</a></li><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#한-줄로-설치하기-설치-혹은-재시작">한 줄로 설치하기 — 설치 혹은 재시작</a></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a></li><li><a href="#②-화면에서ui">② 화면에서(UI)</a></li><li><a href="#③-만들어진-것-읽기">③ 만들어진 것 읽기</a><ul><li><a href="#doctor-출력">doctor 출력</a></li><li><a href="#env">.env</a></li><li><a href="#reposjson-한-줄">repos.json 한 줄</a></li><li><a href="#launchd">launchd</a></li><li><a href="#시트">시트</a></li></ul></li><li><a href="#자주-겪는-함정">자주 겪는 함정</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#설치-기록과-현재-버전의-차이">설치 기록과 현재 버전의 차이</a></li><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#한-줄로-설치하기-설치-혹은-재시작">한 줄로 설치하기 — 설치 혹은 재시작</a><ul><li><a href="#운영체제별-설치-순서">운영체제별 설치 순서</a></li></ul></li><li><a href="#따라-하기-①-말로-시키기">따라 하기 ① 말로 시키기</a></li><li><a href="#②-화면에서ui">② 화면에서(UI)</a></li><li><a href="#③-만들어진-것-읽기">③ 만들어진 것 읽기</a><ul><li><a href="#doctor-출력">doctor 출력</a></li><li><a href="#env">.env</a></li><li><a href="#reposjson-한-줄">repos.json 한 줄</a></li><li><a href="#1분마다-도는-수집기launchd-systemd-crontab-작업-스케줄러">1분마다 도는 수집기(launchd · systemd · crontab · 작업 스케줄러)</a></li><li><a href="#시트">시트</a></li></ul></li><li><a href="#자주-겪는-함정">자주 겪는 함정</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>
