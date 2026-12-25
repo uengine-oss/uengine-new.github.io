@@ -1987,11 +1987,11 @@
     const b = $('newReqBtn')
     if (!b) return
     b.hidden = !S.readOk || S.preview || !(SRC && SRC.send)
-    const why = mcAllowed() ? '' : newWhy()
+    const why = newWhy()
     b.disabled = !!why
     b.title = why || '새 요청 — 글 · 음성 · 첨부를 시트 「받은 사건」에 한 줄로 보내요(저장소는 알아서 정해도 돼요)'
     b.setAttribute('data-why', why ? (S.write === false ? 'write' : 'role') : '')
-    if (NR.open) { $('mcSwitch').hidden = !mcAllowed(); fillNewFoot() }
+    if (NR.open) fillNewFoot()
   }
   function fillNewRepos() {
     const sel = $('nrRepo'), keep = sel.value
@@ -2071,22 +2071,20 @@
   }
   const nrWhy = () => (NR.scout ? scoutReqWhy() : NR.research ? researchWhy(findChange(NR.research)) : newWhy()) // (v1.14 조사 요청)
   function openNew(opener, opt) {
-    if (NR.open || (newWhy() && !mcAllowed())) return
+    if (newWhy() || NR.open) return
     NR.open = true
     pushLayer('new', () => closeNew(true)) // (뒤로 가기 = 닫기)
     NR.opener = opener || null
     $('toast').hidden = true
     fillNewRepos()
     loadDraft()
-    $('mcSwitch').hidden = !mcAllowed()
-    if (mcAllowed() && (newWhy() || opt?.maintenance)) mcStart(opt?.maintenance || 'open', opt?.item)
     renderNrFiles()
     renderVoice()
     nrMsg('')
     $('newDrawer').hidden = false
     document.body.style.overflow = 'hidden'
     fillNewFoot()
-    if (!(opt && opt.noFocus)) setTimeout(() => { $(NR.mc ? 'mcText' : 'nrText').focus() }, 30) // (되살려 저절로 열 때는 휴대폰 자판을 띄우지 않는다)
+    if (!(opt && opt.noFocus)) setTimeout(() => { $('nrText').focus() }, 30) // (되살려 저절로 열 때는 휴대폰 자판을 띄우지 않는다)
   }
   /* ── (2026-12-19 dashboard-resumable-upload) 새로 고침 · 다시 열기 뒤 — 이 기기에 남은 올리던 첨부를 서랍에 되살려 이어 올린다 ──
      휴대폰 브라우저는 뒤에 둔 탭을 지웠다가 돌아오면 다시 읽는다(안드로이드 크롬). 「보내기」를 누른 뒤 올리던 파일 · 음성은 sheets.js 가 IndexedDB 에
@@ -2130,9 +2128,7 @@
   }
   function closeNew(fromBack) {
     if (!NR.open) return
-    if (NR.mc?.busy) { nrMsg('접수가 끝나면 닫을 수 있습니다.'); return }
     if (fromBack !== true) popLayer('new')
-    if (NR.mc) mcEnd()
     // 녹음 중이면 멈추고 그 녹음은 남긴다(다시 열면 그대로) · 마이크를 묻는 중이면 그만둔다
     if (VO.rec && VO.rec.recorder) stopVoice()
     else if (VO.rec) { VO.rec = null; renderVoice() }
@@ -2154,7 +2150,6 @@
   function addFiles(list, opt) {
     const r = { added: [], over: 0 }
     if (!NR.open || NR.sending) return r
-    if (NR.mc) { nrMsg('유지보수 첨부는 파일 선택을 이용해 주세요.', true); return r }
     const pasted = !!(opt && opt.pasted), now = Date.now()
     Array.prototype.forEach.call(list || [], (f0) => {
       if (NR.files.length >= UP.MAX_FILES) { r.over++; return }
@@ -2221,7 +2216,7 @@
     }, 30)
   }
   function onPaste(e) {
-    if (NR.mc || !NR.open || NR.sending) return
+    if (!NR.open || NR.sending) return
     const cd = e.clipboardData
     if (!cd) return
     // 서랍 안(글 칸 · 링크 칸 · 단추 등)이나 아무 데도 고르지 않은 화면에서 붙여 넣은 것만
@@ -2497,7 +2492,6 @@
     return (parts.join(' · ') || '파일') + ' 빼고 보내기'
   }
   function fillNewFoot() {
-    if (NR.mc) return mcFoot()
     const me = S.me || (SRC && SRC.me && SRC.me())
     const mine = myRoles()
     $('nrWho').textContent = '보내는 사람 ' + ((me && (me.name || me.email)) || '로그인한 계정') + (mine && mine.length ? '(' + mine.map((r) => ROLE_KO[r]).join(' · ') + ')' : '') +
@@ -2514,7 +2508,6 @@
     skip.disabled = NR.sending
   }
   function sendNew(opt) {
-    if (NR.mc) return mcSubmit()
     if (NR.sending) return
     const why = nrWhy()
     if (why) { nrMsg(why, true); return }
@@ -4737,9 +4730,9 @@
   const CS_STATUS = ['접수', '처리중', '해결', '보류']
   const CS_DESC = { 접수: '올라왔고 CS 가 아직 안 봤어요', 처리중: 'CS 담당이 처리하는 중', 해결: '처리가 끝났어요', 보류: '기다리는 중 · 나중에' }
   const CS_COLOR = { 접수: 'var(--blue)', 처리중: 'var(--warn)', 해결: 'var(--green)', 보류: 'var(--gray-bar)' }
-  const CS_VIEWS = [['board', '칸반'], ['maintenance', '유지보수'], ['list', '목록'], ['wiki', '위키'], ['ask', '질문']]
+  const CS_VIEWS = [['board', '칸반'], ['list', '목록'], ['wiki', '위키'], ['ask', '질문']]
   const CS_HEARTBEAT = '폴러 마지막 시각', CS_STALE_MS = 5 * 60000
-  S.cs = { view: 'board', site: '', q: '', data: null, denied: null, err: '', wiki: { list: null, path: '', text: '', err: '', need: false, loading: false, sel: '' }, msg: '', busy: false, open: {} }
+  S.cs = { view: 'board', site: '', q: '', data: null, denied: null, err: '', wiki: { list: null, path: '', text: '', err: '', need: false, loading: false, sel: '', scope: '', roots: '' }, msg: '', busy: false, open: {} }
   const csSrc = () => (SRC && SRC.cs && SRC.cs.enabled ? SRC.cs : null)
   // 「역할」 탭 F(sales) · G(cs) 열 — 공장 안 역할(C~E)과 따로 읽는다(이 메뉴만 열어 주고 공장의 승인 · 사건 쓰기 권한은 주지 않는다)
   function parseDomainRoles(rows) {
@@ -4767,21 +4760,31 @@
     support: ['지원ID', '사이트ID', '날짜', '증상', '원인', '조치', '올리기 전 판', '올린 판', '남은 위험', '출처', '상태', '접수자', '처리상태', '이슈ID'],
     intake: ['접수시각', '사이트ID', '날짜', '증상', '원인', '조치', '판', '남은 위험', '접수자', '출처', '지문', '처리', '처리 메모', '이슈ID'],
     questions: ['질문ID', '시각', '출처', '접수자', '등급', '질문', '확인', '마감', '상태', '답', '근거', '처리 시각'],
+    customers: ['고객ID', '고객명', '업종', '지역', '담당 영업'], // 「고객거울」 탭(없거나 비면 고객 이름 없이 ID 만)
   }
+  const CS_WIKI_ROOT = '위키 폴더 ' // 「설정」 탭 항목 = 이 말 + 위키 경로 접두(끝 `/` 포함), 값 = 드라이브 폴더 ID
   function csNorm(raw) {
     const t = (k) => tabRows(raw[k] || [], CS_COLS[k])
-    const intake = t('intake')
+    const settings = Array.isArray(raw.settings) ? raw.settings : []
     return {
       sites: t('sites').filter((s) => /^ST-\d{4}$/.test(s['사이트ID'])),
       support: t('support').filter((r) => /^SP-\d{4}$/.test(r['지원ID']) && r['상태'] !== '취소됨').map((r) => ({ ...r, 처리상태: CS_STATUS.includes(r['처리상태']) ? r['처리상태'] : '접수' })),
-      intake: intake.filter(r => (r.사이트ID || r.증상) && !/^(?:MAINT1|SITE1):/.test(r.조치)),
-      registrations: intake.filter(r => r.조치.startsWith('SITE1:')),
-      maintenance: intake.filter((r) => r['조치'].startsWith('MAINT1:')),
+      intake: t('intake').filter((r) => r['사이트ID'] || r['증상']),
       questions: t('questions').filter((r) => r['질문ID']),
-      beat: parseTime(((raw.settings || []).find((x) => str(x[0]) === CS_HEARTBEAT) || [])[1]),
+      customers: t('customers').map((c) => ({ ...c, 고객ID: str(c['고객ID']), 고객명: str(c['고객명']) })).filter((c) => c['고객ID']),
+      settings,
+      beat: parseTime((settings.find((x) => str(x[0]) === CS_HEARTBEAT) || [])[1]),
     }
   }
+  // 「설정」 탭의 `위키 폴더 <접두>` 줄 → [{ prefix, id }] — 위키 목록이 루트에서 못 내려가는 고객사 전용 폴더를 따로 걷는다(sheets.js wikiList)
+  function csWikiRoots(d) {
+    return ((d && d.settings) || []).map((x) => [str(x && x[0]), str(x && x[1])])
+      .filter((x) => x[0].indexOf(CS_WIKI_ROOT) === 0 && x[1]).map((x) => ({ prefix: x[0].slice(CS_WIKI_ROOT.length).trim(), id: x[1] }))
+      .filter((x) => x.prefix.endsWith('/'))
+  }
   const csSiteName = (id) => { const s = (S.cs.data ? S.cs.data.sites : []).find((x) => x['사이트ID'] === id); return s ? s['사이트명'] : '' }
+  const csCustName = (id) => { const c = (S.cs.data ? S.cs.data.customers : []).find((x) => x['고객ID'] === id); return c ? c['고객명'] : '' }
+  const csCustLabel = (id) => id + (csCustName(id) ? ' ' + csCustName(id) : '')
   const csUid = () => { const d = new Date(Date.now() + 9 * 3600000), p = (n) => (n < 10 ? '0' : '') + n; return p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) }
   const csNow = () => { const d = new Date(Date.now() + 9 * 3600000), p = (n) => (n < 10 ? '0' : '') + n; return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds()) + '+09:00' }
   const csSay = (m) => { S.cs.msg = m || ''; const n = $('csMsg'); if (n) { n.textContent = S.cs.msg; n.hidden = !S.cs.msg } }
@@ -4791,13 +4794,12 @@
     tabs.appendChild(el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-cs', 'data-space': 'cs', 'aria-selected': 'false', 'aria-controls': 'csView', tabindex: '-1' },
       [svgIcon('M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6'), '현장 · CS ', el('span', { class: 'sp-n num', id: 'spN-cs' })]))
     const seg = el('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'CS 보기', id: 'csSeg' }, CS_VIEWS.map((v) => el('button', { type: 'button', role: 'radio', 'data-cs-view': v[0], 'aria-checked': 'false' }, v[1])))
-    seg.addEventListener('click', (e) => { const b = e.target.closest('button[data-cs-view]'); if (!b) return; S.cs.caseId = ''; S.cs.view = b.getAttribute('data-cs-view'); csSay(''); renderCs(); if (S.cs.view === 'wiki') csWikiLoad() })
+    seg.addEventListener('click', (e) => { const b = e.target.closest('button[data-cs-view]'); if (!b) return; S.cs.view = b.getAttribute('data-cs-view'); csSay(''); renderCs(); if (S.cs.view === 'wiki') csWikiLoad() })
     const view = el('section', { class: 'qv cs', id: 'csView', 'aria-labelledby': 'csTitle', role: 'tabpanel', hidden: true }, [
       el('div', { class: 'qv-head' }, [el('h2', { id: 'csTitle', text: '현장 · CS' }), el('span', { class: 'kb-count num', id: 'csCount', title: '처리 중인 이슈 수', text: '0' }),
         el('span', { class: 'faint small', id: 'csHint' })]),
       el('div', { class: 'cs-bar' }, [seg,
         el('label', { class: 'sel', id: 'csSiteWrap' }, [el('span', { text: '사이트' }), el('select', { id: 'csSite', 'aria-label': '사이트' }, [el('option', { value: '', text: '모두' })])]),
-        mcButton('사이트 추가', () => openSiteDialog(), 'csSiteAdd'),
         el('label', { class: 'search', id: 'csSearchWrap' }, [svgIcon('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2'),
           el('input', { id: 'csQuery', type: 'search', autocomplete: 'off', placeholder: '증상 · 조치 · 번호로 찾기', 'aria-label': 'CS 찾기' })]),
         el('button', { type: 'button', class: 'btn sm', id: 'csRefresh', title: 'CS 시트 다시 읽기', onclick: () => csLoad(true) }, '새로 읽기')]),
@@ -4805,8 +4807,8 @@
       el('div', { id: 'csBody' }),
     ])
     $('asksView').before(view)
-    $('csSite').addEventListener('change', (e) => { S.cs.site = e.target.value; S.cs.caseId = ''; renderCs() })
-    $('csQuery').addEventListener('input', (e) => { S.cs.q = e.target.value; S.cs.caseId = ''; renderCs() })
+    $('csSite').addEventListener('change', (e) => { S.cs.site = e.target.value; renderCs() })
+    $('csQuery').addEventListener('input', (e) => { S.cs.q = e.target.value; renderCs() })
   }
   function applyCs() {
     const on = csOn()
@@ -4815,6 +4817,8 @@
     $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn() || on)
     if (!on && S.space === 'cs') { setSpace('changes'); return }
     if (!on) return
+    $('csHint').textContent = csWrite() ? '사이트 · 지원이력(이슈) · 위키를 보고 이슈 · 질문을 올려요 — 올린 것은 CS 오케스트레이터가 확인해 지원이력으로 옮겨요'
+      : '읽기 전용 — 사이트 · 지원이력 · 위키를 볼 수 있어요(CS 시트 · 폴더를 보기로 공유받은 경우). 쓰는 것은 CS 쪽만 해요'
     if (S.cs.data == null && !S.cs.loading && S.space === 'cs') csLoad()
     renderCs()
   }
@@ -4826,6 +4830,8 @@
       S.cs.loading = false; S.cs.denied = null; S.cs.err = ''
       S.cs.data = csNorm(raw || {})
       S.cs.read = Date.now()
+      const w = S.cs.wiki // 「설정」 탭의 위키 폴더 줄이 바뀌었으면 위키 목록을 다시 걷는다(다음에 위키를 그릴 때)
+      if (w.list && !w.loading && JSON.stringify(csWikiRoots(S.cs.data)) !== w.roots) w.list = null
       renderCs()
     }, (e) => {
       S.cs.loading = false
@@ -4833,18 +4839,17 @@
       renderCs()
     })
   }
-  function csPoll() { if ((S.space === 'cs' || NR.mc?.waitingSite) && csOn() && !document.hidden && (!S.cs.read || Date.now() - S.cs.read > 55000)) csLoad() }
+  function csPoll() { if (S.space === 'cs' && csOn() && !document.hidden && (!S.cs.read || Date.now() - S.cs.read > 55000)) csLoad() }
   function renderCs() {
-    if (NR.mc) mcSites()
     if (!$('csView') || !csOn()) return
     const body = clear($('csBody')), d = S.cs.data
     if (S.space === 'cs') { const t = $('spTab-cs'), bar = t.parentNode, tr = t.getBoundingClientRect(), br = bar.getBoundingClientRect() // 휴대폰에서 칸 단추 줄이 넘치면 고른 칸이 보이게 — 가로로만 민다
       if (tr.right > br.right) bar.scrollLeft += tr.right - br.right + 6; else if (tr.left < br.left) bar.scrollLeft -= br.left - tr.left + 6 }
     $('csSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.getAttribute('data-cs-view') === S.cs.view)))
     const v = S.cs.view
-    $('csSiteAdd').hidden = !siteAllowed() || !['board', 'maintenance'].includes(v)
     $('csSiteWrap').hidden = !d || v === 'wiki' || v === 'ask'
-    $('csSearchWrap').hidden = v === 'wiki' || v === 'ask'
+    $('csSearchWrap').hidden = v === 'ask' // 위키 보기에서는 글 경로 · 고객으로 찾는다(범위 거르기와 함께 걸림)
+    $('csQuery').placeholder = v === 'wiki' ? '위키 글 · 고객으로 찾기' : '증상 · 조치 · 번호로 찾기'
     if (S.cs.denied) {
       body.appendChild(el('div', { class: 'cs-deny', 'data-cs': 'denied' }, [el('h3', { text: 'CS 시트를 볼 권한이 없어요' }),
         el('p', { text: '이 계정은 CS 시트를 공유받지 않았어요. 접근을 요청하면 CS 담당이 공유해 줘요(공유받기 전에는 아무것도 열리지 않아요).' }),
@@ -4855,23 +4860,16 @@
     if (!d) { body.appendChild(el('p', { class: 'q-empty', text: S.cs.err || (S.cs.loading ? 'CS 시트를 읽는 중이에요…' : '아직 읽지 않았어요.') })); return }
     if (S.cs.err) body.appendChild(el('p', { class: 'cs-warn', text: 'CS 시트를 다시 읽지 못했어요 — ' + S.cs.err }))
     const sel = $('csSite')
-    if (sel._sites !== d.sites || sel._mode !== v) {
+    if (sel.options.length !== d.sites.length + 1 || sel.getAttribute('data-n') !== String(d.sites.length)) {
       clear(sel).appendChild(el('option', { value: '', text: '모두' }))
-      d.sites.filter(s => v !== 'maintenance' || siteReady(s)).forEach((s) => sel.appendChild(el('option', { value: s['사이트ID'], text: v === 'maintenance' ? s['사이트ID'] : s['사이트ID'] + ' · ' + (s['사이트명'] || '') })))
-      sel._sites = d.sites; sel._mode = v; sel.value = S.cs.site
+      d.sites.forEach((s) => sel.appendChild(el('option', { value: s['사이트ID'], text: s['사이트ID'] + ' · ' + (s['사이트명'] || '') })))
+      sel.setAttribute('data-n', String(d.sites.length)); sel.value = S.cs.site
     }
-    const open = v === 'maintenance' ? mcCases(d).filter(t => t.status !== '해결').length : d.support.filter((r) => r['처리상태'] === '접수' || r['처리상태'] === '처리중').length
-    if (v === 'maintenance') $('csHint').textContent = csWrite() ? '현장 접수부터 본사 시험과 현장 확인까지 추적합니다. 고객 이름은 입력하지 마세요.' : '읽기 전용 · 유지보수 진행 상황과 처리 기록을 볼 수 있습니다.'
-    else $('csHint').textContent = csWrite() ? '사이트와 지원이력을 확인하고 이슈와 질문을 올립니다.' : '읽기 전용 · 사이트, 지원이력, 위키를 볼 수 있습니다.'
+    const open = d.support.filter((r) => r['처리상태'] === '접수' || r['처리상태'] === '처리중').length
     $('csCount').textContent = String(open)
     spN('cs', open, false)
     if (d.beat && Date.now() - d.beat > CS_STALE_MS) body.appendChild(el('p', { class: 'cs-warn', 'data-cs': 'stale', text: 'CS 오케스트레이터가 꺼져 있는 것 같아요(마지막 폴링 ' + rel(d.beat) + ') — 올린 것은 켜진 뒤에 처리돼요.' }))
-    if (siteAllowed() && ['board','maintenance'].includes(v)) {
-      const status = el('div')
-      siteStatus(status, false); body.appendChild(status)
-    }
     if (v === 'board') renderCsBoard(body, d)
-    else if (v === 'maintenance') renderMaintenance(body, d)
     else if (v === 'list') renderCsList(body, d)
     else if (v === 'wiki') renderCsWiki(body)
     else renderCsAsk(body, d)
@@ -5008,24 +5006,79 @@
   }
   // ── 위키 블로그 ──
   function csFront(text) {
-    const m = /^---\n([\s\S]*?)\n---\n?/.exec(text.replace(/\r\n?/g, '\n'))
-    if (!m) return { front: {}, body: text }
+    const t = String(text).replace(/\r\n?/g, '\n')
+    const m = /^---\n([\s\S]*?)\n---\n?/.exec(t)
+    if (!m) return { front: {}, body: t }
     const front = {}
-    m[1].split('\n').forEach((ln) => { const i = ln.indexOf(':'); if (i > 0 && !/^[\s-]/.test(ln)) front[ln.slice(0, i).trim()] = ln.slice(i + 1).trim().replace(/^\[|\]$/g, '') })
-    return { front, body: text.slice(m[0].length) }
+    m[1].split('\n').forEach((ln) => { const i = ln.indexOf(':'); if (i > 0 && !/^[\s-]/.test(ln)) front[ln.slice(0, i).trim()] = ln.slice(i + 1).trim().replace(/^\[|\]$/g, '').replace(/^(["'])(.*)\1$/, '$2') })
+    return { front, body: t.slice(m[0].length) }
+  }
+  // (cs-customer-wiki-model) 위키 글의 범위 — 경로 꼴로만 정한다(글의 뜻은 읽지 않음):
+  //   customers/<CU>/… = 고객사 전용(그 CU) · general/… = 일반 · 루트 index.md · map.md = 색인 · _inbox/… = 초안(확정 전) · 그 밖 = 범위 밖(옛 경로)
+  function csWikiScope(p) {
+    const seg = String(p || '').split('/')
+    if (seg[0] === 'customers' && seg.length >= 3 && seg[1]) return { scope: 'customer', customer: seg[1], rest: seg.slice(2).join('/') }
+    if (seg[0] === 'general' && seg.length >= 2) return { scope: 'general', customer: '', rest: seg.slice(1).join('/') }
+    if (seg[0] === '_inbox' && seg.length >= 2) return { scope: 'inbox', customer: '', rest: seg.slice(1).join('/') }
+    if (seg.length === 1 && (seg[0] === 'index.md' || seg[0] === 'map.md')) return { scope: 'index', customer: '', rest: seg[0] }
+    return { scope: 'other', customer: '', rest: String(p || '') }
+  }
+  const CS_WSCOPE = { index: '색인', general: '일반', customer: '고객사 전용', other: '범위 밖(옛 경로)', inbox: '초안(확정 전)' }
+  const CS_WORDER = { index: 0, general: 1, customer: 2, other: 3, inbox: 4 }
+  const csScopeText = (s) => (s.scope === 'customer' ? '고객사 전용 · ' + csCustLabel(s.customer) : CS_WSCOPE[s.scope])
+  const csScopeTip = (s) => ({ general: '일반 위키 — 모든 고객 · 사이트에 쓰는 제품 공통 지식', customer: '고객사 전용 — 이 고객과 CS 만 보는 기록', index: '위키 색인 — 일반 문서와 고객사 폴더 목록',
+    inbox: '현장에서 보낸 초안 — CS 담당이 확인해 확정해요', other: '일반 · 고객사 폴더 밖의 글(옛 경로)' })[s.scope]
+  function csScopeChip(s, short) { // short = 범위 말만(묶음 제목 — 고객 이름은 옆에 따로)
+    return el('span', { class: 'pill cs-scope ' + s.scope, 'data-cs-wscope': s.scope, 'data-cs-wcustomer': s.customer || null, title: csScopeTip(s), text: short ? CS_WSCOPE[s.scope] : csScopeText(s) })
+  }
+  // 경로와 앞머리(scope · customer)가 어긋나면 그 까닭 한 줄(맞으면 빈 글) — 칸 값 비교만 한다
+  function csScopeClash(s, front) {
+    const fs = str(front.scope), fc = str(front.customer)
+    if (s.scope === 'customer') {
+      if (fs && fs !== 'customer') return '경로는 고객사 전용(customers/' + s.customer + '/)인데 앞머리 scope 는 ' + fs + ' 예요'
+      if (fc && fc !== s.customer) return '경로는 customers/' + s.customer + '/ 인데 앞머리 customer 는 ' + fc + ' 예요'
+    } else if (s.scope === 'general') {
+      if (fs && fs !== 'general') return '경로는 일반(general/)인데 앞머리 scope 는 ' + fs + ' 예요'
+      if (fc) return '경로는 일반(general/)인데 앞머리에 customer ' + fc + ' 가 있어요'
+    }
+    return ''
+  }
+  // 범위 · 고객 · 폴더 깊이 · 경로 순(색인 → 일반 → 고객사마다 → 범위 밖 → 초안)
+  function csWikiSorted(list) {
+    const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+    return list.map((x) => ({ x, s: csWikiScope(x.path) })).sort((a, b) => (CS_WORDER[a.s.scope] - CS_WORDER[b.s.scope]) || cmp(a.s.customer, b.s.customer)
+      || (a.s.rest.split('/').length - b.s.rest.split('/').length) || cmp(a.x.path, b.x.path))
+  }
+  // 범위 거르기 — '' = 전체, 'general' = 일반(+ 색인), 그 밖 = 그 고객사 전용 글만
+  const csWikiIn = (s, scope) => !scope || (scope === 'general' ? s.scope === 'general' || s.scope === 'index' : s.scope === 'customer' && s.customer === scope)
+  const csWikiHit = (d, q) => !q || d.x.path.toLowerCase().includes(q) || (d.s.scope === 'customer' && csCustLabel(d.s.customer).toLowerCase().includes(q))
+  function csWikiFilter(v) {
+    const w = S.cs.wiki
+    w.scope = v
+    // 열린 글이 거르기 밖이면 그 범위의 첫 글(고객사면 그 폴더 바로 아래 글 — customer.md · index.md)을 연다
+    const docs = w.list ? csWikiSorted(w.list).filter((d) => csWikiIn(d.s, v)) : []
+    if (docs.length && !docs.some((d) => d.x.path === w.sel)) { csWikiPick(docs[0].x.path); return }
+    renderCs()
   }
   function csWikiLoad() {
     const src = csSrc(), w = S.cs.wiki
     if (!src || w.loading || w.list) return
     if (!src.wikiEnabled) { w.err = '위키 폴더가 설정되지 않았어요.'; renderCs(); return }
     if (!src.hasDriveRead()) { w.need = true; renderCs(); return }
-    w.loading = true; w.need = false
-    src.wikiList().then((list) => { w.loading = false; w.list = list; w.err = ''; csWikiPick(w.sel || (list.find((x) => x.path === 'index.md') || list[0] || {}).path) },
+    if (!S.cs.data) return // 「설정」 탭(위키 폴더 줄)을 읽은 뒤에 걷는다 — 다 읽으면 renderCsWiki 가 다시 부른다
+    const roots = csWikiRoots(S.cs.data)
+    w.loading = true; w.need = false; w.roots = JSON.stringify(roots)
+    src.wikiList(roots).then((list) => { w.loading = false; w.list = list; w.err = ''
+      csWikiPick(w.sel && list.some((x) => x.path === w.sel) ? w.sel : (list.find((x) => x.path === 'index.md') || list[0] || {}).path) },
       (e) => { w.loading = false; if (e && e.code === 'need-drive') w.need = true; else w.err = (e && e.message) || '위키를 읽지 못했어요'; renderCs() })
   }
   function csWikiPick(path) {
     const w = S.cs.wiki, src = csSrc(), item = w.list && w.list.find((x) => x.path === path)
     if (!item) { renderCs(); return }
+    // 글 안 링크로 거르기 밖 글(예: 고객사 거르기에서 일반 절차)로 가면 목록에서도 고른 글이 보이게 거르기를 「전체」로 푼다
+    if (w.scope && !csWikiIn(csWikiScope(path), w.scope)) w.scope = ''
+    // 읽는 동안 글 상자 높이를 지켜 휴대폰에서 화면이 맨 위로 튀지 않게(녹화에서 찾음)
+    const pg = document.querySelector('#csBody .cs-wpage'); w.keepH = pg ? pg.offsetHeight : 0
     w.sel = path; w.text = ''; w.err = ''; w.docLoading = true; renderCs()
     src.wikiRead(item.id).then((t) => { w.docLoading = false; w.text = t; renderCs() }, (e) => { w.docLoading = false; w.err = (e && e.message) || '글을 읽지 못했어요'; renderCs() })
   }
@@ -5041,45 +5094,104 @@
     if (w.err && !w.list) { body.appendChild(el('p', { class: 'cs-warn', text: w.err })); return }
     if (!w.list) { body.appendChild(el('p', { class: 'q-empty', text: '위키를 읽는 중이에요…' })); csWikiLoad(); return }
     const q = S.cs.q.trim().toLowerCase()
-    const docs = w.list.filter((x) => !q || x.path.toLowerCase().includes(q))
-    const group = (p) => (p.indexOf('/') > 0 ? p.split('/')[0] : '문서')
-    const sel = el('select', { class: 'cs-wsel', 'aria-label': '위키 글 고르기' }, docs.map((x) => el('option', { value: x.path, text: x.path })))
-    sel.value = w.sel
-    sel.addEventListener('change', () => csWikiPick(sel.value))
+    const all = csWikiSorted(w.list)
+    // 범위 거르기(전체 · 일반 · 고객사마다 — 이 계정이 볼 수 있는 고객사만). 고른 고객사가 목록에서 사라졌으면 전체로
+    const custs = all.filter((d) => d.s.scope === 'customer').map((d) => d.s.customer).filter((c, i, a) => a.indexOf(c) === i)
+    if (w.scope && w.scope !== 'general' && !custs.includes(w.scope)) w.scope = ''
+    const chips = [['', '전체', all.length], ['general', '일반', all.filter((d) => csWikiIn(d.s, 'general')).length]]
+      .concat(custs.map((c) => [c, '고객사 · ' + csCustLabel(c), all.filter((d) => csWikiIn(d.s, c)).length]))
+    const bar = el('div', { class: 'lv-chips cs-wfilter', role: 'group', 'aria-label': '위키 범위 거르기' }, chips.map((c) => el('button', { type: 'button', class: 'lv-chip',
+      'data-wiki-filter': c[0] || 'all', 'data-wiki-scope': c[0] === '' ? null : c[0] === 'general' ? 'general' : 'customer', 'data-wiki-customer': c[0] && c[0] !== 'general' ? c[0] : null,
+      'aria-pressed': String(w.scope === c[0]), onclick: () => csWikiFilter(c[0]) }, [c[1] + ' ', el('b', { class: 'num', text: String(c[2]) })])))
+    const docs = all.filter((d) => csWikiIn(d.s, w.scope) && csWikiHit(d, q))
+    const gkey = (s) => (s.scope === 'customer' ? 'customer:' + s.customer : s.scope)
+    // 휴대폰: 선택 상자(묶음 = optgroup) · 넓은 화면: 묶음 제목(범위 칩) 아래 글
+    const sel = el('select', { class: 'cs-wsel', 'aria-label': '위키 글 고르기' })
+    if (!docs.some((d) => d.x.path === w.sel)) sel.appendChild(el('option', { value: '', text: docs.length ? '글 고르기(' + docs.length + '개)' : '맞는 글이 없어요' }))
     const tree = el('nav', { class: 'cs-wtree', 'aria-label': '위키 목록' })
-    const seen = []
-    docs.forEach((x) => {
-      const g = group(x.path)
-      if (!seen.includes(g)) { seen.push(g); tree.appendChild(el('h4', { text: g === '_inbox' ? '초안(확정 전)' : g })) }
-      tree.appendChild(el('button', { type: 'button', class: 'cs-wlink' + (x.path === w.sel ? ' on' : ''), 'data-wiki': x.path, onclick: () => csWikiPick(x.path), text: x.path.split('/').pop() }))
+    let g0 = null, og = null
+    docs.forEach((d) => {
+      const { x, s } = d, g = gkey(s)
+      const attrs = { 'data-wiki-scope': s.scope, 'data-wiki-customer': s.customer || null }
+      if (g !== g0) {
+        g0 = g
+        og = sel.appendChild(el('optgroup', { label: s.scope === 'customer' ? '고객사 전용 · ' + csCustLabel(s.customer) : CS_WSCOPE[s.scope], 'data-wiki-group': g, ...attrs }))
+        tree.appendChild(el('h4', { class: 'cs-wgroup', 'data-wiki-group': g, ...attrs }, s.scope === 'customer' || s.scope === 'general'
+          ? [csScopeChip(s, true), ' ', el('span', { class: 'cs-wgname', text: s.scope === 'customer' ? csCustLabel(s.customer) : '모든 고객' })] : [el('span', { class: 'cs-wgname', text: CS_WSCOPE[s.scope] })]))
+      }
+      og.appendChild(el('option', { value: x.path, text: s.rest, ...attrs }))
+      tree.appendChild(el('button', { type: 'button', class: 'cs-wlink' + (x.path === w.sel ? ' on' : ''), 'data-wiki': x.path, ...attrs, title: x.path, onclick: () => csWikiPick(x.path), text: s.rest }))
     })
+    if (!docs.length) tree.appendChild(el('p', { class: 'q-empty', 'data-cs': 'wiki-none', text: '맞는 글이 없어요.' }))
+    sel.value = docs.some((d) => d.x.path === w.sel) ? w.sel : ''
+    sel.addEventListener('change', () => { if (sel.value) csWikiPick(sel.value) })
     const page = el('article', { class: 'cs-wpage', 'data-cs': 'wiki-page' })
-    if (w.docLoading) page.appendChild(el('p', { class: 'q-empty', text: '글을 읽는 중이에요…' }))
+    if (w.docLoading) { page.appendChild(el('p', { class: 'q-empty', text: '글을 읽는 중이에요…' })); if (w.keepH) page.style.minHeight = w.keepH + 'px' }
     else if (w.err) page.appendChild(el('p', { class: 'cs-warn', text: w.err }))
     else if (w.text) {
       const { front, body: md } = csFront(w.text)
-      page.appendChild(el('div', { class: 'cs-wmeta' }, [front.type ? el('span', { class: 'pill plan', text: front.type }) : null,
+      const s = csWikiScope(w.sel), clash = csScopeClash(s, front)
+      const fScope = str(front.scope), fCust = str(front.customer)
+      page.appendChild(el('div', { class: 'cs-wmeta' }, [csScopeChip(s),
+        clash ? el('span', { class: 'pill bad', 'data-cs-wwarn': 'scope', title: clash, text: '범위 어긋남' }) : null,
+        front.type ? el('span', { class: 'pill plan', text: front.type }) : null,
         front.status ? el('span', { class: 'pill ' + (front.status === 'verified' ? 'good' : 'draft'), 'data-cs-wstatus': front.status, text: front.status === 'verified' ? '확정' : front.status === 'draft' || front.status === 'field-reported' ? '확정 전' : front.status }) : null,
-        front.sites ? el('span', { class: 'mono faint', text: front.sites }) : null, el('span', { class: 'faint small mono', text: w.sel })]))
-      const box = mdBox(md, 'md cs-wmd')
-      // 상대 링크(.md)는 위키 안 이동 — 그 밖은 글자로 남는다(HTML · 스크립트는 실행하지 않음)
-      box.querySelectorAll('.rel-link').forEach((n) => {
-        const url = n.getAttribute('title') || '', base = w.sel.split('/').slice(0, -1)
-        if (!/\.md(#.*)?$/.test(url) || /^[a-z]+:/i.test(url)) return
-        const parts = base.slice(); url.replace(/#.*$/, '').split('/').forEach((s) => { if (s === '..') parts.pop(); else if (s && s !== '.') parts.push(s) })
-        const target = parts.join('/')
-        if (w.list.some((x) => x.path === target)) { n.classList.add('on'); n.setAttribute('role', 'link'); n.setAttribute('tabindex', '0'); n.setAttribute('data-wiki-link', target)
-          n.addEventListener('click', () => csWikiPick(target)); n.addEventListener('keydown', (e) => { if (e.key === 'Enter') csWikiPick(target) }) }
-      })
+        fScope || fCust ? el('span', { class: 'mono faint small cs-wfront', 'data-cs-wfront': fScope || '', 'data-cs-wfront-customer': fCust || null, title: '글 앞머리의 범위(scope · customer)',
+          text: [fScope ? 'scope: ' + fScope : '', fCust ? 'customer: ' + fCust : ''].filter(Boolean).join(' · ') }) : null,
+        front.sites ? el('span', { class: 'mono faint', text: front.sites }) : null, el('span', { class: 'faint small mono cs-wpath', text: w.sel })]))
+      if (clash) page.appendChild(el('p', { class: 'cs-warn', 'data-cs-wwarn-why': 'scope', text: '범위 어긋남 — ' + clash + '. CS 담당이 확인해 맞는 폴더로 옮기거나 앞머리를 고쳐야 해요.' }))
+      // 글 상자는 같은 글이면 다시 만들지 않는다(찾기 칸을 칠 때 · 다시 읽기 때 mermaid 그림이 깜빡이지 않게)
+      let box = w.box && w.box.sel === w.sel && w.box.text === w.text && w.box.list === w.list ? w.box.node : null
+      if (!box) {
+        box = mdBox(md, 'md cs-wmd')
+        // 상대 링크(.md)는 위키 안 이동 — 그 밖은 글자로 남는다(HTML · 스크립트는 실행하지 않음). 볼 수 없는 글(다른 고객사 등)로 가는 링크도 글자로 남는다
+        box.querySelectorAll('.rel-link').forEach((n) => {
+          const url = n.getAttribute('title') || '', base = w.sel.split('/').slice(0, -1)
+          if (!/\.md(#.*)?$/.test(url) || /^[a-z]+:/i.test(url)) return
+          const parts = base.slice(); url.replace(/#.*$/, '').split('/').forEach((p) => { if (p === '..') parts.pop(); else if (p && p !== '.') parts.push(p) })
+          const target = parts.join('/')
+          if (w.list.some((x) => x.path === target)) { n.classList.add('on'); n.setAttribute('role', 'link'); n.setAttribute('tabindex', '0'); n.setAttribute('data-wiki-link', target)
+            n.addEventListener('click', () => csWikiPick(target)); n.addEventListener('keydown', (e) => { if (e.key === 'Enter') csWikiPick(target) }) }
+        })
+        w.box = { sel: w.sel, text: w.text, list: w.list, node: box }
+      } else if (box.querySelector('.mmd[data-state="todo"]')) setTimeout(() => drawMermaid(box), 0)
       page.appendChild(box)
     } else page.appendChild(el('p', { class: 'q-empty', text: '왼쪽(또는 위)에서 글을 골라 주세요.' }))
+    body.appendChild(bar)
+    // 휴대폰에서 알약 줄이 넘치면 고른 알약이 보이게 — 줄 안에서 가로로만 민다(다시 그려도 앞 위치를 이어 받음)
+    const on = bar.querySelector('[aria-pressed="true"]')
+    bar.scrollLeft = w.barX || 0
+    if (on && bar.scrollWidth > bar.clientWidth) {
+      const br = bar.getBoundingClientRect(), r = on.getBoundingClientRect()
+      if (r.right > br.right) bar.scrollLeft += r.right - br.right + 8
+      else if (r.left < br.left) bar.scrollLeft -= br.left - r.left + 8
+    }
+    w.barX = bar.scrollLeft
+    bar.addEventListener('scroll', () => { w.barX = bar.scrollLeft }, { passive: true })
     body.appendChild(el('div', { class: 'cs-wiki' }, [el('div', { class: 'cs-wside' }, [sel, tree]), page]))
-    if (csWrite()) body.appendChild(csDraftForm())
+    if (csWrite()) body.appendChild(w.form || (w.form = csDraftForm())) // 폼은 다시 그려도 적던 글이 남게 같은 것을 붙인다
+  }
+  // 초안 보내기 — 사이트 ID 를 적었고 그 사이트가 「사이트」 탭에 있으면 앞머리에 scope: customer · customer: <그 사이트의 고객ID>,
+  // 사이트를 비우면(또는 탭에 없으면) scope 를 넣지 않는다(CS 담당이 확정 때 정함). 초안은 여전히 `_inbox/` 새 파일 하나
+  function csDraftCustomer(siteId) {
+    const row = siteId && S.cs.data ? S.cs.data.sites.find((x) => x['사이트ID'] === siteId) : null
+    const cu = row ? str(row['고객ID']) : ''
+    return /^[A-Za-z0-9_-]+$/.test(cu) ? cu : '' // 앞머리 한 줄에 그대로 들어가므로 ID 꼴만
   }
   function csDraftForm() {
     const title = el('input', { type: 'text', placeholder: '제목(예: 4.3 올리기에서 알게 된 것)', maxlength: '120', autocomplete: 'off' })
     const site = el('input', { type: 'text', placeholder: '사이트 ID(선택, 예: ST-0003)', maxlength: '12', autocomplete: 'off' })
     const text = el('textarea', { rows: '4', placeholder: '위키에 남기고 싶은 현장 지식 — 연락처 · 비밀번호 · 키는 쓰지 마세요', maxlength: '4000' })
+    const scopeNote = el('p', { class: 'faint small', 'data-cs-draft-scope': '' })
+    const showScope = () => {
+      const id = site.value.trim(), cu = /^ST-\d{4}$/.test(id) ? csDraftCustomer(id) : ''
+      clear(scopeNote)
+      scopeNote.setAttribute('data-cs-draft-scope', cu ? 'customer' : '')
+      if (cu) add(scopeNote, ['범위: ', csScopeChip({ scope: 'customer', customer: cu }), ' — ' + id + ' 의 고객사 전용 초안으로 보내요.'])
+      else add(scopeNote, [id ? '「사이트」 탭에 없는 사이트예요 — 범위는 CS 담당이 확정 때 정해요.' : '사이트를 적으면 그 사이트 고객사의 전용 초안이 돼요. 비우면 범위는 CS 담당이 확정 때 정해요.'])
+    }
+    site.addEventListener('input', showScope)
+    showScope()
     const btn = el('button', { type: 'button', class: 'btn primary', id: 'csDraftSend' }, '초안 보내기')
     btn.addEventListener('click', async () => {
       if (S.cs.busy) return
@@ -5087,451 +5199,15 @@
       if (site.value.trim() && !/^ST-\d{4}$/.test(site.value.trim())) { csSay('사이트 ID 는 ST- 와 숫자 4자리예요.'); return }
       S.cs.busy = true; btn.disabled = true; csSay('보내는 중…')
       try {
-        const id = 'field-' + csUid()
-        const md = '---\nid: ' + id + '\ntype: case\ntitle: ' + title.value.trim().replace(/\n/g, ' ') + '\nsummary: ' + title.value.trim().replace(/\n/g, ' ') + '\nsites: [' + site.value.trim() + ']\nstatus: draft\nsource: field\nupdated: ' + csNow().slice(0, 10) + '\n---\n\n' + text.value.trim() + '\n'
+        const id = 'field-' + csUid(), siteId = site.value.trim(), cu = siteId ? csDraftCustomer(siteId) : ''
+        const md = '---\nid: ' + id + '\ntype: case\ntitle: ' + title.value.trim().replace(/\n/g, ' ') + '\nsummary: ' + title.value.trim().replace(/\n/g, ' ')
+          + (cu ? '\nscope: customer\ncustomer: ' + cu : '') + '\nsites: [' + siteId + ']\nstatus: draft\nsource: field\nupdated: ' + csNow().slice(0, 10) + '\n---\n\n' + text.value.trim() + '\n'
         await csSrc().wikiPut(id + '.md', md)
-        title.value = ''; text.value = ''; site.value = ''
+        title.value = ''; text.value = ''; site.value = ''; showScope()
         csSay('위키 「_inbox」 에 초안으로 보냈어요 — CS 담당이 확인해 반영해요(원문은 이 화면에서 고치지 않아요).')
       } catch (e) { csSay('보내지 못했어요 — ' + ((e && e.message) || e)) } finally { S.cs.busy = false; btn.disabled = false }
     })
-    return el('div', { class: 'cs-form', 'data-cs-form': 'draft' }, [el('h3', { text: '위키 초안 보내기' }), el('p', { class: 'faint small', text: '위키 「_inbox」 폴더에 새 파일 하나로만 보내요. 확정은 CS 담당이 해요.' }), title, site, text, el('div', { class: 'cs-fact' }, [btn])])
-  }
-  // 유지보수는 일반 새 요청과 파일, 임시 저장, 전송 경로를 공유하지 않는다.
-  const MC_STATES = ['접수', '분석중', '확인필요', '현장대기', '해결', '실패']
-  const MC_ACTION = { open: '유지보수 접수', question: '질문 등록', field: '현장 결과 등록', retry: '보완 후 재시험', promote: '일반 위키 검토 요청' }
-  const mcAllowed = () => !!(csOn() && csWrite() && !S.preview)
-  const mcId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('')
-  // SITE1은 CS 접수함에서만 읽고 쓴다. 일반 공장으로 가는 참조에는 지문만 넣는다.
-  const siteAllowed = () => mcAllowed() && !!S.cs.data && !S.cs.denied && !S.cs.err
-  const siteNotice = fp => 'review=none\n\n[site-registration] ' + fp
-  const siteKey = data => data.고객ID + '/' + data.사이트명.trim().normalize().toLowerCase().replace(/\s+/g, ' ')
-  const siteReady = t => !(t.제품 === 'Lite' && t.상태 === '구축중')
-  const siteFields = Array.from($('siteForm').querySelectorAll('input[name]'))
-  let siteDraft = null
-  function siteRegistrations(d) {
-    const latest = new Map()
-    for (const row of d.registrations) {
-      if (!/^[0-9a-f]{16}$/.test(row.지문)) continue
-      const data = mcParse(row.조치, 'SITE1:')
-      if (typeof data?.사이트명 !== 'string' || !/^CU-\d{4}$/.test(data.고객ID)) continue
-      const result = mcParse(row['처리 메모'], 'SITE1:')
-      const status = ['거절', '변경경고', '검토필요'].includes(row.처리) ? '실패'
-        : ['생성중', '완료', '실패'].includes(result?.status) ? result.status : row.처리 ? '생성중' : '접수'
-      const siteId = /^ST-\d{4}$/.test(result?.siteId) ? result.siteId : ''
-      const repo = 'https://github.com/uengine-oss/lite-site-' + siteId.toLowerCase()
-      const key = siteKey(data)
-      latest.delete(key)
-      latest.set(key, { data, status, siteId, fp: row.지문, state: row.처리,
-        message: typeof result?.message === 'string' ? result.message : '',
-        repo: status === '완료' && siteId && result?.repoUrl === repo ? repo : '' })
-    }
-    return Array.from(latest.values()).reverse()
-  }
-  function siteStatus(host, drawer) {
-    const items = siteAllowed() ? siteRegistrations(S.cs.data) : []
-    const expanded = host.querySelector('details')?.open
-    clear(host).hidden = !items.length
-    if (!items.length) return
-    const details = el('details', { class: 'site-status', open: expanded ?? true },
-      el('summary', { text: '사이트 등록 현황 · ' + items.length + '건' }))
-    for (const it of items) {
-      const entry = el('article', { class: 'mc-actions', 'data-registration': it.fp }, [
-        el('strong', { text: it.status + ' · ' + (it.siteId || 'ID 배정 전') }),
-        el('span', { text: it.data.사이트명 }), it.message && el('span', { text: it.message }),
-        it.repo ? el('a', { href: it.repo, rel: 'noopener noreferrer', target: '_blank', text: '비공개 저장소 열기' }) : null])
-      if (it.status === '접수' && !mcKnown(siteNotice(it.fp))) {
-        entry.appendChild(mcButton('사이트 공장 접수 재시도', async e => {
-          e.currentTarget.disabled = true
-          const warning = await csForward(siteNotice(it.fp), true)
-          siteSay(warning || '사이트 등록 요청을 일반 공장에 전달했습니다.')
-          renderCs()
-        }))
-      } else if (it.status === '실패' && it.state === '검토필요') {
-        entry.appendChild(mcButton('사이트 등록 재시도', () => openSiteDialog(it)))
-      } else if (it.state === '거절') {
-        entry.appendChild(mcButton('새로 입력', () => openSiteDialog()))
-      }
-      details.appendChild(entry)
-    }
-    if (drawer) details.appendChild(mcButton('등록 상태 새로 읽기', () => csLoad(true)))
-    host.appendChild(details)
-  }
-  function siteSay(msg) { if (NR.mc) nrMsg(msg); else csSay(msg) }
-  function closeSiteDialog(back = false) {
-    if (!siteDraft) return
-    if (siteDraft.busy) {
-      if (back) pushLayer('site', closeSiteDialog)
-      return
-    }
-    if (!back) popLayer('site')
-    $('siteDialog').close()
-    $('siteForm').reset()
-    siteDraft = null
-  }
-  function siteMessage(msg) {
-    $('siteMsg').textContent = msg
-    $('siteMsg').hidden = !msg
-  }
-  function openSiteDialog(retry) {
-    if (!siteAllowed() || siteDraft || NR.mc?.busy) return
-    siteDraft = { owner: meEmail(), retry }
-    $('siteForm').reset()
-    for (const input of siteFields) {
-      input.value = typeof retry?.data[input.name] === 'string' ? retry.data[input.name] : ''
-      input.readOnly = !!retry
-    }
-    $('siteTitle').textContent = retry ? '사이트 등록 재시도' : '사이트 추가'
-    $('siteSubmit').textContent = retry ? '다시 요청' : '사이트 등록 요청'
-    siteMessage('')
-    pushLayer('site', closeSiteDialog)
-    $('siteDialog').showModal()
-  }
-  $('mcSiteAdd').addEventListener('click', () => openSiteDialog())
-  for (const id of ['siteClose', 'siteCancel']) $(id).addEventListener('click', () => closeSiteDialog())
-  $('siteDialog').addEventListener('cancel', e => { e.preventDefault(); closeSiteDialog() })
-  $('siteDialog').addEventListener('keydown', e => { if (e.key === 'Escape') e.stopPropagation() })
-  $('siteForm').addEventListener('submit', async e => {
-    e.preventDefault()
-    const draft = siteDraft
-    if (!draft || draft.busy) return
-    const active = () => siteDraft === draft && siteAllowed() && draft.owner === meEmail()
-    if (!active()) return siteMessage('CS 역할과 시트 편집 권한을 확인하세요.')
-    const data = Object.fromEntries(siteFields.map(f => [f.name, f.value.trim().normalize()]))
-    if (!/^CU-\d{4}$/.test(data.고객ID) || data.고객ID === 'CU-0000' || !data.사이트명) return siteMessage('영업에서 부여한 고객 ID와 사이트명을 입력하세요.')
-    if (Object.values(data).some(v => v.length > 160 || /^[=+@-]|[\x00-\x1f\x7f]/.test(v))) return siteMessage('각 항목은 160자 이내로 작성하고 =, +, @, -로 시작하지 마세요.')
-    if (data['반입용 이메일'] && !/^[a-zA-Z0-9_+%-]+(?:\.[a-zA-Z0-9_+%-]+)*@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(data['반입용 이메일'])) return siteMessage('반입용 이메일 주소 한 개를 확인하세요.')
-    if (draft.retry && siteFields.some(f => (draft.retry.data[f.name] || '') !== data[f.name])) return siteMessage('기존 등록 정보를 유지하세요.')
-    const controls = [$('siteSubmit'), $('siteCancel'), $('siteClose'), ...siteFields]
-    draft.busy = true
-    controls.forEach(n => { n.disabled = true })
-    siteMessage('등록 내역을 확인하고 있습니다.')
-    try {
-      if (!draft.row) {
-        const current = csNorm(await csSrc().read())
-        if (!active()) return siteMessage('CS 계정을 다시 확인하세요.')
-        const prior = siteRegistrations(current).find(it => siteKey(it.data) === siteKey(data))
-        if ((prior && (prior.state !== '거절' && !(prior.state === '검토필요' && prior.fp === draft.retry?.fp))) ||
-            current.sites.some(t => siteKey(t) === siteKey(data) && (!draft.retry || t.사이트ID !== prior?.siteId || siteReady(t)))) {
-          S.cs.data = current; renderCs()
-          return siteMessage('이미 등록했거나 처리 중입니다. 사이트 등록 현황에서 확인하세요.')
-        }
-        const now = csNow()
-        draft.row = [now, '', now.slice(0, 10), data.사이트명, '', 'SITE1:' + JSON.stringify(data), '', '', csName(), '원격', mcId()]
-      }
-      const warning = await mcAppend(draft.row, 'registrations')
-      if (!active()) return
-      if (NR.mc) NR.mc.waitingSite = draft.row[10]
-      draft.busy = false; closeSiteDialog()
-      renderCs()
-      siteSay(warning || '사이트 등록을 요청했습니다. 완료되면 사이트 ID와 저장소가 표시됩니다.')
-    } catch (err) {
-      if (draft.row) siteFields.forEach(n => { n.readOnly = true })
-      siteMessage(err.code === 'forbidden' ? 'CS 접수함 편집 권한을 확인하세요.'
-        : '저장 결과를 확인하지 못했습니다. 다시 누르면 중복 여부를 확인합니다.')
-    } finally {
-      draft.busy = false
-      controls.forEach(n => { n.disabled = false })
-    }
-  })
-  const mcEmpty = '사용 가능한 사이트가 없습니다. 사이트 추가로 등록하거나 CS 관리 시트의 사이트 탭을 확인하세요.'
-  const mcAllowsMediaOnly = kind => kind === 'open' || kind === 'field'
-  const mcHasContent = kind => !!$('mcText').value.trim() || (mcAllowsMediaOnly(kind) && $('mcFiles').files.length > 0)
-  function mcStart(kind, item) {
-    if (!mcAllowed() || NR.sending || VO.rec || NR.research || NR.mc) return
-    NR.mc = { kind, caseId: item ? item.id : 'MC-' + mcId(), site: item ? item.site : '', owner: meEmail() }
-    document.querySelector('.nr-drawer').classList.add('mc-mode')
-    $('mcInput').hidden = false
-    $('mcToggle').checked = true
-    $('mcToggle').disabled = !!newWhy() || !!item
-    $('mcLabel').textContent = (kind === 'open' ? '현장 상황과 증상' : MC_ACTION[kind]) + (mcAllowsMediaOnly(kind) ? ' (영상·음성 첨부 시 생략 가능)' : '')
-    $('mcText').placeholder = { open: '어떤 작업에서 문제가 생겼나요? 환경, 최근 변경, 기대한 결과를 적어 주세요.',
-      field: '실제 실행 결과와 시험 결과가 어떻게 달랐나요?', question: '이 건에 관해 본사에 물어볼 내용을 적어 주세요.',
-      retry: '질문에 대한 답이나 보완한 조건을 적어 주세요.' }[kind]
-    $('mcText').value = ''; $('mcFiles').value = ''; $('mcConsent').checked = false
-    $('mcFileList').textContent = ''
-    nrMsg(''); mcSites()
-    if (!S.cs.data || S.cs.denied || S.cs.err) csLoad()
-  }
-  function mcEnd() {
-    NR.mc = null
-    clear($('mcSiteStatus')).hidden = true
-    document.querySelector('.nr-drawer').classList.remove('mc-mode')
-    $('mcInput').hidden = true
-    $('mcToggle').checked = false; $('mcToggle').disabled = false
-    $('mcText').value = ''; $('mcFiles').value = ''; $('mcFileList').textContent = ''
-    $('mcConsent').checked = false; clear($('mcSite')); $('mcHint').textContent = ''
-    for (const id of ['mcText', 'mcFiles', 'mcConsent']) $(id).disabled = false
-    nrMsg('')
-  }
-  function mcSites() {
-    const m = NR.mc
-    if (!m) return
-    const sel = $('mcSite'), sites = (S.cs.data?.sites || []).filter(siteReady)
-    if (!m.site && siteAllowed()) {
-      siteStatus($('mcSiteStatus'), true)
-      const ready = m.waitingSite && siteRegistrations(S.cs.data).find(t => t.fp === m.waitingSite && t.status === '완료')
-      if (ready && sites.some(t => t.사이트ID === ready.siteId)) {
-        if (!sel.value) m.newSite = ready.siteId
-        m.waitingSite = null
-      }
-    } else clear($('mcSiteStatus')).hidden = true
-    const keep = m.site || sel.value || m.newSite || S.cs.site
-    m.newSite = ''
-    clear(sel).appendChild(el('option', { value: '', text: '사이트 고르기' }))
-    sites.forEach(t => sel.appendChild(el('option', { value: t.사이트ID, text: t.사이트ID })))
-    sel.value = keep
-    if (sel.selectedIndex === -1) sel.value = ''
-    $('mcHint').textContent = S.cs.denied ? 'CS 시트 열람 권한이 필요합니다.' : S.cs.err ? '사이트 목록을 다시 읽어 주세요.'
-      : !S.cs.data ? '사이트를 확인하고 있어요.' : !sites.length ? mcEmpty
-      : m.site ? m.caseId + '에 이어서 기록합니다.' : '영상과 음성은 이 건의 CS 전용 폴더에만 저장합니다.'
-    mcFoot()
-  }
-  function mcFoot() {
-    const m = NR.mc, busy = !!m.busy
-    const denied = !mcAllowed() || m.owner !== meEmail() || S.cs.denied || S.cs.err
-    $('nrWho').textContent = denied ? 'CS 계정과 시트 권한을 확인하세요.' : '현장 · CS 전용'
-    $('nrSkip').hidden = true
-    $('nrSend').textContent = busy ? '접수 중…' : MC_ACTION[m.kind]
-    $('nrSend').disabled = !!(busy || denied || !$('mcSite').value || !mcHasContent(m.kind) || !$('mcConsent').checked)
-    $('nrSend').title = mcAllowsMediaOnly(m.kind) ? '사이트와 서술 또는 첨부, 반출 확인이 필요합니다.' : '사이트, 서술, 반출 확인이 필요합니다.'
-    $('mcSiteAdd').hidden = !siteAllowed() || !!m.site
-    $('mcSiteAdd').disabled = busy || !!m.row
-    $('mcSite').disabled = busy || !!m.site || !!m.row
-    $('mcToggle').disabled = busy || !!m.site || !!newWhy()
-    for (const id of ['mcText', 'mcFiles', 'mcConsent']) $(id).disabled = busy || !!m.row
-  }
-  $('mcToggle').addEventListener('change', () => {
-    if ($('mcToggle').checked) {
-      mcStart('open')
-      if (!NR.mc) { $('mcToggle').checked = false; nrMsg('기존 요청의 녹음이나 전송을 마친 뒤 선택하세요.', true) }
-    } else if (NR.mc && !NR.mc.busy) { mcEnd(); fillNewFoot() }
-  })
-  for (const id of ['mcText', 'mcSite', 'mcConsent', 'mcFiles']) $(id).addEventListener('input', () => {
-    if (NR.mc) {
-      $('mcFileList').textContent = Array.from($('mcFiles').files, f => f.name + ' (' + fmtSize(f.size) + ')').join(', ')
-      mcFoot()
-    }
-  })
-  async function mcSubmit() {
-    const m = NR.mc
-    if (!m || m.busy || $('nrSend').disabled) return
-    const site = $('mcSite').value, text = $('mcText').value.trim(), files = Array.from($('mcFiles').files)
-    if (!mcHasContent(m.kind) || !$('mcConsent').checked || !S.cs.data?.sites.some(t => siteReady(t) && t.사이트ID === site) || (m.site && site !== m.site)) return
-    if (files.length > 5 || files.some(f => !/\.(mp4|mov|webm|m4a|mp3|wav|ogg)$/i.test(f.name) || !f.size || f.size > 400 * 1024 * 1024)) {
-      nrMsg('허용된 영상·음성 파일을 최대 5개, 각 400 MiB 이내로 선택해 주세요.', true); return
-    }
-    const active = () => NR.mc === m && m.owner === meEmail() && mcAllowed() && !S.cs.denied
-    if (!active()) return
-    m.busy = true; mcFoot(); nrMsg(files.length ? '첨부 권한과 폴더를 확인합니다.' : '접수 중…')
-    try {
-      if (!m.row) {
-        const refs = files.length ? await csSrc().maintenanceUpload(m.caseId, files, (i, pct) => {
-          if (active()) nrMsg('첨부 ' + i + '/' + files.length + '  ' + pct + '%')
-        }) : []
-        if (!active()) return
-        m.row = mcRow(m.caseId, site, m.kind, text, refs)
-      }
-      const warning = await mcAppend(m.row)
-      if (!active()) return
-      m.busy = false; closeNew()
-      S.cs.view = 'maintenance'; S.cs.caseId = m.caseId; S.cs.q = ''; S.cs.site = ''
-      $('csQuery').value = ''; $('csSite').value = ''
-      setSpace('cs', { focus: true }); renderCs(); csSay(warning || MC_ACTION[m.kind] + ' 완료. 다음 처리 결과는 이 건에 표시됩니다.')
-    } catch (e) {
-      if (NR.mc === m) nrMsg(e.code === 'forbidden' ? 'CS 접수함에 쓸 권한이 없습니다. 편집 공유를 확인하세요.'
-        : m.row ? '접수 결과를 확인하지 못했습니다. 다시 누르면 같은 접수 번호로 확인합니다.' : '첨부를 올리지 못했습니다. CS 드라이브 폴더와 권한을 확인하세요. ' + e.message, true)
-    } finally { m.busy = false; if (NR.mc === m) mcFoot() }
-  }
-  function mcRow(caseId, site, kind, text, files) {
-    const now = csNow()
-    return [now, site, now.slice(0, 10), text, '', 'MAINT1:' + JSON.stringify({ caseId, kind, files }), '', '', csName(), '원격', mcId()]
-  }
-  // 일반 공장에는 불투명한 사건 번호와 지문만 보낸다. 서술·사이트·첨부는 CS 전용이다.
-  const mcForwarded = new Set(), mcForwarding = new Set()
-  const mcNotice = (id, fp) => 'review=none\n\n[maintenance-case] ' + id + ' ' + fp
-  const mcKnown = (text, events = S.events) => mcForwarded.has(text) ||
-    events.some(e => e.key === 'auto' && e.kind === 'propose' && e.text === text)
-  async function mcForward(id, fp, retry = false) {
-    if (!/^MC-[a-f0-9]{16}$/.test(id) || !/^[a-f0-9]{16}$/.test(fp)) return '접수 번호를 확인하세요.'
-    return csForward(mcNotice(id, fp), retry)
-  }
-  async function csForward(text, retry = false) {
-    const owner = meEmail()
-    if (mcKnown(text)) return ''
-    if (mcForwarding.has(text)) return '공장 접수 중입니다.'
-    const denied = 'CS 저장 완료. 일반 공장의 「받은 사건」 편집 권한을 확인한 뒤 공장 접수를 재시도하세요.'
-    mcForwarding.add(text)
-    try {
-      if (retry) {
-        const raw = await SRC.read()
-        if (!Array.isArray(raw.events)) return denied
-        if (mcKnown(text, parseEvents(raw.events))) { mcForwarded.add(text); return '' }
-      }
-      if (!mcAllowed() || S.cs.denied || !canSend() || S.write === false || owner !== meEmail()) return denied
-      await SRC.send({ key: 'auto', kind: 'propose', text })
-      mcForwarded.add(text)
-      return ''
-    } catch (e) {
-      return e.code === 'forbidden' ? denied : 'CS 저장 완료. 일반 공장 접수를 확인하지 못했습니다. 아래 기록에서 공장 접수를 재시도하세요.'
-    } finally { mcForwarding.delete(text) }
-  }
-  const mcUncertain = new Set(), mcPromotions = new Map()
-  async function mcAppend(row, bucket = 'maintenance') {
-    const owner = meEmail(), fp = row[10]
-    const allowed = () => mcAllowed() && !S.cs.denied && meEmail() === owner
-    if (!allowed()) throw new Error('CS 역할을 확인하세요.')
-    if (mcUncertain.has(fp)) {
-      const prior = csNorm(await csSrc().read())[bucket].find(e => e.지문 === fp)
-      if (prior && (prior.조치 !== row[5] || prior.사이트ID !== row[1])) throw new Error('접수 번호를 확인하세요.')
-      if (!prior) mcUncertain.delete(fp)
-    }
-    if (!allowed()) throw new Error('CS 역할을 확인하세요.')
-    if (!mcUncertain.has(fp)) {
-      mcUncertain.add(fp)
-      await csSrc().append('접수함', row)
-    }
-    mcUncertain.delete(fp)
-    if (!allowed()) throw new Error('CS 역할을 확인하세요.')
-    const events = S.cs.data?.[bucket]
-    if (events && !events.some(e => e.지문 === fp)) events.push(Object.fromEntries(CS_COLS.intake.map((k, i) => [k, row[i] ?? ''])))
-    S.cs.read = 0
-    return bucket === 'registrations' ? csForward(siteNotice(fp)) : mcForward(mcParse(row[5]).caseId, fp)
-  }
-  // 접수함은 추가 전용이다. 같은 사건의 최신 처리 결과와 과거 대화를 별도로 보여 준다.
-  function mcParse(value, prefix = 'MAINT1:') {
-    if (!value.startsWith(prefix)) return null
-    try { return JSON.parse(value.slice(prefix.length)) } catch { return null }
-  }
-  function mcCases(d) {
-    const cases = new Map(), seen = new Set()
-    for (const row of d.maintenance) {
-      const ev = mcParse(row.조치), reply = mcParse(row['처리 메모'])
-      if (!ev || !/^MC-[a-f0-9]{16}$/.test(ev.caseId) || !Object.hasOwn(MC_ACTION, ev.kind) ||
-          !/^ST-\d{4}$/.test(row.사이트ID) || !/^[a-f0-9]{16}$/.test(row.지문) || seen.has(row.지문)) continue
-      const id = ev.caseId
-      if (ev.kind === 'open' && !cases.has(id)) cases.set(id, { id, site: row.사이트ID, text: row.증상 || '첨부로 접수한 현장 기록', history: [], result: {}, status: '접수' })
-      const item = cases.get(id)
-      if (!item || item.site !== row.사이트ID) continue
-      seen.add(row.지문)
-      const ok = !['거절', '변경경고', '검토필요'].includes(row.처리) && reply?.caseId === id && MC_STATES.includes(reply.status)
-      const out = {}
-      if (ok) {
-        for (const k of ['summary', 'answer', 'gap', 'question', 'simulation', 'draft', 'scriptUrl', 'draftUrl', 'forkUrl', 'wiki', 'supportId', 'defectTitle', 'defectBody', 'wikiPreview', 'evidence']) {
-          if (typeof reply[k] === 'string') out[k] = reply[k]
-        }
-        for (const k of ['defect', 'reusable']) if (typeof reply[k] === 'boolean') out[k] = reply[k]
-      }
-      item.status = ok ? reply.status : (row.처리 || row['처리 메모']) ? '실패' : '접수'
-      item.date = row.접수시각
-      item.history.push({ fp: row.지문, kind: ev.kind, time: row.접수시각, text: row.증상 || '현장 기록 첨부', refs: Array.isArray(ev.files) ? ev.files : [], out, status: item.status })
-      // 처리 중이거나 반려된 건에 이전 반입 파일·승격 버튼을 노출하지 않는다.
-      item.result = out
-      if (item.status === '실패') {
-        if (!out.question) out.question = '접수 내용과 사이트, 처리 상태를 CS 담당자에게 확인해 주세요.'
-        out.scriptUrl = out.draftUrl = out.forkUrl = ''
-        out.defect = out.reusable = false
-      }
-      if (ev.kind === 'promote') item.promoted = item.status !== '실패'
-    }
-    return Array.from(cases.values()).reverse()
-  }
-  function mcButton(text, onclick, id, primary) {
-    return el('button', { type: 'button', class: 'btn sm' + (primary ? ' primary' : ''), id, onclick }, text)
-  }
-  function renderMaintenance(body, d) {
-    const list = mcCases(d)
-    const selected = list.find(t => t.id === S.cs.caseId)
-    if (selected) { mcDetail(body, selected, d); return }
-    const matches = list.filter(t => (!S.cs.site || S.cs.site === t.site) &&
-      [t.id, t.site, t.text, t.result.summary, t.result.supportId].join(' ').toLowerCase().includes(S.cs.q.trim().toLowerCase()))
-    body.appendChild(el('div', { class: 'mc-head' }, [el('h3', { text: '유지보수 ' + matches.length + '건' }),
-      mcAllowed() ? mcButton('유지보수 접수', e => openNew(e.currentTarget, { maintenance: 'open' }), 'mcOpen', true) : null]))
-    if (!d.sites.some(siteReady)) body.appendChild(el('p', { class: 'cs-msg', text: mcEmpty }))
-    if (!matches.length) { body.appendChild(el('p', { class: 'q-empty', text: list.length ? '조건에 맞는 유지보수 건이 없습니다.' : '접수한 건이 없습니다. 현장 증상부터 등록하세요.' })); return }
-    const colors = ['var(--axis)', 'var(--blue)', 'var(--warn)', 'var(--plan)', 'var(--good)', 'var(--crit)']
-    const kb = el('div', { class: 'kb' })
-    MC_STATES.forEach((state, i) => {
-      const items = matches.filter(t => t.status === state).sort((a, b) => b.date.localeCompare(a.date))
-      const cards = items.map(t => el('li', {}, el('button', { type: 'button', class: 'kc mc-card', 'data-case': t.id, style: '--st:' + colors[i],
-        onclick: () => { S.cs.caseId = t.id; csSay(''); renderCs(); $('mcBack').focus() } }, [
-        el('span', { class: 'mono', text: t.site + '  /  ' + t.id.slice(-6) }),
-        el('span', { class: 'kc-title', text: cut(t.text, 88) }),
-        el('span', { class: 'kc-meta', text: cut(t.result.question || t.result.summary || '처리 결과 대기', 60) }),
-        el('span', { class: 'faint small', text: t.date.slice(5, 16).replace('T', ' ') + '   기록 ' + t.history.length + '개' })])))
-      kb.appendChild(el('section', { class: 'kb-col' + (items.length ? '' : ' is-empty'), 'data-mc-state': state }, [
-        el('div', { class: 'kb-head' }, [el('i', { class: 'dot', style: 'background:' + colors[i] }), el('h2', { text: state }), el('span', { class: 'kb-count', text: String(items.length) })]),
-        el('ul', { class: 'kb-cards' }, cards)]))
-    })
-    body.appendChild(el('div', { class: 'kb-wrap mc-board' }, kb))
-  }
-  const mcLink = (url, label) => /^https:\/\/drive\.google\.com\/(file\/d\/|open\?id=)[\w-]+(?:\/[^\s]*)?$/.test(url || '')
-    ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: label }) : null
-  function mcDetail(body, item, data) {
-    const r = item.result
-    const actions = el('div', { class: 'mc-actions' })
-    body.appendChild(el('div', { class: 'mc-head' }, [mcButton('유지보수 목록', () => { S.cs.caseId = ''; csSay(''); renderCs()
-      document.querySelector('[data-case="' + item.id + '"]')?.focus() }, 'mcBack'), actions]))
-    const part = (k, v) => v ? el('div', { class: 'mc-part' }, [el('strong', { text: k }), el('p', { text: v })]) : null
-    const support = data.support.find(t => t.지원ID === r.supportId && t.사이트ID === item.site)
-    const summary = el('section', { class: 'mc-panel' }, [
-      el('h3', { text: item.site + '  /  ' + item.status }), el('span', { class: 'mono faint small', text: item.id }),
-      el('p', { class: 'cs-msg', text: item.text }), part('분석 요약', r.summary), part('분석 근거', r.evidence),
-      part('추가 확인 질문', r.question), part('재현 및 시험 결과', r.simulation || '시험 전'),
-      part('현장과 시험의 차이', r.gap || '현장 결과 대기'), part('반입 메일 초안', r.draft || '초안 대기'),
-      /^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/tree\/[\w./-]+$/.test(r.forkUrl || '') && !r.forkUrl.includes('..')
-        ? el('a', {href:r.forkUrl, target:'_blank', rel:'noopener noreferrer', text:'작업 브랜치 열기'}) : null,
-      mcLink(r.scriptUrl, '반입용 Python 스크립트 열기'), mcLink(r.draftUrl, '메일 초안 파일 열기'),
-      part('지원이력', support ? support.지원ID + '  ' + support.증상 : r.supportId ? '현재 사이트의 지원이력에서 번호를 확인해 주세요.' : ''),
-      part('일반 위키 검토', r.wiki), r.reusable && part('일반화한 위키 초안', r.wikiPreview),
-      r.defect && part('제품개선 검토', r.defectTitle || '제품 결함 후보')])
-    const history = el('section', { class: 'mc-panel' }, [el('h3', { text: '현장과 본사의 기록' })])
-    for (const h of item.history.slice().reverse()) {
-      const files = h.refs.map((file, i) => /^[\w-]+$/.test(file?.id || '') ? mcLink('https://drive.google.com/file/d/' + file.id + '/view', '첨부 ' + (i + 1)) : null)
-      history.appendChild(el('article', { class: 'mc-part' }, [
-        el('strong', { text: MC_ACTION[h.kind] + '  /  ' + h.status + '  /  ' + h.time.slice(0, 16).replace('T', ' ') }),
-        h.status === '접수' && mcAllowed() && !mcKnown(mcNotice(item.id, h.fp))
-          ? mcButton('공장 접수 재시도', async e => {
-            e.currentTarget.disabled = true
-            const warning = await mcForward(item.id, h.fp, true)
-            csSay(warning || '일반 공장 접수를 확인했습니다.'); renderCs()
-          }, 'mcForward-' + h.fp) : null,
-        el('p', { text: h.text }), el('div', { class: 'mc-actions' }, files),
-        h.out.answer && el('p', { class: 'cs-answer', text: '본사 답변  ' + h.out.answer }),
-        h.out.question && el('p', { class: 'cs-answer', text: '본사 질문  ' + h.out.question }),
-        h.out.gap && el('p', { text: '현장 차이  ' + h.out.gap })]))
-    }
-    body.appendChild(el('div', { class: 'mc-cols' }, [summary, history]))
-    if (!mcAllowed()) return
-    for (const kind of ['question', 'field', 'retry']) {
-      actions.appendChild(mcButton(MC_ACTION[kind], e => openNew(e.currentTarget, { maintenance: kind, item }), 'mc-' + kind, kind === 'field'))
-    }
-    if (r.reusable && r.wikiPreview && !item.promoted) actions.appendChild(mcButton('일반 위키 승격', async e => {
-      if (S.cs.busy || !confirm('고객명과 내부 정보가 없는지 확인하세요. 아래 내용을 일반 위키 검토 초안으로 등록할까요?\n\n' + r.wikiPreview)) return
-      S.cs.busy = true; e.currentTarget.disabled = true
-      try {
-        const key = JSON.stringify([meEmail(), item.site, item.id])
-        if (!mcPromotions.has(key)) mcPromotions.set(key, mcRow(item.id, item.site, 'promote', '일반 위키 검토 초안 등록 요청', []))
-        const warning = await mcAppend(mcPromotions.get(key))
-        mcPromotions.delete(key)
-        csSay(warning || '일반 위키 검토를 요청했습니다. 검토가 끝나기 전에는 게시되지 않습니다.')
-      } catch { csSay('위키 검토 요청에 실패했습니다. CS 시트 권한과 접수 상태를 확인하세요.') }
-      finally { S.cs.busy = false; renderCs() }
-    }, 'mcPromote'))
-    if (r.defect) {
-      if (newWhy()) summary.appendChild(el('p', { class: 'faint', text: '제품개선 요청은 일반 공장 등록 권한이 필요합니다.' }))
-      else actions.appendChild(mcButton('제품개선 요청', e => {
-        const draft = [r.defectTitle, r.defectBody].filter(Boolean).join('\n\n')
-        if (!draft || /https?:|\b(?:ST|SP|MC|CU)-[\w-]+|@/i.test(draft) || data.sites.some(t => t.사이트명 && draft.includes(t.사이트명))) {
-          csSay('고객 정보가 없는 제품개선 초안을 먼저 확인해 주세요.'); return
-        }
-        if (!confirm('아래 글에 고객 정보가 없는지 확인하세요. 일반 공장의 새 요청에 검토용으로 채울까요?\n\n' + draft)) return
-        openNew(e.currentTarget)
-        if (!NR.open || NR.mc) return
-        if (nrHasContent()) { nrMsg('작성 중인 일반 요청을 먼저 마치거나 비운 뒤 제품개선을 다시 선택하세요.', true); return }
-        $('nrKind').value = ''; $('nrRepo').value = AUTO; syncKind()
-        $('nrText').value = draft; nrMsg('검토용 초안입니다. 개인 정보와 고객 정보가 없는지 확인한 뒤 직접 보내세요.'); fillNewFoot()
-      }, 'mcDefect'))
-    }
+    return el('div', { class: 'cs-form', 'data-cs-form': 'draft' }, [el('h3', { text: '위키 초안 보내기' }), el('p', { class: 'faint small', text: '위키 「_inbox」 폴더에 새 파일 하나로만 보내요. 확정은 CS 담당이 해요.' }), title, site, scopeNote, text, el('div', { class: 'cs-fact' }, [btn])])
   }
   setInterval(csPoll, 20000)
 
