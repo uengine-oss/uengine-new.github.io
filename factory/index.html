@@ -194,6 +194,7 @@ button.kpi:hover { border-color: var(--axis); }
 .pill.bad { background: var(--crit-soft); color: var(--crit); }
 .pill.good { background: transparent; color: var(--good-ink); border: 1px solid currentColor; height: 18px; }
 .pill.wait { background: var(--blue-soft); color: var(--blue-ink); }
+.pill.pg-unk { background: var(--surface-3); color: var(--ink-2); } /* (v1.26) 시험 끝 코드 모름 · 배경 · 중단 — 회색 */
 .pill.draft { background: transparent; color: var(--ink-2); border: 1px dashed var(--axis); height: 18px; }
 .pill svg { width: 12px; height: 12px; }
 .pill.plan { background: var(--plan-soft); color: var(--plan-ink); }
@@ -269,6 +270,27 @@ body.layout-rows .kb-col.is-empty .kb-empty { padding: 0; text-align: left; font
 .kc-vt-label { left: 6px; max-width: calc(100% - 56px); overflow: hidden; text-overflow: ellipsis; display: block; line-height: 20px; }
 .kc-vt-more { right: 6px; }
 .kc-vt:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* (v1.26 agent-progress-hook) 카드의 「진행」 줄(훅이 모은 마지막 움직임 · 멈춘 듯 · 시험 · 사진 수) · 영상이 없을 때 진행 사진 썸네일 · 자세히 「진행」 칸 */
+.kc-prog { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding-top: 4px; border-top: 1px dashed var(--hair); font-size: 11.5px; color: var(--ink-2); }
+.kc-prog-k { font-weight: 650; color: var(--ink); }
+.kc-prog.stale .kc-prog-when, .lv-prog.stale { color: var(--crit); font-weight: 600; }
+.kc-prog-media { color: var(--ink-2); }
+.kc-pt-fallback { position: absolute; inset: 0; display: none; place-items: center; padding: 0 12px; text-align: center; font-size: 12px; line-height: 1.4; color: #cfd3da; }
+.kc-pt.pt-broken .kc-pt-fallback, .pg-thumb.pt-broken .kc-pt-fallback { display: grid; }
+.pg-box { display: grid; gap: 6px; }
+.pg-kv dd .pill { margin-left: 6px; }
+.pg-thumb { position: relative; display: block; max-width: 520px; min-height: 90px; border-radius: 10px; overflow: hidden; border: 1px solid var(--hair); background: #101114; color: #fff; text-decoration: none; }
+.pg-thumb img { display: block; width: 100%; height: auto; max-height: 300px; object-fit: contain; }
+.pg-thumb.pt-broken img { visibility: hidden; height: 110px; }
+.pg-thumb-cap { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, .74); font-size: 11.5px; }
+.pg-recent { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; }
+.pg-recent li { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.pg-when { flex: none; font-size: 11.5px; color: var(--ink-3); }
+.pg-text { min-width: 0; overflow-wrap: anywhere; }
+.pg-agent { height: 18px; font-size: 11px; font-weight: 550; }
+.pg-note { margin: 2px 0 0; }
+.sec-note { margin-left: 6px; font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
+.bad-ink { color: var(--crit); }
 .kb-li.has-vt > .kc { border-top-left-radius: 0; border-top-right-radius: 0; }
 .kb-li.has-vt.has-ask .kc-key { padding-right: 0; } /* 종은 썸네일 오른쪽 위에 얹힌다 — 열쇠 줄은 비켜 줄 것이 없다 */
 body.layout-rows .kb-cards > li.has-vt > .kc-vt { flex: none; margin-bottom: -6px; } /* 세로 보기 li 의 틈(6px) 없이 카드에 붙인다 */
