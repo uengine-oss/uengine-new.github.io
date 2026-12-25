@@ -1,15 +1,16 @@
 # 유엔진 소프트웨어 공장 한 번에 설치하기
 
-> 1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 [uengine-oss/software-factory](https://github.com/uengine-oss/software-factory)에 올려 두었습니다. 새 맥에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 실행해」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 14일 빈 폴더에서 이 한 줄로 실제로 진행한 과정을 따라갑니다. 앞 회차(12월 7일)에서 겪은 함정도 함께 적었습니다.
+> 1~18장에서 하나씩 만드는 환경(지시 파일 · 메모리 · 스킬 · change 도구 · 소프트웨어 공장)을 처음부터 다시 만들 필요는 없습니다. 유엔진은 이 환경에서 회사 값만 비워 둔 이식 템플릿을 GitHub 저장소 [uengine-oss/software-factory](https://github.com/uengine-oss/software-factory)에 올려 두었습니다. 새 컴퓨터(macOS · Linux · Windows)에서 한 줄로 저장소를 받고 Claude Code에 「소프트웨어 공장 설치해 줘」라고 말하면, Claude가 설치 스킬에 따라 회사 값 · 지켜볼 저장소 · 구글 시트 · 1분마다 실행되는 수집기 · 대시보드까지 설정하고 점검(doctor)으로 마무리합니다. 설치와 재시작은 하나의 스킬이 맡습니다. 이미 설치된 폴더에서 「소프트웨어 공장 실행해」라고 하면 묻지 않고 다시 띄웁니다. 사람은 질문에 답하고, 구글 로그인 · 동의 · OAuth 설정처럼 사람만 할 수 있는 일을 합니다. 이 장은 2026년 12월 14일 빈 폴더에서 이 한 줄로 실제로 진행한 과정을 따라갑니다. 앞 회차(12월 7일)에서 겪은 함정도 함께 적었습니다.
 
 ## 설치 기록과 현재 버전의 차이
 
-아래 대화와 화면은 `91618ba`에서 실행한 당시 기록입니다. 이후 템플릿에서 다음 다섯 가지를 고쳤습니다. 예전 기록의 숫자와 문구는 그대로 두었으므로, 지금 설치할 때의 보고와 다를 수 있습니다. 영상도 수정 전 회차입니다.
+아래 대화와 화면은 `91618ba`에서 실행한 당시 기록입니다. 이후 템플릿에서 다음 여섯 가지를 고쳤습니다. 예전 기록의 숫자와 문구는 그대로 두었으므로, 지금 설치할 때의 보고와 다를 수 있습니다. 영상도 수정 전 회차입니다.
 
 - **파이썬 경고:** PATH의 파이썬이 깨져 있어도 다른 파이썬으로 점검을 끝낼 수 있으면 [경고]로 알립니다. 이 경고만으로 종료 코드가 1이 되지는 않습니다. 시스템 수리는 사람이 하고, 작업 공간 명령은 정상 파이썬으로 실행합니다.
 - **자리표시자 개수:** doctor와 치환 도구가 같은 파일 범위를 셉니다. `.env` · 토큰과 상태 폴더 · 설명용 견본 · 시험 파일은 집계와 치환에서 제외합니다. `--write` 실행 전후 개수도 표시합니다.
 - **시트 주소 숨김:** 수집기 · launchd 상태 · doctor · 설치와 재시작 보고에는 시트 연결 여부만 표시합니다. 「시트 열어 줘」라고 요청하면 주소를 출력하지 않고 브라우저에서 엽니다. 녹화할 때는 시트를 열지 않습니다.
 - **빈 화면 정렬:** 열린 change가 없으면 안내 문구가 화면 가운데에 표시됩니다. change 열 열 개의 너비가 빈 화면에 남던 문제를 고쳤습니다.
+- **운영체제(2026-12-19):** Linux · WSL2 · Windows에서도 설치하고 실행합니다. 1분마다 도는 수집기는 `schedule.py install`이 운영체제에 맞게 등록합니다(macOS launchd · Linux systemd 사용자 타이머 또는 crontab · Windows 작업 스케줄러 — 옛 이름 `launchd.py`도 그대로 동작). 메모리 씨앗은 Windows에서도 Claude Code가 읽는 폴더(`C--Users-…`)에 복사합니다. 순서는 아래 「운영체제별 설치 순서」에 있습니다.
 - **미리 보기 주소 유지:** `install/preview.py`가 작업 공간별 포트를 저장하고 서버를 재사용합니다. 기본 포트는 8791이며 다른 서버가 쓰고 있으면 충돌을 알립니다. 그때만 다른 포트를 지정하면 이후에도 그 포트를 씁니다.
 
 ## 무엇을 · 왜
@@ -24,7 +25,7 @@
 | 소프트웨어 공장(수집기 · 대시보드 · 약속 문서) | `change-board/` | 12~14장 |
 | 설치 · 점검(설치 스크립트 · doctor · 자리표시자 채우기 · 설정값 넣기) | `install/` | 이 장 |
 
-템플릿은 공개 저장소가 아닙니다. 도입하는 회사에 따로 열어 줍니다. 이 장은 템플릿을 받은 회사가 어떤 과정을 거치는지, 그 과정에서 사람이 맡을 일은 무엇인지 보여 줍니다.
+템플릿은 공개 저장소입니다. 어느 회사든 받아서 설치할 수 있습니다. 이 장은 템플릿을 받은 회사가 어떤 과정을 거치는지, 그 과정에서 사람이 맡을 일은 무엇인지 보여 줍니다.
 
 설치를 한 번에 맡길 수 있는 까닭은 설치 절차 자체가 스킬(`software-factory`)로 들어 있기 때문입니다. 스킬은 단계마다 「사람이 할 일」과 「Claude가 할 일」을 나눠 두고, 이미 끝난 단계는 건너뜁니다. 그래서 중간에 멈췄다가 다시 「소프트웨어 공장 설치해 줘」라고 해도 이어서 진행하고, 다 된 폴더에서는 재시작만 합니다.
 
@@ -37,14 +38,14 @@
 | 4 보드 설정값 | (다른 폴더 · 라벨을 원할 때만) | `CHANGEBOARD_*` 설정 |
 | 5 구글 연결 | Cloud 콘솔에서 API 켜기 · OAuth 클라이언트(데스크톱 앱) · 브라우저에서 「허용」 | 허용 주소 띄우기 · 토큰 확인 |
 | 6 역할 · 시트 | PO · UI/UX · 아키텍트를 누가 맡을지 정함 | 시트 만들기 · 「역할」 탭 채우기 |
-| 7 1분마다 | — | launchd 등록 · 상태 확인 |
+| 7 1분마다 | — | 주기 실행 등록(macOS launchd · Linux systemd 타이머 또는 crontab · Windows 작업 스케줄러) · 상태 확인 |
 | 8 대시보드 | 웹 OAuth 클라이언트 · 「승인된 JavaScript 원본」 · 올릴 곳 정하기 · 로그인 | 미리 보기판 · 배포판 빌드 · 시험 |
 | 9~10 GitHub · 비밀값 | `gh auth login` · 쓰는 기능의 키를 `.env`에 넣기 | 확인만 |
 | 11 마무리 | — | `doctor` 전체 → 남은 [실패] · [사람]을 보고 |
 
 ## 한 줄로 설치하기 — 설치 혹은 재시작
 
-맥의 터미널에 아래 한 줄을 붙여 넣으면 저장소를 받고, 그 폴더에서 Claude Code를 열어 「소프트웨어 공장 설치해 줘」라는 요청까지 한 번에 보냅니다. 템플릿은 비공개 저장소이므로 접근 권한이 있는 GitHub 계정(`gh auth login`)을 사용해야 합니다. 터미널이 낯설면 Claude 창에 이 줄을 그대로 붙여 넣어도 됩니다.
+터미널(macOS · Linux · Windows는 WSL2의 Ubuntu 창)에 아래 한 줄을 붙여 넣으면 저장소를 받고, 그 폴더에서 Claude Code를 열어 「소프트웨어 공장 설치해 줘」라는 요청까지 한 번에 보냅니다. 템플릿은 공개 저장소이므로 GitHub 로그인 없이 받을 수 있습니다(PR · CI를 쓰려면 나중에 `gh auth login`). 터미널이 낯설면 Claude 창에 이 줄을 그대로 붙여 넣어도 됩니다.
 
 ```bash
 git clone https://github.com/uengine-oss/software-factory.git \
@@ -57,7 +58,7 @@ git clone https://github.com/uengine-oss/software-factory.git \
 | 상태 | 스킬이 하는 일 |
 |---|---|
 | **처음이거나 덜 됨** | 아래 단계 표에서 아직 완료되지 않은 단계만 진행합니다. 사람에게 확인할 값은 하나의 메시지로 모아 묻고, 완료되면 재시작까지 이어서 진행합니다 |
-| **이미 설치됨** | 묻지 않고 **재시작**만 합니다 — 1분마다 실행되는 수집기를 다시 시작하고(`launchd.py install`), 이 창에서 감시(`watch.sh`)를 실행한 뒤, 대시보드 주소를 알려 줍니다 |
+| **이미 설치됨** | 묻지 않고 **재시작**만 합니다 — 1분마다 실행되는 수집기를 다시 시작하고(`schedule.py install`), 이 창에서 감시(`watch.sh`)를 실행한 뒤, 대시보드 주소를 알려 줍니다 |
 
 다음부터는 설치한 폴더에서 Claude Code를 열고 아래 문장을 입력하세요. `/software-factory`로도 실행할 수 있습니다.
 
@@ -66,6 +67,68 @@ git clone https://github.com/uengine-oss/software-factory.git \
 ```
 
 기존 문구인 「소프트웨어 공장 열어 줘」도 그대로 쓸 수 있습니다. 아래 실습 기록의 저장소 이름과 스킬 이름은 현재 명칭으로 맞췄습니다. 영상과 화면에는 이전 이름이 보일 수 있습니다.
+
+### 운영체제별 설치 순서
+
+준비물은 운영체제마다 다르지만, 받은 뒤 「소프트웨어 공장 설치해 줘」부터는 같습니다. 꼭 필요한 것은 Claude Code · git 2.38 이상 · Node 20 이상 · Python 3.9 이상 · openspec CLI입니다.
+
+| 운영체제 | 준비와 설치 | 1분마다 도는 수집기 |
+|---|---|---|
+| Windows — **WSL2(권장)** | 아래 ① — Ubuntu 창에서 Linux와 똑같이 | systemd 타이머 또는 crontab |
+| Windows — PowerShell 직접(대안) | 아래 ② — `install.ps1` | 작업 스케줄러 |
+| Linux(Ubuntu · Debian) | 아래 ③ — apt와 NodeSource | systemd 타이머, 없으면 crontab |
+| macOS | 아래 ④ — Homebrew | launchd |
+
+<ol class="steps" markdown="1">
+<li markdown="block">**Windows는 WSL2를 먼저 고릅니다.** Ubuntu 창 안에서는 macOS · Linux와 같은 스크립트가 그대로 돌아 막히는 곳이 가장 적습니다. 처음 한 번만 PowerShell을 「관리자로 실행」해 WSL을 설치합니다.
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+다시 시작하라고 하면 다시 시작하고, 열린 Ubuntu 창에서 리눅스 사용자 이름과 비밀번호를 만듭니다(사람 몫). 그 뒤 Ubuntu 창에서 Linux 줄대로 준비물을 설치하고 위 한 줄을 붙여 넣습니다. 저장소는 `~/work`처럼 리눅스 홈에 둡니다. Windows 드라이브(`/mnt/c/…`) 아래는 느리고 실행 권한과 줄바꿈이 꼬입니다.
+
+!!! note "사람이 할 일 — WSL을 계속 켜 두기"
+    **무엇을:** 일하는 동안 Ubuntu 창(또는 그 안의 Claude Code)을 열어 둡니다. **왜:** Windows는 WSL 창을 모두 닫으면 잠시 뒤 WSL을 멈춥니다. 그동안에는 1분마다 도는 수집기도 쉬고, 대시보드에서 누른 일은 시트에 쌓였다가 다시 켜면 처리됩니다. 수집기를 systemd 타이머로 돌리려면 Ubuntu에서 systemd를 켭니다(`/etc/wsl.conf`의 `[boot]` `systemd=true` → PowerShell `wsl --shutdown` 뒤 다시 열기). 켜지 않으면 crontab으로 돌고, 창을 열 때마다 `sudo service cron start`가 필요합니다.
+</li>
+<li markdown="block">**WSL을 쓸 수 없으면 PowerShell로 직접 설치합니다.** `install.ps1`이 `install.sh`와 같은 여섯 단계(준비물 · 메모리 씨앗 · 영상 도구 · `.env` · 상태 폴더 · 저장소 목록 견본)를 진행합니다. 이 길은 GitHub Actions의 Windows(Windows PowerShell 5.1)에서 `install.ps1` → 점검(`doctor.ps1`) → 수집기 시험 → 작업 스케줄러 등록 · 한 회차 실행 · 해제까지 처음부터 끝까지 확인했습니다(2026-12-19). WSL2 길은 같은 Ubuntu 컨테이너에서 설치부터 1분마다 실행까지 확인했습니다.
+
+```powershell
+winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli
+# 새 PowerShell 창을 연다(PATH 반영)
+npm i -g @fission-ai/openspec
+irm https://claude.ai/install.ps1 | iex
+git clone https://github.com/uengine-oss/software-factory.git
+cd software-factory
+powershell -ExecutionPolicy Bypass -File install\install.ps1
+claude "소프트웨어 공장 설치해 줘"
+```
+
+Windows에서는 `python3` 대신 `python`(또는 `py -3`)으로 부르고, 점검은 `install\doctor.ps1`입니다. 수집기는 작업 스케줄러에 등록되며 창 없이(`pythonw`) 로그온한 동안 1분마다 돕니다. 메모리 씨앗은 Claude Code가 읽는 `%USERPROFILE%\.claude\projects\C--Users-…\memory`에 복사됩니다.
+
+!!! warning "PowerShell 직접 설치에서 Git Bash가 있어야 하는 것"
+    change 도구(`.sh` — change 만들기 · 검수 요청 · 승인 요청 · 질문), 감시(`watch.sh` — Claude Code의 Monitor 도구), 세션 시작 훅(`.env` 설정값 넘기기)은 Git for Windows의 Git Bash로 돕니다. Git for Windows를 설치하면(`winget install Git.Git`) git과 Git Bash가 함께 깔립니다. 버림 change의 작업 트리 자동 정리는 Windows에서 쓰는 중인 프로세스를 확인할 수 없어 하지 않습니다(사람이 지우거나 WSL2를 씁니다).
+</li>
+<li markdown="block">**Linux는 apt로 준비물을 깔고 위 한 줄을 그대로 씁니다.** Node는 20 이상이어야 하므로 apt 기본판(18) 대신 NodeSource에서 받습니다.
+
+```bash
+sudo apt update && sudo apt install -y git python3 curl cron gh
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
+mkdir -p ~/.local && npm config set prefix ~/.local && npm i -g @fission-ai/openspec
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+수집기는 사용자 systemd가 돌면 타이머(`~/.config/systemd/user/<라벨>.timer`)로, 없으면 crontab 한 줄(`# changeboard:<라벨>`)로 1분마다 돕니다. 로그아웃한 뒤에도 돌리려면 `loginctl enable-linger $USER`를 실행합니다. git은 2.38 이상이어야 원격 없는 저장소의 Accept(충돌 미리 보기)가 됩니다.
+</li>
+<li markdown="block">**macOS는 Homebrew로 준비물을 깔고 위 한 줄을 씁니다.** 아래 「따라 하기」가 macOS에서 진행한 회차입니다. 수집기는 launchd(`~/Library/LaunchAgents/<라벨>.plist`)로 돕니다.
+
+```bash
+brew install git node python gh
+npm i -g @fission-ai/openspec
+curl -fsSL https://claude.ai/install.sh | bash
+```
+</li>
+</ol>
 
 2026년 12월 14일 빈 폴더에서 이 한 줄로 끝까지 진행해 보니, 한 줄을 넣고 설치가 끝나기까지 약 2분 45초가 걸렸습니다(사람이 값을 입력한 시간 포함). 창을 닫고 새 창에서 「소프트웨어 공장 열어 줘」라고 하자 28초 만에 묻지 않고 다시 띄웠습니다. 아래 「따라 하기」가 그 회차입니다.
 
@@ -387,9 +450,20 @@ CHANGEBOARD_CLIENT_ID=<…>
 
 `short`는 change key의 앞부분(`notes/<change 이름>`)이고, `repo`가 `null`이면 원격이 없는 저장소이므로 Accept할 때 PR 없이 로컬 main에 병합합니다. 원격 저장소라면 `"example-org/notes-app"`처럼 적고, PR · CI · `gh`를 씁니다. 형식과 단계 계산은 [12장](change-board.html)에 있습니다.
 
-### launchd
+### 1분마다 도는 수집기(launchd · systemd · crontab · 작업 스케줄러)
 
-수집기는 `~/Library/LaunchAgents/<라벨>.plist`로 1분마다 실행됩니다. Claude Code 창을 닫아도 계속 돌고, 「소프트웨어 공장 실행해」는 이를 다시 써서 올립니다(멈췄던 것도 다시 뜹니다). 「수집기 상태 보여 줘」라고 하면 Claude가 `launchd.py status`로 등록 여부 · 마지막 스냅숏이 몇 초 전인지 · 시트 연결 여부를 보여 줍니다. 현재 버전은 시트 주소를 출력하지 않습니다. 시험을 마치고 수집기를 내릴 때는 `launchd.py uninstall`을 씁니다. 이 회차에서도 녹화를 마친 뒤 같은 방법으로 수집기를 내렸습니다. 리눅스라면 cron 한 줄로 대신합니다.
+macOS에서는 수집기가 `~/Library/LaunchAgents/<라벨>.plist`로 1분마다 실행됩니다. Claude Code 창을 닫아도 계속 돌고, 「소프트웨어 공장 실행해」는 이를 다시 써서 올립니다(멈췄던 것도 다시 뜹니다). 「수집기 상태 보여 줘」라고 하면 Claude가 `schedule.py status`로 등록 여부 · 마지막 스냅숏이 몇 초 전인지 · 시트 연결 여부를 보여 줍니다. 현재 버전은 시트 주소를 출력하지 않습니다. 시험을 마치고 수집기를 내릴 때는 `schedule.py uninstall`을 씁니다. 이 회차에서도 녹화를 마친 뒤 같은 방법으로 수집기를 내렸습니다(당시 이름은 `launchd.py` — 지금도 같은 명령으로 동작합니다).
+
+다른 운영체제에서는 같은 명령이 그 운영체제의 방법으로 등록합니다.
+
+| 운영체제 | 등록되는 것 | 알아 둘 것 |
+|---|---|---|
+| macOS | launchd 사용자 작업 | 맥이 잠자면 쉬었다가 깨면 이어 돕니다 |
+| Linux · WSL2(systemd 켬) | systemd 사용자 타이머(`<라벨>.timer` · `.service`) | 로그아웃 뒤에도 돌리려면 `loginctl enable-linger $USER` |
+| Linux · WSL2(systemd 없음) | crontab 한 줄(끝에 `# changeboard:<라벨>`) | cron 데몬이 돌아야 합니다(`sudo service cron start`) |
+| Windows(PowerShell) | 작업 스케줄러 작업(이름 = 라벨) | 창 없이(`pythonw`) 로그온한 동안 돌고, 노트북 배터리에서도 돕니다 |
+
+등록할 방법이 없는 곳(컨테이너 등)에서는 창을 열어 둔 동안만 `schedule.py loop`로 돌립니다.
 
 ### 시트
 
@@ -416,6 +490,10 @@ CHANGEBOARD_CLIENT_ID=<…>
 | 자리표시자 개수의 앞뒤가 맞지 않음(12-14) | doctor와 치환 도구가 서로 다른 파일 범위를 셈 | 고침 — 파일 범위와 집계 규칙을 공유하고, 실제 치환 전후 개수를 출력합니다 |
 | 빈 화면 안내가 오른쪽으로 치우침(12-14) | change가 없어도 열 열 개의 너비가 남음 | 고침 — 빈 화면은 한 열로 표시합니다 |
 | Claude가 템플릿 코드를 고침(12-07) | 「이 작업 공간만 3.12로 맞춰 줘」처럼 범위를 넓게 말하면 설정값을 새로 만들기도 함 | 커밋 전에 바뀐 파일을 확인하고, 원하지 않는 변경은 말로 요청해 되돌립니다 |
+| (다른 회사 사전 점검 12-18) Windows에서 `install.sh`가 `$'\r': command not found`로 멈춤 | `.gitattributes`가 없어 `core.autocrlf`가 `.sh`를 CRLF로 받음 | 고침(12-19) — `.gitattributes`로 `.sh` · `.py`는 LF, `.ps1`은 CRLF로 고정했습니다. 예전에 받은 폴더는 `git rm -r --cached -q . && git reset --hard`로 다시 받습니다 |
+| (12-18) Windows에서 메모리 씨앗 45개가 엉뚱한 폴더(`-c-Users-…`)에 복사됨 | Git Bash 경로(`/c/Users/…`)로 이름을 계산함. Claude Code는 `C--Users-…`를 씀 | 고침(12-19) — 설치가 Claude Code와 같은 규칙으로 계산합니다(Windows 경로 · 저장소 기준 · `CLAUDE_CONFIG_DIR`) |
+| (12-18) Windows · Linux에서 수집기 1분마다를 손으로 등록해야 함 · Windows에서 `import fcntl` 오류 | launchd 전용 · 맥 전용 파일 잠금 | 고침(12-19) — `schedule.py install`이 systemd 타이머 · crontab · 작업 스케줄러로 등록하고, 파일 잠금은 운영체제마다 맞는 방법을 씁니다 |
+| (12-18) Linux(git 2.39 · lsof 없음)에서 수집기 시험 14건 실패 | git 2.40부터 있는 `merge-tree --quiet` · `lsof`에 기댐 | 고침(12-19) — git 2.38 · 2.39는 `--quiet` 없이, `lsof`가 없으면 `/proc`로 확인합니다 |
 | 진행 메모가 영어로 나옴 | 모델이 진행 중 짧은 메모(「Fresh install. …」 「Already installed → restart.」)를 영어로 쓰기도 함 | 보고까지 영어로 바뀌면 「답은 한국어로 해 줘」라고 한 번 말합니다 |
 
 ## 확인 문제
