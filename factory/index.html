@@ -280,7 +280,60 @@ body.layout-rows .kb-col.is-empty .kb-empty { padding: 0; text-align: left; font
 .wt-line:hover { border-color: currentColor; }
 .wt-line:focus-visible, .wt-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 body.layout-rows .kb-cards > li > .wt-line { margin-top: 0; }
-.lv-card > .wt-line { width: auto; margin: 0 14px 10px; }
+.lv-card > .wt-line, .lv-card > .ans-slot > .wt-line { width: auto; margin: 0 14px 10px; }
+/* (v1.31 question-answer-in-asks) 카드 아래 「답하기」 줄 · 안을 골라 답하는 칸 · 저절로 정한 것 */
+.ans-slot { display: block; }
+.ans-slot[hidden] { display: none; }
+.pill.key.ttl { font-family: inherit; }
+.wt-line.ans { display: block; padding: 8px 10px; background: var(--warn-soft); color: var(--warn-ink); border-color: color-mix(in srgb, var(--warn) 60%, transparent); }
+body.layout-rows .kb-cards > li > .ans-slot > .wt-line { margin-top: 0; }
+.ans-in { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pl-answered .pl-k { color: var(--good-ink); }
+.au-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 10px 0 0; padding: 7px 10px; border-radius: 9px; background: var(--surface-2); color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
+.au-line > span { flex: 1 1 200px; }
+.au-line.on { background: var(--blue-soft); color: var(--blue-ink); }
+.ask-effect { margin: 10px 0 0; padding: 8px 10px; border-radius: 9px; background: var(--crit-soft); color: var(--crit); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.pk-form { display: grid; gap: 12px; margin-top: 12px; }
+.pk-set { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 6px; }
+.pk-q { display: block; padding: 0; font-size: 13.5px; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
+.pk-set > legend.pk-q { margin-bottom: 6px; }
+.pk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pk-opt { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; min-height: 40px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.pk-opt:hover { background: var(--surface-2); }
+.pk-opt:has(input:checked) { border-color: var(--blue); background: var(--blue-soft); }
+.pk-opt:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
+.pk-opt input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--blue); }
+.pk-opt.txt { color: var(--ink-2); font-size: 13px; }
+.pk-main { min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.pk-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13.5px; line-height: 1.45; }
+.pill.pk-rec { background: var(--blue); color: #fff; }
+.pk-pc { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.pk-pc .pro { color: var(--good-ink); font-weight: 650; }
+.pk-pc .con { color: var(--crit); font-weight: 650; }
+.pk-form textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13.5px; line-height: 1.5; resize: vertical; }
+.pk-foot[hidden] { display: none; }
+.pk-foot .q-acts { margin-top: 0; }
+.pk-foot .cf-need { margin: 0 0 8px; font-size: 12.5px; color: var(--orange-ink); }
+.pk-foot .cf-need[hidden] { display: none; }
+.pk-read, .pk-hist, .pk-sum { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.pk-read li { display: grid; gap: 8px; }
+.pk-read .pk-main { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.pk-sum { margin-top: 4px; gap: 3px; }
+.pk-hist { margin: 8px 0; }
+.pk-hist li { display: grid; gap: 5px; min-width: 0; }
+.pk-opts { display: flex; flex-wrap: wrap; gap: 5px; }
+.pk-o { padding: 3px 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-3); font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.pk-o.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-ink); font-weight: 650; }
+.pk-pro { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.pill.au { background: var(--plan-soft); color: var(--plan-ink); }
+.q-ans.auto > .btn { margin-top: 10px; }
+.q-more { margin-top: 8px; font-size: 13px; }
+.q-more > summary { cursor: pointer; font-weight: 600; color: var(--blue-ink); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.q-more[open] > .md { margin-top: 6px; padding: 2px 12px; border-left: 2px solid var(--line); max-height: 340px; overflow: auto; }
+.q-more > .btn { margin-top: 8px; }
+.cf-effect { margin: 0 0 12px; padding: 8px 10px; border-radius: 9px; background: var(--crit-soft); max-height: 220px; overflow: auto; font-size: 13px; }
+.ask-box.wait { margin: 0 0 14px; }
+.ask-box.wait > .sec-title { margin-top: 10px; }
 .wt-item { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--hair); background: var(--surface-2, var(--surface)); }
 .wt-item + .wt-item { margin-top: 8px; }
 .wt-item.wait { border-left: 3px solid var(--plan); }
@@ -1267,7 +1320,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=77f84d3f67e5">
+<link rel="stylesheet" href="atlas.css?v=220ac2db8745">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1292,7 +1345,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"77f84d3f67e5","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"220ac2db8745","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1372,8 +1425,9 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
   <main id="main">
     <section class="qv" id="asksView" aria-labelledby="asksTitle" role="tabpanel" hidden>
       <div class="qv-head"><h2 id="asksTitle">승인 요청</h2><span class="kb-count num" id="asksCount">0</span>
-        <span class="faint small">작업자(오케스트레이터)가 push · 병합 · 배포 · 운영 SQL · 지우기 전에 묻는 것 — 답하면 수집기가 1분 안에 전해요</span></div>
+        <span class="faint small">작업자가 정하지 못한 설계 · 범위와, push · 병합 · 배포 · 운영 SQL · 지우기 전에 묻는 것 — 답하면 수집기가 1분 안에 전해요</span></div>
       <ul class="q-list" id="asksList"></ul>
+      <details class="qv-done" id="asksAuto" hidden><summary>자동으로 정한 것 <span class="num" id="asksAutoN">0</span> <span class="faint small">답이 없어 추천안으로 진행한 것 — 「바꾸기」로 다른 안을 고를 수 있어요</span></summary><ul class="q-list" id="asksAutoList"></ul></details>
       <details class="qv-done" id="asksDone"><summary>답한 것 <span class="num" id="asksDoneN">0</span></summary><ul class="q-list" id="asksDoneList"></ul></details>
     </section>
     <section class="qv" id="qaView" aria-labelledby="qaTitle" role="tabpanel" hidden>
@@ -1607,8 +1661,8 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=77f84d3f67e5"></script>
-<script src="atlas.js?v=77f84d3f67e5"></script>
-<script src="app.js?v=77f84d3f67e5"></script>
+<script src="sheets.js?v=220ac2db8745"></script>
+<script src="atlas.js?v=220ac2db8745"></script>
+<script src="app.js?v=220ac2db8745"></script>
 </body>
 </html>

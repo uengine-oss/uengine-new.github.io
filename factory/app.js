@@ -287,9 +287,10 @@
   // (v1.28 progress-plan-reports) 계획 — 갈래는 수집기가 쓴 정해진 이름(보고 명령의 인자 · 부른 도구)으로만 안다
   const PLAN_KO = { plan: '계획', change: '방향 바꿈', blocked: '막힘', question: '물을 것', list: '할 일 목록', doc: '계획 문서' }
   const PLAN_KEY = Object.fromEntries(Object.entries(PLAN_KO).map(([k, v]) => [v, k]))
+  const ASK_ID = /^A-\d{4}-\d{2,3}$/
   function planOf(q) {
     if (!q) return null
-    const one = (h) => (h && str(h.text) && PLAN_KO[h.kind] ? { at: parseTime(h.at), kind: h.kind, text: str(h.text), why: str(h.why) } : null)
+    const one = (h) => (h && str(h.text) && PLAN_KO[h.kind] ? { at: parseTime(h.at), kind: h.kind, text: str(h.text), why: str(h.why), ask: ASK_ID.test(str(h.ask)) ? str(h.ask) : '' } : null)
     const l = q.left
     return { state: str(q.state), since: parseTime(q.since), now: one(q.now), last: one(q.last),
       left: l && int(l.total) ? { from: str(l.from), done: int(l.done) || 0, total: int(l.total), next: str(l.next) } : null,
@@ -322,6 +323,7 @@
     for (const raw of lines) {
       const line = raw.trim()
       let m
+      if (said && (m = /^물음 번호 (A-\d{4}-\d{2,3})$/.exec(line))) { said.ask = m[1]; continue } // (v1.31) 이 물음의 승인 요청
       if (!line.startsWith('까닭 ')) said = null // 까닭은 바로 앞 줄의 것만 — 모르는 갈래 줄의 까닭이 그 앞 줄에 붙지 않게
       if ((m = /^마지막 움직임 (\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: · 멈춘 듯\((\d+)분)?/.exec(line))) {
         lastAt = parseTime(m[1]); stale = !!m[2]; if (m[2]) staleMin = +m[2]
@@ -334,7 +336,7 @@
       } else if ((m = /^\* (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) · ([^·]+) · (.+)$/.exec(line)) && PLAN_KEY[m[2]]) {
         pl().history.push(said = { at: parseTime(m[1]), kind: PLAN_KEY[m[2]], text: m[3], why: '' })
       } else if (said && (m = /^까닭 (.+)$/.exec(line))) {
-        said.why = m[1]; said = null
+        said.why = m[1] // (v1.31) 뒤에 「물음 번호」 줄이 이어질 수 있다
       } else if ((m = /^남은 할 일 (할 일 목록|tasks\.md) (\d+)\/(\d+) · (.+)$/.exec(line))) {
         pl().left = { from: m[1], done: +m[2], total: +m[3], next: m[4] }
       } else if ((m = /^계획이 바뀌어 온 차례(?: · 앞의 (\d+)개 줄임)?$/.exec(line))) {
@@ -705,7 +707,7 @@
       const shown = S.kbAll[st.name] || items.length <= KB_LIMIT + 2 ? items : items.slice(0, KB_LIMIT)
       shown.forEach((c) => { // (v1.9) 종료 카드 아래 홍보 단추 · (2026-12-25) 영상이 있으면 카드 위에 대표 영상 썸네일
         const vt = kcThumb(c, st) || kcProgThumb(c, st) // (v1.26) 영상이 없으면 진행 사진(가장 최근 올린 한 장)
-        ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : '') }, [vt, kcCard(c, st), askSlot(c), waitLines(c), c.stage === '종료' ? mkRow(c) : null]))
+        ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : '') }, [vt, kcCard(c, st), askSlot(c), ansSlot(c), waitLines(c), c.stage === '종료' ? mkRow(c) : null]))
       })
       if (shown.length < items.length) {
         ul.appendChild(el('li', { class: 'kb-more-li' }, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
@@ -799,7 +801,8 @@
     } else if (q.state === 'early') out.push(line('early', '계획 보고 전', left, '방금 시작했어요 — 첫 움직임 ' + fmtFull(q.since)))
     else if (left) out.push(line('left', '할 일', left, q.left.from + ' ' + q.left.done + '/' + q.left.total + ' · ' + q.left.next))
     const h = q.last
-    if (h && (q.now || !PLAN_TRACE[h.kind])) {
+    if (h && h.kind === 'question' && h.ask) out.push(askPlanSlot(h, cls)) // (v1.31) 물음은 답했는지에 따라 달라진다
+    else if (h && (q.now || !PLAN_TRACE[h.kind])) {
       const when = isFinite(h.at) ? el('span', { class: 'pl-when', 'data-t': h.at, 'data-pre': ' ', text: ' ' + rel(h.at) }) : null
       out.push(line(h.kind, PLAN_KO[h.kind], h.text + (h.why ? ' — ' + h.why : ''), PLAN_KO[h.kind] + ' — ' + h.text + (h.why ? ' · 까닭: ' + h.why : '') + ' · ' + fmtFull(h.at), when))
     }
@@ -817,7 +820,8 @@
         el('span', { 'data-t': q.since, 'data-pre': '', text: rel(q.since) }), '). ', q.state === 'missing' ? '계획이 없다는 뜻이 아니라 보고가 빠진 것이에요.' : '']))
     }
     if (q.now) box.appendChild(el('p', { class: 'pl-now' }, [el('b', { text: PLAN_KO[q.now.kind] }), ' ', turnedAfter(q) + q.now.text + (q.now.kind === 'change' && q.now.why ? ' — ' + q.now.why : '')]))
-    if (q.last && (q.now || !PLAN_TRACE[q.last.kind])) box.appendChild(el('p', { class: 'pl-now pl-turn pl-' + q.last.kind }, [el('b', { class: 'pl-k', text: PLAN_KO[q.last.kind] }),
+    if (q.last && q.last.kind === 'question' && q.last.ask) box.appendChild(askPlanSlot(q.last, 'pl-now pl-turn', 'p'))
+    else if (q.last && (q.now || !PLAN_TRACE[q.last.kind])) box.appendChild(el('p', { class: 'pl-now pl-turn pl-' + q.last.kind }, [el('b', { class: 'pl-k', text: PLAN_KO[q.last.kind] }),
       el('span', { class: 'pl-when', 'data-t': q.last.at, 'data-pre': ' ', text: ' ' + rel(q.last.at) }), ' ', q.last.text + (q.last.why ? ' — ' + q.last.why : '')]))
     if (q.left) box.appendChild(el('p', { class: 'pl-left small' }, [el('b', { text: '남은 할 일 ' + (q.left.total - q.left.done) + '개' }), ' — ' + q.left.next, el('span', { class: 'faint', text: ' · ' + q.left.from + ' ' + q.left.done + '/' + q.left.total + ' 마침' })]))
     if (q.history.length) {
@@ -827,6 +831,7 @@
           PLAN_TRACE[h.kind] ? el('span', { class: 'faint small', text: '저절로 잡힘' }) : null]),
         el('span', { class: 'pg-text', text: h.text }),
         h.why ? el('span', { class: 'pl-why', text: '까닭 — ' + h.why }) : null,
+        h.ask ? askPlanAnswer(h.ask) : null, // (v1.31)
       ]))))
     }
     return box
@@ -1050,7 +1055,7 @@
       svgIcon('M6 9l6 6 6-6', 'lv-chev'),
     ])
     const body = el('div', { class: 'lv-body', id: bodyId, hidden: !open })
-    const li = el('li', { class: 'lv-card ' + st.cls + (open ? ' is-open' : ''), 'data-key': c.key }, [toggle, waitLines(c), body, askSlot(c)])
+    const li = el('li', { class: 'lv-card ' + st.cls + (open ? ' is-open' : ''), 'data-key': c.key }, [toggle, ansSlot(c), waitLines(c), body, askSlot(c)])
     if (open) body.appendChild(detail(c))
     toggle.addEventListener('click', () => {
       const on = !S.lvOpen[c.key]
@@ -1078,9 +1083,10 @@
     const st = stageOf(c.stage)
     const box = el('div', { class: 'detail', 'data-key': c.key })
     add(box, [
+      askBox(c, 'wait'), // (v1.31) 답을 기다리는 물음 — 맨 위에서 바로 답한다
       el('div', { class: 'd-stage' }, [stageChip(c), el('span', { class: 'd-stage-desc', text: stageDesc(c) })]),
       waitBox(c), // (v1.30) 기다림 · 이 작업을 기다리는 것
-      askBox(c), // (v1.8) 이 change 에 걸린 승인 요청(없으면 숨김 — 새로 오면 그 자리에서 채움)
+      askBox(c, 'done'), // (v1.8) 이 change 에 걸린 승인 요청 가운데 답한 것 · 저절로 정한 것(없으면 숨김 — 새로 오면 그 자리에서 채움)
       secTitle('요청'),
       c.request ? mdBox(c.request, 'req-body md') : el('p', { class: 'faint small', text: '요청 글이 없어요 — proposal 의 「## 요청」 절이 비어 있습니다.' }),
       secTitle('정보'),
@@ -3001,7 +3007,8 @@
      두 탭은 20초마다 따로 읽어 종 · 제목 (N) · 토스트 · (켠 사람만) 시스템 알림. 서비스 워커 · 푸시 서버는 없다 — 탭이 열려 있을 때만.
      화면은 뜻을 읽지 않는다: 칸 값 그대로 보이고, 사건 줄을 덧붙이기만 한다. */
   const QUEUE_MS = Number(window.CB_QUEUE_MS || CFG.queueMs) || 20000
-  const ASK_COLS = ['번호', '올린 때', '올린 쪽', 'change', '종류', '제목', '내용', '답함', '답', '답한 때', '답한 사람', '답 글', '처리', '처리 결과', '처리한 때', '답할 역할']
+  const ASK_COLS = ['번호', '올린 때', '올린 쪽', 'change', '종류', '제목', '내용', '답함', '답', '답한 때', '답한 사람', '답 글', '처리', '처리 결과', '처리한 때', '답할 역할',
+    '고른 것', '자동 진행', '물음 자료'] // (약속 v1.31 — 앞 두 칸은 시트에서 사람이 읽는 글, 화면은 「물음 자료」 JSON 을 읽는다)
   const QA_COLS = ['번호', '받은 때', '받은 곳', '분류', '요청', '해석', '상태', '답함', '답', '답한 때', '관련', '이어진 번호', '확인한 때',
     'change', '승인 요청'] // (약속 v1.9 뒤에 덧붙임 — 걸린 change · 걸린 승인 요청 번호)
   const ASK_WAIT = '기다림'
@@ -3009,8 +3016,8 @@
   const QA_DONE = ['확인함', 'change 로 옮김', '안 함', '못 함'] // (v1.9 안 함 · 못 함)
   const QA_MADE = /^(질문|단순 작업) (Q-\d{4}-\d{2,3}) 으로 접수$/
   const ROLE_BY_KO = { PO: 'po', 'UI/UX': 'uiux', 아키텍트: 'architect' }
-  const DEC_CLS = { 승인: 'good', 거절: 'rej', 의견: 'wait' }
-  const DEC_TOKEN = { approve: '승인', reject: '거절', comment: '의견' }
+  const DEC_CLS = { 승인: 'good', 거절: 'rej', 의견: 'wait', 고름: 'good' }
+  const DEC_TOKEN = { approve: '승인', reject: '거절', comment: '의견', choose: '고름', change: '바꾸기', wait: '기다려 주세요' }
   const QA_EV = { 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기' }
   const SEEN_KEY = 'change-board-queue-seen', NOTIFY_KEY = 'change-board-notify'
   const SPACES = ['changes', 'requests', 'qa', 'asks', 'scout', 'atlas', 'cs'] // (v1.14 조사 · v1.20 요청 · v1.29 아키텍처)
@@ -3035,7 +3042,7 @@
     if (!/^A-\d{4}-\d{2,3}$/.test(id)) return null
     return { id, at: parseTime(g['올린 때']), from: str(g['올린 쪽']), change: str(g.change), kind: str(g['종류']) || '기타', title: str(g['제목']) || id,
       body: multi(g['내용']), answer: str(g['답']) || ASK_WAIT, answeredAt: parseTime(g['답한 때']), by: str(g['답한 사람']), text: multi(g['답 글']),
-      handled: str(g['처리']), result: multi(g['처리 결과']), handledAt: parseTime(g['처리한 때']), role: ROLE_BY_KO[str(g['답할 역할'])] || 'po' }
+      handled: str(g['처리']), result: multi(g['처리 결과']), handledAt: parseTime(g['처리한 때']), role: ROLE_BY_KO[str(g['답할 역할'])] || 'po', q: parseAskData(g['물음 자료']) }
   }
   function normQa(g) {
     const id = str(g['번호'])
@@ -3244,8 +3251,15 @@
     }).then(() => {
       delete S.sending[key]
       renderQueues()
+      if (kind === 'answer') keepInView(key)
       if (S.localEv.some((e) => e.key === key)) setTimeout(load, 300)
     })
+  }
+  // (v1.31) 아래쪽 안을 고르고 보내면 카드가 짧아져 화면 밖으로 밀린다 — 보낸 답이 보이게 그 카드로
+  function keepInView(id) {
+    const n = [...document.querySelectorAll('.q-card[data-ask]')].filter((x) => x.dataset.ask === id && x.offsetParent).sort((x, y) => !!y.closest('#drawer') - !!x.closest('#drawer'))[0] // 열린 자세히 보기의 것이 먼저
+    const r = n && n.getBoundingClientRect()
+    if (r && (r.top < 60 || r.top > innerHeight - 80)) n.scrollIntoView({ block: 'center' })
   }
   function sendWhy(need) {
     if (!canSend()) return S.preview ? '미리 보기에서는 보내지 않아요 — 배포판에서 로그인하면 보낼 수 있어요.' : '이 화면에서는 보낼 수 없어요.'
@@ -3258,66 +3272,267 @@
   }
   const whyTag = () => (S.preview ? 'preview' : !canSend() ? 'none' : S.write === false ? 'write' : 'role')
 
-  /* 승인 요청 카드 */
-  function answerDecision(e) { const t = firstLine(e.text); return t.indexOf('decision=') === 0 ? DEC_TOKEN[t.slice(9)] || '' : '' }
+  /* 승인 요청 카드
+     (v1.31 question-answer-in-asks) 작업자의 물음은 「물음 자료」를 싣고 온다: 정할 것마다 안(장점 · 단점 · 추천) · 누르면 일어나는 일 · 설계 문서의 그 절 ·
+     추천안으로 진행하는 때. 답은 받은 사건 answer 한 줄 — `decision=choose` + 둘째 줄 `picks=1,2,0`(1부터, 0 = 글로 답함) + 덧붙일 말.
+     저절로 정한 것을 바꾸면 `decision=change`, 저절로 진행을 멈추면 `decision=wait`. 자료가 없는 옛 요청은 예전처럼 승인 · 거절 · 의견. */
+  const HARD_KIND_KO = ['push', '병합', '배포', '운영 SQL', '지우기'] // 수집기 questions.HARD_KINDS 와 같은 종류
+  const AUTO_NO = { hard: '되돌리기 어려운 일이라 저절로 진행하지 않아요 — 답을 기다려요.', kind: '이 종류의 물음은 저절로 진행하지 않아요 — 답을 기다려요.', none: '추천안이 없어 저절로 진행하지 않아요 — 답을 기다려요.',
+    unmarked: '되돌릴 수 있다는 표시가 없어 저절로 진행하지 않아요 — 답을 기다려요.', off: '저절로 진행하기가 꺼져 있어요 — 답을 기다려요.', paused: '작업이 멈춰 있는 동안에는(검토 단계 · 보류 · 앞 작업을 기다림) 저절로 진행하는 시계도 멈춰요.',
+    old: '손으로 올린 요청이라 저절로 진행하지 않아요 — 답을 기다려요.' }
+  function parseAskData(v) {
+    let d = null
+    try { d = v ? JSON.parse(v) : null } catch (e) { return null }
+    if (!d || typeof d !== 'object') return null
+    const choices = (Array.isArray(d.choices) ? d.choices : []).map((c) => ({ q: str(c && c.q), options: (Array.isArray(c && c.options) ? c.options : []).map((o) => ({ name: str(o.name), pros: str(o.pros), cons: str(o.cons), rec: !!o.recommended })) }))
+    if (choices.some((c) => c.options.length < 2 || c.options.some((o) => !o.name))) return null
+    const picks = (p) => (Array.isArray(p) && p.length === choices.length ? p.map((x) => int(x) || 0) : null)
+    const rec = choices.map((c) => c.options.findIndex((o) => o.rec) + 1)
+    const changed = (Array.isArray(d.changed) ? d.changed : []).map((x) => ({ at: parseTime(x.at), by: str(x.by), picks: picks(x.picks) || [], text: multi(x.text) }))
+    return { choices, rec: choices.length && rec.every(Boolean) ? rec : null, picks: picks(d.picks), effect: str(d.effect), hard: !!d.hard, touches: (Array.isArray(d.touches) ? d.touches : []).map(str),
+      doc: d.doc && str(d.doc.path) ? { path: str(d.doc.path), section: str(d.doc.section), text: multi(d.doc.text) } : null,
+      due: d.due ? parseTime(d.due) : NaN, autoNo: str(d.autoNo), wait: d.wait ? { at: parseTime(d.wait.at), by: str(d.wait.by), lost: !!d.wait.lost } : null,
+      auto: d.auto ? { min: int(d.auto.waitedMin) || 0 } : null, changed }
+  }
+  const hhmm = (t) => fmtFull(t).slice(-5)
+  const askDec = (e) => { const t = firstLine(e.text); return t.indexOf('decision=') === 0 ? t.slice(9) : '' }
+  const answerDecision = (e) => DEC_TOKEN[askDec(e)] || ''
   const askEvents = (a) => eventsOf(a.id).filter((e) => e.kind === 'answer')
+  // 처리 중인 답 — 「기다려 주세요」는 답이 아니라 따로 본다(그 사이에도 답할 수 있게)
+  const askPend = (a) => askEvents(a).filter((e) => evStatus(e) === 'pending' && askDec(e) !== 'wait').pop() || null
+  const pickName = (c, n) => (n ? (c.options[n - 1] || {}).name || '?' : '글로 답함')
+  const livePicks = (a) => (a.q ? (a.q.changed.length ? a.q.changed[a.q.changed.length - 1].picks : a.q.picks) : null)
+  function pickText(a, picks) { return a.q && picks ? a.q.choices.map((c, i) => pickName(c, picks[i])).join(' · ') : '' }
+  const waitedKo = (n) => (n < 60 ? n + '분' : Math.floor(n / 60) + '시간' + (n % 60 ? ' ' + (n % 60) + '분' : ''))
+
+  // 목록을 맞춘다 — 바뀌지 않은 카드는 그대로 둔다(고르던 것 · 쓰던 글 · 커서가 1분 읽기에 흔들리지 않게)
+  function syncAsks(ul, list, inDetail) {
+    const old = {}
+    Array.from(ul.children).forEach((n) => { if (n._ask) old[n._ask] = n; else n.remove() })
+    const nodes = list.map((a) => {
+      const last = askEvents(a).pop()
+      const sig = JSON.stringify([a, last ? [last.text, last.result, evStatus(last)] : 0, S.sending[a.id] || 0, S.qMsg[a.id] || 0, sendWhy([a.role]), !!findChange(a.change), a.q && a.q.due <= Date.now()])
+      const o = old[a.id]
+      if (o && o._sig === sig) return o
+      const n = askCard(a, inDetail)
+      n._ask = a.id
+      n._sig = sig
+      return n
+    })
+    Object.values(old).forEach((n) => { if (!nodes.includes(n)) n.remove() })
+    nodes.forEach((n, i) => { if (ul.children[i] !== n) ul.insertBefore(n, ul.children[i] || null) })
+  }
   function askCard(a, inDetail) {
-    const pend = a.answer === ASK_WAIT ? askEvents(a).filter((e) => evStatus(e) === 'pending').pop() : null
-    const st = a.answer === ASK_WAIT ? (pend ? 'busy' : 'wait') : a.answer === '취소' ? 'cancel' : 'done'
+    const pend = askPend(a), waiting = a.answer === ASK_WAIT
+    const st = waiting ? (pend ? 'busy' : 'wait') : a.answer === '취소' ? 'cancel' : 'done'
     const c = a.change ? findChange(a.change) : null
-    return el('li', { class: 'q-card ask', 'data-ask': a.id, 'data-state': st }, [
+    const auto = a.q && a.q.auto
+    return el('li', { class: 'q-card ask' + (auto ? ' auto' : ''), 'data-ask': a.id, 'data-state': st }, [
       el('div', { class: 'q-top' }, [
         el('span', { class: 'q-id mono', text: a.id }),
         el('span', { class: 'pill', 'data-ask-kind': a.kind, title: '종류', text: a.kind }),
         st === 'wait' ? el('span', { class: 'pill dirty', 'data-answer': ASK_WAIT, text: '답 기다림' })
           : st === 'busy' ? el('span', { class: 'pill wait', 'data-answer': 'busy', text: '처리 중' })
-            : el('span', { class: 'pill ' + (DEC_CLS[a.answer] || ''), 'data-answer': a.answer, text: a.answer }),
+            : auto ? el('span', { class: 'pill au', 'data-answer': '자동', title: '사람이 답한 것이 아니라 시간이 지나 추천안으로 정한 것', text: a.q.changed.length ? '자동 → 바꿈' : '자동 · 추천안' })
+              : el('span', { class: 'pill ' + (DEC_CLS[a.answer] || ''), 'data-answer': a.answer, text: a.answer === '고름' ? '답함' : a.answer }),
         a.role !== 'po' ? el('span', { class: 'pill', 'data-ask-role': a.role, title: '답할 역할', text: ROLE_KO[a.role] + ' 답' }) : null,
         el('span', { class: 'q-when', title: '올린 때 ' + fmtFull(a.at), 'data-t': isFinite(a.at) ? a.at : null }, rel(a.at)),
         a.from ? el('span', { class: 'q-from', text: '· ' + a.from }) : null,
       ]),
       el('h3', { class: 'q-title', text: a.title }),
       a.change && !inDetail ? el('p', { class: 'q-change' }, ['걸린 change',
-        c ? el('button', { type: 'button', class: 'pill key on', 'data-ask-change': a.change, title: '눌러서 이 change 자세히 보기', onclick: (e) => openDetail(a.change, e.currentTarget) }, a.change)
+        c ? el('button', { type: 'button', class: 'pill key on ttl', 'data-ask-change': a.change, title: a.change + ' — 눌러서 자세히 보기', onclick: (e) => openDetail(a.change, e.currentTarget) }, c.title || a.change)
           : el('span', { class: 'pill key', 'data-ask-change': a.change, title: '지금 보드에 없는 change', text: a.change })]) : null,
-      a.body ? mdBox(a.body, 'md q-body') : null,
-      askAnswerBox(a),
-      st === 'wait' || st === 'busy' ? askActs(a, pend) : null,
+      a.body ? askBody(a) : null,
+      a.q && a.q.doc ? askDoc(a, c) : null,
+      waiting ? null : auto ? autoBox(a, pend) : askAnswerBox(a),
+      waiting ? askActs(a, pend) : null,
     ])
   }
+  // 까닭 — 고를 안이 있으면 긴 글은 접어 두고 안을 먼저 보인다
+  function askBody(a) {
+    if (!a.q || !a.q.choices.length || a.body.length <= 200) return mdBox(a.body, 'md q-body')
+    return el('details', { class: 'q-more', 'data-ask-body': '1' }, [el('summary', { text: '까닭 — ' + cut(firstLine(a.body).replace(/[*#`]/g, ''), 60) }), mdBox(a.body, 'md q-body')])
+  }
+  // 설계 문서의 그 절 — 여기서 펼쳐 읽고, 전체 문서는 자세히의 「문서」로
+  function askDoc(a, c) {
+    const d = a.q.doc, m = /^specs\/([^/]+)\/spec\.md$/.exec(d.path)
+    const id = m ? 'spec:' + m[1] : /^(proposal|design|tasks|record)\.md$/.test(d.path) ? d.path.slice(0, -3) : ''
+    return el('details', { class: 'q-more', 'data-ask-doc': d.path }, [
+      el('summary', { text: '문서 읽기 — ' + d.path + (d.section ? ' 「' + d.section + '」' : '') }),
+      d.text ? mdBox(d.text, 'md q-body') : el('p', { class: 'faint small', text: '이 절의 글을 싣지 못했어요 — 전체 문서에서 읽어 주세요.' }),
+      c && id && SRC && SRC.docs ? el('button', { type: 'button', class: 'btn sm', 'data-ask-doc-open': id, onclick: (e) => openDoc(c, id, e.currentTarget) }, '전체 문서 열기') : null,
+    ])
+  }
+  function openDoc(c, id, opener) {
+    S.docTab[c.key] = id
+    if (S.open !== c.key || $('drawer').hidden) openDetail(c.key, opener)
+    let n = 0
+    const go = () => {
+      const t = document.querySelector('#drawer [data-doc="' + CSS.escape(id) + '"]')
+      if (!t) { if (++n < 40) setTimeout(go, 100); return }
+      t.click()
+      try { t.scrollIntoView({ block: 'start' }) } catch (e) { /* 없음 */ }
+    }
+    go()
+  }
+  // 고른 것 — 정할 것마다 한 줄
+  function pickList(a, picks) {
+    return el('ul', { class: 'pk-sum' }, a.q.choices.map((c, i) => el('li', null, [a.q.choices.length > 1 || c.q !== a.title ? el('span', { class: 'pk-sq', text: c.q + ' → ' }) : null, el('b', { text: pickName(c, picks[i]) }),
+      picks[i] && c.options[picks[i] - 1] && c.options[picks[i] - 1].rec ? el('span', { class: 'faint small', text: ' 추천' }) : null])))
+  }
+  function handledLine(a) {
+    const h = a.handled === '처리함' ? ['good', '처리함'] : a.handled === '못 함' ? ['bad', '못 함'] : ['wait', '처리 대기']
+    return el('p', { class: 'q-line', 'data-handled': h[1] }, [el('span', { class: 'pill ' + h[0], text: h[1] }),
+      ' ' + (a.result || (h[1] === '처리 대기' ? '작업자가 답을 받아 이어서 해요' : '')) + (isFinite(a.handledAt) ? ' · ' + fmtFull(a.handledAt) : '')])
+  }
   function askAnswerBox(a) {
-    if (a.answer === ASK_WAIT) return null
     if (a.answer === '취소') {
       return el('div', { class: 'q-ans', 'data-ask-ans': '취소' }, [el('p', { class: 'q-line', text: '작업자가 취소했어요' + (isFinite(a.handledAt) ? ' · ' + fmtFull(a.handledAt) : '') }),
         a.result ? el('p', { class: 'q-line q-quote', text: a.result.replace(/^취소:\s*/, '') }) : null])
     }
-    const h = a.handled === '처리함' ? ['good', '처리함'] : a.handled === '못 함' ? ['bad', '못 함'] : ['wait', '처리 대기']
     return el('div', { class: 'q-ans', 'data-ask-ans': a.answer }, [
-      el('p', { class: 'q-line' }, [el('b', { text: a.answer }), ' · ' + (a.by || '?') + (isFinite(a.answeredAt) ? ' · ' + fmtFull(a.answeredAt) : '')]),
+      el('p', { class: 'q-line' }, [el('b', { text: a.answer === '고름' ? '답함' : a.answer }), ' · ' + (a.by || '?') + (isFinite(a.answeredAt) ? ' · ' + fmtFull(a.answeredAt) : '')]),
+      a.q && a.q.picks ? pickList(a, a.q.picks) : null,
       a.text ? el('p', { class: 'q-line q-quote', 'data-ask-text': '1', text: a.text }) : null,
-      el('p', { class: 'q-line', 'data-handled': h[1] }, [el('span', { class: 'pill ' + h[0], text: h[1] }),
-        ' ' + (a.result || (h[1] === '처리 대기' ? '작업자가 답을 받아 이어서 해요' : '')) + (isFinite(a.handledAt) ? ' · ' + fmtFull(a.handledAt) : '')]),
+      handledLine(a),
+    ])
+  }
+  // 저절로 정한 것 — 어떤 안들 가운데 무엇으로 · 까닭 · 얼마나 기다렸는지 · 사람이 바꾼 것 · 「바꾸기」
+  function autoBox(a, pend) {
+    const q = a.q, live = livePicks(a) || [], d = askDraft(a)
+    const box = el('div', { class: 'q-ans auto', 'data-ask-ans': '자동' }, [
+      el('p', { class: 'q-line' }, [el('b', { text: '추천안으로 정함' }), ' · ' + fmtFull(a.answeredAt) + ' · 까닭: ' + waitedKo(q.auto.min) + ' 동안 답이 없었어요']),
+      el('ul', { class: 'pk-hist' }, q.choices.map((c, i) => el('li', null, [q.choices.length > 1 || c.q !== a.title ? el('span', { class: 'pk-q', text: c.q }) : null,
+        el('span', { class: 'pk-opts' }, c.options.map((o, k) => el('span', { class: 'pk-o' + (live[i] === k + 1 ? ' on' : ''), 'data-live': live[i] === k + 1 ? '1' : null, title: [o.pros && '장점 ' + o.pros, o.cons && '단점 ' + o.cons].filter(Boolean).join('\n') }, [live[i] === k + 1 ? '✓ ' : null, o.name]))),
+        !q.changed.length && live[i] && c.options[live[i] - 1] && c.options[live[i] - 1].pros ? el('span', { class: 'pk-pro', text: '추천한 까닭 — ' + c.options[live[i] - 1].pros }) : null]))),
+      q.changed.map((x) => el('p', { class: 'q-line pk-changed' }, [el('b', { text: '바꿈' }), ' · ' + x.by + ' · ' + fmtFull(x.at) + ' — ' + pickText(a, x.picks) + (x.text ? ' · ' + x.text : '')])),
+      handledLine(a),
+    ])
+    const last = askEvents(a).pop()
+    if (pend) { d.change = false; box.appendChild(el('p', { class: 'act-note', 'data-ask-pending': answerDecision(pend) || '1', text: '바꾸는 중 — 수집기가 1분 안에 이 change 의 피드백으로 전해요.' })); return box }
+    const why = sendWhy([a.role])
+    if (why) { if (!S.preview) box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why })) } else if (!d.change) {
+      box.appendChild(el('button', { type: 'button', class: 'btn sm', 'data-ask-change-open': a.id, onclick: (e) => { const host = e.currentTarget.parentElement; d.change = true; d.p = live.slice(); d.text = ''; e.currentTarget.replaceWith(pickForm(a, live)); const r = host.querySelector('input:checked'); if (r) r.focus() } }, '바꾸기'))
+    } else box.appendChild(pickForm(a, live))
+    addAskMsg(box, a, last)
+    return box
+  }
+  function addAskMsg(box, a, last) {
+    const m = S.qMsg[a.id] || (last && evStatus(last) === 'bad' ? { text: '보낸 답을 받지 않았어요 — ' + last.result, bad: true } : null)
+    if (m) box.appendChild(el('p', { class: 'act-msg' + (m.bad ? ' bad' : ''), role: 'status', text: m.text }))
+  }
+  // 쓰던 답(이 방문 동안) — 처음에는 추천안이 골라져 있다(하나만 바꿔도 두 번이면 끝)
+  function askDraft(a) {
+    S.askDraft = S.askDraft || {}
+    return S.askDraft[a.id] || (S.askDraft[a.id] = { p: a.q ? a.q.choices.map((c, i) => (a.q.rec ? a.q.rec[i] : c.options.findIndex((o) => o.rec) + 1 || null)) : [], text: '', change: false })
+  }
+  let pickSeq = 0
+  // 고르는 칸 — base 가 있으면 「바꾸기」(지금 정해진 것과 달라야 보낼 수 있다)
+  function pickForm(a, base) {
+    const q = a.q, d = askDraft(a), uid = 'pk' + (++pickSeq), busy = !!S.sending[a.id], many = q.choices.length > 1
+    const from = base || q.rec
+    const form = el('div', { class: 'pk-form', 'data-pick-form': a.id })
+    const ta = el('textarea', { 'data-pick-text': '1', rows: '2', maxlength: '2000', 'aria-label': '덧붙일 말', placeholder: '덧붙일 말(선택) — 작업자에게 그대로 전해져요' })
+    ta.value = d.text
+    const send = el('button', { type: 'button', class: 'btn primary', 'data-pick-send': base ? 'change' : 'choose', onclick: () => sendPicks(a, d.p.slice(), d.text, base ? 'change' : 'choose') })
+    const need = el('p', { class: 'cf-need', 'data-pick-need': '1' })
+    const sync = () => {
+      const left = d.p.filter((x) => x == null).length, diff = from ? d.p.filter((x, i) => x !== from[i]).length : 0
+      const noText = d.p.includes(0) && !d.text.trim(), touched = !from || diff > 0 || !!d.text.trim()
+      foot.hidden = !touched && !base
+      need.textContent = left ? '아직 고르지 않은 것 ' + left + '개' : noText ? '「글로 답할게요」를 골랐어요 — 아래 칸에 적어 주세요.' : base && !touched ? '다른 안을 고르면 보낼 수 있어요.' : ''
+      need.hidden = !need.textContent
+      send.disabled = busy || left > 0 || noText || !touched
+      send.textContent = busy ? '보내는 중…' : base ? '이 안으로 바꾸기' : '고른 대로 보내기' + (diff && many ? ' · 추천과 다른 것 ' + diff : '')
+    }
+    q.choices.forEach((c, i) => {
+      const opt = (n, kids, cls) => {
+        const r = el('input', { type: 'radio', name: uid + '-' + i, value: String(n), 'data-pick': i + 1 + ':' + n, disabled: busy })
+        r.checked = d.p[i] === n
+        r.addEventListener('change', () => { d.p[i] = n; if (!n) ta.focus(); sync() })
+        return el('label', { class: 'pk-opt ' + (cls || '') }, [r, el('span', { class: 'pk-main' }, kids)])
+      }
+      form.appendChild(el('fieldset', { class: 'pk-set' }, [
+        el('legend', { class: many || c.q !== a.title ? 'pk-q' : 'pk-sr' }, (many ? i + 1 + '. ' : '') + c.q),
+        c.options.map((o, k) => opt(k + 1, [el('span', { class: 'pk-name' }, [el('b', { text: o.name }), o.rec ? el('span', { class: 'pill pk-rec', text: '추천' }) : null, base && base[i] === k + 1 ? el('span', { class: 'pill', text: '지금 안' }) : null]),
+          o.pros ? el('span', { class: 'pk-pc' }, [el('b', { class: 'pro', text: '장점' }), ' ' + o.pros]) : null, o.cons ? el('span', { class: 'pk-pc' }, [el('b', { class: 'con', text: '단점' }), ' ' + o.cons]) : null])),
+        opt(0, '글로 답할게요', 'txt'),
+      ]))
+    })
+    ta.addEventListener('input', () => { d.text = ta.value; sync() })
+    form.appendChild(ta)
+    const foot = el('div', { class: 'pk-foot' }, [need, el('div', { class: 'q-acts' }, [send])])
+    form.appendChild(foot)
+    sync()
+    return form
+  }
+  const isHardAsk = (a) => !!(a.q && a.q.hard) || HARD_KIND_KO.includes(a.kind)
+  function sendPicks(a, picks, text, verb) {
+    if (sendWhy([a.role]) || S.sending[a.id]) return
+    const go = () => { S.sendingDec[a.id] = verb; sendQ(a.id, 'answer', 'decision=' + verb + '\npicks=' + picks.join(',') + (text.trim() ? '\n' + text.trim() : ''), verb === 'change' ? '바꾸기' : '답') }
+    if (!isHardAsk(a) || verb === 'change') { go(); return }
+    confirmBox({ title: '되돌리기 어려운 일이에요', ok: '이대로 진행', warn: '누르면 — ' + (a.q.effect || a.title), body: [el('b', { text: a.title }), ' → ' + pickText(a, picks)] }).then((r) => { if (r) go() })
+  }
+  // 저절로 진행하는 때 — 「16:32 에 추천안으로 진행해요」 · 「기다려 주세요」
+  function dueLine(a) {
+    const q = a.q
+    if (!q) return null
+    const asking = askEvents(a).some((e) => askDec(e) === 'wait' && evStatus(e) === 'pending')
+    if (q.wait && q.wait.lost) return el('p', { class: 'au-line held', 'data-auto': 'lost', text: '보낸 답을 처리하지 못했어요 — 다시 답해 주세요. 그때까지 저절로 진행하지 않아요.' })
+    if (q.wait) return el('p', { class: 'au-line held', 'data-auto': 'held', text: '답할 때까지 기다려요 — 「기다려 주세요」 · ' + q.wait.by + ' · ' + hhmm(q.wait.at) })
+    if (asking) return el('p', { class: 'au-line held', 'data-auto': 'holding', text: '저절로 진행하기를 멈추는 중 — 수집기가 1분 안에 받아요.' })
+    if (!isFinite(q.due)) return AUTO_NO[q.autoNo] ? el('p', { class: 'au-line', 'data-auto': q.autoNo, text: AUTO_NO[q.autoNo] }) : null
+    const late = q.due <= Date.now()
+    return el('div', { class: 'au-line on', 'data-auto': late ? 'late' : 'due' }, [
+      el('span', null, late ? '곧 추천안으로 진행해요 — 지금 답하면 그 답이 먼저예요.' : [el('b', { text: hhmm(q.due) + ' 에 추천안으로 진행해요' }), ' — 그 전에 답하면 답대로 해요.']),
+      sendWhy([a.role]) ? null : el('button', { type: 'button', class: 'btn sm', 'data-ask-hold': a.id, disabled: !!S.sending[a.id], onclick: () => { S.sendingDec[a.id] = 'wait'; sendQ(a.id, 'answer', 'decision=wait', '기다려 주세요') } }, '기다려 주세요'),
     ])
   }
   function askActs(a, pend) {
-    const box = el('div', { class: 'q-act-box' })
+    const box = el('div', { class: 'q-act-box' }), q = a.q
     const last = askEvents(a).pop()
+    if (q && isHardAsk(a) && q.effect) {
+      box.appendChild(el('p', { class: 'ask-effect', 'data-ask-effect': '1' }, [el('b', { text: '답하면 일어나는 일' }), ' — ' + q.effect, q.touches.length ? el('span', { class: 'faint', text: ' (' + q.touches.join(' · ') + ')' }) : null]))
+    }
     if (pend) {
-      const d = answerDecision(pend)
-      box.appendChild(el('p', { class: 'act-note', 'data-ask-pending': d || '1', text: '처리 중 — 수집기가 1분 안에 작업자에게 전해요' + (d ? '(보낸 답: ' + d + ')' : '') + '.' }))
+      const d = answerDecision(pend), ps = /^picks=([\d,]+)$/.exec(str(pend.text).split('\n')[1] || '')
+      box.appendChild(el('p', { class: 'act-note', 'data-ask-pending': d || '1', text: '처리 중 — 수집기가 1분 안에 작업자에게 전해요' + (ps && q ? '(보낸 답: ' + pickText(a, ps[1].split(',').map(Number)) + ')' : d ? '(보낸 답: ' + d + ')' : '') + '.' }))
       return box
     }
-    const why = sendWhy([a.role])
-    if (why) box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why }))
-    else {
-      const busy = S.sending[a.id]
-      const b = (dec, cls, label) => el('button', { type: 'button', class: 'btn ' + cls, 'data-ask-act': dec, disabled: !!busy,
-        onclick: () => answerAct(a, dec) }, busy && S.sendingDec[a.id] === dec ? '보내는 중…' : label)
-      box.appendChild(el('div', { class: 'q-acts' }, [b('approve', 'primary', '승인'), b('reject', 'danger-line', '거절'), b('comment', '', '의견 보내기')]))
+    const why = sendWhy([a.role]), busy = S.sending[a.id]
+    const due = dueLine(a)
+    const b = (dec, cls, label, go) => el('button', { type: 'button', class: 'btn ' + cls, 'data-ask-act': dec, disabled: !!busy, onclick: go || (() => answerAct(a, dec)) }, busy && S.sendingDec[a.id] === dec ? '보내는 중…' : label)
+    if (q && q.choices.length) {
+      if (due) box.appendChild(due)
+      if (why) { box.appendChild(pickRead(a)); box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why })) } else {
+        if (q.rec) box.appendChild(el('div', { class: 'q-acts pk-all' }, [b('recommend', 'primary', q.choices.length > 1 ? '모두 추천안으로' : '추천안으로 — ' + cut(pickName(q.choices[0], q.rec[0]), 26), () => sendPicks(a, q.rec.slice(), '', 'choose'))]))
+        box.appendChild(pickForm(a))
+      }
+    } else if (q && !isHardAsk(a)) { // 안 없이 온 물음 — 글로 답한다
+      if (due) box.appendChild(due)
+      if (why) box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why }))
+      else {
+        const d = askDraft(a), ta = el('textarea', { 'data-pick-text': '1', rows: '3', maxlength: '2000', 'aria-label': '답', placeholder: '답을 적어 주세요 — 작업자에게 그대로 전해져요' })
+        const send = b('comment', 'primary', '답 보내기', () => { if (d.text.trim()) { S.sendingDec[a.id] = 'comment'; sendQ(a.id, 'answer', 'decision=comment\n' + d.text.trim(), '답') } })
+        ta.value = d.text
+        send.disabled = !!busy || !d.text.trim()
+        ta.addEventListener('input', () => { d.text = ta.value; send.disabled = !d.text.trim() })
+        box.appendChild(el('div', { class: 'pk-form' }, [ta, el('div', { class: 'q-acts' }, [send])]))
+      }
+    } else {
+      if (due) box.appendChild(due)
+      if (why) box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why }))
+      else box.appendChild(el('div', { class: 'q-acts' }, [b('approve', 'primary', '승인'), b('reject', 'danger-line', '거절'), b('comment', '', '의견 보내기')]))
     }
-    const m = S.qMsg[a.id] || (last && evStatus(last) === 'bad' ? { text: '보낸 답을 받지 않았어요 — ' + last.result, bad: true } : null)
-    if (m) box.appendChild(el('p', { class: 'act-msg' + (m.bad ? ' bad' : ''), role: 'status', text: m.text }))
+    addAskMsg(box, a, last)
     return box
+  }
+  // 보낼 수 없는 사람 · 미리 보기 — 안을 읽기만
+  function pickRead(a) {
+    return el('ul', { class: 'pk-read' }, a.q.choices.map((c, i) => el('li', null, [el('span', { class: 'pk-q', text: (a.q.choices.length > 1 ? i + 1 + '. ' : '') + c.q }),
+      c.options.map((o) => el('span', { class: 'pk-main' }, [el('span', { class: 'pk-name' }, [el('b', { text: o.name }), o.rec ? el('span', { class: 'pill pk-rec', text: '추천' }) : null]),
+        o.pros ? el('span', { class: 'pk-pc' }, [el('b', { class: 'pro', text: '장점' }), ' ' + o.pros]) : null, o.cons ? el('span', { class: 'pk-pc' }, [el('b', { class: 'con', text: '단점' }), ' ' + o.cons]) : null]))])))
   }
   function answerAct(a, dec) {
     if (sendWhy([a.role])) return
@@ -3326,7 +3541,10 @@
       reject: ['거절 — ', '거절 보내기', '까닭(선택 — 작업자에게 그대로 전해져요)', '작업자에게 하지 말라고 답해요.'],
       comment: ['의견 — ', '의견 보내기', '의견', '승인 · 거절 대신 의견을 보내요 — 작업자가 읽고 고쳐서 다시 물어요.'],
     }[dec]
+    // (v1.31) 되돌리기 어려운 일의 승인 — 누르기 전에 무엇이 일어나는지(적힌 효과, 없으면 요청 글)를 다시 보인다
+    const hard = dec === 'approve' && isHardAsk(a), effect = hard && a.q ? a.q.effect : ''
     confirmBox({ title: T[0] + a.title, ok: T[1], danger: dec === 'reject', input: T[2], required: dec === 'comment', need: '의견을 적어야 보낼 수 있어요.',
+      warn: effect ? '승인하면 — ' + effect : '', extra: hard && !effect && a.body ? el('div', { class: 'cf-effect', 'data-cf-effect': '1' }, [el('b', { class: 'small', text: '승인하면 일어나는 일' }), mdBox(a.body, 'md q-body')]) : null,
       body: [el('b', { text: a.id }), ' — ' + T[3] + ' 시트 「받은 사건」에 한 줄로 남고, 수집기가 1분 안에 작업자에게 전해요. 먼저 온 답 하나만 받아요.'] })
       .then((r) => {
         if (!r) return
@@ -3334,24 +3552,67 @@
         sendQ(a.id, 'answer', 'decision=' + dec + (r.text ? '\n' + r.text : ''), DEC_TOKEN[dec])
       })
   }
+  // (v1.31) 카드 · 목록 행 바로 아래 「답하기」 한 줄 — 누르면 자세히 맨 위의 답하기로
+  function ansSlot(c) { const n = el('span', { class: 'ans-slot', 'data-ans-key': c.key }); fillAnsSlot(n, c); return n }
+  function fillAnsSlot(n, c) {
+    clear(n)
+    const list = S.asks.filter((a) => a.change === c.key && a.q && askBellState(a) === 'wait').sort(newest)
+    n.hidden = !list.length
+    if (!list.length) return
+    const a = list[0], k = a.q.choices.length, due = list.map((x) => x.q.due).filter(isFinite).sort((x, y) => x - y)[0]
+    n.appendChild(el('button', { type: 'button', class: 'wt-line ans', 'data-ans': a.id, title: list.map((x) => x.title).join('\n') + '\n(눌러서 바로 답하기)', onclick: (e) => openAnswer(c, e.currentTarget) },
+      el('span', { class: 'ans-in' }, [el('b', { text: '답하기' }), due ? ' · ' + (due <= Date.now() ? '곧' : hhmm(due) + ' 에') + ' 추천안으로' : null,
+        ' — ' + (list.length > 1 ? '물음 ' + list.length + '개' : (k > 1 ? '정할 것 ' + k + '개 · ' : '') + a.title)])))
+  }
+  function openAnswer(c, opener) {
+    openDetail(c.key, opener)
+    $('drawerBody').scrollTop = 0
+  }
+  // 계획 줄의 물음 — 답을 기다리면 「물을 것」, 답했으면 「답함 — … 이어서 진행」(승인 요청 번호로 잇는다)
+  function askPlanAnswer(id) {
+    const n = el('span', { class: 'pl-why', 'data-plan-ask': id })
+    n._fill = () => { const a = S.asks.find((x) => x.id === id); n.textContent = !a || a.answer === '취소' ? '' : a.answer === ASK_WAIT ? '답 기다림 · ' + id : '답함 — ' + answerSum(a); n.hidden = !n.textContent }
+    n._fill()
+    return n
+  }
+  const answerSum = (a) => pickText(a, livePicks(a)) + (a.q && a.q.auto && !a.q.changed.length ? '(자동 · 추천안)' : '') || (a.text ? firstLine(a.text) : a.answer)
+  function askPlanSlot(h, cls, tag) {
+    const n = el(tag || 'span', { 'data-plan-ask': h.ask })
+    n._fill = () => {
+      const a = S.asks.find((x) => x.id === h.ask), done = a && a.answer !== ASK_WAIT && a.answer !== '취소'
+      n.className = cls + ' pl-' + (done ? 'answered' : 'question')
+      n.setAttribute('data-plan', done ? 'answered' : 'question')
+      const text = done ? answerSum(a) + ' — 이어서 진행해요' : h.text + (h.why ? ' — ' + h.why : ''), at = done && isFinite(a.answeredAt) ? a.answeredAt : h.at
+      n.title = '물을 것 — ' + h.text + (h.why ? ' · 까닭: ' + h.why : '') + (done ? '\n답함 — ' + answerSum(a) : '')
+      add(clear(n), [el('b', { class: 'pl-k', text: done ? '답함' : '물을 것' }), isFinite(at) ? el('span', { class: 'pl-when', 'data-t': at, 'data-pre': ' ', text: ' ' + rel(at) }) : null, ' ', text])
+    }
+    n._fill()
+    return n
+  }
   function renderAsks() {
     const wait = S.asks.filter((a) => a.answer === ASK_WAIT).sort(newest)
     const t = (a) => Math.max(a.answeredAt || 0, a.handledAt || 0, a.at || 0)
-    const done = S.asks.filter((a) => a.answer !== ASK_WAIT).sort((a, b) => t(b) - t(a))
+    const rest = S.asks.filter((a) => a.answer !== ASK_WAIT).sort((a, b) => t(b) - t(a))
+    const auto = rest.filter((a) => a.q && a.q.auto).sort((a, b) => b.answeredAt - a.answeredAt), done = rest.filter((a) => !auto.includes(a))
     $('asksCount').textContent = String(wait.length)
-    const ul = clear($('asksList'))
-    if (!wait.length) ul.appendChild(el('li', { class: 'q-empty', text: S.asks.length ? '답을 기다리는 승인 요청이 없어요.' : '아직 승인 요청이 없어요 — 작업자가 push · 병합 · 배포 같은 일을 하기 전에 여기로 물어요.' }))
-    wait.forEach((a) => ul.appendChild(askCard(a)))
+    const ul = $('asksList')
+    syncAsks(ul, wait)
+    if (!wait.length) ul.appendChild(el('li', { class: 'q-empty', text: S.asks.length ? '답을 기다리는 승인 요청이 없어요.' : '아직 승인 요청이 없어요 — 작업자가 정할 것이 생기거나 push · 병합 · 배포 같은 일을 하기 전에 여기로 물어요.' }))
+    // (v1.31) 저절로 정한 것 — 사람이 답한 것과 섞지 않는다. 하루 안의 것이 있으면 펼쳐 둔다(그 뒤는 사람이 접고 편 대로)
+    const au = $('asksAuto')
+    if (au.hidden && auto.length) au.open = Date.now() - auto[0].answeredAt < 24 * 3600 * 1000
+    au.hidden = !auto.length
+    $('asksAutoN').textContent = String(auto.length)
+    syncAsks($('asksAutoList'), auto.slice(0, 60))
     $('asksDone').hidden = !done.length
     $('asksDoneN').textContent = String(done.length)
-    const dl = clear($('asksDoneList'))
-    done.slice(0, 60).forEach((a) => dl.appendChild(askCard(a)))
+    syncAsks($('asksDoneList'), done.slice(0, 60))
   }
   /* (2026-12-20 dashboard-card-ask-bell) 칸반 카드 · 목록 행의 종 — 답 기다리는 승인 요청이 걸린 change 는 그 요청이 멈추게 하는 것이다.
      상태: 답 기다림(wait — 진한 빨강 「🔔 N」) · 답을 보냈거나 답을 받아 처리 중(busy — 흐린 「🔔 처리 중」) · 처리함 · 못 함 · 취소(없음).
      걸린 change 가 없는 요청은 여기 오지 않는다(종 알림 · 탭에만). 원천은 S.asks(탭 「승인 요청」 · 스냅숏 asks)의 change 칸 하나뿐. */
   function askBellState(a) {
-    if (a.answer === ASK_WAIT) return askEvents(a).some((e) => evStatus(e) === 'pending') ? 'busy' : 'wait'
+    if (a.answer === ASK_WAIT) return askPend(a) ? 'busy' : 'wait'
     if (a.answer === '취소') return null
     return a.handled === '처리함' || a.handled === '못 함' ? null : 'busy'
   }
@@ -3391,6 +3652,8 @@
   }
   function refreshAskBells() {
     document.querySelectorAll('.ask-slot[data-ask-key]').forEach((n) => { const c = findChange(n.getAttribute('data-ask-key')); if (c) fillAskSlot(n, c) })
+    document.querySelectorAll('.ans-slot[data-ans-key]').forEach((n) => { const c = findChange(n.getAttribute('data-ans-key')); if (c) fillAnsSlot(n, c) }) // (v1.31)
+    document.querySelectorAll('[data-plan-ask]').forEach((n) => { if (n._fill) n._fill() })
   }
   // 종을 누르면 그 승인 요청 카드로(끝난 것 칸이 접혀 있으면 펼침) — 답하는 단추는 그 카드에 그대로 있다
   function showAsk(id) {
@@ -3406,19 +3669,18 @@
       n.classList.add('flash')
     }, 30)
   }
-  // 자세히 보기 안 — 그 change 에 걸린 승인 요청(답 기다림 먼저)
-  function askBox(c) {
-    const box = el('div', { class: 'ask-box', 'data-ask-box': c.key, hidden: true }, [secTitle('승인 요청'), el('ul', { class: 'q-list' })])
+  // 자세히 보기 안 — 그 change 에 걸린 승인 요청. (v1.31) 답 기다림은 맨 위(which=wait), 답한 것 · 저절로 정한 것은 아래(done)
+  function askBox(c, which) {
+    const box = el('div', { class: 'ask-box ' + which, 'data-ask-box': c.key, 'data-ask-which': which, hidden: true }, [
+      secTitle(which === 'wait' ? '답할 것' : '승인 요청 · 정한 것'), el('ul', { class: 'q-list' })])
     fillAskBox(box)
     return box
   }
   function fillAskBox(box) {
-    const key = box.getAttribute('data-ask-box')
-    const list = S.asks.filter((a) => a.change === key)
-    const wait = list.filter((a) => a.answer === ASK_WAIT).sort(newest), rest = list.filter((a) => a.answer !== ASK_WAIT).sort(newest)
+    const key = box.getAttribute('data-ask-box'), wait = box.getAttribute('data-ask-which') === 'wait'
+    const list = S.asks.filter((a) => a.change === key && (a.answer === ASK_WAIT) === wait).sort(newest)
     box.hidden = !list.length
-    const ul = clear(box.querySelector('.q-list'))
-    wait.concat(rest).forEach((a) => ul.appendChild(askCard(a, true)))
+    syncAsks(box.querySelector('.q-list'), list, true)
   }
 
   /* (v1.25) change 카드의 「질문하기」 — 피드백(재작업 지시)과 따로, 작업 지시가 아닌 단순 질문.
@@ -3831,6 +4093,8 @@
   // 「N분 전」 글을 그 자리에서 고친다(데이터가 같아 다시 그리지 않을 때도 시간은 흐른다)
   function tick() {
     document.querySelectorAll('[data-t]').forEach((n) => { const t = +n.getAttribute('data-t'); if (isFinite(t)) n.textContent = (n.getAttribute('data-pre') || '') + rel(t) })
+    const late = S.asks.filter((a) => a.answer === ASK_WAIT && a.q && a.q.due <= Date.now()).map((a) => a.id).join(' ') // (v1.31) 마감이 지난 물음의 글
+    if (late !== (S.lateAsks || '')) { S.lateAsks = late; renderQueues() }
   }
 
   /* ── (v1.13) 통계 보기 — 유형별 · 재작업 · 사람 · 영상 · 검수자 평가(옛 작업 보드 대시보드의 패널을 change 모델로) ──
