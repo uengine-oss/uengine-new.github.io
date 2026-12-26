@@ -35,6 +35,7 @@
   var ASKS = '승인 요청', QA = '질문' // (v1.8) 수집기가 비추는 두 탭 — 없으면(옛 수집기) 읽지 않는다(없는 범위는 batchGet 전체를 실패시킨다)
   var STATS = '통계', REVIEWERS = '검수자 평가' // (v1.13) 사람 · 유형 · 재작업 · 영상 통계 · 역할별 검수자 평가 — 없으면(옛 수집기) 읽지 않는다
   var THROUGHPUT = '처리 현황' // (v1.21) 일별 · 주별 처리 현황 — 없으면(옛 수집기) 읽지 않는다
+  var ATLAS = '아키텍처' // (v1.29) 아키텍처 현황 — 자료는 볼 때 「아키텍처 <약칭>」에서(atlasDoc)
   var SCOUT = '조사' // (v1.14) 조사 에이전트가 찾은 것 — 수집기가 비춘다(없으면 읽지 않음)
   var REQUESTS = '요청' // (v1.20) 요청 장부 — 대시보드 · 채팅 · 음성 요청과 만든 change(수집기가 비춘다 · 없으면 읽지 않음)
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
@@ -361,7 +362,7 @@
   var metaP = null, metaAt = 0
   function meta() {
     // (v1.8) 「승인 요청」 · 「질문」 · (v1.13) 「통계」 · 「검수자 평가」 · (v1.14) 「조사」 · (v1.20) 「요청」 · (v1.21) 「처리 현황」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
-    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput) && Date.now() - metaAt > 600000) metaP = null }, function () {})
+    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas) && Date.now() - metaAt > 600000) metaP = null }, function () {})
     if (!metaP) {
       metaAt = Date.now()
       metaP = api('?fields=' + encodeURIComponent('properties.title,sheets(properties.title,protectedRanges(requestingUserCanEdit,unprotectedRanges))')).then(function (j) {
@@ -376,7 +377,7 @@
         }
         var has = function (t) { return (j.sheets || []).some(function (x) { return x.properties && x.properties.title === t }) }
         return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA),
-          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT) }
+          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS) }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -399,6 +400,8 @@
       if (mt.hasRequests) ranges.push(q(REQUESTS))
       var ti = ranges.length // (v1.21) 「처리 현황」
       if (mt.hasThroughput) ranges.push(q(THROUGHPUT))
+      var ai = ranges.length // (v1.29) 「아키텍처」
+      if (mt.hasAtlas) ranges.push(q(ATLAS))
       // (v1.3) 「역할」은 값 그대로(체크박스 = 참 · 거짓) 따로 읽는다 — 못 읽으면 null(화면은 「쓸 수 있는 사람 = 모든 역할」로)
       var roles = mt.hasRoles ? api('/values/' + q(ROLES) + '!A2:G?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE')
         .then(function (j) { return j.values || [] }, function () { return null }) : Promise.resolve(null)
@@ -408,6 +411,7 @@
           asks: mt.hasAsks ? r[qi] : null, qa: mt.hasQa ? r[qi + (mt.hasAsks ? 1 : 0)] : null,
           stats: mt.hasStats ? r[si] : null, reviewers: mt.hasReviewers ? r[si + (mt.hasStats ? 1 : 0)] : null, scout: mt.hasScout ? r[ci] : null,
           requests: mt.hasRequests ? r[ri] : null,
+          atlas: mt.hasAtlas ? r[ai] : null, // (v1.29)
           throughput: mt.hasThroughput ? r[ti] : null } // (v1.21)
       })
     })
@@ -431,7 +435,7 @@
     marketing: 1, 'marketing-skip': 1, // (v1.9 마케팅 · 홍보)
     video: 1, // (v1.10 영상 만들기)
     'qa-ask': 1, // (v1.25 change 카드 질문하기)
-    'scout-deepen': 1, 'scout-adopt': 1, 'scout-drop': 1, 'scout-request': 1 } // (v1.14 조사 — 추가 조사 · 채택 · 버림 · 조사 요청)
+    'scout-deepen': 1, 'scout-adopt': 1, 'scout-drop': 1, 'scout-request': 1, 'atlas-refresh': 1 } // (v1.29 아키텍처 갱신 요청) (v1.14 조사 — 추가 조사 · 채택 · 버림 · 조사 요청)
   function send(ev) {
     if (!ev || !KINDS[ev.kind] || !ev.key) return Promise.reject(new Error('보낼 수 없는 사건이에요.'))
     return writeAuth().then(function (a) {
@@ -455,6 +459,32 @@
           }
           throw new Error('시트 API ' + r.status + (msg ? ': ' + msg : ''))
         })
+      })
+    })
+  }
+  // (v1.29) 아키텍처 자료 한 조각(core · symbols · erd · specs · spec-… · notes) → 값. 자료 탭은 이름 · 판 · 차례(i/n) · 내용(gzip → base64).
+  // 앞의 세 칸만 읽어 자리를 찾고 그 줄만 읽는다. 그 사이 다시 써졌으면(이름 · 판 · 차례가 다름) 자리부터 다시 — 판이 섞인 것은 잇지 않는다
+  var atlasDir = {}
+  function atlasDoc(repo, name, again) {
+    var tab = q(ATLAS + ' ' + repo), d = atlasDir[repo]
+    if (!d || Date.now() - d.at > 60000 || again) d = atlasDir[repo] = { at: Date.now(), rows: batch([tab + '!A2:C']).then(function (r) { return r[0] }) }
+    d.rows.catch(function () { delete atlasDir[repo] })
+    return d.rows.then(function (rows) {
+      var at = [], ver = null
+      rows.forEach(function (x, i) { if (x[0] === name && (ver === null || x[1] === ver)) { ver = x[1]; at.push({ row: i + 2, part: String(x[2] || '') }) } })
+      var n = at.length ? +at[0].part.split('/')[1] : 0
+      var retry = function () {
+        if ((again || 0) >= 3) throw new Error(at.length ? '자료를 다시 싣는 중이에요 — 잠시 뒤 다시 읽어 주세요.' : '이 자료가 아직 시트에 없어요.')
+        return new Promise(function (ok) { setTimeout(ok, 1500) }).then(function () { return atlasDoc(repo, name, (again || 0) + 1) })
+      }
+      if (!at.length && name === 'notes') return null // (설명은 없을 수 있다)
+      if (at.length !== n || !n) return retry()
+      return batch([tab + '!A' + at[0].row + ':D' + at[n - 1].row]).then(function (r) {
+        var got = r[0], ok = got.length === n && got.every(function (x, i) { return x[0] === name && x[1] === ver && x[2] === (i + 1) + '/' + n })
+        if (!ok) return retry()
+        var bin = atob(got.map(function (x) { return x[3] }).join('')), u = new Uint8Array(bin.length)
+        for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i)
+        return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
       })
     })
   }
@@ -1037,7 +1067,7 @@
   var CS_API = { enabled: !!CS_SHEET, wikiEnabled: !!CS_WIKI, read: csRead, append: csAppend, hasDriveRead: hasDriveRead, wikiGrant: wikiGrant, wikiList: wikiList, wikiRead: wikiRead,
     maintenanceUpload: maintenanceUpload, wikiPut: wikiPut, accessUrl: csAccessUrl }
 
-  window.CB_SOURCE = { cs: CS_API, read: read, readQueues: readQueues, docs: docs, access: access, send: send, me: function () { return auth && auth.me },
+  window.CB_SOURCE = { cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, access: access, send: send, me: function () { return auth && auth.me },
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
     pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f) { return upKey(f) }, // (2026-12-19 이어 올리기)
     accessUrl: accessUrl, signOut: signOut }

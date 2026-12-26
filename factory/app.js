@@ -440,6 +440,7 @@
       // (v1.13) 스냅숏의 stats · reviewers(수집기 people 이 만든 그대로)
       stats: Array.isArray(snap.stats) ? snap.stats.map(normStat).filter(Boolean) : null, reviewers: Array.isArray(snap.reviewers) ? snap.reviewers.map(normReviewer).filter(Boolean) : null,
       scout: Array.isArray(snap.scout) ? snap.scout.map(normScout).filter(Boolean) : null, // (v1.14) 조사
+      atlas: Array.isArray(snap.atlas) ? snap.atlas.map(ATLAS.norm).filter(Boolean) : null, // (v1.29) 아키텍처 현황
       requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null, // (v1.20) 요청 장부
       throughput: tpFromSnap(snap.throughput) } // (v1.21) 처리 현황
   }
@@ -468,6 +469,7 @@
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
       stats: raw.stats ? statsFromSheet(raw.stats) : null, reviewers: raw.reviewers ? reviewersFromSheet(raw.reviewers) : null, // (v1.13)
       scout: parseQueue(raw.scout, SCOUT_COLS, normScout), // (v1.14) 조사
+      atlas: parseQueue(raw.atlas, ATLAS.COLS, ATLAS.norm), // (v1.29) 아키텍처 현황
       requests: parseQueue(raw.requests, REQ_COLS, normReq), // (v1.20) 요청 장부
       throughput: raw.throughput ? tpFromSheet(raw.throughput) : null } // (v1.21) 처리 현황
   }
@@ -2912,9 +2914,11 @@
   const DEC_TOKEN = { approve: '승인', reject: '거절', comment: '의견' }
   const QA_EV = { 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기' }
   const SEEN_KEY = 'change-board-queue-seen', NOTIFY_KEY = 'change-board-notify'
-  const SPACES = ['changes', 'requests', 'qa', 'asks', 'scout', 'cs'] // (v1.14 조사 · v1.20 요청)
+  const SPACES = ['changes', 'requests', 'qa', 'asks', 'scout', 'atlas', 'cs'] // (v1.14 조사 · v1.20 요청 · v1.29 아키텍처)
   // 칸이 켜져 있는지 — 변경은 늘, 조사 · 요청은 그 탭이 있는 약속 판 시트에서만, 질문 · 승인 요청은 두 탭이 있을 때
-  const spaceOn = (sp) => sp === 'changes' || (sp === 'cs' ? csOn() : sp === 'scout' ? scoutOn() : sp === 'requests' ? reqOn() : S.queuesOn)
+  const spaceOn = (sp) => sp === 'changes' || (sp === 'cs' ? csOn() : sp === 'scout' ? scoutOn() : sp === 'atlas' ? ATLAS.on() : sp === 'requests' ? reqOn() : S.queuesOn)
+  // (v1.29) 「아키텍처」 칸 — 화면은 atlas.js(도우미만 넘긴다)
+  const ATLAS = window.CB_ATLAS({ S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, ROLES, eventsOf, evStatus, sendWhy, sendQ, src: () => SRC })
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -2988,11 +2992,12 @@
     $('qaView').hidden = sp !== 'qa'
     if ($('scoutView')) $('scoutView').hidden = sp !== 'scout' // (v1.14)
     if ($('reqView')) $('reqView').hidden = sp !== 'requests' // (v1.20)
+    if ($('atlasView')) $('atlasView').hidden = sp !== 'atlas' // (v1.29)
     if ($('csView')) $('csView').hidden = sp !== 'cs' // (CS) 현장 · CS
     if (sp === 'cs' && changed) { renderCs(); if (!S.cs.data) csLoad(); else if (S.cs.view === 'wiki') csWikiLoad() }
     SPACES.forEach((x) => { const t = $('spTab-' + x); if (!t) return; t.setAttribute('aria-selected', String(x === sp)); t.tabIndex = x === sp ? 0 : -1 })
     setUrl()
-    if (changed) renderQueues()
+    if (changed) { renderQueues(); if (sp === 'atlas') ATLAS.render(); else ATLAS.leave() }
     if (opt && opt.focus) { const t = $('spTab-' + sp); if (t) { t.focus(); try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }) } catch (e) { /* 없음 */ } } }
   }
   function showQa(id) {
@@ -3027,7 +3032,7 @@
   }
   function renderQueues() {
     if (!$('spaces')) return
-    $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn() || csOn()) // (v1.14 조사 · v1.20 요청 칸만 있어도)
+    $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn() || csOn() || ATLAS.on()) // (v1.14 조사 · v1.20 요청 칸만 있어도)
     if (!spaceOn(S.space)) setSpace('changes')
     const waiting = S.asks.filter((a) => a.answer === ASK_WAIT)
     spN('changes', S.changes.filter((c) => !stageOf(c.stage).end).length, false)
@@ -3049,6 +3054,7 @@
     renderBell()
     renderScout() // (v1.14) 조사 — 처리 중도 받은 사건으로 정한다
     renderReqLedger() // (v1.20) 요청 장부
+    if (S.space === 'atlas') ATLAS.status() // (v1.29) 갱신 요청의 처리 중
   }
 
   /* 알림: 화면 안 토스트 · (켠 사람만) 시스템 알림 */
@@ -4653,7 +4659,7 @@
     const on = scoutOn()
     if (on) ensureScoutDom()
     if ($('spTab-scout')) $('spTab-scout').hidden = !on
-    $('spaces').hidden = !(S.queuesOn || on || reqOn() || csOn())
+    $('spaces').hidden = !(S.queuesOn || on || reqOn() || csOn() || ATLAS.on())
     if (!on && S.space === 'scout') setSpace('changes')
     renderScout()
     refreshArchTile() // (v1.16) 통계 「아키텍처 경고」 — 조사 줄만 바뀌어도
@@ -4946,7 +4952,7 @@
     const on = reqOn()
     if (on) ensureReqDom()
     if ($('spTab-requests')) $('spTab-requests').hidden = !on
-    $('spaces').hidden = !(S.queuesOn || scoutOn() || on || csOn())
+    $('spaces').hidden = !(S.queuesOn || scoutOn() || on || csOn() || ATLAS.on())
     if (!on && S.space === 'requests') setSpace('changes')
     renderReqLedger()
   }
@@ -5101,7 +5107,7 @@
     const on = csOn()
     if (on) ensureCsDom()
     if ($('spTab-cs')) $('spTab-cs').hidden = !on
-    $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn() || on)
+    $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn() || on || ATLAS.on())
     if (!on && S.space === 'cs') { setSpace('changes'); return }
     if (!on) return
     if (S.cs.data == null && !S.cs.loading && S.space === 'cs') csLoad()
@@ -5970,6 +5976,7 @@
     errBanner('')
     renderHeader()
     applyQueues(m.asks, m.qa) // (v1.8) 승인 요청 · 질문 — 종 · 칸 · 알림
+    ATLAS.apply(m.atlas) // (v1.29) 아키텍처
     applyScout(m.scout) // (v1.14) 조사
     applyReqs(m.requests) // (v1.20) 요청 장부
     applyCs() // (CS) 「현장 · CS」 메뉴(cs · sales 역할)
@@ -6247,7 +6254,7 @@
   }
 
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { atlas: ATLAS, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)
