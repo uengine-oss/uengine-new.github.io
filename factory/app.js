@@ -17,6 +17,10 @@
   'use strict'
   const CFG = window.CB_CONFIG || {}
   const SRC = window.CB_SOURCE
+  // (v1.33 AI CTO 화면) 앞단(voice/)이 이 화면을 그대로 끼워 쓸 때의 출처(local.js) — 읽는 곳은 이 맥의 장부, 보낼 수 있는 종류는 로컬 사건 길이 받는 것뿐.
+  // kindWhy(종류) = 그 종류를 여기서 보낼 수 없는 까닭(보낼 수 있으면 ''). 시트 · 미리 보기 출처에는 없다(늘 '').
+  const LOCAL = !!(SRC && SRC.local)
+  const kindWhy = (kind) => (SRC && SRC.kindWhy ? SRC.kindWhy(kind || '') || '' : '')
   const REFRESH_MS = Number(window.CB_REFRESH_MS || CFG.refreshMs) || 60000
   // 수집기는 1분마다 돌지만 바뀐 게 없으면 「정보」의 마지막 수집 시각을 10분마다만 고친다(약속 v1.1) — 그보다 넉넉히 넘으면 「작업 PC 가 조용함」
   const STALE_MIN = 15
@@ -92,7 +96,7 @@
 
   const S = {
     changes: [], info: {}, title: '', preview: !!(SRC && SRC.preview), sig: '',
-    view: 'board', layout: 'cols', repo: '', q: '', lvStage: '', lvSort: 'changed', lvOpen: {}, kbAll: {},
+    view: 'board', layout: 'cols', repo: '', q: '', lvStage: '', lvSort: 'changed', lvOpen: {}, kbAll: {}, only: null, // only = (v1.33) 고른 단계만(AI CTO 화면의 거르기 — null 이면 모두)
     open: null, opener: null, loading: false, lastRead: 0, readOk: false, docCache: {}, docTab: {},
     // 2단계(검수 · 피드백): 시트 「받은 사건」 · 방금 보낸 것(시트에 보일 때까지) · 쓸 수 있는지(null = 모름) · 보내는 중 · 알림 · 피드백 초안
     events: [], localEv: [], evSig: '', write: null, me: null, sending: {}, actMsg: {}, fb: {},
@@ -428,7 +432,7 @@
     const m = /^\s*([a-z]+)\s*:\s*([\s\S]+)$/.exec(str(v))
     return m ? { kind: m[1], result: m[2].trim() } : str(v) ? { kind: 'accept', result: str(v) } : null
   }
-  function fromSnapshot(snap) {
+  function fromSnapshot(snap, raw) { // raw.events · raw.roles = (v1.33) 로컬 출처만 — 이 맥에서 보낸 사건 줄 · 보는 사람의 역할
     snap = snap || {}
     const changes = (snap.changes || []).map((c) => {
       const w = c.where || {}
@@ -440,7 +444,7 @@
         rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
         type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits })
     }).filter((c) => c.key)
-    return { changes, events: [], roles: null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
+    return { changes, events: parseEvents((raw && raw.events) || []), roles: (raw && raw.roles) || null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
       // (v1.8) 스냅숏의 asks · qa = 시트 줄과 같은 칸(머리 이름 → 값)
       asks: Array.isArray(snap.asks) ? snap.asks.map(normAsk).filter(Boolean) : null, qa: Array.isArray(snap.qa) ? snap.qa.map(normQa).filter(Boolean) : null,
       // (v1.13) 스냅숏의 stats · reviewers(수집기 people 이 만든 그대로)
@@ -527,7 +531,7 @@
   function visible() {
     const words = S.q.toLowerCase().split(/\s+/).filter(Boolean)
     const st = statsOn() // (v1.13) 요청자 · 유형 거르기는 보드 · 목록에도
-    return S.changes.filter((c) => (!S.repo || c.repoShort === S.repo) && matches(c, words) &&
+    return S.changes.filter((c) => (!S.repo || c.repoShort === S.repo) && (!S.only || S.only.includes(c.stage)) && matches(c, words) &&
       (!st || ((!S.requester || c.requester === S.requester) && typeOk(c.type))))
   }
   const KB_LIMIT = 12
@@ -538,7 +542,7 @@
     if (S.view === 'stats' && S.readOk && !statsOn()) { S.view = 'board'; applyView() } // (v1.13) 옛 수집기 시트 — 통계 보기 없음
     fillStatsFilters()
     const list = visible()
-    $('clearFilter').hidden = !(S.repo || S.q || S.requester || S.type || S.period !== 'all')
+    $('clearFilter').hidden = !(S.only || S.repo || S.q || S.requester || S.type || S.period !== 'all')
     renderKpis(list)
     renderReqs()
     if (S.view === 'list') renderList(list); else if (S.view === 'stats') renderStats(); else renderBoard(list)
@@ -696,7 +700,7 @@
     const host = clear($('board'))
     if (!S.readOk) { host.appendChild(el('div', { class: 'state-msg', style: 'grid-column:1/-1', text: '데이터를 아직 읽지 못했습니다.' })); return }
     if (!list.length) { host.appendChild(emptyMsg('div', S.changes.length > 0)); return }
-    const cols = STAGES.slice()
+    const cols = S.only ? STAGES.filter((x) => S.only.includes(x.name)) : STAGES.slice()
     list.forEach((c) => { const st = stageOf(c.stage); if (st.unknown && !cols.some((x) => x.name === st.name)) cols.push(st) })
     // (v1.5) 열 열 개 — 카드가 있는 열은 넓게, 빈 열은 좁게(너비는 CSS 변수 · 좁은 화면 규칙). 넘치면 보드를 옆으로 민다
     // (2026-12-10) 세로 보기는 같은 열을 한 줄씩 위에서 아래로(모양은 CSS body.layout-rows) — 열 너비는 쓰지 않는다
@@ -965,7 +969,7 @@
           w.stuck ? el('p', { class: 'wt-stuck', text: STUCK_KO[w.stuck] }) : null,
           el('div', { class: 'wt-foot' }, [
             el('span', { class: 'faint', title: fmtFull(w.at) }, [fmtFull(w.at) + '부터 · ', el('span', { 'data-t': w.at, text: rel(w.at) })]),
-            canSend() && S.write !== false && contractAtLeast('1.30') && can(PO_KINDS_ROLE)
+            canSend() && !kindWhy('unwait') && S.write !== false && contractAtLeast('1.30') && can(PO_KINDS_ROLE)
               ? el('button', { type: 'button', class: 'btn sm', 'data-unwait': w.id, disabled: busy || !!S.sending[c.key], onclick: () => unwait(c, w) }, busy ? '처리 중…' : wait ? '지금 풀기' : '확인함') : null,
           ]),
         ]))
@@ -1074,7 +1078,7 @@
   }
 
   /* ── 자세히 보기(서랍 · 목록 카드 안 — 같은 조각) ── */
-  function secTitle(t, extra) { return el('div', { class: 'sec-title' }, [t, extra || null]) }
+  function secTitle(t, extra) { return el('div', { class: 'sec-title', 'data-sec': str(t).split(' · ')[0] }, [t, extra || null]) }
   function copyBtn(text, label) {
     return el('button', { type: 'button', class: 'copy', title: label + ' 복사', onclick: (e) => {
       const b = e.currentTarget
@@ -1193,6 +1197,7 @@
   function researchWhy(c) {
     if (!c) return '보드에 없는 change 예요'
     if (!canSend()) return S.preview ? '미리 보기에서는 보내지 않아요 — 배포판에서 로그인하면 보낼 수 있어요.' : '이 화면에서는 보낼 수 없어요.'
+    if (kindWhy('research')) return kindWhy('research')
     if (!contractAtLeast('1.8')) return '시트의 약속 판이 1.8 보다 낮아요 — 수집기를 새 판으로 올린 뒤에 보낼 수 있어요.'
     if (!RS_STAGES.includes(c.stage)) return 'design 검토부터 끝나기 전까지만 요청할 수 있어요(지금 ' + c.stage + ').'
     if (S.write === false) return '시트 「받은 사건」에 쓸 수 있는 사람(지금은 시트 소유자)만 보낼 수 있어요.'
@@ -1234,7 +1239,7 @@
   function videoWhy(c) {
     if (!c) return '보드에 없는 change 예요'
     if (!VIDEO_STAGES.includes(c.stage)) return '구현 중부터 끝나기 전까지만 요청할 수 있어요(지금 ' + c.stage + ').'
-    return sendWhy(ROLES)
+    return sendWhy(ROLES, 'video')
   }
   function videoBox(c) {
     const box = el('div', { class: 'vr-box', 'data-vr-box': c.key })
@@ -1448,8 +1453,9 @@
   // 열린 PR 이면 초안 아님 · 충돌 없음 · 지금 head 를 앎(검수한 그 커밋만 병합하도록 head=<sha> 를 실어 보낸다).
   // PR 없는 검수 대기(원격 없는 저장소 · 코드 없는 change)는 head 없이 보낸다 — 수집기가 로컬 archive · 병합
   function acceptWhy(c) {
+    if (kindWhy('accept')) return kindWhy('accept')
     const w = waitsOf(c)[0] // (v1.30)
-    if (w) return '대기 중이에요 — ' + waitPhrase(w) + '(까닭: ' + w.why + '). 조건이 이뤄지거나 위 「기다림」에서 풀면 열려요'
+    if (w) return '대기 중이에요 — ' + waitPhrase(w) + '(까닭: ' + w.why + '). 조건이 이뤄지거나 ' + (LOCAL ? '대시보드의' : '위') + ' 「기다림」에서 풀면 열려요'
     // (v1.3) Accept 는 「검수 대기」에서만 — 수집기도 다른 단계의 Accept 는 「거절: 아직 검수 대기가 아님(…)」으로 닫는다
     // (v1.11) 「병합 실패」(열린 PR)에서도 받는다 — 검수 끝 · 풀리면(main 합치기 · CI) 수집기가 다시 검수하지 않고 이어서 병합
     const blockedOk = c.stage === '병합 실패' && acceptWhileBlocked()
@@ -1480,6 +1486,7 @@
   const acceptWhileBlocked = () => contractAtLeast('1.11') // (v1.11)
   // (v1.11) 충돌 · CI 실패 중의 Accept — 확인 창에 「바로 병합하지 않고 기다림」을 말한다
   const blockedNow = (c) => c.stage === '병합 실패' || !!(c.pr && c.pr.conflict)
+  const SHEET_ROW = LOCAL ? '이 맥의 사건 장부' : '시트 「받은 사건」'
   const FB_PLACEHOLDER = '무엇을 고치면 좋을지 적어 주세요 — 그 change 의 작업자에게 그대로 전해져요.'
   const FB_PLACEHOLDER_END = '무엇을 고치면 좋을지 적어 주세요 — 끝난 change 라 이 글로 후속 change(재작업)를 만들어요.' // (v1.19)
   function actsBox(c) {
@@ -1492,7 +1499,7 @@
     const fbBox = el('div', { class: 'fb-box', 'data-fb': c.key, hidden: true }, [
       ta,
       el('div', { class: 'fb-foot' }, [
-        el('span', { class: 'faint', text: '시트 「받은 사건」에 한 줄로 남아요(⌘/Ctrl + Enter 로 보내기).' }),
+        el('span', { class: 'faint', text: SHEET_ROW + '에 한 줄로 남아요(⌘/Ctrl + Enter 로 보내기).' }),
         el('button', { type: 'button', class: 'btn sm', onclick: () => { fb.open = false; fillActs(root, findChange(c.key) || c) } }, '접기'),
         el('button', { type: 'button', class: 'btn sm primary', 'data-fb-send': '1', onclick: () => sendFeedback(c, ta) }, '피드백 보내기'),
       ]),
@@ -1511,17 +1518,19 @@
     const busy = S.sending[key] || ''
     const endFb = st.end && endFeedback() // (v1.19) 끝난(종료 · 버림) change — 피드백만, 후속 change(재작업)로 이어 감
     let open = false
-    const btn = (kind, cls, label, sub, dis, title) => el('button', { type: 'button', class: 'btn ' + cls, 'data-act': kind, disabled: !!(busy || dis), title: title || null,
+    const btn = (kind, cls, label, sub, dis, title) => el('button', { type: 'button', class: 'btn ' + cls, 'data-act': kind, disabled: !!(busy || dis || kindWhy(kind)), title: kindWhy(kind) || title || null,
       'aria-expanded': kind === 'feedback' ? String(!!fb.open) : null, onclick: () => act(c, kind) },
       [el('b', { text: busy === kind ? '보내는 중…' : label }), sub ? el('span', { class: 'act-sub', text: sub }) : null])
     const whoLine = () => {
       const me = S.me || (SRC && SRC.me && SRC.me())
-      return el('p', { class: 'act-who', text: '누르면 시트 「받은 사건」에 한 줄을 덧붙이고(보내는 사람 ' + (me && me.email ? me.email : '로그인한 계정') + '), 수집기가 1분 안에 처리해 결과를 여기에 보여 줘요.' +
+      return el('p', { class: 'act-who', text: '누르면 ' + SHEET_ROW + '에 한 줄을 덧붙이고(보내는 사람 ' + (me && (LOCAL ? me.name : me.email) || '로그인한 계정') + '), 수집기가 1분 안에 처리해 결과를 여기에 보여 줘요.' +
         (S.write == null ? ' 처음 보낼 때 시트 편집 권한을 한 번 물어요.' : '') })
     }
     fbBox.querySelector('textarea').placeholder = endFb ? FB_PLACEHOLDER_END : FB_PLACEHOLDER
     if (!canSend()) {
       top.appendChild(el('p', { class: 'act-note', 'data-write': 'preview', text: S.preview ? '미리 보기에서는 보내지 않아요 — 배포판에서 로그인하면 Accept · 피드백 · 보류 · 버림을 보낼 수 있어요.' : '이 화면에서는 보낼 수 없어요.' }))
+    } else if (LOCAL && S.write === false) { // (v1.33) 이름 붙은 현장 키 · 읽기만 연 외부 접속 — 결정 단추 없음
+      top.appendChild(el('p', { class: 'act-note', 'data-write': 'no', text: kindWhy('feedback') + '.' }))
     } else if (S.write === false) {
       top.appendChild(el('p', { class: 'act-note', 'data-write': 'no' }, [el('b', { text: '소유자만' }), ' — Accept · 피드백 · 보류 · 버림은 시트 「받은 사건」에 쓸 수 있는 사람(지금은 시트 소유자)만 보낼 수 있어요. 보는 것은 그대로 됩니다.']))
     } else if ((!st.end || endFb) && !can(ROLES)) {
@@ -1575,6 +1584,7 @@
   }
   function act(c, kind) {
     c = findChange(c.key) || c
+    if (kindWhy(kind)) return
     if (kind !== 'feedback' && !can(PO_KINDS_ROLE)) return // (v1.3) Accept · 보류 · 버림은 PO 만
     if (kind === 'feedback') {
       const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
@@ -1900,6 +1910,7 @@
   function mermaidLib() {
     if (window.mermaid && window.mermaid.render) return Promise.resolve(window.mermaid)
     if (mmdP) return mmdP
+    if (MERMAID.load) return (mmdP = MERMAID.load().catch(() => { mmdP = null; throw new Error('그림 도구(Mermaid)를 불러오지 못했어요') })) // (v1.33) 바깥 스크립트를 들이지 않는 화면
     mmdP = new Promise((resolve, reject) => {
       const s = document.createElement('script')
       s.src = MERMAID.src
@@ -2147,7 +2158,8 @@
     const lead = apprLead(c)
     box.appendChild(el('p', { class: 'appr-lead', 'data-plan': lead[0], text: lead[1] }))
     const end = stageOf(c.stage).end
-    const sendable = canSend() && S.write !== false && !end
+    const sendable = canSend() && S.write !== false && !end && !kindWhy('approve')
+    if (kindWhy('approve') && !end) box.appendChild(el('p', { class: 'appr-why', 'data-why': 'source', text: kindWhy('approve') }))
     const busy = S.sending[c.key] || ''
     const ul = el('ul', { class: 'appr-list' })
     APPR_DOCS.forEach((d) => {
@@ -2367,6 +2379,7 @@
   }
   function newWhy() {
     if (!canSend()) return S.preview ? '미리 보기에서는 보내지 않아요' : '이 화면에서는 보낼 수 없어요'
+    if (kindWhy('propose')) return kindWhy('propose')
     if (S.write === false) return '시트 「받은 사건」에 쓸 수 있는 사람만 보낼 수 있어요'
     if (!can(ROLES)) return '역할이 있는 사람(PO · UI/UX · 아키텍트)만 보낼 수 있어요 — 역할은 시트 주인이 「역할」 탭에 넣어요'
     return ''
@@ -2374,7 +2387,7 @@
   function updateNewBtn() {
     const b = $('newReqBtn')
     if (!b) return
-    b.hidden = !S.readOk || S.preview || !(SRC && SRC.send)
+    b.hidden = !S.readOk || S.preview || !(SRC && SRC.send) || !!kindWhy('propose')
     const why = mcAllowed() ? '' : newWhy()
     b.disabled = !!why
     b.title = why || '새 요청 — 글 · 음성 · 첨부를 시트 「받은 사건」에 한 줄로 보내요(저장소는 알아서 정해도 돼요)'
@@ -3194,7 +3207,7 @@
     flash(parts.join(' · '), go)
     if (notifyOn()) sysNotify(newAsks.length ? '소프트웨어 공장 — 승인 요청' : '소프트웨어 공장 — 질문 새 답', parts.join('\n'), go)
   }
-  const notifySupported = () => !S.preview && typeof window.Notification === 'function'
+  const notifySupported = () => !S.preview && !LOCAL && typeof window.Notification === 'function'
   function notifyOn() {
     try { return notifySupported() && Notification.permission === 'granted' && localStorage.getItem(NOTIFY_KEY) === 'on' } catch (e) { return false }
   }
@@ -3243,12 +3256,12 @@
   }
 
   /* 보내기(승인 요청 답 · 질문 사건) — 받은 사건 한 줄. 처리 중은 받은 사건(방금 보낸 지역 사본 포함)으로 정한다 */
-  function sendQ(key, kind, text, label) {
+  function sendQ(key, kind, text, label, confirmed) { // confirmed = 되돌리기 어려운 물음의 확인 창에서 「이대로 진행」을 누름(로컬 출처가 서버에서 한 번 더 확인)
     if (S.sending[key] || !canSend()) return
     S.sending[key] = kind
     S.qMsg[key] = null
     renderQueues()
-    Promise.resolve().then(() => SRC.send({ key, kind, text: text || '' })).then((r) => {
+    Promise.resolve().then(() => SRC.send({ key, kind, text: text || '', confirmed: !!confirmed })).then((r) => {
       const row = (r && r.row) || []
       S.localEv.push({ local: true, at: parseTime(row[0]) || Date.now(), atText: str(row[0]), who: str(row[1]) || meEmail(), key, kind, text: text || '', doneAt: NaN, result: '', sentAt: Date.now() })
       S.write = true
@@ -3270,8 +3283,9 @@
     const r = n && n.getBoundingClientRect()
     if (r && (r.top < 60 || r.top > innerHeight - 80)) n.scrollIntoView({ block: 'center' })
   }
-  function sendWhy(need) {
+  function sendWhy(need, kind) { // kind = 보낼 종류((v1.33) 로컬 출처는 받지 않는 종류 · 종류를 밝히지 않은 것을 막는다)
     if (!canSend()) return S.preview ? '미리 보기에서는 보내지 않아요 — 배포판에서 로그인하면 보낼 수 있어요.' : '이 화면에서는 보낼 수 없어요.'
+    if (kindWhy(kind)) return kindWhy(kind)
     if (S.write === false) return '시트 「받은 사건」에 쓸 수 있는 사람(지금은 시트 소유자)만 보낼 수 있어요. 보는 것은 그대로 됩니다.'
     if (!can(need)) {
       const mine = myRoles() || []
@@ -3320,7 +3334,7 @@
     Array.from(ul.children).forEach((n) => { if (n._ask) old[n._ask] = n; else n.remove() })
     const nodes = list.map((a) => {
       const last = askEvents(a).pop()
-      const sig = JSON.stringify([a, last ? [last.text, last.result, evStatus(last)] : 0, S.sending[a.id] || 0, S.qMsg[a.id] || 0, sendWhy([a.role]), !!findChange(a.change), a.q && a.q.due <= Date.now()])
+      const sig = JSON.stringify([a, last ? [last.text, last.result, evStatus(last)] : 0, S.sending[a.id] || 0, S.qMsg[a.id] || 0, askWhy(a), !!findChange(a.change), a.q && a.q.due <= Date.now()])
       const o = old[a.id]
       if (o && o._sig === sig) return o
       const n = askCard(a, inDetail)
@@ -3420,7 +3434,7 @@
     ])
     const last = askEvents(a).pop()
     if (pend) { d.change = false; box.appendChild(el('p', { class: 'act-note', 'data-ask-pending': answerDecision(pend) || '1', text: '바꾸는 중 — 수집기가 1분 안에 이 change 의 피드백으로 전해요.' })); return box }
-    const why = sendWhy([a.role])
+    const why = askWhy(a)
     if (why) { if (!S.preview) box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why })) } else if (!d.change) {
       box.appendChild(el('button', { type: 'button', class: 'btn sm', 'data-ask-change-open': a.id, onclick: (e) => { const host = e.currentTarget.parentElement; d.change = true; d.p = live.slice(); d.text = ''; e.currentTarget.replaceWith(pickForm(a, live)); const r = host.querySelector('input:checked'); if (r) r.focus() } }, '바꾸기'))
     } else box.appendChild(pickForm(a, live))
@@ -3437,8 +3451,8 @@
     return S.askDraft[a.id] || (S.askDraft[a.id] = { p: a.q ? a.q.choices.map((c, i) => (a.q.rec ? a.q.rec[i] : c.options.findIndex((o) => o.rec) + 1 || null)) : [], text: '', change: false })
   }
   let pickSeq = 0
-  // 고르는 칸 — base 가 있으면 「바꾸기」(지금 정해진 것과 달라야 보낼 수 있다)
-  function pickForm(a, base) {
+  // 고르는 칸 — base 가 있으면 「바꾸기」(지금 정해진 것과 달라야 보낼 수 있다). bar 가 있으면 「고른 대로 보내기」를 거기(「모두 추천안으로」 옆)에 늘 보인다
+  function pickForm(a, base, bar) {
     const q = a.q, d = askDraft(a), uid = 'pk' + (++pickSeq), busy = !!S.sending[a.id], many = q.choices.length > 1
     const from = base || q.rec
     const form = el('div', { class: 'pk-form', 'data-pick-form': a.id })
@@ -3449,11 +3463,10 @@
     const sync = () => {
       const left = d.p.filter((x) => x == null).length, diff = from ? d.p.filter((x, i) => x !== from[i]).length : 0
       const noText = d.p.includes(0) && !d.text.trim(), touched = !from || diff > 0 || !!d.text.trim()
-      foot.hidden = !touched && !base
       need.textContent = left ? '아직 고르지 않은 것 ' + left + '개' : noText ? '「글로 답할게요」를 골랐어요 — 아래 칸에 적어 주세요.' : base && !touched ? '다른 안을 고르면 보낼 수 있어요.' : ''
       need.hidden = !need.textContent
-      send.disabled = busy || left > 0 || noText || !touched
-      send.textContent = busy ? '보내는 중…' : base ? '이 안으로 바꾸기' : '고른 대로 보내기' + (diff && many ? ' · 추천과 다른 것 ' + diff : '')
+      send.disabled = busy || left > 0 || noText || (!!base && !touched)
+      send.textContent = busy ? '보내는 중…' : base ? '이 안으로 바꾸기' : '고른 대로 보내기' + (diff && q.rec && many ? ' · 추천과 다른 것 ' + diff : '')
     }
     q.choices.forEach((c, i) => {
       const opt = (n, kids, cls) => {
@@ -3471,17 +3484,18 @@
     })
     ta.addEventListener('input', () => { d.text = ta.value; sync() })
     form.appendChild(ta)
-    const foot = el('div', { class: 'pk-foot' }, [need, el('div', { class: 'q-acts' }, [send])])
-    form.appendChild(foot)
+    if (bar) { bar.appendChild(send); bar.appendChild(need) } else form.appendChild(el('div', { class: 'pk-foot' }, [need, el('div', { class: 'q-acts' }, [send])]))
     sync()
     return form
   }
+  // 답을 보낼 수 없는 까닭 — (v1.33) 되돌리기 어려운 물음은 출처가 따로 막을 수 있다(바깥에서 접속한 앞단 화면)
+  const askWhy = (a) => sendWhy([a.role], 'answer') || (SRC.hardWhy && isHardAsk(a) ? SRC.hardWhy() : '')
   const isHardAsk = (a) => !!(a.q && a.q.hard) || HARD_KIND_KO.includes(a.kind)
   function sendPicks(a, picks, text, verb) {
-    if (sendWhy([a.role]) || S.sending[a.id]) return
-    const go = () => { S.sendingDec[a.id] = verb; sendQ(a.id, 'answer', 'decision=' + verb + '\npicks=' + picks.join(',') + (text.trim() ? '\n' + text.trim() : ''), verb === 'change' ? '바꾸기' : '답') }
+    if (askWhy(a) || S.sending[a.id]) return
+    const go = (confirmed) => { S.sendingDec[a.id] = verb; sendQ(a.id, 'answer', 'decision=' + verb + '\npicks=' + picks.join(',') + (text.trim() ? '\n' + text.trim() : ''), verb === 'change' ? '바꾸기' : '답', confirmed) }
     if (!isHardAsk(a) || verb === 'change') { go(); return }
-    confirmBox({ title: '되돌리기 어려운 일이에요', ok: '이대로 진행', warn: '누르면 — ' + (a.q.effect || a.title), body: [el('b', { text: a.title }), ' → ' + pickText(a, picks)] }).then((r) => { if (r) go() })
+    confirmBox({ title: '되돌리기 어려운 일이에요', ok: '이대로 진행', warn: '누르면 — ' + (a.q.effect || a.title), body: [el('b', { text: a.title }), ' → ' + pickText(a, picks)] }).then((r) => { if (r) go(true) })
   }
   // 저절로 진행하는 때 — 「16:32 에 추천안으로 진행해요」 · 「기다려 주세요」
   function dueLine(a) {
@@ -3495,7 +3509,7 @@
     const late = q.due <= Date.now()
     return el('div', { class: 'au-line on', 'data-auto': late ? 'late' : 'due' }, [
       el('span', null, late ? '곧 추천안으로 진행해요 — 지금 답하면 그 답이 먼저예요.' : [el('b', { text: hhmm(q.due) + ' 에 추천안으로 진행해요' }), ' — 그 전에 답하면 답대로 해요.']),
-      sendWhy([a.role]) ? null : el('button', { type: 'button', class: 'btn sm', 'data-ask-hold': a.id, disabled: !!S.sending[a.id], onclick: () => { S.sendingDec[a.id] = 'wait'; sendQ(a.id, 'answer', 'decision=wait', '기다려 주세요') } }, '기다려 주세요'),
+      askWhy(a) ? null : el('button', { type: 'button', class: 'btn sm', 'data-ask-hold': a.id, disabled: !!S.sending[a.id], onclick: () => { S.sendingDec[a.id] = 'wait'; sendQ(a.id, 'answer', 'decision=wait', '기다려 주세요') } }, '기다려 주세요'),
     ])
   }
   function askActs(a, pend) {
@@ -3509,14 +3523,15 @@
       box.appendChild(el('p', { class: 'act-note', 'data-ask-pending': d || '1', text: '처리 중 — 수집기가 1분 안에 작업자에게 전해요' + (ps && q ? '(보낸 답: ' + pickText(a, ps[1].split(',').map(Number)) + ')' : d ? '(보낸 답: ' + d + ')' : '') + '.' }))
       return box
     }
-    const why = sendWhy([a.role]), busy = S.sending[a.id]
+    const why = askWhy(a), busy = S.sending[a.id]
     const due = dueLine(a)
     const b = (dec, cls, label, go) => el('button', { type: 'button', class: 'btn ' + cls, 'data-ask-act': dec, disabled: !!busy, onclick: go || (() => answerAct(a, dec)) }, busy && S.sendingDec[a.id] === dec ? '보내는 중…' : label)
     if (q && q.choices.length) {
       if (due) box.appendChild(due)
       if (why) { box.appendChild(pickRead(a)); box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why })) } else {
-        if (q.rec) box.appendChild(el('div', { class: 'q-acts pk-all' }, [b('recommend', 'primary', q.choices.length > 1 ? '모두 추천안으로' : '추천안으로 — ' + cut(pickName(q.choices[0], q.rec[0]), 26), () => sendPicks(a, q.rec.slice(), '', 'choose'))]))
-        box.appendChild(pickForm(a))
+        const bar = el('div', { class: 'q-acts pk-all' }, q.rec ? [b('recommend', '', q.choices.length > 1 ? '모두 추천안으로' : '추천안으로 — ' + cut(pickName(q.choices[0], q.rec[0]), 26), () => sendPicks(a, q.rec.slice(), '', 'choose'))] : null)
+        box.appendChild(bar)
+        box.appendChild(pickForm(a, null, bar))
       }
     } else if (q && !isHardAsk(a)) { // 안 없이 온 물음 — 글로 답한다
       if (due) box.appendChild(due)
@@ -3544,7 +3559,7 @@
         o.pros ? el('span', { class: 'pk-pc' }, [el('b', { class: 'pro', text: '장점' }), ' ' + o.pros]) : null, o.cons ? el('span', { class: 'pk-pc' }, [el('b', { class: 'con', text: '단점' }), ' ' + o.cons]) : null]))])))
   }
   function answerAct(a, dec) {
-    if (sendWhy([a.role])) return
+    if (askWhy(a)) return
     const T = {
       approve: ['승인 — ', '승인 보내기', '덧붙일 말(선택)', '작업자가 이 일을 해도 된다고 답해요.'],
       reject: ['거절 — ', '거절 보내기', '까닭(선택 — 작업자에게 그대로 전해져요)', '작업자에게 하지 말라고 답해요.'],
@@ -3554,11 +3569,11 @@
     const hard = dec === 'approve' && isHardAsk(a), effect = hard && a.q ? a.q.effect : ''
     confirmBox({ title: T[0] + a.title, ok: T[1], danger: dec === 'reject', input: T[2], required: dec === 'comment', need: '의견을 적어야 보낼 수 있어요.',
       warn: effect ? '승인하면 — ' + effect : '', extra: hard && !effect && a.body ? el('div', { class: 'cf-effect', 'data-cf-effect': '1' }, [el('b', { class: 'small', text: '승인하면 일어나는 일' }), mdBox(a.body, 'md q-body')]) : null,
-      body: [el('b', { text: a.id }), ' — ' + T[3] + ' 시트 「받은 사건」에 한 줄로 남고, 수집기가 1분 안에 작업자에게 전해요. 먼저 온 답 하나만 받아요.'] })
+      body: [el('b', { text: a.id }), ' — ' + T[3] + ' ' + SHEET_ROW + '에 한 줄로 남고, 수집기가 1분 안에 작업자에게 전해요. 먼저 온 답 하나만 받아요.'] })
       .then((r) => {
         if (!r) return
         S.sendingDec[a.id] = dec
-        sendQ(a.id, 'answer', 'decision=' + dec + (r.text ? '\n' + r.text : ''), DEC_TOKEN[dec])
+        sendQ(a.id, 'answer', 'decision=' + dec + (r.text ? '\n' + r.text : ''), DEC_TOKEN[dec], hard)
       })
   }
   // (v1.31) 카드 · 목록 행 바로 아래 「답하기」 한 줄 — 누르면 자세히 맨 위의 답하기로
@@ -3712,7 +3727,7 @@
     const pend = evs.filter((e) => evStatus(e) === 'pending').pop()
     const last = evs[evs.length - 1]
     box.appendChild(el('p', { class: 'cq-lead faint small', text: '진행 상황 · 이유 같은 것을 물어요. 질문은 작업 지시가 아니라서 재작업 · 보류가 되지 않고, 답은 여기와 「질문 · 단순 작업」 칸에 보여요.' }))
-    const why = sendWhy(ROLES)
+    const why = sendWhy(ROLES, 'qa-ask')
     if (why) box.appendChild(el('p', { class: 'act-note', 'data-cq-why': whyTag(), text: why }))
     else box.appendChild(el('button', { type: 'button', class: 'btn', 'data-cq-ask': key, disabled: S.sending[key] || pend ? '' : null, onclick: () => askQuestion(c) },
       [el('b', { text: S.sending[key] === 'qa-ask' ? '보내는 중…' : '질문하기' }), el('span', { class: 'act-sub', text: '답만 받아요 · 재작업 아님' })]))
@@ -3740,7 +3755,7 @@
     }
   }
   function askQuestion(c) {
-    if (sendWhy(ROLES) || S.sending[c.key]) return
+    if (sendWhy(ROLES, 'qa-ask') || S.sending[c.key]) return
     confirmBox({ title: '질문하기 — ' + c.key, ok: '질문 보내기', input: '묻고 싶은 것', required: true, need: '물을 것을 적어야 보낼 수 있어요.',
       body: [el('b', { text: c.key }), ' 에 대해 물어요. 오케스트레이터가 답하고, 답은 이 자리와 「질문 · 단순 작업」 칸에 보여요. 질문은 작업 지시가 아니에요 — 고치게 하려면 「피드백 보내기」를 쓰세요.'] })
       .then((r) => { if (r) send(c, 'qa-ask', r.text) })
@@ -3891,6 +3906,7 @@
   function mkVisible(c) { return !!c && c.stage === '종료' && contractAtLeast('1.9') && (!!mkState(c).st || !mkDeployWhy(c)) }
   function mkWhy(c) {
     if (!canSend()) return S.preview ? '미리 보기에서는 보내지 않아요 — 배포판에서 로그인하면 정할 수 있어요.' : '이 화면에서는 보낼 수 없어요.'
+    if (kindWhy('marketing')) return kindWhy('marketing')
     const d = mkDeployWhy(c)
     if (d) return d + '.'
     if (S.write === false) return '시트 「받은 사건」에 쓸 수 있는 사람(지금은 시트 소유자)만 보낼 수 있어요.'
@@ -4019,6 +4035,7 @@
   let backWalk = 0
   function pushLayer(name, close) {
     LAYERS.push({ name, close })
+    if (LOCAL) return // (v1.33) 끼운 화면 여럿이 방문 기록 하나를 섞지 않게 — 뒤로 가기는 바깥 화면의 것
     try { history.pushState({ cbLayer: LAYERS.length }, '', location.href) } catch (e) { /* (file: 주소 등) */ }
   }
   function popLayer(name) {
@@ -4026,6 +4043,7 @@
     while (i >= 0 && LAYERS[i].name !== name) i--
     if (i < 0) return
     LAYERS.splice(i, 1)
+    if (LOCAL) return
     backWalk++
     try { history.back() } catch (e) { backWalk-- }
   }
@@ -4044,6 +4062,7 @@
     $('drawer').hidden = false
     document.body.style.overflow = 'hidden'
     renderDrawer(false)
+    if (SRC && SRC.onOpen) SRC.onOpen(key, findChange(key))
     if (!was) pushLayer('detail', () => closeDetail(true)) // (다른 change 로 건너가면 칸을 더 넣지 않는다)
     setUrl()
     setTimeout(() => { const x = document.querySelector('#drawer .close'); if (x) x.focus() }, 30)
@@ -4056,6 +4075,7 @@
     $('drawer').hidden = true
     document.body.style.overflow = ''
     setUrl()
+    if (SRC && SRC.onClose) SRC.onClose(key)
     const back = S.opener && S.opener.isConnected ? S.opener : document.querySelector('.kc[data-key="' + CSS.escape(key) + '"]')
     if (back) back.focus()
   }
@@ -4883,10 +4903,10 @@
     const t = S.info.collectedAt
     const stale = isFinite(t) && Date.now() - t > STALE_MIN * 60000
     ra.classList.toggle('stale', stale)
-    if (!S.readOk) { ra.textContent = S.lastRead ? '시트를 읽지 못했어요' : '시트를 읽는 중…'; return }
+    if (!S.readOk) { ra.textContent = (LOCAL ? '보드 자료를' : '시트를') + (S.lastRead ? ' 읽지 못했어요' : ' 읽는 중…'); return }
     add(ra, [el('strong', { class: 'num', text: isFinite(t) ? rel(t) : '—' }), ' 수집'])
     ra.title = '마지막 수집 ' + fmtFull(t) + '(한국 시각)' + (isFinite(S.info.wroteAt) ? ' · 마지막 반영 ' + fmtFull(S.info.wroteAt) : '') + (S.info.host ? ' · 수집한 맥 ' + S.info.host : '') +
-      ' · ' + (S.preview ? '미리 보기는 다시 읽지 않습니다' : '시트를 1분마다 다시 읽습니다(바뀐 게 없으면 수집 시각은 10분마다 바뀝니다)')
+      ' · ' + (S.preview ? '미리 보기는 다시 읽지 않습니다' : LOCAL ? '이 맥의 장부를 1분마다 다시 읽습니다' : '시트를 1분마다 다시 읽습니다(바뀐 게 없으면 수집 시각은 10분마다 바뀝니다)')
     const notes = []
     if (stale) notes.push('작업 PC 가 조용해요 — 수집기가 ' + Math.floor((Date.now() - t) / 60000) + '분째 소식이 없어요. 수집한 맥' + (S.info.host ? '(' + S.info.host + ')' : '') + '이 켜져 있는지, 수집기가 도는지 확인해 주세요. 보이는 내용은 ' + fmtFull(t) + ' 때의 것이에요.')
     if (S.info.contract && S.info.contract.split('.')[0] !== CONTRACT_MAJOR) notes.push('시트의 약속 판(' + S.info.contract + ')이 이 화면이 아는 판(' + CONTRACT_MAJOR + '.x)과 달라요 — 대시보드를 새로 빌드해야 할 수 있어요.')
@@ -4909,6 +4929,7 @@
       return
     }
     if (!S.readOk) return
+    if (LOCAL) { f.textContent = 'change 보드 대시보드와 같은 화면 · 이 맥의 수집기 자료(' + fmtFull(S.info.collectedAt) + ') · change ' + S.changes.length + '개'; return }
     add(f, [S.title ? '시트 「' + S.title + '」' : '시트', S.info.host ? ' · 수집한 맥 ' + S.info.host : '', S.info.version ? ' · 수집기 판 ' + S.info.version : '',
       S.info.contract ? ' · 약속 판 ' + S.info.contract : '', ' · change ' + S.changes.length + '개',
       isFinite(S.info.wroteAt) ? ' · 마지막 반영 ' + fmtFull(S.info.wroteAt) : '', ' · 마지막으로 읽은 때 ' + fmtFull(S.lastRead), el('br'),
@@ -6333,7 +6354,7 @@
   }
   function onData(raw) {
     let m
-    try { m = raw && raw.kind === 'snapshot' ? fromSnapshot(raw.snapshot) : fromSheet(raw || {}) } catch (e) { onFail(e); return }
+    try { m = raw && raw.kind === 'snapshot' ? fromSnapshot(raw.snapshot, raw) : fromSheet(raw || {}) } catch (e) { onFail(e); return }
     const sig = JSON.stringify([m.changes, m.title, m.stats, m.reviewers, m.throughput, m.values])
     const first = !S.readOk
     S.changes = m.changes; S.info = m.info; S.title = m.title || S.title
@@ -6378,6 +6399,7 @@
       renderFoot(); tick()
       if (evSig !== S.evSig) { S.evSig = evSig; refreshEvents() }
     }
+    if (SRC.onData) SRC.onData(S)
     if (first && canSend() && SRC.access) {
       S.me = SRC.me && SRC.me()
       Promise.resolve().then(() => SRC.access()).then((a) => { if (S.write !== true) S.write = a ? a.write : null; refreshEvents() }, () => {})
@@ -6393,7 +6415,7 @@
   function onFail(err) {
     S.lastRead = Date.now()
     if (err && err.code === 'no-access') { errBanner(''); showNoAccess(err); renderHeader(); return } // (2026-12-19 V-1219-03) 빈 보드 대신 안내 · 권한 요청
-    errBanner('시트를 읽지 못했어요 — ' + ((err && err.message) || err || '알 수 없는 오류') + ' 1분 뒤 다시 읽습니다.')
+    errBanner((LOCAL ? '보드 자료를' : '시트를') + ' 읽지 못했어요 — ' + ((err && err.message) || err || '알 수 없는 오류') + ' 1분 뒤 다시 읽습니다.')
     renderHeader()
     if (!S.readOk) render()
   }
@@ -6470,7 +6492,7 @@
   function setView(v) {
     if (v !== 'list' && v !== 'board' && v !== 'stats') return
     S.view = v
-    try { localStorage.setItem('change-board-view', v) } catch (e) { /* 없음 */ }
+    if (!LOCAL) try { localStorage.setItem('change-board-view', v) } catch (e) { /* 없음 */ }
     applyView(); setUrl(); render()
   }
   // (2026-12-10) 보드 모양: 가로(cols — 기본) · 세로(rows). 고른 값은 이 기기에 남고(change-board-layout), 세로면 주소에 ?layout=rows
@@ -6478,7 +6500,7 @@
   function setLayout(v) {
     if (!LAYOUTS.includes(v)) return
     S.layout = v
-    try { localStorage.setItem('change-board-layout', v) } catch (e) { /* 없음 */ }
+    if (!LOCAL) try { localStorage.setItem('change-board-layout', v) } catch (e) { /* 없음 */ }
     applyView(); setUrl(); render()
   }
 
@@ -6507,9 +6529,9 @@
   /* ── 이벤트 ── */
   try {
     const q = new URLSearchParams(location.search)
-    const saved = localStorage.getItem('change-board-view')
+    const saved = LOCAL ? '' : localStorage.getItem('change-board-view')
     S.view = ['list', 'board', 'stats'].includes(q.get('view')) ? q.get('view') : ['list', 'stats'].includes(saved) ? saved : 'board' // (v1.13) 통계 보기
-    const savedLayout = localStorage.getItem('change-board-layout')
+    const savedLayout = LOCAL ? '' : localStorage.getItem('change-board-layout')
     S.layout = LAYOUTS.includes(q.get('layout')) ? q.get('layout') : LAYOUTS.includes(savedLayout) ? savedLayout : 'cols' // (2026-12-10) 세로 보기
     S.lvSort = localStorage.getItem('change-board-sort') || 'changed'
   } catch (e) { /* 없음 */ }
@@ -6543,7 +6565,7 @@
   let qt = null
   $('query').addEventListener('input', (e) => { clearTimeout(qt); const v = e.target.value; qt = setTimeout(() => { S.q = v; render() }, 120) })
   $('clearFilter').addEventListener('click', () => {
-    S.repo = ''; S.q = ''; S.requester = ''; S.type = ''; S.period = 'all'; $('repoSel').value = ''; $('query').value = ''
+    S.only = null; S.repo = ''; S.q = ''; S.requester = ''; S.type = ''; S.period = 'all'; $('repoSel').value = ''; $('query').value = ''
     document.querySelectorAll('#periodSeg button').forEach((x) => x.setAttribute('aria-checked', String(x.getAttribute('data-period') === 'all')))
     render()
   })
@@ -6596,7 +6618,8 @@
   }
   document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (NR.open) closeNew(); else if (S.open) closeDetail() })
   if (S.preview) { $('previewBadge').hidden = false; $('refreshBtn').title = '미리 보기는 다시 읽지 않습니다' }
-  setInterval(() => { if (!document.hidden && !S.preview) load() }, REFRESH_MS)
+  const idle = () => !!(SRC && SRC.idle && SRC.idle()) // (v1.33) 끼운 화면이 가려져 있으면 읽지 않는다
+  setInterval(() => { if (!document.hidden && !S.preview && !idle()) load() }, REFRESH_MS)
   setInterval(() => { if (S.readOk) { renderHeader(); tick() } }, 20000)
   setInterval(pollQueues, QUEUE_MS) // (v1.8) 「승인 요청」 · 「질문」만 — 숨은 탭은 알림을 켠 때만
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.preview && Date.now() - S.lastRead > REFRESH_MS) load() })
@@ -6630,8 +6653,10 @@
     document.addEventListener('visibilitychange', checkBuild)
   }
 
+  // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
+  const VIEW = { render, applyView, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { atlas: ATLAS, values: VALUES, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { ui: VIEW, atlas: ATLAS, values: VALUES, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)
