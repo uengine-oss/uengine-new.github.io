@@ -281,6 +281,17 @@
   const pgFileId = (id) => (/^[A-Za-z0-9_-]{10,}$/.test(str(id)) ? str(id) : '')
   const pgThumb = (id) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w640'
   const pgView = (id) => 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'
+  // (v1.28 progress-plan-reports) 계획 — 갈래는 수집기가 쓴 정해진 이름(보고 명령의 인자 · 부른 도구)으로만 안다
+  const PLAN_KO = { plan: '계획', change: '방향 바꿈', blocked: '막힘', question: '물을 것', list: '할 일 목록', doc: '계획 문서' }
+  const PLAN_KEY = Object.fromEntries(Object.entries(PLAN_KO).map(([k, v]) => [v, k]))
+  function planOf(q) {
+    if (!q) return null
+    const one = (h) => (h && str(h.text) && PLAN_KO[h.kind] ? { at: parseTime(h.at), kind: h.kind, text: str(h.text), why: str(h.why) } : null)
+    const l = q.left
+    return { state: str(q.state), since: parseTime(q.since), now: one(q.now), last: one(q.last),
+      left: l && int(l.total) ? { from: str(l.from), done: int(l.done) || 0, total: int(l.total), next: str(l.next) } : null,
+      history: (q.history || []).map(one).filter(Boolean), dropped: int(q.dropped) || 0 }
+  }
   function parseProgress(v) {
     if (v && typeof v === 'object') {
       const t = v.test, m = v.media || {}, th = v.thumb
@@ -291,7 +302,7 @@
         now: n && str(n.text) ? { at: parseTime(n.at), agent: str(n.agent), text: str(n.text) } : null,
         commit: cm && isFinite(parseTime(cm.at)) ? { at: parseTime(cm.at), subject: str(cm.subject) } : null,
         tasks: tk && int(tk.total) ? { done: int(tk.done) || 0, total: int(tk.total) } : null,
-        stale: !!v.stale, staleMin: int(v.staleMin) || 30,
+        plan: planOf(v.plan), stale: !!v.stale, staleMin: int(v.staleMin) || 30,
         test: t && str(t.cmd) ? { cmd: str(t.cmd), state: str(t.state), ok: str(t.state) === '통과', at: parseTime(t.at) } : null,
         media: { count: int(m.count) || 0, uploaded: int(m.uploaded) || 0, folder: PG_DRIVE.test(str(m.folder)) ? str(m.folder) : '' },
         thumb: th && pgFileId(th.id) ? { id: pgFileId(th.id), name: str(th.name) } : null,
@@ -303,11 +314,28 @@
     const media = { count: 0, uploaded: 0, folder: '' }
     let thumb = null, none = false, now = null, commit = null, tasks = null
     const recent = []
+    let plan = null, said = null // said = 바로 앞에 읽은 계획 줄(다음 「까닭」 줄이 붙을 곳)
+    const pl = () => (plan = plan || { state: '', since: NaN, now: null, last: null, left: null, history: [], dropped: 0 })
     for (const raw of lines) {
       const line = raw.trim()
       let m
+      if (!line.startsWith('까닭 ')) said = null // 까닭은 바로 앞 줄의 것만 — 모르는 갈래 줄의 까닭이 그 앞 줄에 붙지 않게
       if ((m = /^마지막 움직임 (\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?: · 멈춘 듯\((\d+)분)?/.exec(line))) {
         lastAt = parseTime(m[1]); stale = !!m[2]; if (m[2]) staleMin = +m[2]
+      } else if ((m = /^계획 보고 (없음|전) · 첫 움직임 (\d{4}-\d{2}-\d{2} \d{2}:\d{2})$/.exec(line))) { // (v1.28)
+        pl().state = m[1] === '없음' ? 'missing' : 'early'; plan.since = parseTime(m[2])
+      } else if ((m = /^(계획|방향 바꿈) (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) · (.+)$/.exec(line))) {
+        said = pl().now = { at: parseTime(m[2]), kind: PLAN_KEY[m[1]], text: m[3], why: '' }
+      } else if ((m = /^그 뒤 (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) · ([^·]+) · (.+)$/.exec(line)) && PLAN_KEY[m[2]]) {
+        said = pl().last = { at: parseTime(m[1]), kind: PLAN_KEY[m[2]], text: m[3], why: '' }
+      } else if ((m = /^\* (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) · ([^·]+) · (.+)$/.exec(line)) && PLAN_KEY[m[2]]) {
+        pl().history.push(said = { at: parseTime(m[1]), kind: PLAN_KEY[m[2]], text: m[3], why: '' })
+      } else if (said && (m = /^까닭 (.+)$/.exec(line))) {
+        said.why = m[1]; said = null
+      } else if ((m = /^남은 할 일 (할 일 목록|tasks\.md) (\d+)\/(\d+) · (.+)$/.exec(line))) {
+        pl().left = { from: m[1], done: +m[2], total: +m[3], next: m[4] }
+      } else if ((m = /^계획이 바뀌어 온 차례(?: · 앞의 (\d+)개 줄임)?$/.exec(line))) {
+        pl().dropped = +(m[1] || 0)
       } else if (line === '진행 기록 없음') { // (v1.27) 구현 중인데 훅 기록이 없음
         none = true
       } else if ((m = /^지금 하는 일 (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) · (?:\[([^\]]+)\] )?(.+)$/.exec(line))) {
@@ -333,7 +361,7 @@
         recent.push({ when: m[1], at: NaN, agent: str(m[2]), text: m[3] })
       }
     }
-    return isFinite(lastAt) || none ? { lastAt, now, commit, tasks, stale, staleMin, test, media, thumb, recent, uploadError } : null
+    return isFinite(lastAt) || none ? { lastAt, now, commit, tasks, plan, stale, staleMin, test, media, thumb, recent, uploadError } : null
   }
   // (v1.10) 영상 만들기 — 스냅숏 videoReq { state, at, note } · 시트 「영상 만들기」 칸(있음 · N편 / 없음 / <상태> · <시각>[ · <메모>])
   const VR_STATES = ['요청됨', '만드는 중', '못 만듦']
@@ -742,6 +770,60 @@
     return el('span', { class: cls + (w.kind === 'none' ? ' none' : ''), 'data-now': w.kind, title: (w.label ? w.label + ' — ' : '') + w.text + (isFinite(w.at) ? ' · ' + fmtFull(w.at) : '') }, [
       w.label ? el('b', { class: 'kc-now-k', text: w.label }) : null, w.label ? ' ' : null, w.text])
   }
+  /* (v1.28 progress-plan-reports) 카드 · 목록의 계획 두 줄 — 지금 계획(없으면 「계획 보고 없음」과 남은 할 일) · 그 뒤 마지막으로 바뀐 것(까닭 먼저).
+     구현 중인 change 만. 훅 기록이 아예 없으면 「진행 기록 없음」이 다 말하므로 남은 할 일이 있을 때만. */
+  // 지금 계획 뒤에 방향이 바뀌었는데 마지막 것(막힘 등)에 밀려 보이지 않는 수 — 카드의 계획이 옛 방향인 채로 읽히지 않게
+  function turnedAfter(q) {
+    if (!q.now || q.now.kind !== 'plan') return ''
+    const h = q.history, i = h.map((x) => x.kind).lastIndexOf('plan')
+    const n = i < 0 ? 0 : h.slice(i + 1).filter((x) => x.kind === 'change').length - (q.last && q.last.kind === 'change' ? 1 : 0)
+    return n > 0 ? '(그 뒤 방향 ' + n + '번 바꿈) ' : ''
+  }
+  function planLines(c, cls) {
+    const q = c.progress && c.progress.plan
+    if (!q || c.stage !== '구현 중') return null
+    const line = (kind, label, text, tip, when) => el('span', { class: cls + ' pl-' + kind, 'data-plan': kind, title: tip }, [el('b', { class: 'pl-k', text: label }), when || null, kind === 'missing' ? '' : ' ', text])
+    const out = []
+    const left = q.left ? '남은 할 일 ' + (q.left.total - q.left.done) + '개 — ' + q.left.next : ''
+    if (q.now) out.push(line(q.now.kind, PLAN_KO[q.now.kind], turnedAfter(q) + q.now.text + (q.now.kind === 'change' && q.now.why ? ' — ' + q.now.why : ''), PLAN_KO[q.now.kind] + ' — ' + q.now.text + (q.now.why ? ' · 까닭: ' + q.now.why : '') + ' · ' + fmtFull(q.now.at)))
+    else if (q.state === 'missing') {
+      out.push(line('missing', '계획 보고 없음', '부터 일하는 중' + (left ? ' · ' + left : ''), '일을 시작한 지 오래됐는데(첫 움직임 ' + fmtFull(q.since) + ') 에이전트가 계획을 알리지 않았어요' + (left ? ' · ' + q.left.from + ' ' + q.left.done + '/' + q.left.total + ' · ' + q.left.next : ''),
+        el('span', { 'data-t': q.since, 'data-pre': ' ', text: ' ' + rel(q.since) })))
+    } else if (q.state === 'early') out.push(line('early', '계획 보고 전', left, '방금 시작했어요 — 첫 움직임 ' + fmtFull(q.since)))
+    else if (left) out.push(line('left', '할 일', left, q.left.from + ' ' + q.left.done + '/' + q.left.total + ' · ' + q.left.next))
+    const h = q.last
+    if (h && (q.now || !PLAN_TRACE[h.kind])) {
+      const when = isFinite(h.at) ? el('span', { class: 'pl-when', 'data-t': h.at, 'data-pre': ' ', text: ' ' + rel(h.at) }) : null
+      out.push(line(h.kind, PLAN_KO[h.kind], h.text + (h.why ? ' — ' + h.why : ''), PLAN_KO[h.kind] + ' — ' + h.text + (h.why ? ' · 까닭: ' + h.why : '') + ' · ' + fmtFull(h.at), when))
+    }
+    return out.length ? out : null
+  }
+  const PLAN_TRACE = { list: 1, doc: 1 } // 기계로 잡은 것(할 일 목록 · 문서) — 보고가 아니다
+  // 자세히 — 계획 · 그 뒤 바뀐 것 · 계획이 바뀌어 온 차례(이른 것부터, 까닭과 함께)
+  function planBox(c) {
+    const q = c.progress.plan
+    if (!q) return null
+    const box = el('div', { class: 'pg-plan', 'data-plan-box': q.state || 'none' })
+    if (q.state === 'missing' || q.state === 'early') {
+      box.appendChild(el('p', { class: 'pl-none ' + q.state }, [el('b', { text: q.state === 'missing' ? '계획 보고 없음' : '계획 보고 전' }),
+        q.state === 'missing' ? ' — 에이전트가 계획을 알리지 않은 채 일하고 있어요(첫 움직임 ' : ' — 방금 시작했어요(첫 움직임 ',
+        el('span', { 'data-t': q.since, 'data-pre': '', text: rel(q.since) }), '). ', q.state === 'missing' ? '계획이 없다는 뜻이 아니라 보고가 빠진 것이에요.' : '']))
+    }
+    if (q.now) box.appendChild(el('p', { class: 'pl-now' }, [el('b', { text: PLAN_KO[q.now.kind] }), ' ', turnedAfter(q) + q.now.text + (q.now.kind === 'change' && q.now.why ? ' — ' + q.now.why : '')]))
+    if (q.last && (q.now || !PLAN_TRACE[q.last.kind])) box.appendChild(el('p', { class: 'pl-now pl-turn pl-' + q.last.kind }, [el('b', { class: 'pl-k', text: PLAN_KO[q.last.kind] }),
+      el('span', { class: 'pl-when', 'data-t': q.last.at, 'data-pre': ' ', text: ' ' + rel(q.last.at) }), ' ', q.last.text + (q.last.why ? ' — ' + q.last.why : '')]))
+    if (q.left) box.appendChild(el('p', { class: 'pl-left small' }, [el('b', { text: '남은 할 일 ' + (q.left.total - q.left.done) + '개' }), ' — ' + q.left.next, el('span', { class: 'faint', text: ' · ' + q.left.from + ' ' + q.left.done + '/' + q.left.total + ' 마침' })]))
+    if (q.history.length) {
+      box.appendChild(el('div', { class: 'pl-h small', text: '계획이 바뀌어 온 차례' + (q.dropped ? ' · 앞의 ' + q.dropped + '개 줄임' : '') }))
+      box.appendChild(el('ol', { class: 'pl-hist', 'aria-label': '계획이 바뀌어 온 차례' }, q.history.map((h) => el('li', { 'data-plan-kind': h.kind }, [
+        el('span', { class: 'pl-top' }, [el('span', { class: 'pill pl-pill ' + h.kind, text: PLAN_KO[h.kind] }), el('span', { class: 'pg-when mono', title: fmtFull(h.at), text: fmtFull(h.at) }),
+          PLAN_TRACE[h.kind] ? el('span', { class: 'faint small', text: '저절로 잡힘' }) : null]),
+        el('span', { class: 'pg-text', text: h.text }),
+        h.why ? el('span', { class: 'pl-why', text: '까닭 — ' + h.why }) : null,
+      ]))))
+    }
+    return box
+  }
   // (v1.26) 카드의 「진행」 줄 — 마지막 움직임 N분 전 · 멈춘 듯 · 마지막 시험(v1.27 — 결과를 알 때만) · 사진 수(끝난 · 버린 카드에는 없음)
   function progLine(c, st) {
     const p = c.progress
@@ -765,6 +847,7 @@
       el('span', { class: 'mono kc-key', text: c.key, title: c.key }),
       el('span', { class: 'kc-title', text: c.title || c.name }),
       failLine(c),
+      planLines(c, 'kc-plan'), // (v1.28) 지금 계획 · 마지막으로 바뀐 것
       nowLine(c, 'kc-now'), // (v1.27) 지금 하는 일(두 줄까지)
       progLine(c, st), // (v1.26)
       el('span', { class: 'kc-meta' }, [
@@ -854,6 +937,7 @@
       el('span', { class: 'lv-main' }, [
         el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
         el('span', { class: 'lv-title', text: c.title || c.name }),
+        planLines(c, 'lv-plan'), // (v1.28)
         nowLine(c, 'lv-now'), // (v1.27)
         el('span', { class: 'lv-meta' }, [
           el('span', null, '저장소 ' + (c.repo || c.repoShort)),
@@ -904,7 +988,7 @@
       c.request ? mdBox(c.request, 'req-body md') : el('p', { class: 'faint small', text: '요청 글이 없어요 — proposal 의 「## 요청」 절이 비어 있습니다.' }),
       secTitle('정보'),
       infoKv(c),
-      c.progress ? [secTitle('작업 진행', el('span', { class: 'sec-note', text: '훅이 모은 것 · 1분마다' })), progBox(c)] : null, // (v1.26) 작업 진행(「정보」의 「진행」은 tasks 체크 수라 이름을 나눔)
+      c.progress ? [secTitle('작업 진행', el('span', { class: 'sec-note', text: '훅과 에이전트 보고 · 1분마다' })), progBox(c)] : null, // (v1.26) 작업 진행(「정보」의 「진행」은 tasks 체크 수라 이름을 나눔)
       secTitle('출처 · 산출물'),
       provBox(c),
       c.videos.length ? [secTitle('영상 · ' + c.videos.length + '편'), videoThumbs(c)] : videoVisible(c) ? [secTitle('영상'), videoBox(c)] : null, // (v1.10) 없으면 「영상 만들기」
@@ -924,6 +1008,8 @@
     const box = el('div', { class: 'pg-box', 'data-pg-box': c.key })
     const dl = el('dl', { class: 'kv pg-kv' })
     const put = (k, v) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', null, v)) }
+    const pb = planBox(c) // (v1.28) 계획이 맨 위 — 무엇을 하려는지 알고 나서 지금 하는 일을 읽게
+    if (pb) box.appendChild(pb)
     const w = p.now
     if (w) put(p.stale ? '멈추기 전' : c.stage === '구현 중' ? '지금 하는 일' : '마지막으로 한 일', [el('span', { class: 'pg-now', text: w.text }), w.agent ? el('span', { class: 'pill pg-agent', title: '서브 에이전트', text: w.agent }) : null,
       el('span', { class: 'faint small', 'data-t': w.at, 'data-pre': ' · ', text: ' · ' + rel(w.at) })])
