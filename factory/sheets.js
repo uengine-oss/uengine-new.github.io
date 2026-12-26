@@ -36,6 +36,7 @@
   var STATS = '통계', REVIEWERS = '검수자 평가' // (v1.13) 사람 · 유형 · 재작업 · 영상 통계 · 역할별 검수자 평가 — 없으면(옛 수집기) 읽지 않는다
   var THROUGHPUT = '처리 현황' // (v1.21) 일별 · 주별 처리 현황 — 없으면(옛 수집기) 읽지 않는다
   var ATLAS = '아키텍처' // (v1.29) 아키텍처 현황 — 자료는 볼 때 「아키텍처 <약칭>」에서(atlasDoc)
+  var VALUES = '가치' // (v1.32) 비즈니스 가치 — change 마다 점수 · 근거 · 참여자(없으면 읽지 않음)
   var SCOUT = '조사' // (v1.14) 조사 에이전트가 찾은 것 — 수집기가 비춘다(없으면 읽지 않음)
   var REQUESTS = '요청' // (v1.20) 요청 장부 — 대시보드 · 채팅 · 음성 요청과 만든 change(수집기가 비춘다 · 없으면 읽지 않음)
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
@@ -362,7 +363,7 @@
   var metaP = null, metaAt = 0
   function meta() {
     // (v1.8) 「승인 요청」 · 「질문」 · (v1.13) 「통계」 · 「검수자 평가」 · (v1.14) 「조사」 · (v1.20) 「요청」 · (v1.21) 「처리 현황」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
-    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas) && Date.now() - metaAt > 600000) metaP = null }, function () {})
+    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas || !m.hasValues) && Date.now() - metaAt > 600000) metaP = null }, function () {})
     if (!metaP) {
       metaAt = Date.now()
       metaP = api('?fields=' + encodeURIComponent('properties.title,sheets(properties.title,protectedRanges(requestingUserCanEdit,unprotectedRanges))')).then(function (j) {
@@ -377,7 +378,7 @@
         }
         var has = function (t) { return (j.sheets || []).some(function (x) { return x.properties && x.properties.title === t }) }
         return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA),
-          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS) }
+          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES) }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -402,6 +403,8 @@
       if (mt.hasThroughput) ranges.push(q(THROUGHPUT))
       var ai = ranges.length // (v1.29) 「아키텍처」
       if (mt.hasAtlas) ranges.push(q(ATLAS))
+      var vi = ranges.length // (v1.32) 「가치」
+      if (mt.hasValues) ranges.push(q(VALUES))
       // (v1.3) 「역할」은 값 그대로(체크박스 = 참 · 거짓) 따로 읽는다 — 못 읽으면 null(화면은 「쓸 수 있는 사람 = 모든 역할」로)
       var roles = mt.hasRoles ? api('/values/' + q(ROLES) + '!A2:G?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE')
         .then(function (j) { return j.values || [] }, function () { return null }) : Promise.resolve(null)
@@ -412,6 +415,7 @@
           stats: mt.hasStats ? r[si] : null, reviewers: mt.hasReviewers ? r[si + (mt.hasStats ? 1 : 0)] : null, scout: mt.hasScout ? r[ci] : null,
           requests: mt.hasRequests ? r[ri] : null,
           atlas: mt.hasAtlas ? r[ai] : null, // (v1.29)
+          values: mt.hasValues ? r[vi] : null, // (v1.32)
           throughput: mt.hasThroughput ? r[ti] : null } // (v1.21)
       })
     })
@@ -436,6 +440,7 @@
     video: 1, // (v1.10 영상 만들기)
     'qa-ask': 1, // (v1.25 change 카드 질문하기)
     unwait: 1, // (v1.30 기다림 풀기)
+    value: 1, // (v1.32 비즈니스 가치 점수)
     'scout-deepen': 1, 'scout-adopt': 1, 'scout-drop': 1, 'scout-request': 1, 'atlas-refresh': 1 } // (v1.29 아키텍처 갱신 요청) (v1.14 조사 — 추가 조사 · 채택 · 버림 · 조사 요청)
   function send(ev) {
     if (!ev || !KINDS[ev.kind] || !ev.key) return Promise.reject(new Error('보낼 수 없는 사건이에요.'))
