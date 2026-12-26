@@ -272,6 +272,26 @@ body.layout-rows .kb-col.is-empty .kb-empty { padding: 0; text-align: left; font
 .kc-vt-label { left: 6px; max-width: calc(100% - 56px); overflow: hidden; text-overflow: ellipsis; display: block; line-height: 20px; }
 .kc-vt-more { right: 6px; }
 .kc-vt:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* (v1.30 change-impact-hold) 기다림 — 카드 바로 아래 한 줄(대기 중 · 영향 알림 · 이 작업을 기다리는 것) · 자세히의 「기다림」 칸 */
+.wt-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; margin-top: 4px; padding: 5px 10px; border: 1px solid var(--hair); border-radius: 9px;
+  background: var(--surface); color: var(--ink-2); font: inherit; font-size: 12px; line-height: 1.45; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.wt-line.wait { background: var(--plan-soft); color: var(--plan-ink); border-color: transparent; }
+.wt-line.stuck { background: var(--warn-soft); color: var(--warn-ink); }
+.wt-line:hover { border-color: currentColor; }
+.wt-line:focus-visible, .wt-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+body.layout-rows .kb-cards > li > .wt-line { margin-top: 0; }
+.lv-card > .wt-line { width: auto; margin: 0 14px 10px; }
+.wt-item { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--hair); background: var(--surface-2, var(--surface)); }
+.wt-item + .wt-item { margin-top: 8px; }
+.wt-item.wait { border-left: 3px solid var(--plan); }
+.wt-item.stuck { border-left-color: var(--warn); }
+.wt-item p { margin: 0; overflow-wrap: anywhere; }
+.wt-why { color: var(--ink-2); font-size: 13px; }
+.wt-item .wt-stuck { color: var(--warn-ink); font-size: 13px; font-weight: 600; }
+.wt-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font-size: 12px; }
+.wt-link { padding: 0; border: 0; background: none; color: var(--blue-ink); font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.wt-by { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wt-by li { display: grid; gap: 2px; justify-items: start; overflow-wrap: anywhere; }
 /* (v1.26 agent-progress-hook) 카드의 「진행」 줄(훅이 모은 마지막 움직임 · 멈춘 듯 · 시험 · 사진 수) · 영상이 없을 때 진행 사진 썸네일 · 자세히 「진행」 칸 */
 .kc-prog { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding-top: 4px; border-top: 1px dashed var(--hair); font-size: 11.5px; color: var(--ink-2); }
 /* (v1.27 progress-readable) 카드 · 목록의 「지금 하는 일」 글 — 두 줄까지 */
@@ -1247,7 +1267,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=610b67668612">
+<link rel="stylesheet" href="atlas.css?v=77f84d3f67e5">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1272,7 +1292,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"610b67668612","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"77f84d3f67e5","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1587,8 +1607,8 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=610b67668612"></script>
-<script src="atlas.js?v=610b67668612"></script>
-<script src="app.js?v=610b67668612"></script>
+<script src="sheets.js?v=77f84d3f67e5"></script>
+<script src="atlas.js?v=77f84d3f67e5"></script>
+<script src="app.js?v=77f84d3f67e5"></script>
 </body>
 </html>

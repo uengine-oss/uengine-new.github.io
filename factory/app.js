@@ -64,14 +64,16 @@
     '정리', // (약속 v1.8.1 — 작업 트리 정리: 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「정리 남음(<까닭>)」(2026-12-19 전 수집기는 「지우지 못함(<까닭>)」))
     '영상 만들기', // (약속 v1.10 — 「있음 · N편」 · 「없음」 · 「<요청됨|만드는 중|못 만듦> · <시각>[ · <메모>]」)
     '유형', '요청자', '재작업', // (약속 v1.13 — 유형(시트 주인이 고를 수 있음) · 요청자 이름 · 재작업 횟수)
-    '작업 진행'] // (약속 v1.26 — 진행 훅이 모은 마지막 움직임 · 시험 · 사진 · 최근 일: 수집기 progress.progress_text)
+    '작업 진행', // (약속 v1.26 — 진행 훅이 모은 마지막 움직임 · 시험 · 사진 · 최근 일: 수집기 progress.progress_text)
+    '기다림'] // (약속 v1.30 — 앞 change 를 기다림 · 영향 알림: 수집기 waits.cell)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
     answer: '답', 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기', research: '추가 연구', // (v1.8)
     marketing: '마케팅 · 홍보', 'marketing-skip': '홍보 안 함', // (v1.9)
     video: '영상 만들기', // (v1.10)
-    'qa-ask': '질문하기' } // (v1.25)
+    'qa-ask': '질문하기', // (v1.25)
+    unwait: '기다림 풀기' } // (v1.30)
   // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남.
   // (v1.5) 「거절 — spec(비즈니스) · …」(문서를 거절함 — 받아들여진 거절 사건)은 주황 'rej', 「거절: …」(사건을 받지 않음)은 그대로 빨강
   function resultClass(r) {
@@ -269,6 +271,7 @@
       cleanup: parseCleanup(c.cleanup), // (v1.8.1) { state: removed · kept · pruned, text, backup, gone } | null
       videoReq: parseVideoReq(c.videoReq), // (v1.10) { state: 요청됨 · 만드는 중 · 못 만듦, at, note } | null
       type: normType(c.type), requester: str(c.requester), rework: int(c.rework), // (v1.13)
+      waits: parseWaits(c.waits), // (v1.30) [{ id, mode: wait · notify, on, until, at, stuck, why }]
       progress: parseProgress(c.progress), // (v1.26) { lastAt, stale, staleMin, test, media, thumb, recent, uploadError } | null
     }
   }
@@ -432,7 +435,7 @@
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
         rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
-        type: c.type, requester: c.requester, rework: c.rework, progress: c.progress })
+        type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits })
     }).filter((c) => c.key)
     return { changes, events: [], roles: null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
       // (v1.8) 스냅숏의 asks · qa = 시트 줄과 같은 칸(머리 이름 → 값)
@@ -463,7 +466,7 @@
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
         planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'),
-        type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행') }))
+        type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림') }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), domainRoles: parseDomainRoles(raw.roles), title: str(raw.title),
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
@@ -702,7 +705,7 @@
       const shown = S.kbAll[st.name] || items.length <= KB_LIMIT + 2 ? items : items.slice(0, KB_LIMIT)
       shown.forEach((c) => { // (v1.9) 종료 카드 아래 홍보 단추 · (2026-12-25) 영상이 있으면 카드 위에 대표 영상 썸네일
         const vt = kcThumb(c, st) || kcProgThumb(c, st) // (v1.26) 영상이 없으면 진행 사진(가장 최근 올린 한 장)
-        ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : '') }, [vt, kcCard(c, st), askSlot(c), c.stage === '종료' ? mkRow(c) : null]))
+        ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : '') }, [vt, kcCard(c, st), askSlot(c), waitLines(c), c.stage === '종료' ? mkRow(c) : null]))
       })
       if (shown.length < items.length) {
         ul.appendChild(el('li', { class: 'kb-more-li' }, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
@@ -759,8 +762,10 @@
   function pgNow(c) {
     const p = c.progress
     if (!p || stageOf(c.stage).end) return null
-    if (c.stage !== '구현 중' && !(Date.now() - p.lastAt < p.staleMin * 60000)) return null
-    if (p.now) return { kind: 'now', label: p.stale ? '멈추기 전' : '지금', text: p.now.text, at: p.now.at, agent: p.now.agent }
+    const live = Date.now() - p.lastAt < p.staleMin * 60000
+    if (c.stage !== '구현 중' && !live) return null
+    if (waiting(c) && !p.now && !live) return null // (v1.30) 기다리느라 조용한 것 — 「진행 기록 없음」이라 하지 않는다
+    if (p.now) return { kind: 'now', label: !p.stale ? '지금' : waiting(c) ? '기다리기 전' : '멈추기 전', text: p.now.text, at: p.now.at, agent: p.now.agent }
     if (p.commit) return { kind: 'commit', label: '마지막 커밋', text: p.commit.subject, at: p.commit.at, agent: '' }
     if (p.recent[0]) return { kind: 'recent', label: '최근', text: p.recent[0].text, at: p.lastAt, agent: p.recent[0].agent }
     if (isFinite(p.lastAt)) return { kind: 'recent', label: '최근', text: '파일을 읽고 찾기만 했어요', at: p.lastAt, agent: '' } // 기록은 있음(읽기 · 찾기는 글로 남지 않음)
@@ -789,7 +794,7 @@
     const left = q.left ? '남은 할 일 ' + (q.left.total - q.left.done) + '개 — ' + q.left.next : ''
     if (q.now) out.push(line(q.now.kind, PLAN_KO[q.now.kind], turnedAfter(q) + q.now.text + (q.now.kind === 'change' && q.now.why ? ' — ' + q.now.why : ''), PLAN_KO[q.now.kind] + ' — ' + q.now.text + (q.now.why ? ' · 까닭: ' + q.now.why : '') + ' · ' + fmtFull(q.now.at)))
     else if (q.state === 'missing') {
-      out.push(line('missing', '계획 보고 없음', '부터 일하는 중' + (left ? ' · ' + left : ''), '일을 시작한 지 오래됐는데(첫 움직임 ' + fmtFull(q.since) + ') 에이전트가 계획을 알리지 않았어요' + (left ? ' · ' + q.left.from + ' ' + q.left.done + '/' + q.left.total + ' · ' + q.left.next : ''),
+      if (!waiting(c)) out.push(line('missing', '계획 보고 없음', '부터 일하는 중' + (left ? ' · ' + left : ''), '일을 시작한 지 오래됐는데(첫 움직임 ' + fmtFull(q.since) + ') 에이전트가 계획을 알리지 않았어요' + (left ? ' · ' + q.left.from + ' ' + q.left.done + '/' + q.left.total + ' · ' + q.left.next : ''),
         el('span', { 'data-t': q.since, 'data-pre': ' ', text: ' ' + rel(q.since) })))
     } else if (q.state === 'early') out.push(line('early', '계획 보고 전', left, '방금 시작했어요 — 첫 움직임 ' + fmtFull(q.since)))
     else if (left) out.push(line('left', '할 일', left, q.left.from + ' ' + q.left.done + '/' + q.left.total + ' · ' + q.left.next))
@@ -806,7 +811,7 @@
     const q = c.progress.plan
     if (!q) return null
     const box = el('div', { class: 'pg-plan', 'data-plan-box': q.state || 'none' })
-    if (q.state === 'missing' || q.state === 'early') {
+    if ((q.state === 'missing' && !waiting(c)) || q.state === 'early') { // (v1.30) 기다리는 중이면 재촉하지 않는다
       box.appendChild(el('p', { class: 'pl-none ' + q.state }, [el('b', { text: q.state === 'missing' ? '계획 보고 없음' : '계획 보고 전' }),
         q.state === 'missing' ? ' — 에이전트가 계획을 알리지 않은 채 일하고 있어요(첫 움직임 ' : ' — 방금 시작했어요(첫 움직임 ',
         el('span', { 'data-t': q.since, 'data-pre': '', text: rel(q.since) }), '). ', q.state === 'missing' ? '계획이 없다는 뜻이 아니라 보고가 빠진 것이에요.' : '']))
@@ -833,11 +838,11 @@
     const t = p.test && pgTestKind(p.test) !== 'wait' ? p.test : null
     const live = isFinite(p.lastAt), at = live ? p.lastAt : p.commit ? p.commit.at : NaN // 훅 기록이 없으면 마지막 커밋 때
     if (!isFinite(at)) return null
-    return el('span', { class: 'kc-prog' + (p.stale ? ' stale' : ''), 'data-progress': p.stale ? 'stale' : live ? 'live' : 'commit',
+    return el('span', { class: 'kc-prog' + (p.stale && !waiting(c) ? ' stale' : ''), 'data-progress': p.stale ? 'stale' : live ? 'live' : 'commit',
       title: live ? '진행(훅) — 마지막 움직임 ' + fmtFull(p.lastAt) + (p.stale ? ' · ' + p.staleMin + '분 넘게 움직임 없음' : '') : '훅 기록 없음 — 마지막 커밋 ' + fmtFull(at) }, [
       el('b', { class: 'kc-prog-k', text: live ? '진행' : '커밋' }),
       el('span', { class: 'kc-prog-when', 'data-t': at, text: rel(at) }),
-      p.stale ? el('span', { class: 'pill bad', 'data-stale': '1', text: '멈춘 듯' }) : null,
+      p.stale && !waiting(c) ? el('span', { class: 'pill bad', 'data-stale': '1', text: '멈춘 듯' }) : null, // (v1.30) 기다리는 중이면 멈춘 것이 맞다
       t ? el('span', { class: 'pill ' + PG_PILL[pgTestKind(t)], 'data-test': pgTestKind(t), title: '마지막 시험 ' + t.cmd + ' · ' + t.state,
         text: '시험 ' + (t.ok ? '통과' : t.state.replace(/\(끝 코드 (\d+)\)/, ' $1')) }) : null,
       p.media.count ? el('span', { class: 'kc-prog-media', 'data-media': String(p.media.count), text: '사진 · 영상 ' + p.media.count }) : null,
@@ -897,6 +902,95 @@
     return ((DEPLOY_KIND_KO[x.kind] || x.kind) + ' ' + t).trim()
   }
 
+  /* ── (v1.30 change-impact-hold) 기다림 — 앞 change 의 설계 승인 · 병합을 기다리는 change ──
+     원천은 수집기 waits.json 하나: 스냅숏 waits · 시트 「기다림」 칸(줄마다 「<대기|알림> · <번호> · <앞 key> · <design|merge> · <시각> · <-|dropped|gone> · 까닭: …」).
+     앞 작업 쪽(「이 작업을 기다리는 것 N개」)은 다른 change 의 줄에서 센다. 사람이 누른 「보류」와 따로고, 풀기는 unwait 사건(PO)이다. */
+  const UNTIL_KO = { design: '설계 승인', merge: '병합' }
+  const STUCK_KO = { dropped: '앞 작업이 버려졌어요 — 저절로 풀리지 않으니 이어 갈지 정해 주세요', gone: '앞 작업이 보드에 없어요 — 저절로 풀리지 않으니 이어 갈지 정해 주세요' }
+  function parseWaits(v) {
+    const one = (o) => (/^W-\d{4}-\d{2,3}$/.test(str(o.id)) && UNTIL_KO[o.until] ? { id: str(o.id), mode: o.mode === 'notify' ? 'notify' : 'wait', on: str(o.on), until: o.until, at: parseTime(o.at), stuck: STUCK_KO[o.stuck] ? o.stuck : '', why: str(o.why) } : null)
+    if (Array.isArray(v)) return v.map(one).filter(Boolean)
+    return str(v).split('\n').map((line) => {
+      const i = line.indexOf(' · 까닭: '), p = line.slice(0, i).split(' · ').map(str)
+      return i < 0 || p.length !== 6 ? null : one({ mode: p[0] === '알림' ? 'notify' : 'wait', id: p[1], on: p[2], until: p[3], at: p[4], stuck: p[5], why: line.slice(i + ' · 까닭: '.length) })
+    }).filter(Boolean)
+  }
+  const waitsOf = (c) => (stageOf(c.stage).end ? [] : c.waits.filter((w) => w.mode === 'wait'))
+  const waiting = (c) => waitsOf(c).length > 0
+  const waitersOf = (key) => S.changes.filter((c) => waitsOf(c).some((w) => w.on === key))
+  const titleOf = (key) => { const c = findChange(key); return (c && (c.title || c.name)) || key }
+  const waitPhrase = (w, n) => cut(titleOf(w.on), n || 60) + '의 ' + UNTIL_KO[w.until] + '을 기다림'
+  // 카드(목록 행) 바로 아래 한 줄 — 카드가 단추라 그 안에 단추를 넣지 않고 곁에 둔다. 누르면 앞 작업으로, 앞 작업에서는 기다리는 작업으로
+  function waitLines(c) {
+    const out = [], ws = waitsOf(c), notes = stageOf(c.stage).end ? [] : c.waits.filter((w) => w.mode === 'notify'), by = waitersOf(c.key)
+    const line = (kind, to, tip, kids) => out.push(el('button', { type: 'button', class: 'wt-line ' + kind, 'data-wt': kind, 'data-wt-to': to, title: tip, onclick: (e) => openDetail(to, e.currentTarget) }, kids))
+    if (ws.length) {
+      const w = ws.find((x) => x.stuck) || ws[0]
+      line(w.stuck ? 'wait stuck' : 'wait', findChange(w.on) ? w.on : c.key, waitPhrase(w) + '\n까닭: ' + w.why + '\n' + fmtFull(w.at) + '부터' + (w.stuck ? '\n' + STUCK_KO[w.stuck] : '') + '\n(눌러서 앞 작업 보기)',
+        [el('b', { text: '대기 중' }), ' — ' + waitPhrase(w, 24) + (ws.length > 1 ? ' 외 ' + (ws.length - 1) : ''), w.stuck ? el('b', { class: 'wt-stuck', text: w.stuck === 'dropped' ? ' · 앞 작업 버려짐' : ' · 앞 작업 없음' }) : null])
+    } else if (notes.length) {
+      line('note', c.key, notes.map((w) => titleOf(w.on) + ' — ' + w.why).join('\n') + '\n(멈추지 않고 알리기만 — 눌러서 자세히)', [el('b', { text: '영향 알림' }), ' — ' + cut(titleOf(notes[0].on), 24) + (notes.length > 1 ? ' 외 ' + (notes.length - 1) : '')])
+    }
+    if (by.length) line('by', by.length === 1 ? by[0].key : c.key, by.map((x) => x.title || x.key).join('\n') + '\n(눌러서 보기)', ['이 작업을 기다리는 것 ', el('b', { class: 'num', text: by.length + '개' })])
+    return out
+  }
+  function waitBox(c) {
+    const box = el('div', { class: 'wt-box', 'data-wt-box': c.key })
+    fillWaitBox(box, c)
+    return box
+  }
+  function fillWaitBox(box, c) {
+    clear(box)
+    const list = stageOf(c.stage).end ? [] : c.waits, by = waitersOf(c.key)
+    box.hidden = !list.length && !by.length
+    if (box.hidden) return
+    const link = (key) => (findChange(key) ? el('button', { type: 'button', class: 'wt-link', 'data-wt-open': key, title: key, onclick: () => openDetail(key, S.opener) }, titleOf(key)) : el('span', { class: 'mono', text: key }))
+    if (list.length) {
+      box.appendChild(secTitle('기다림', el('span', { class: 'sec-note', text: '앞 작업의 조건이 이뤄지면 저절로 풀려요' })))
+      list.forEach((w) => {
+        const wait = w.mode === 'wait'
+        const busy = eventsOf(c.key).some((e) => e.kind === 'unwait' && evStatus(e) === 'pending' && str(e.text) === 'wait=' + w.id) || S.sending[c.key] === 'unwait'
+        box.appendChild(el('div', { class: 'wt-item ' + (wait ? 'wait' : 'note') + (w.stuck ? ' stuck' : ''), 'data-wt-id': w.id }, [
+          el('p', { class: 'wt-what' }, [el('b', { text: wait ? '대기 중' : '영향 알림' }), ' — ', link(w.on), wait ? '의 ' + UNTIL_KO[w.until] + '을 기다림' : '의 바뀐 방향이 이 작업에 영향을 줘요(멈추지 않음)']),
+          el('p', { class: 'wt-why' }, [el('b', { text: '까닭 ' }), w.why]),
+          w.stuck ? el('p', { class: 'wt-stuck', text: STUCK_KO[w.stuck] }) : null,
+          el('div', { class: 'wt-foot' }, [
+            el('span', { class: 'faint', title: fmtFull(w.at) }, [fmtFull(w.at) + '부터 · ', el('span', { 'data-t': w.at, text: rel(w.at) })]),
+            canSend() && S.write !== false && contractAtLeast('1.30') && can(PO_KINDS_ROLE)
+              ? el('button', { type: 'button', class: 'btn sm', 'data-unwait': w.id, disabled: busy || !!S.sending[c.key], onclick: () => unwait(c, w) }, busy ? '처리 중…' : wait ? '지금 풀기' : '확인함') : null,
+          ]),
+        ]))
+      })
+    }
+    if (by.length) {
+      box.appendChild(secTitle('이 작업을 기다리는 것 · ' + by.length + '개'))
+      box.appendChild(el('ul', { class: 'wt-by' }, by.map((x) => { const w = waitsOf(x).find((y) => y.on === c.key); return el('li', null, [link(x.key), el('span', { class: 'wt-why', text: UNTIL_KO[w.until] + '을 기다림 · ' + w.why })]) })))
+    }
+    const m = S.actMsg[c.key]
+    if (m && m.kind === 'unwait') box.appendChild(el('p', { class: 'act-msg' + (m.bad ? ' bad' : ''), role: 'status', text: m.text }))
+  }
+  function unwait(c, w) {
+    if (w.mode !== 'wait') { send(c, 'unwait', 'wait=' + w.id); return }
+    confirmBox({ title: '기다림 풀기 — 지금 이어 가기', ok: '지금 풀기',
+      body: [el('b', { text: c.title || c.key }), ' — ' + waitPhrase(w) + '. 풀면 앞 작업이 정해지지 않은 채로 오케스트레이터가 이 작업을 이어 가요. 앞 작업의 결과에 따라 고친 것을 다시 고칠 수 있어요.'] })
+      .then((r) => { if (r) send(c, 'unwait', 'wait=' + w.id) })
+  }
+  // 새로 생긴 기다림 · 앞 작업이 버려짐은 한 번 알린다(토스트 · 켠 사람만 시스템 알림) — 까닭과 함께
+  function notifyWaits() {
+    if (S.preview) return
+    const now = {}, fresh = []
+    S.changes.forEach((c) => waitsOf(c).forEach((w) => { const v = w.stuck || 'wait'; now[w.id] = v; if (S.seen.w[w.id] !== v) fresh.push([c, w]) }))
+    if (JSON.stringify(now) === JSON.stringify(S.seen.w)) return
+    S.seen.w = now
+    seenSave()
+    if (!fresh.length) return
+    const [c, w] = fresh[0]
+    const text = '대기 중 — ' + cut(c.title || c.name, 30) + ': ' + (w.stuck ? STUCK_KO[w.stuck] : waitPhrase(w, 30) + '. 까닭: ' + cut(w.why, 80)) + (fresh.length > 1 ? ' 외 ' + (fresh.length - 1) + '건' : '')
+    const go = () => openDetail(c.key, null)
+    if ($('toast').hidden) flash(text, go); else setTimeout(() => flash(text, go), 10500) // 떠 있는 알림(10초)을 덮지 않는다
+    if (notifyOn()) sysNotify('소프트웨어 공장 — 앞 작업을 기다림', text, go)
+  }
+
   /* ── 목록 보기 ── */
   const LIST_SORTS = [['changed', '바뀐 때 최근 순'], ['created', '만든 때 최근 순'], ['stage', '단계 순'], ['key', '저장소 · 이름 순']]
   function lvSorted(list) {
@@ -934,7 +1028,7 @@
   function lvCard(c) {
     const open = !!S.lvOpen[c.key]
     const bodyId = 'lv-' + c.key.replace(/[^A-Za-z0-9_-]/g, '_')
-    const st = stageOf(c.stage)
+    const st = stageOf(c.stage), stale = !!(c.progress && c.progress.stale) && !waiting(c) // (v1.30) 기다리는 중이면 「멈춘 듯」 아님
     const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': bodyId }, [
       el('span', { class: 'lv-main' }, [
         el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
@@ -947,8 +1041,8 @@
           c.createdDay ? el('span', { title: fmtDay(c.createdAt) }, '만든 때 ' + relDay(c.createdAt))
             : el('span', { title: fmtFull(c.createdAt), 'data-t': c.createdAt, 'data-pre': '만든 때 ' }, '만든 때 ' + rel(c.createdAt)),
           c.tasks ? el('span', null, ['진행 ', meter(c.tasks)]) : null,
-          c.progress && isFinite(c.progress.lastAt) && !st.end ? el('span', { class: c.progress.stale ? 'lv-prog stale' : 'lv-prog', title: fmtFull(c.progress.lastAt), 'data-t': c.progress.lastAt, 'data-pre': c.progress.stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ' },
-            (c.progress.stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ') + rel(c.progress.lastAt)) : null, // (v1.26)
+          c.progress && isFinite(c.progress.lastAt) && !st.end ? el('span', { class: stale ? 'lv-prog stale' : 'lv-prog', title: fmtFull(c.progress.lastAt), 'data-t': c.progress.lastAt, 'data-pre': stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ' },
+            (stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ') + rel(c.progress.lastAt)) : null, // (v1.26)
           c.videos.length ? el('span', null, ['영상 ', el('b', { class: 'num', text: String(c.videos.length) })]) : null,
           c.branch ? el('span', { class: 'mono' }, c.branch) : null,
         ]),
@@ -956,7 +1050,7 @@
       svgIcon('M6 9l6 6 6-6', 'lv-chev'),
     ])
     const body = el('div', { class: 'lv-body', id: bodyId, hidden: !open })
-    const li = el('li', { class: 'lv-card ' + st.cls + (open ? ' is-open' : ''), 'data-key': c.key }, [toggle, body, askSlot(c)])
+    const li = el('li', { class: 'lv-card ' + st.cls + (open ? ' is-open' : ''), 'data-key': c.key }, [toggle, waitLines(c), body, askSlot(c)])
     if (open) body.appendChild(detail(c))
     toggle.addEventListener('click', () => {
       const on = !S.lvOpen[c.key]
@@ -985,6 +1079,7 @@
     const box = el('div', { class: 'detail', 'data-key': c.key })
     add(box, [
       el('div', { class: 'd-stage' }, [stageChip(c), el('span', { class: 'd-stage-desc', text: stageDesc(c) })]),
+      waitBox(c), // (v1.30) 기다림 · 이 작업을 기다리는 것
       askBox(c), // (v1.8) 이 change 에 걸린 승인 요청(없으면 숨김 — 새로 오면 그 자리에서 채움)
       secTitle('요청'),
       c.request ? mdBox(c.request, 'req-body md') : el('p', { class: 'faint small', text: '요청 글이 없어요 — proposal 의 「## 요청」 절이 비어 있습니다.' }),
@@ -1013,11 +1108,11 @@
     const pb = planBox(c) // (v1.28) 계획이 맨 위 — 무엇을 하려는지 알고 나서 지금 하는 일을 읽게
     if (pb) box.appendChild(pb)
     const w = p.now
-    if (w) put(p.stale ? '멈추기 전' : c.stage === '구현 중' ? '지금 하는 일' : '마지막으로 한 일', [el('span', { class: 'pg-now', text: w.text }), w.agent ? el('span', { class: 'pill pg-agent', title: '서브 에이전트', text: w.agent }) : null,
+    if (w) put(p.stale ? (waiting(c) ? '기다리기 전' : '멈추기 전') : c.stage === '구현 중' ? '지금 하는 일' : '마지막으로 한 일', [el('span', { class: 'pg-now', text: w.text }), w.agent ? el('span', { class: 'pill pg-agent', title: '서브 에이전트', text: w.agent }) : null,
       el('span', { class: 'faint small', 'data-t': w.at, 'data-pre': ' · ', text: ' · ' + rel(w.at) })])
     if (!isFinite(p.lastAt)) put('마지막 움직임', '진행 기록 없음')
     else put('마지막 움직임', [el('span', { 'data-t': p.lastAt, 'data-pre': '', text: rel(p.lastAt) }), el('span', { class: 'faint small', text: ' · ' + fmtFull(p.lastAt) }),
-      p.stale ? el('span', { class: 'pill bad pg-stale', 'data-stale': '1', text: '멈춘 듯 — ' + p.staleMin + '분 넘게 움직임 없음' }) : null])
+      p.stale && !waiting(c) ? el('span', { class: 'pill bad pg-stale', 'data-stale': '1', text: '멈춘 듯 — ' + p.staleMin + '분 넘게 움직임 없음' }) : null])
     if (p.commit) put('마지막 커밋', [p.commit.subject, el('span', { class: 'faint small', text: ' · ' + fmtFull(p.commit.at) })])
     if (p.tasks) put('할 일 체크', p.tasks.done + ' / ' + p.tasks.total)
     if (p.test) put('마지막 시험', [el('span', { class: 'mono', text: p.test.cmd }), ' ',
@@ -1342,6 +1437,8 @@
   // 열린 PR 이면 초안 아님 · 충돌 없음 · 지금 head 를 앎(검수한 그 커밋만 병합하도록 head=<sha> 를 실어 보낸다).
   // PR 없는 검수 대기(원격 없는 저장소 · 코드 없는 change)는 head 없이 보낸다 — 수집기가 로컬 archive · 병합
   function acceptWhy(c) {
+    const w = waitsOf(c)[0] // (v1.30)
+    if (w) return '대기 중이에요 — ' + waitPhrase(w) + '(까닭: ' + w.why + '). 조건이 이뤄지거나 위 「기다림」에서 풀면 열려요'
     // (v1.3) Accept 는 「검수 대기」에서만 — 수집기도 다른 단계의 Accept 는 「거절: 아직 검수 대기가 아님(…)」으로 닫는다
     // (v1.11) 「병합 실패」(열린 PR)에서도 받는다 — 검수 끝 · 풀리면(main 합치기 · CI) 수집기가 다시 검수하지 않고 이어서 병합
     const blockedOk = c.stage === '병합 실패' && acceptWhileBlocked()
@@ -1445,7 +1542,7 @@
     fbBox.hidden = !open
     const sendB = fbBox.querySelector('[data-fb-send]')
     if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : '피드백 보내기' }
-    const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' && S.actMsg[key].kind !== 'reject' ? S.actMsg[key] : null // (승인 · 거절 알림은 「문서 승인」 칸에)
+    const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' && S.actMsg[key].kind !== 'reject' && S.actMsg[key].kind !== 'unwait' ? S.actMsg[key] : null // (승인 · 거절 알림은 「문서 승인」 칸에 · (v1.30) 풀기는 「기다림」 칸에)
     const msg = root.querySelector('.act-msg')
     msg.textContent = m ? m.text : ''
     msg.className = 'act-msg' + (m && m.bad ? ' bad' : '')
@@ -1456,7 +1553,7 @@
       const stt = evStatus(e)
       const hm = e.kind === 'accept' ? /(?:^|\s)head=([0-9a-f]{7,40})(?=\s|$)/i.exec(e.text) : null
       const text = hm ? '커밋 ' + hm[1].slice(0, 7) : e.kind === 'accept' ? '' : e.kind === 'approve' ? approveDoc(e) + ' 승인'
-        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.text
+        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.text
       ol.appendChild(el('li', { 'data-ev-kind': e.kind, 'data-ev': stt }, [
         el('span', { class: 'ev-when', title: fmtFull(e.at), 'data-t': isFinite(e.at) ? e.at : null }, rel(e.at)),
         el('span', { class: 'ev-what', title: e.who }, [el('b', { text: KIND_KO[e.kind] || e.kind }), ' · ' + whoName(e.who)]),
@@ -1570,6 +1667,7 @@
     document.querySelectorAll('.ev-slot[data-ev-key]').forEach((n) => { const c = findChange(n.getAttribute('data-ev-key')); clear(n); if (c) add(n, evPills(c)) })
     document.querySelectorAll('.acts[data-acts]').forEach((n) => { const c = findChange(n.getAttribute('data-acts')); if (c) fillActs(n, c) })
     document.querySelectorAll('.appr-box[data-appr-box]').forEach((n) => { const c = findChange(n.getAttribute('data-appr-box')); if (c) fillAppr(n, c) })
+    document.querySelectorAll('.wt-box[data-wt-box]').forEach((n) => { const c = findChange(n.getAttribute('data-wt-box')); if (c) fillWaitBox(n, c) }) // (v1.30)
     renderReqs()
     updateNewBtn()
     renderQueues() // (v1.8) 승인 요청 · 질문 카드의 「처리 중」도 받은 사건으로 정한다
@@ -2886,11 +2984,12 @@
   }
   let toastT = null
   // go: 'asks' | 'qa' 이면 「보기」 단추(그 칸으로) — (v1.8) 새 승인 요청 · 새 답
+  const goTo = (go) => (typeof go === 'function' ? go() : setSpace(go, { focus: true })) // 칸 이름 또는 (v1.30) 할 일
   function flash(text, go) {
     const t = $('toast')
     t.textContent = text
-    t.dataset.go = go || ''
-    if (go) t.appendChild(el('button', { type: 'button', class: 'toast-go', onclick: () => { t.hidden = true; setSpace(go, { focus: true }) } }, '보기'))
+    t.dataset.go = typeof go === 'string' ? go : ''
+    if (go) t.appendChild(el('button', { type: 'button', class: 'toast-go', onclick: () => { t.hidden = true; goTo(go) } }, '보기'))
     t.hidden = false
     clearTimeout(toastT)
     toastT = setTimeout(() => { t.hidden = true }, go ? 10000 : 6000)
@@ -2953,7 +3052,7 @@
     let d = null
     try { d = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null') } catch (e) { d = null }
     d = d && typeof d === 'object' ? d : {}
-    return { a: d.a || {}, q: d.q || {}, r: d.r || {} }
+    return { a: d.a || {}, q: d.q || {}, r: d.r || {}, w: d.w || {} } // (v1.30) w = 알린 기다림 번호 → 멈춘 까닭
   }
   S.seen = seenLoad()
   function seenSave() { try { localStorage.setItem(SEEN_KEY, JSON.stringify(S.seen)) } catch (e) { /* 없음 */ } }
@@ -3025,6 +3124,8 @@
     const parts = []
     if (waiting) parts.push('답 기다리는 승인 요청 ' + waiting)
     if (unread) parts.push('질문 새 답 ' + unread)
+    const nWait = S.changes.filter((c) => waitsOf(c).length).length
+    if (nWait) parts.push('앞 작업을 기다리는 change ' + nWait) // (v1.30) 사람이 할 일은 아니라 수에는 넣지 않음
     const label = '알림 — ' + (parts.join(' · ') || '새 것 없음')
     b.setAttribute('aria-label', label)
     b.title = label
@@ -3083,8 +3184,8 @@
   }
   function sysNotify(title, body, go) {
     try {
-      const n = new Notification(title, { body, tag: 'change-board-' + go })
-      n.onclick = () => { try { window.focus() } catch (e) { /* 없음 */ } setSpace(go, { focus: true }); try { n.close() } catch (e) { /* 없음 */ } }
+      const n = new Notification(title, { body, tag: 'change-board-' + (typeof go === 'string' ? go : 'wait') })
+      n.onclick = () => { try { window.focus() } catch (e) { /* 없음 */ } goTo(go); try { n.close() } catch (e) { /* 없음 */ } }
     } catch (e) { /* 서비스 워커 없이는 new Notification 을 막는 브라우저(안드로이드 크롬) — 토스트만 */ }
   }
   function renderNotifyBtn() {
@@ -5976,6 +6077,7 @@
     errBanner('')
     renderHeader()
     applyQueues(m.asks, m.qa) // (v1.8) 승인 요청 · 질문 — 종 · 칸 · 알림
+    notifyWaits() // (v1.30) 새 기다림 — 까닭과 함께(승인 요청 알림이 떠 있으면 그 뒤에)
     ATLAS.apply(m.atlas) // (v1.29) 아키텍처
     applyScout(m.scout) // (v1.14) 조사
     applyReqs(m.requests) // (v1.20) 요청 장부
