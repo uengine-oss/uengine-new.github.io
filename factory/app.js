@@ -73,7 +73,8 @@
     marketing: '마케팅 · 홍보', 'marketing-skip': '홍보 안 함', // (v1.9)
     video: '영상 만들기', // (v1.10)
     'qa-ask': '질문하기', // (v1.25)
-    unwait: '기다림 풀기' } // (v1.30)
+    unwait: '기다림 풀기', // (v1.30)
+    value: '가치 점수' } // (v1.32)
   // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남.
   // (v1.5) 「거절 — spec(비즈니스) · …」(문서를 거절함 — 받아들여진 거절 사건)은 주황 'rej', 「거절: …」(사건을 받지 않음)은 그대로 빨강
   function resultClass(r) {
@@ -445,6 +446,7 @@
       // (v1.13) 스냅숏의 stats · reviewers(수집기 people 이 만든 그대로)
       stats: Array.isArray(snap.stats) ? snap.stats.map(normStat).filter(Boolean) : null, reviewers: Array.isArray(snap.reviewers) ? snap.reviewers.map(normReviewer).filter(Boolean) : null,
       scout: Array.isArray(snap.scout) ? snap.scout.map(normScout).filter(Boolean) : null, // (v1.14) 조사
+      values: Array.isArray(snap.values) ? snap.values.map(VALUES.norm).filter(Boolean) : null, // (v1.32) 비즈니스 가치
       atlas: Array.isArray(snap.atlas) ? snap.atlas.map(ATLAS.norm).filter(Boolean) : null, // (v1.29) 아키텍처 현황
       requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null, // (v1.20) 요청 장부
       throughput: tpFromSnap(snap.throughput) } // (v1.21) 처리 현황
@@ -474,6 +476,7 @@
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
       stats: raw.stats ? statsFromSheet(raw.stats) : null, reviewers: raw.reviewers ? reviewersFromSheet(raw.reviewers) : null, // (v1.13)
       scout: parseQueue(raw.scout, SCOUT_COLS, normScout), // (v1.14) 조사
+      values: parseQueue(raw.values, VALUES.COLS, VALUES.norm), // (v1.32) 비즈니스 가치
       atlas: parseQueue(raw.atlas, ATLAS.COLS, ATLAS.norm), // (v1.29) 아키텍처 현황
       requests: parseQueue(raw.requests, REQ_COLS, normReq), // (v1.20) 요청 장부
       throughput: raw.throughput ? tpFromSheet(raw.throughput) : null } // (v1.21) 처리 현황
@@ -864,6 +867,7 @@
       progLine(c, st), // (v1.26)
       el('span', { class: 'kc-meta' }, [
         el('span', { class: 'kc-when', 'data-t': c.updatedAt, title: '바뀐 때 ' + fmtFull(c.updatedAt), text: rel(c.updatedAt) }),
+        VALUES.pill(c), // (v1.32)
         typePill(c), reworkPill(c), // (v1.13)
         prPill(c.pr),
         st.end ? null : dirtyPill(c),
@@ -1036,7 +1040,7 @@
     const st = stageOf(c.stage), stale = !!(c.progress && c.progress.stale) && !waiting(c) // (v1.30) 기다리는 중이면 「멈춘 듯」 아님
     const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': bodyId }, [
       el('span', { class: 'lv-main' }, [
-        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
+        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), VALUES.pill(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
         el('span', { class: 'lv-title', text: c.title || c.name }),
         planLines(c, 'lv-plan'), // (v1.28)
         nowLine(c, 'lv-now'), // (v1.27)
@@ -1091,6 +1095,7 @@
       c.request ? mdBox(c.request, 'req-body md') : el('p', { class: 'faint small', text: '요청 글이 없어요 — proposal 의 「## 요청」 절이 비어 있습니다.' }),
       secTitle('정보'),
       infoKv(c),
+      VALUES.on() ? [secTitle('비즈니스 가치', el('span', { class: 'sec-note', text: 'BV = 지연 비용(늦추면 잃는 것)' })), VALUES.box(c.key)] : null, // (v1.32)
       c.progress ? [secTitle('작업 진행', el('span', { class: 'sec-note', text: '훅과 에이전트 보고 · 1분마다' })), progBox(c)] : null, // (v1.26) 작업 진행(「정보」의 「진행」은 tasks 체크 수라 이름을 나눔)
       secTitle('출처 · 산출물'),
       provBox(c),
@@ -1548,7 +1553,7 @@
     fbBox.hidden = !open
     const sendB = fbBox.querySelector('[data-fb-send]')
     if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : '피드백 보내기' }
-    const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' && S.actMsg[key].kind !== 'reject' && S.actMsg[key].kind !== 'unwait' ? S.actMsg[key] : null // (승인 · 거절 알림은 「문서 승인」 칸에 · (v1.30) 풀기는 「기다림」 칸에)
+    const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' && S.actMsg[key].kind !== 'reject' && S.actMsg[key].kind !== 'unwait' && S.actMsg[key].kind !== 'value' ? S.actMsg[key] : null // (승인 · 거절 알림은 「문서 승인」 칸에 · (v1.32) 점수는 「비즈니스 가치」 칸에 · (v1.30) 풀기는 「기다림」 칸에)
     const msg = root.querySelector('.act-msg')
     msg.textContent = m ? m.text : ''
     msg.className = 'act-msg' + (m && m.bad ? ' bad' : '')
@@ -1559,7 +1564,7 @@
       const stt = evStatus(e)
       const hm = e.kind === 'accept' ? /(?:^|\s)head=([0-9a-f]{7,40})(?=\s|$)/i.exec(e.text) : null
       const text = hm ? '커밋 ' + hm[1].slice(0, 7) : e.kind === 'accept' ? '' : e.kind === 'approve' ? approveDoc(e) + ' 승인'
-        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.text
+        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.kind === 'value' ? VALUES.say(e.text) : e.text
       ol.appendChild(el('li', { 'data-ev-kind': e.kind, 'data-ev': stt }, [
         el('span', { class: 'ev-when', title: fmtFull(e.at), 'data-t': isFinite(e.at) ? e.at : null }, rel(e.at)),
         el('span', { class: 'ev-what', title: e.who }, [el('b', { text: KIND_KO[e.kind] || e.kind }), ' · ' + whoName(e.who)]),
@@ -1674,6 +1679,7 @@
     document.querySelectorAll('.acts[data-acts]').forEach((n) => { const c = findChange(n.getAttribute('data-acts')); if (c) fillActs(n, c) })
     document.querySelectorAll('.appr-box[data-appr-box]').forEach((n) => { const c = findChange(n.getAttribute('data-appr-box')); if (c) fillAppr(n, c) })
     document.querySelectorAll('.wt-box[data-wt-box]').forEach((n) => { const c = findChange(n.getAttribute('data-wt-box')); if (c) fillWaitBox(n, c) }) // (v1.30)
+    VALUES.refresh() // (v1.32)
     renderReqs()
     updateNewBtn()
     renderQueues() // (v1.8) 승인 요청 · 질문 카드의 「처리 중」도 받은 사건으로 정한다
@@ -3025,6 +3031,9 @@
   const spaceOn = (sp) => sp === 'changes' || (sp === 'cs' ? csOn() : sp === 'scout' ? scoutOn() : sp === 'atlas' ? ATLAS.on() : sp === 'requests' ? reqOn() : S.queuesOn)
   // (v1.29) 「아키텍처」 칸 — 화면은 atlas.js(도우미만 넘긴다)
   const ATLAS = window.CB_ATLAS({ S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, ROLES, eventsOf, evStatus, sendWhy, sendQ, src: () => SRC })
+  // (v1.32) 비즈니스 가치 — 화면은 values.js(도우미만 넘긴다)
+  const VALUES = window.CB_VALUES({ S, $, el, add, clear, parseTime, fmtFull, fmtMD: (t) => fmtMD(t), kst, weekStart, svgEl, colPath: tpColPath, niceMax: tpNiceMax, typeOk: (t) => typeOk(t), whoName, eventsOf, evStatus, sendWhy, send,
+    contractAtLeast, findChange, openDetail, statsAll: () => (S.stats || []).filter((e) => (!S.repo || e.repoShort === S.repo) && (!S.requester || e.requester === S.requester) && typeOk(e.type)) })
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -4464,6 +4473,7 @@
     renderVideoStats(list)
     renderReviewerTable()
     renderStatsFoot()
+    VALUES.render() // (v1.32) 가치 창출(맨 앞) — 저장소 · 유형 · 요청자 · 찾기 거르기만 따름
     renderThroughput() // (v1.21) 처리 현황 — 저장소 · 유형 · 요청자 거르기만 따름
   }
   // (v1.15) 같은 이슈 묶음 — 뿌리(처음 change)마다 뒤에 온 change 수 · 갈래 · 까닭 · 난제 · 조사, 누르면 펼침(뿌리 · 뒤에 온 change 줄)
@@ -6324,7 +6334,7 @@
   function onData(raw) {
     let m
     try { m = raw && raw.kind === 'snapshot' ? fromSnapshot(raw.snapshot) : fromSheet(raw || {}) } catch (e) { onFail(e); return }
-    const sig = JSON.stringify([m.changes, m.title, m.stats, m.reviewers, m.throughput])
+    const sig = JSON.stringify([m.changes, m.title, m.stats, m.reviewers, m.throughput, m.values])
     const first = !S.readOk
     S.changes = m.changes; S.info = m.info; S.title = m.title || S.title
     S.roles = m.roles || null
@@ -6332,6 +6342,7 @@
     S.stats = m.stats || null; S.reviewers = m.reviewers || null // (v1.13)
     linkIssues(S.stats) // (v1.15) 같은 이슈 묶음
     S.throughput = m.throughput || null // (v1.21) 처리 현황
+    VALUES.apply(m.values) // (v1.32) 비즈니스 가치
     S.lastRead = Date.now(); S.readOk = true
     showNoAccess(null) // (2026-12-19 V-1219-03) 권한을 받아 다시 읽혔으면 안내를 걷는다
     // 받은 사건: 시트에 보이게 된 내 줄은 지역 사본에서 뺀다(같은 key · 종류 · 누가 · 시각). 3분이 지나도 안 보이면 버린다
@@ -6620,7 +6631,7 @@
   }
 
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { atlas: ATLAS, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { atlas: ATLAS, values: VALUES, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)

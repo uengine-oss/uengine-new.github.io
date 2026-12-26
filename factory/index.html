@@ -1320,7 +1320,8 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=220ac2db8745">
+<link rel="stylesheet" href="atlas.css?v=09eed11443ae">
+<link rel="stylesheet" href="values.css?v=09eed11443ae">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1345,7 +1346,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"220ac2db8745","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"09eed11443ae","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1459,6 +1460,29 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
     <!-- (v1.13) 통계 보기 — 옛 작업 보드 대시보드의 「유형별 · 재작업 · 사람 · 검수자 평가」를 change 모델로 + 영상 -->
     <section class="stv" id="statsView" aria-labelledby="stTitle" hidden>
       <h2 id="stTitle" class="vh">통계</h2>
+      <!-- (v1.32) 가치 창출 — 통계의 맨 앞(이번 주 · 지난주 대비 · 주별). 「가치」 탭이 없으면(옛 수집기) 숨김 -->
+      <section class="card" id="vaCard" aria-labelledby="vaTitle" hidden>
+        <div class="card-head"><h2 id="vaTitle">가치 창출</h2><p id="vaSub"></p></div>
+        <div class="va-kpi" id="vaKpi"></div>
+        <p class="sub-note" id="vaNone" hidden></p>
+        <div class="cols-2">
+          <div><h3>주별 창출 가치</h3><p class="sub-note">막대를 누르면 그 주에 끝난 change 목록</p><div class="tp-chart" id="vaWeek"></div></div>
+          <div><h3>누적 창출 가치</h3><p class="sub-note">주마다 쌓인 합</p><div class="tp-chart" id="vaCurve"></div></div>
+        </div>
+        <div class="va-list" id="vaList" hidden></div>
+        <div class="cols-2">
+          <div><h3>참여자별 배분</h3><p class="sub-note">change 의 BV 를 요청 · 승인 · 검수 · 피드백 · 연구로 손댄 사람끼리 똑같이 나눔 — 역할이 여럿이어도 한 번, AI 는 세지 않음</p>
+            <div class="hbar-list" id="vaPeople"></div><p class="sub-note" id="vaPeopleSum"></p></div>
+          <div><h3>세 항목 구성</h3><p class="sub-note">창출한 가치가 어디에서 왔는지</p><div id="vaMix"></div></div>
+        </div>
+        <div class="cols-3">
+          <div><h3>월별 창출 가치</h3><div class="tp-chart" id="vaMonth"></div></div>
+          <div><h3>저장소별</h3><div class="hbar-list" id="vaRepo"></div></div>
+          <div><h3>누가 정한 점수인지</h3><p class="sub-note">창출한 가치 가운데 PO 가 확정한 몫과 AI 가 매긴 채인 몫</p><div class="hbar-list" id="vaSide"></div></div>
+        </div>
+        <details class="va-tablebox"><summary>주별 숫자를 표로 보기</summary><table class="rv-table" id="vaTable" aria-label="주별 창출 가치"></table></details>
+        <p class="vs-rule">BV = 지연 비용 = 사용자 · 비즈니스 가치 + 시간 중요도 + 리스크 감소 · 기회 창출(항목마다 1 · 2 · 3 · 5 · 8 · 13 · 21). 구현을 AI 가 맡아 비용이 0 에 가까우므로 WSJF 처럼 작업 크기로 나누지 않아요.</p>
+      </section>
       <p class="st-sum" id="stSum" aria-live="polite"></p>
       <!-- (v1.21) 처리 현황 — 일별 · 주별(구현 끝 · 재검수 · 검수 · 버림 · 홍보 · 검수된 것의 유형). 「처리 현황」 탭이 없으면(옛 수집기) 숨김 -->
       <section class="card" id="tpCard" aria-labelledby="tpTitle" hidden>
@@ -1661,8 +1685,9 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=220ac2db8745"></script>
-<script src="atlas.js?v=220ac2db8745"></script>
-<script src="app.js?v=220ac2db8745"></script>
+<script src="sheets.js?v=09eed11443ae"></script>
+<script src="atlas.js?v=09eed11443ae"></script>
+<script src="values.js?v=09eed11443ae"></script>
+<script src="app.js?v=09eed11443ae"></script>
 </body>
 </html>
