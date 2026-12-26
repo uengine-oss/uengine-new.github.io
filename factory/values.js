@@ -1,5 +1,6 @@
 /* (v1.32 · 2026-12-26 business-value-score) 비즈니스 가치 — 카드의 BV · 자세히의 점수와 고치기 · 통계 맨 앞의 가치 창출.
    자료는 시트 「가치」(스냅숏 values) 한 곳 — 수집기 values.py 가 만든다. 몫(누가 몇) 규칙도 수집기가 정해 「참여자」 칸에 싣고, 여기서는 나누기만 한다.
+   셈(sums)은 AI CTO 가 말로 읽을 때도 쓴다 — 짝은 voice/voicefront/boardfacts.py(value_sums). 바꾸면 함께 고친다(voice/tests/test_boardfacts.py 가 견준다).
    점수를 고치는 길은 받은 사건 value 한 줄(`user=8 time=3 risk=5`)뿐 — 역할 · 점수 값은 수집기가 다시 확인한다. */
 window.CB_VALUES = function (h) {
   'use strict'

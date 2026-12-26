@@ -311,7 +311,10 @@ body.layout-rows .kb-cards > li > .ans-slot > .wt-line { margin-top: 0; }
 .pk-pc .pro { color: var(--good-ink); font-weight: 650; }
 .pk-pc .con { color: var(--crit); font-weight: 650; }
 .pk-form textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13.5px; line-height: 1.5; resize: vertical; }
-.pk-foot[hidden] { display: none; }
+/* 답 단추 둘은 안을 읽으며 내려가도 보인다 */
+.pk-all { position: sticky; top: 0; z-index: 2; margin: 6px -4px 0; padding: 8px 4px; background: var(--surface); }
+.pk-all .cf-need { flex: 1 0 100%; margin: 0; font-size: 12.5px; color: var(--orange-ink); }
+.pk-all .cf-need[hidden] { display: none; }
 .pk-foot .q-acts { margin-top: 0; }
 .pk-foot .cf-need { margin: 0 0 8px; font-size: 12.5px; color: var(--orange-ink); }
 .pk-foot .cf-need[hidden] { display: none; }
@@ -1232,6 +1235,22 @@ button.rw-item:hover { background: var(--surface-2); }
   .mc-actions .btn { min-height:40px; }
   #mcInput textarea, #mcInput select { font-size:16px; }
 }
+
+/* (v1.33) AI CTO 화면(voice/)에 끼운 때 — 바깥 화면이 이름 · 밝기 · 새 요청을 맡는다. 짚은 곳(.cb-mark)은 AI CTO 가 설명하는 카드 · 막대 */
+.cb-embed .brand, .cb-embed #themeBtn, .cb-embed #notifyBtn { display: none; }
+.cb-embed .top { padding: 8px 12px 0; min-height: 0; justify-content: flex-end; }
+.cb-embed .app { padding-top: 0; }
+.cb-embed .drawer { width: min(860px, 100%); }
+.cb-embed .kpis { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; padding-bottom: 2px; } /* 좁은 칸 — 카드가 먼저 보이게 지표는 한 줄로 */
+.cb-embed .kpi { flex: 1 0 auto; min-width: 100px; padding: 8px 12px; }
+.cb-embed .kpi-value, .cb-embed .kpi-hero .kpi-value { font-size: 22px; }
+.cb-embed .kpi-sub { display: none; }
+@media (min-width: 780px) { .cb-embed .app { position: relative; } .cb-embed .top { position: absolute; top: 10px; right: 0; z-index: 3; padding: 0 16px 0 0; margin: 0; } .cb-embed .spaces { margin-top: 10px; } }
+.cb-mark { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 8px; animation: cbPulse 1.6s ease-in-out infinite; }
+@keyframes cbPulse { 50% { outline-color: color-mix(in srgb, var(--blue) 45%, transparent); outline-offset: 5px; } }
+@media (prefers-reduced-motion: reduce) { .cb-mark { animation: none; } }
+svg .cb-mark { outline: none; }
+svg .cb-mark .tp-hit { fill: var(--blue); fill-opacity: .16; stroke: var(--blue); stroke-width: 2; }
 </style>
 <style>
 /* (v1.14) 조사 — 칸 · 카드 · 버림 까닭(시트 「조사」 탭 · 약속 1.14 시트에서만 — 칸 단추와 칸은 app.js 가 만든다) */
@@ -1320,8 +1339,8 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=09eed11443ae">
-<link rel="stylesheet" href="values.css?v=09eed11443ae">
+<link rel="stylesheet" href="atlas.css?v=6023727ef092">
+<link rel="stylesheet" href="values.css?v=6023727ef092">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1346,7 +1365,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"09eed11443ae","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"6023727ef092","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1685,9 +1704,9 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=09eed11443ae"></script>
-<script src="atlas.js?v=09eed11443ae"></script>
-<script src="values.js?v=09eed11443ae"></script>
-<script src="app.js?v=09eed11443ae"></script>
+<script src="sheets.js?v=6023727ef092"></script>
+<script src="atlas.js?v=6023727ef092"></script>
+<script src="values.js?v=6023727ef092"></script>
+<script src="app.js?v=6023727ef092"></script>
 </body>
 </html>
