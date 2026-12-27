@@ -537,12 +537,13 @@
         kinds.length > 1 ? el('div', { class: 'lv-chips', role: 'group', 'aria-label': '문서 갈래' }, [''].concat(kinds).map((k) => el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String(k === (kinds.includes(A.group) ? A.group : '')), onclick: () => { A.group = k; body() } }, k || '전체'))) : null,
         el('ul', { class: 'at-ul at-specs', 'data-at-specs': d.specs.length }, more('speclist', list, 30, (s) => item({ go: 'e:' + s.p, mono: false, name: s.t || s.id, sub: s.id, desc: s.d, tag: (s.r ? '요구 ' + s.r : s.k) + (s.at ? ' · ' + rel(parseTime(s.at)) : ''), on: () => toSpec(s.p) })))]
     }
+    const specBox = (body) => { const box = mdBox(body, 'md'); h.specLook(box, body, A.repo); return box } // (v1.35) Spec Kit 꼴이면 한국어 풀이
     async function specDoc(s) {
       const [b, m] = await Promise.all([doc(s.f), map().catch(() => null)]), si = m ? m.core.specs.indexOf(s.p) : -1
       const files = m && si >= 0 ? (m.specFiles[si] || []) : [], tables = m && si >= 0 ? m.core.tableSpec.filter((x) => x[0] === si).map((x) => x[1]) : []
       return [crumbs([{ text: A.repo + ' 스펙 문서', on: () => go(null) }, { text: s.id }]),
         el('div', { class: 'at-spec' }, [
-          el('article', { class: 'at-now' }, [head(s.id, ghLink(s.p)), el('p', { class: 'faint small', text: s.k + (s.r ? ' · 요구 ' + s.r : '') + (s.at ? ' · 마지막으로 바뀜 ' + fmtFull(parseTime(s.at)) : '') }), mdBox(b.body, 'md')]),
+          el('article', { class: 'at-now' }, [head(s.id, ghLink(s.p)), el('p', { class: 'faint small', text: s.k + (s.r ? ' · 요구 ' + s.r : '') + (s.at ? ' · 마지막으로 바뀜 ' + fmtFull(parseTime(s.at)) : '') }), specBox(b.body)]),
           files.length || tables.length ? el('aside', null, [files.length ? col('files', '이어진 파일', files, 10, (l) => item({ go: 'f:' + m.files[l[1]][0], name: base(m.files[l[1]][0]), sub: dir(m.files[l[1]][0]), desc: specEv(m, l), on: () => toFile(m.files[l[1]][0]) })) : null,
             tables.length ? col('tables', '이 스펙이 말하는 테이블', tables, 10, (id) => item({ go: 't:' + id, name: tname(id), on: () => toTable(id) })) : null]) : null])]
     }
@@ -561,6 +562,6 @@
           syms.length ? col('qs', '함수 · 클래스', syms, 8, (i) => item({ go: 's:' + m.syms[i][1], name: m.syms[i][1], sub: m.files[m.syms[i][0]][0], tag: SYM[m.syms[i][2]], says: symSays(m, i), on: () => toSym(m, i) })) : null,
           tables.length ? col('qt', '테이블', tables, 8, (t) => tcard(N, setOf.get(t))(t)) : null, specs.length ? col('qe', '스펙', specs, 8, (s) => item({ go: 'e:' + s.p, mono: false, name: s.t || s.id, sub: s.id, on: () => toSpec(s.p) })) : null])]
     }
-    return { COLS, norm, on, apply, render, status: () => { if ($('atStatus')) status() }, leave: toUrl, state: A }
+    return { COLS, norm, on, apply, render, hasSpec: (repo) => !!row('specs', repo), toSpecOf: (repo, cap) => { Object.assign(A, { repo, doc: 'specs', at: { t: 'e', id: 'openspec/specs/' + cap + '/spec.md' }, q: '' }) }, status: () => { if ($('atStatus')) status() }, leave: toUrl, state: A }
   }
 })()
