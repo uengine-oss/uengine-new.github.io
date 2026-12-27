@@ -88,6 +88,9 @@ DOC_ANCHORS = {
     '한-번-보여-주면-다음엔-스스로-브라우저-습관': 'show-it-once-and-next-time-it-does-it-alone-browser-habits',
     # Process GPT Lite 2장(tour) — 블로그 processgptlite-android-awareness
     '안드로이드-앱의-상시-상황인식': 'always-on-awareness-in-the-android-app',
+    # Process GPT Lite 13장(folders) · 19장(process-run) — 블로그 processgptlite-project-goals · processgptlite-process-board
+    '따라-하기-9-프로젝트-목표를-정하고-단계로-보기': 'try-it-6-set-project-goals-and-see-them-as-levels',
+    '따라-하기-6-보드에서-일이-쌓인-곳-찾기': 'try-it-6-find-where-work-is-piling-up-on-the-board',
 }
 
 
