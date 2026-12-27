@@ -244,6 +244,9 @@ checkpoints:
 !!! tip "강사·관리자용 (선택) — 데모 테넌트"
     이 장의 데모 테넌트는 Lite 저장소의 스크립트 `node server/scripts/ax-demo.mjs --reset --seed`로 만듭니다. 등장인물 · 채팅 인계 기록 · 데모 메일함 · 연습 습관을 생성합니다. 서버 `.env`에 `PRO_ONTOLOGY_*`(Ontological DB 주소)와 `PRO_TENANT_HOSTS=…,ax.localhost=ax-demo`가 있어야 합니다. 화면은 `http://ax.localhost:…`로 엽니다. 실행 흔적만 지우려면 `--clean-runs`를 씁니다.
 
+!!! tip "보드로 보기"
+    지도의 프로세스에서 진행 중인 건은 지도에서 「보드」를 눌러 단계별로 볼 수 있습니다. 칸반과 BPMN 열지도를 오가며 일이 쌓인 곳을 찾는 방법은 [19장](process-run.html)에 있습니다.
+
 ## 다음 장으로
 
 지도는 쌓인 메일 이력과 채팅 인계 기록으로 매주 다시 계산합니다. 다음 6부 「프로세스 개선」에서는 정식 프로세스와 스냅샷이 남긴 실행 기록을 살펴봅니다. 어느 단계에서 일이 쌓이는지 찾습니다([22장](bottleneck.html)). 가치를 만드는 시간과 기다리는 시간도 확인합니다([23장](value-stream.html)). 전체 기간을 정하는 경로를 찾아 개선합니다([24장](critical-path.html)).

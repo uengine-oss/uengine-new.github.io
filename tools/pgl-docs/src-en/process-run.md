@@ -95,6 +95,31 @@ Open the instance again in Minji Kim's account. Every step has turned green, and
 
 The input box at the bottom of the instance screen (**Ask about this process**) is a conversation just for this instance. If you ask here, the assistant reads this instance's status and outputs before answering.
 
+## Try it 6 — find where work is piling up on the board
+
+The instance screen shows one case. To see how many cases sit at which step, use the **process board**. You don't build a board. Each time you open one, it draws the steps of the process definition as columns and puts every case in progress on its current step. The screens below use made-up data, and most show the Korean app.
+
+<ol class="steps" markdown="1">
+<li markdown="1">Press **Processes** in the top menu to open the **list of boards**. Processes with the most cases in progress come first, and each card shows how many cases are in progress and how many are waiting for you. If your company uses the company process map, its processes are listed too, marked **Process map**.</li>
+<li markdown="1">Press a process to open its **Kanban** view. Each column shows its number of cases and how long they have stayed. Among columns with two or more cases, the fullest one is marked **Bottleneck**. Use the boxes above to filter by step, state or owner, or to search names and form values.
+
+![Kanban — three of the six cases in progress are at "Prepare quote" (견적서 작성), marked as the bottleneck](img/process-board-kanban.webp)
+</li>
+<li markdown="1">Press **BPMN** at the top right. The same cases appear as a **heatmap** on the process diagram. Each step shows its number of cases and turns redder as they pile up. Press a step to list its cases beside the diagram, and press it again to close the list.
+
+![BPMN heatmap — the number of cases at each step, with the bottleneck marked](img/process-board-bpmn.webp)
+</li>
+<li markdown="1">Press a case. Only the cases at the same step stay on the left, and that case's work screen opens on the right. Press another case on the left and only the right side changes. **‹ Board** takes you back with the same filters and view. On a phone, the list and the work screen open one at a time.
+
+![A case opened from the board — the four cases at the contract approval step on the left, the selected case on the right](img/process-board-case.webp)
+</li>
+</ol>
+
+**Check**: when a case is waiting for you, you see the buttons that step allows, such as approve or reject. When it is someone else's turn, you can read the instructions and the draft but cannot submit for them.
+
+!!! note "What differs on boards for the process map"
+    Approving several cases at once and discarding a case are available only for registered processes. A board shows up to the 500 most recently changed cases.
+
 ## Who can see an instance
 
 An instance is visible only to **the people involved**: the person who started it, the people who hold or held a step, and admins.
@@ -119,10 +144,12 @@ Travel expense settlement and the **Moonlight Coffee new store proposal** from C
     1. If you leave the Approver role empty (**Whoever started it**) and Minji Kim starts a travel expense settlement, who gets the approval?
     2. How does the instance screen look different while the expense review agent is working and while the approval is waiting?
     3. What would Seoyeon Park need to do to see this instance?
+    4. The "Prepare quote" column on a board is marked **Bottleneck**. What more do you learn by switching to BPMN?
 
 <details class="answer" markdown="1"><summary>Answer</summary>
 
 1. It goes to Minji Kim, who started the work. A people role that no one holds goes to whoever started it (the default when you try things out on your own).
 2. While the agent works, you see the **Agent working** spinner and **View actions**. While it waits for a person, there's no spinner — just an orange dot and the owner (**Input needed** if it's your turn).
 3. She has to become someone involved in the instance. For example, if she's set as Approver and takes the approval step of a new instance, or if she becomes an admin, she can see it. If you want to share an instance that's already finished, share its output (the policy review report) as in [Chapter 14](sharing.html).
+4. You see where that step sits in the flow, which steps come before and after it, and how many cases each one holds. Press the step to list its cases.
 </details>

@@ -145,6 +145,44 @@ In the knowledge item's **Index** tab, you can see exactly the list the agent se
 
 ![The Index tab — the agent reads this list first and opens only the files it needs](img/folders-index.webp)
 
+## Try it 6 — set project goals and see them as levels
+
+A milestone tells you the date. A **goal** tells you what has to be in place by then. Goals sit in the list on the right of a project room, between the principles and the milestones. The project owner sets them; the other members can read them.
+
+The screens in this section come from a made-up project, "Smart factory quote automation pilot," owned by Hayoon Jung. They show the Korean app, except the one with the levels. The AI's questions and answers were prepared for the test, so the wording you get will differ.
+
+<ol class="steps" markdown="1">
+<li markdown="1">Under **Goals**, press **Set goals**. Four questions appear one at a time. If the conversation already holds an answer, it is filled in for you with the evidence. Edit it, or press **Skip**. If you see "I found draft goals in the conversation," you can press **Take a look** and start from the draft.
+
+![Question 1 of 4 — the evidence found in the conversation sits under the pre-filled answer](img/project-goals-question.webp)
+</li>
+<li markdown="1">In **This is what I understood**, check the goals and KPIs (baseline, now, target), the people to satisfy, and the level of each line. Make your edits, then press **Set these goals**. Nothing is saved before this point.
+
+![The check before setting — two goals with a KPI, and the levels of the seven lines](img/project-goals-recap.webp)
+</li>
+<li markdown="1">In the list on the right, see where you stand for the next milestone. **Reached** lines are at the level the milestone needs, and lines **to go** are not there yet. A line that is not there yet and has had no change in its checks for 7 days or more is **stuck**.
+
+![Three reached, three to go, one stuck — the stuck line, Opportunity, comes first](img/project-goals-panel.webp)
+</li>
+<li markdown="1">Press **Show all**. Black beads are the levels reached, and the blue ring is the level the next milestone needs. Press a line to see, on the right, the facts to confirm for the next level. If the evidence the AI found is right, press **Confirm**; if not, press **No**. The owner can also press **Check it myself** without evidence.
+
+![All goals — levels by line on the left, the facts to confirm for the selected line on the right](img/project-goals-levels.webp)
+</li>
+<li markdown="1">On a line that has not reached the level it needs, press **Find a skill**. Matching skills from your company appear with the reason for each. **Try it** only fills the message box with a request; you read it and send it yourself.</li>
+<li markdown="1">If your company's skills are not enough, press **Search outside too**. Check the words to send, then press **Search with these words**. Only those words go out to GitHub search. Look at the source and license of a skill before you press **Import**.
+
+![Before searching outside — you can edit the words to send](img/project-goals-skill.webp)
+</li>
+</ol>
+
+**Check**: if even one fact at a lower level is unconfirmed, the line does not move past that level. Changes stay in **History**, and you can take them back with **Undo**.
+
+!!! warning "Look before you import an outside skill"
+    A search that contains your company, project or team members' names is blocked, but customer names are not. Check the words yourself before sending. A skill with no license shown cannot be imported. Importing does not run any scripts, but the material has not been checked by your company. An administrator can turn outside search off with the server setting `PRO_GOALS_OUTSIDE=0` (`GOALS_OUTSIDE=0` for a Compose install).
+
+!!! note "Not there yet"
+    When you chat, the assistant reads the project's principles but not its goals yet. The level each line needs and the wording of the facts cannot be edited on screen. AI suggestions and outside search were tested with prepared data. They have not yet been tested against real GitHub search results.
+
 ## More to try
 
 | Feature | Where |
@@ -160,10 +198,12 @@ In the next chapter, you'll see the step before putting things in a knowledge it
     1. Open the knowledge item from Seoyeon Park's account. Do you see **Upload** and **New variation**? Why or why not?
     2. If team lead Jinyoung Jang edited the same line directly in main and uploaded it before one of Minji Kim's variations was merged, what happens when you merge with **Stop and tell me**?
     3. If you type `VAT` in the knowledge search, which file comes up? Where in that file was it found?
+    4. In Hayoon Jung's project, every level 2 fact on the **Stakeholders** line is confirmed, but one level 1 fact is not. What level is the line at?
 
 <details class="answer" markdown="1"><summary>Answer</summary>
 
 1. You don't. Seoyeon Park has **View** access, so she can only open and download. Uploading needs Edit or higher, and creating variations needs Run or higher.
 2. That file has a conflict and the merge stops. It shows which line of which file was edited differently on each side, and main stays as it was. You can stop there, pick a side, or leave it to a resolver agent.
 3. `Moonlight Coffee Store 2 quote.xlsx` comes up. The Excel file's name doesn't contain "VAT," but it was found in its document card summary ("…quantities, units, unit prices, amounts, VAT, and total").
+4. It has not reached the first level. A line rises only as far as every level from the bottom up is confirmed. Confirm the remaining level 1 fact and it goes straight to level 2.
 </details>
