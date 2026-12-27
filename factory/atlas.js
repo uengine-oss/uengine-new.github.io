@@ -562,6 +562,6 @@
           syms.length ? col('qs', '함수 · 클래스', syms, 8, (i) => item({ go: 's:' + m.syms[i][1], name: m.syms[i][1], sub: m.files[m.syms[i][0]][0], tag: SYM[m.syms[i][2]], says: symSays(m, i), on: () => toSym(m, i) })) : null,
           tables.length ? col('qt', '테이블', tables, 8, (t) => tcard(N, setOf.get(t))(t)) : null, specs.length ? col('qe', '스펙', specs, 8, (s) => item({ go: 'e:' + s.p, mono: false, name: s.t || s.id, sub: s.id, on: () => toSpec(s.p) })) : null])]
     }
-    return { COLS, norm, on, apply, render, hasSpec: (repo) => !!row('specs', repo), toSpecOf: (repo, cap) => { Object.assign(A, { repo, doc: 'specs', at: { t: 'e', id: 'openspec/specs/' + cap + '/spec.md' }, q: '' }) }, status: () => { if ($('atStatus')) status() }, leave: toUrl, state: A }
+    return { COLS, norm, on, apply, render, hasSpec: (repo) => !!row('specs', repo), hasErd: (repo) => { const r = row('erd', repo); return !!(r && r.commit && r.ready) }, toTableOf: (repo, id) => { Object.assign(A, { repo, doc: 'erd', at: { t: 't', id }, q: '' }) }, toSpecOf: (repo, cap) => { Object.assign(A, { repo, doc: 'specs', at: { t: 'e', id: 'openspec/specs/' + cap + '/spec.md' }, q: '' }) }, status: () => { if ($('atStatus')) status() }, leave: toUrl, state: A }
   }
 })()

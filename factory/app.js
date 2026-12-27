@@ -71,7 +71,8 @@
     '작업 진행', // (약속 v1.26 — 진행 훅이 모은 마지막 움직임 · 시험 · 사진 · 최근 일: 수집기 progress.progress_text)
     '기다림', // (약속 v1.30 — 앞 change 를 기다림 · 영향 알림: 수집기 waits.cell)
     '구현 전 확인', // (약속 v1.35 — 가정 · 모르는 것 · 찾은 것: 수집기 preflight.cell)
-    '기존 설계'] // (약속 v1.36 — 앞선 change 의 그때 설계와 이번 판단: 수집기 prior.cell)
+    '기존 설계', // (약속 v1.36 — 앞선 change 의 그때 설계와 이번 판단: 수집기 prior.cell)
+    '영향 수준'] // (약속 v1.38 — 자료 · API · 더하기 · 코드 · 화면 가운데 무엇이 바뀌나)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
@@ -80,6 +81,7 @@
     video: '영상 만들기', // (v1.10)
     'qa-ask': '질문하기', // (v1.25)
     unwait: '기다림 풀기', // (v1.30)
+    'impact-report': '영향 보고서', // (v1.38)
     value: '가치 점수' } // (v1.32)
   // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남.
   // (v1.5) 「거절 — spec(비즈니스) · …」(문서를 거절함 — 받아들여진 거절 사건)은 주황 'rej', 「거절: …」(사건을 받지 않음)은 그대로 빨강
@@ -106,7 +108,7 @@
     // (v1.8) 「승인 요청」 · 「질문」 탭 — 둘 다 없으면(옛 수집기) queuesOn 거짓: 칸 · 종을 보이지 않는다
     asks: [], qa: [], queuesOn: false, qSig: null, qRead: 0, qLoading: false, space: 'changes', qMsg: {}, qaOpen: {}, justRead: {}, sendingDec: {},
     // (v1.13) 「통계」 · 「검수자 평가」 탭(null = 탭 없음 · 옛 수집기) · 거르기(기간 · 요청자 · 유형)
-    stats: null, reviewers: null, period: 'all', requester: '', type: '',
+    stats: null, reviewers: null, period: 'all', requester: '', type: '', level: '', // (v1.38) level = 영향 수준 거르기
     throughput: null, tpSel: null, // (v1.21) 「처리 현황」 탭(null = 탭 없음) · 누른 칸 { unit, from, kind, type }
   }
   const $ = (id) => document.getElementById(id)
@@ -280,6 +282,7 @@
       type: normType(c.type), requester: str(c.requester), rework: int(c.rework), // (v1.13)
       waits: parseWaits(c.waits), // (v1.30) [{ id, mode: wait · notify, on, until, at, stuck, why }]
       check: RULES.parseCheck(c.check), // (v1.35) 구현 전 확인 · 가정 | null
+      level: IMPACT.parse(c.impactLevel), // (v1.38) 영향 수준 | null(칸 없음 · 빈칸)
       prior: RULES.parsePrior(c.prior), // (v1.36) 앞선 change 의 그때 설계 · 이번 판단 | null
       progress: parseProgress(c.progress), // (v1.26) { lastAt, stale, staleMin, test, media, thumb, recent, uploadError } | null
     }
@@ -446,7 +449,7 @@
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
         rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
-        type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits, check: c.preflight, prior: c.prior })
+        type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits, check: c.preflight, prior: c.prior, impactLevel: c.impactLevel })
     }).filter((c) => c.key)
     return { changes, events: parseEvents((raw && raw.events) || []), roles: (raw && raw.roles) || null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
       // (v1.8) 스냅숏의 asks · qa = 시트 줄과 같은 칸(머리 이름 → 값)
@@ -479,7 +482,7 @@
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
         planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'),
-        type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림'), check: g('구현 전 확인'), prior: g('기존 설계') }))
+        type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림'), check: g('구현 전 확인'), prior: g('기존 설계'), impactLevel: g('영향 수준') }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), domainRoles: parseDomainRoles(raw.roles), title: str(raw.title),
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
@@ -537,7 +540,7 @@
   function visible() {
     const words = S.q.toLowerCase().split(/\s+/).filter(Boolean)
     const st = statsOn() // (v1.13) 요청자 · 유형 거르기는 보드 · 목록에도
-    return S.changes.filter((c) => (!S.repo || c.repoShort === S.repo) && (!S.only || S.only.includes(c.stage)) && matches(c, words) &&
+    return S.changes.filter((c) => (!S.repo || c.repoShort === S.repo) && (!S.only || S.only.includes(c.stage)) && matches(c, words) && IMPACT.ok(c) &&
       (!st || ((!S.requester || c.requester === S.requester) && typeOk(c.type))))
   }
   const KB_LIMIT = 12
@@ -547,8 +550,9 @@
   function render() {
     if (S.view === 'stats' && S.readOk && !statsOn()) { S.view = 'board'; applyView() } // (v1.13) 옛 수집기 시트 — 통계 보기 없음
     fillStatsFilters()
+    IMPACT.fill() // (v1.38) 통계 탭과 상관없이
     const list = visible()
-    $('clearFilter').hidden = !(S.only || S.repo || S.q || S.requester || S.type || S.period !== 'all')
+    $('clearFilter').hidden = !(S.only || S.repo || S.q || S.requester || S.type || S.level || S.period !== 'all')
     renderKpis(list)
     renderReqs()
     if (S.view === 'list') renderList(list); else if (S.view === 'stats') renderStats(); else renderBoard(list)
@@ -876,8 +880,9 @@
   function kcCard(c, st) {
     return el('button', { type: 'button', class: 'kc ' + st.cls + (st.end ? ' compact' : ''), 'data-key': c.key, 'aria-haspopup': 'dialog',
       onclick: (e) => openDetail(c.key, e.currentTarget) }, [
-      el('span', { class: 'mono kc-key', text: c.key, title: c.key }),
+      el('span', { class: 'kc-top' }, [IMPACT.signal(c), el('span', { class: 'mono kc-key', text: c.key, title: c.key })]), // (v1.38) 신호는 늘 카드 맨 윗줄 왼쪽
       el('span', { class: 'kc-title', text: c.title || c.name }),
+      IMPACT.reason(c), // (v1.38) 그 수준인 까닭 한 줄
       failLine(c),
       planLines(c, 'kc-plan'), // (v1.28) 지금 계획 · 마지막으로 바뀐 것
       nowLine(c, 'kc-now'), // (v1.27) 지금 하는 일(두 줄까지)
@@ -1027,6 +1032,7 @@
       created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0) || byChanged(a, b),
       stage: (a, b) => stageOf(a.stage).i - stageOf(b.stage).i || byChanged(a, b),
       key: (a, b) => a.key.localeCompare(b.key),
+      impact: (a, b) => IMPACT.rank(a) - IMPACT.rank(b) || byChanged(a, b), // (v1.38)
     }[S.lvSort] || byChanged
     return list.slice().sort(cmp)
   }
@@ -1046,7 +1052,7 @@
       [o[3] ? el('i', { class: 'dot' }) : null, o[1] + ' ', el('b', { class: 'num', text: String(o[2]) })])))
     chips.scrollLeft = keep
     const shown = lvSorted(list.filter((c) => !S.lvStage || (S.lvStage === '@dirty' ? c.dirty > 0 : S.lvStage === '@gate' ? awaits(c) : c.stage === S.lvStage)))
-    const sortName = (LIST_SORTS.find((o) => o[0] === S.lvSort) || LIST_SORTS[0])[1]
+    const sortName = (LIST_SORTS.concat([IMPACT.SORT]).find((o) => o[0] === S.lvSort) || LIST_SORTS[0])[1]
     $('lvSum').textContent = S.readOk ? (shown.length === S.changes.length ? shown.length + '건' : S.changes.length + '건 중 ' + shown.length + '건') + ' · ' + sortName : ''
     const ul = clear($('lvList'))
     if (!S.readOk) { ul.appendChild(el('li', { class: 'state-msg', text: '데이터를 아직 읽지 못했습니다.' })); return }
@@ -1059,7 +1065,7 @@
     const st = stageOf(c.stage), stale = !!(c.progress && c.progress.stale) && !waiting(c) // (v1.30) 기다리는 중이면 「멈춘 듯」 아님
     const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': bodyId }, [
       el('span', { class: 'lv-main' }, [
-        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), VALUES.pill(c), RULES.pill(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
+        el('span', { class: 'lv-top' }, [IMPACT.signal(c), el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), VALUES.pill(c), RULES.pill(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
         el('span', { class: 'lv-title', text: c.title || c.name }),
         planLines(c, 'lv-plan'), // (v1.28)
         nowLine(c, 'lv-now'), // (v1.27)
@@ -1109,6 +1115,7 @@
       askBox(c, 'wait'), // (v1.31) 답을 기다리는 물음 — 맨 위에서 바로 답한다
       el('div', { class: 'd-stage' }, [stageChip(c), el('span', { class: 'd-stage-desc', text: stageDesc(c) })]),
       waitBox(c), // (v1.30) 기다림 · 이 작업을 기다리는 것
+      IMPACT.box(c), // (v1.38) 영향 수준 — 승인 · Accept 전에 먼저 볼 것
       RULES.box(c), // (v1.35) 가정 · 모르는 것 · 찾은 것 — PO 가 먼저 읽는 자리
       RULES.priorBox(c), // (v1.36) 앞선 설계 · 같은 이슈 · 영향받는 요구사항 · 이 설계를 이어 간 작업
       askBox(c, 'done'), // (v1.8) 이 change 에 걸린 승인 요청 가운데 답한 것 · 저절로 정한 것(없으면 숨김 — 새로 오면 그 자리에서 채움)
@@ -1618,10 +1625,10 @@
       confirmBox({ title: dep ? 'Accept — 검수 통과 · 운영 반영' : 'Accept — 검수 통과', ok: dep ? 'Accept · 운영 반영 보내기' : 'Accept 보내기',
         warn: dep ? 'Accept 하면 운영에 나가요 — ' + dep.map((x) => (x.phase === 'pre' ? '(병합 전) ' : '') + deployLabel(x)).join(' · ') + '. 따로 묻지 않아요.' : null,
         body: pr && blockedNow(c)
-          ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 지금은 병합 실패(충돌 · CI 실패)라 바로 병합하지 않고 기다려요 — 작업자가 main 을 합치거나 CI 를 다시 돌려 풀면, 다시 검수하지 않고 이어서 병합해요(main 합치기 말고 다른 커밋이 오면 멈추고 다시 검수를 받아요). 기다리는 동안 카드는 병합 실패 칸에 있어요.']
+          ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 지금은 병합 실패(충돌 · CI 실패)라 바로 병합하지 않고 기다려요 — 작업자가 main 을 합치거나 CI 를 다시 돌려 풀면, 다시 검수하지 않고 이어서 병합해요(main 합치기 말고 다른 커밋이 오면 멈추고 다시 검수를 받아요). 기다리는 동안 카드는 병합 실패 칸에 있어요.', IMPACT.confirmLine(c)]
           : pr
-          ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 수집기가 change 를 archive 하고 CI 를 기다려 그 커밋을 병합해요(그 사이 PR 에 새 커밋이 오면 멈춰요). 걸음마다 이 카드에 보여 줘요.']
-          : [el('b', { text: c.key }), ' — PR 이 없는 change 예요. 수집기가 change 를 archive 하고 main 에 합친 뒤 결과를 이 카드에 보여 줘요.'] })
+          ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 수집기가 change 를 archive 하고 CI 를 기다려 그 커밋을 병합해요(그 사이 PR 에 새 커밋이 오면 멈춰요). 걸음마다 이 카드에 보여 줘요.', IMPACT.confirmLine(c)]
+          : [el('b', { text: c.key }), ' — PR 이 없는 change 예요. 수집기가 change 를 archive 하고 main 에 합친 뒤 결과를 이 카드에 보여 줘요.', IMPACT.confirmLine(c)] })
         .then((r) => { if (r) send(c, 'accept', pr ? 'head=' + pr.head : '') })
       return
     }
@@ -1722,6 +1729,7 @@
     updateNewBtn()
     renderQueues() // (v1.8) 승인 요청 · 질문 카드의 「처리 중」도 받은 사건으로 정한다
     document.querySelectorAll('.rs-box[data-rs-box]').forEach((n) => { const c = findChange(n.getAttribute('data-rs-box')); if (c) fillResearch(n, c) })
+    document.querySelectorAll('[data-il-req]').forEach((n) => { const c = findChange(n.getAttribute('data-il-req')); if (c) IMPACT.fillRequest(n, c) }) // (v1.38)
     document.querySelectorAll('.vr-box[data-vr-box]').forEach((n) => { const c = findChange(n.getAttribute('data-vr-box')); if (c) fillVideo(n, c) }) // (v1.10)
     refreshMk() // (v1.9)
   }
@@ -1788,7 +1796,7 @@
     }
     const go = () => {
       loadDocs(c).then((docs0) => {
-        const docs = groupResearch(docs0.filter((d) => d.base !== 'prior')) // (v1.36) prior:<이름> 은 「앞선 설계」에서 펼친다
+        const docs = groupResearch(docs0.filter((d) => d.base !== 'prior' && d.id !== IMPACT.DOC)) // (v1.36) prior:<이름> 은 「앞선 설계」에서 펼친다
         if (!docs.length) { clear(panel).appendChild(el('p', { class: 'doc-msg', text: '시트 「문서」에 이 change 의 문서가 아직 없어요.' })); return }
         clear(tabs)
         docs.forEach((d) => tabs.appendChild(el('button', { type: 'button', class: 'tab', role: 'tab', 'data-doc': d.id, title: (DOC_KO[d.base] || d.id) + (d.base === 'research' ? ' — ' + d.cap : ''),
@@ -2250,7 +2258,7 @@
       body: [el('b', { text: c.key }), ' 의 ' + d + ' 문서를 ' + DOC_GROUP_LONG[d] + '(으)로 승인해요. ' +
         (prev.length ? '앞 문서 ' + prev.map((x) => x + '(' + DOC_GROUP[x] + ')').join(' · ') + ' 도 함께 승인돼요 — 수집기가 record.md 「## 승인」에 문서마다 같은 이름 · 시각으로 한 줄씩 남겨요'
           : '수집기가 record.md 「## 승인」에 이름과 시각을 한 줄로 남겨요') + '(메일 주소는 남기지 않음).' +
-        (c.planReview ? (next ? ' 다음 차례는 ' + next + ' 이에요.' : ' 세 문서가 모두 승인돼 구현을 시작해요.') : start ? ' 승인하면 곧바로 구현을 시작해요.' : '')] })
+        (c.planReview ? (next ? ' 다음 차례는 ' + next + ' 이에요.' : ' 세 문서가 모두 승인돼 구현을 시작해요.') : start ? ' 승인하면 곧바로 구현을 시작해요.' : ''), IMPACT.confirmLine(c)] })
       .then((r) => { if (r) send(c, 'approve', 'doc=' + d, note) })
   }
   // (v1.5) 거절 — 까닭 필수(빈 까닭은 보내지 못함). proposal 거절 = 버림(PR 닫기), spec · design 거절 = 작업자에게 되돌림
@@ -3087,6 +3095,13 @@
     findChange, openDetail: (key) => openDetail(key, S.opener), titleOf, loadDocs, // (v1.36) 앞선 설계
     sameOf: (c) => { const e = issuesOn() ? statOf(c.key) : null; return e && e.same ? issueDetail(e) : null },
     canSpec: (repo) => ATLAS.hasSpec(repo), openSpec: (repo, cap) => { closeDetail(); ATLAS.toSpecOf(repo, cap); setSpace('atlas', { focus: true }) } })
+  // (v1.38) 영향 수준 — 화면은 impact.js(도우미만 넘긴다). 그 파일을 아직 내주지 않는 곳(음성 앞단의 옛 판)에서는 보이지 않을 뿐 나머지는 그대로 된다
+  const none = () => null
+  const IMPACT = (window.CB_IMPACT || (() => ({ DOC: 'impact-level', SORT: ['impact', '영향 큰 순'], parse: none, signal: none, ok: () => true, rank: () => 0, fill: () => { if (S.lvSort === 'impact') S.lvSort = 'changed' }, box: none, reason: none, confirmLine: none })))({
+    ROLES, eventsOf, evStatus, send, confirmBox, contractAtLeast, sendWhy, ended: (c) => stageOf(c.stage).end,
+    S, $, el, clear, svgIcon, mdBox, feedback: feedbackAbout, fbWhy: (c) => (!canSend() || LOCAL && S.write === false ? '-' : sendWhy(ROLES, 'feedback')),
+    findChange, openDetail: (key) => openDetail(key, S.opener), titleOf, loadDocs, waitsOf, waitersOf, pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n),
+    hasErd: (repo) => ATLAS.hasErd(repo), openTable: (repo, id) => { closeDetail(); ATLAS.toTableOf(repo, id); setSpace('atlas', { focus: true }) } })
   // (v1.32) 비즈니스 가치 — 화면은 values.js(도우미만 넘긴다)
   const VALUES = window.CB_VALUES({ S, $, el, add, clear, parseTime, fmtFull, fmtMD: (t) => fmtMD(t), kst, weekStart, svgEl, colPath: tpColPath, niceMax: tpNiceMax, typeOk: (t) => typeOk(t), whoName, eventsOf, evStatus, sendWhy, send,
     contractAtLeast, findChange, openDetail, statsAll: () => (S.stats || []).filter((e) => (!S.repo || e.repoShort === S.repo) && (!S.requester || e.requester === S.requester) && typeOk(e.type)) })
@@ -6584,7 +6599,7 @@
   $('viewSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-view]'); if (b && b.getAttribute('data-view') !== S.view) setView(b.getAttribute('data-view')) })
   $('layoutSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-layout]'); if (b && b.getAttribute('data-layout') !== S.layout) setLayout(b.getAttribute('data-layout')) })
   LIST_SORTS.forEach((o) => $('lvSort').appendChild(el('option', { value: o[0] }, o[1])))
-  if (!LIST_SORTS.some((o) => o[0] === S.lvSort)) S.lvSort = 'changed'
+  if (S.lvSort !== IMPACT.SORT[0] && !LIST_SORTS.some((o) => o[0] === S.lvSort)) S.lvSort = 'changed'
   $('lvSort').value = S.lvSort
   $('lvSort').addEventListener('change', (e) => { S.lvSort = e.target.value; try { localStorage.setItem('change-board-sort', S.lvSort) } catch (x) { /* 없음 */ } render() })
   $('lvChips').addEventListener('click', (e) => {
@@ -6600,6 +6615,7 @@
   // (v1.13) 거르기: 기간(통계 보기) · 요청자 · 유형
   $('requesterSel').addEventListener('change', (e) => setRequester(e.target.value))
   $('typeSel').addEventListener('change', (e) => setType(e.target.value))
+  $('levelSel').addEventListener('change', (e) => { S.level = e.target.value; render() }) // (v1.38)
   $('periodSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-period]')
     if (!b) return
@@ -6610,7 +6626,7 @@
   let qt = null
   $('query').addEventListener('input', (e) => { clearTimeout(qt); const v = e.target.value; qt = setTimeout(() => { S.q = v; render() }, 120) })
   $('clearFilter').addEventListener('click', () => {
-    S.only = null; S.repo = ''; S.q = ''; S.requester = ''; S.type = ''; S.period = 'all'; $('repoSel').value = ''; $('query').value = ''
+    S.only = null; S.repo = ''; S.q = ''; S.requester = ''; S.type = ''; S.level = ''; S.period = 'all'; $('repoSel').value = ''; $('query').value = ''
     document.querySelectorAll('#periodSeg button').forEach((x) => x.setAttribute('aria-checked', String(x.getAttribute('data-period') === 'all')))
     render()
   })
@@ -6701,7 +6717,7 @@
   // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
   const VIEW = { render, applyView, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { ui: VIEW, atlas: ATLAS, values: VALUES, rules: RULES, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { ui: VIEW, atlas: ATLAS, values: VALUES, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)
