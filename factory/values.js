@@ -1,4 +1,4 @@
-/* (v1.32 · 2026-12-26 business-value-score) 비즈니스 가치 — 카드의 BV · 자세히의 점수와 고치기 · 통계 맨 앞의 가치 창출.
+/* (v1.32 · 2026-12-26 business-value-score · v1.34 재작업은 약 절반, AI 황색 · PO 녹색) 비즈니스 가치 — 카드의 BV · 자세히의 점수와 고치기 · 통계 맨 앞의 가치 창출.
    자료는 시트 「가치」(스냅숏 values) 한 곳 — 수집기 values.py 가 만든다. 몫(누가 몇) 규칙도 수집기가 정해 「참여자」 칸에 싣고, 여기서는 나누기만 한다.
    셈(sums)은 AI CTO 가 말로 읽을 때도 쓴다 — 짝은 voice/voicefront/boardfacts.py(value_sums). 바꾸면 함께 고친다(voice/tests/test_boardfacts.py 가 견준다).
    점수를 고치는 길은 받은 사건 value 한 줄(`user=8 time=3 risk=5`)뿐 — 역할 · 점수 값은 수집기가 다시 확인한다. */
@@ -12,9 +12,10 @@ window.CB_VALUES = function (h) {
     ['risk', '리스크 감소 · 기회 창출', '리스크', '불확실함과 사고를 줄이는가 · 다음 일의 바탕이 되는가']]
   const KEYS = ITEMS.map((x) => x[0])
   const COLS = ['key', '저장소', '제목', '단계', '유형', '만든 때', '끝난 때', '사용자 · 비즈니스 가치', '시간 중요도', '리스크 감소 · 기회 창출',
-    'BV', '정한 쪽', '정한 사람', '정한 때', 'AI 점수', '근거', '참고한 change', '참여자', '이력', '상태']
+    'BV', '정한 쪽', '정한 사람', '정한 때', 'AI 점수', '근거', '참고한 change', '참여자', '이력', '상태', '재작업']
   const AI = 'AI 채점', PO = 'PO 확정', NOBODY = '참여자 모름', WEEK = 7 * 86400000
   const DONE = '종료', DROP = '버림'
+  const AI_KO = 'AI 확인 전', sideKo = (side) => (side === PO ? PO : AI_KO) // (v1.34) 황색 = AI 가 매겨 확인 전 · 녹색 = PO 확정 — 색과 글자 둘 다
 
   /* ── 읽기 ── */
   const ok = (s) => !!s && KEYS.every((k) => FIB.includes(s[k]))
@@ -32,8 +33,24 @@ window.CB_VALUES = function (h) {
     lines(g['참고한 change']).forEach((x) => { const p = x.split(' · '), t = triple(p[1]); if (p.length >= 3 && t) v.refs.push({ key: p[0], s: t, side: p[2] === 'PO' ? PO : AI, why: p.slice(3).join(' · ') }) })
     lines(g['참여자']).forEach((x) => { const i = x.lastIndexOf(' · '), w = Number(x.slice(i + 3)); if (i > 0 && w > 0) v.people[x.slice(0, i)] = w })
     lines(g['이력']).forEach((x) => { const p = x.split(' · '), m = /^(\S+) → (\S+)$/.exec(p[p.length - 1]); if (p.length >= 4 && m) v.log.push({ at: parseTime(p[0]), side: p[1], who: p.slice(2, -1).join(' · '), from: triple(m[1]), to: triple(m[2]) }) })
+    v.rework = rework(lines(g['재작업']))
     return v
   }
+  // (v1.34) 「재작업」 칸 → { key(원래 change · 없으면 ''), base(원래 값), spent(앞선 고침들이 쓴 만큼), full(낮추기 전), added(새 몫), addedWhy, urgent, why } — 재작업이 아니면 null
+  function rework(ls) {
+    const o = { key: '', base: 0, spent: 0, full: null, added: null, addedWhy: '', urgent: '', why: '' }
+    let hit = false
+    ls.forEach((x) => {
+      const p = x.split(' · '), rest = p.slice(1).join(' · ')
+      if (p[0] === '고침') { hit = true; if (p.length === 4) { o.key = p[1]; o.base = Number(p[2]) || 0; o.spent = Number(p[3]) || 0 } }
+      else if (p[0] === '낮추기 전') o.full = triple(p[1])
+      else if (p[0] === '새 몫') { o.added = triple(p[1]); o.addedWhy = p.slice(2).join(' · ') }
+      else if (p[0] === '예외') o.urgent = rest
+      else if (p[0] === '까닭') o.why = rest
+    })
+    return hit && o.full ? o : null
+  }
+  const lowered = (v) => !!(v.rework && v.ai && bvOf(v.ai) < bvOf(v.rework.full))
   function apply(list) {
     S.values = list || null
     S.valueOf = {}
@@ -86,19 +103,20 @@ window.CB_VALUES = function (h) {
   function pill(c) {
     const v = get(c.key)
     if (!v || !v.s) return null
-    return el('span', { class: 'pill va-pill' + (v.side === PO ? ' is-po' : ''), 'data-va-pill': String(v.bv), title: '비즈니스 가치(BV) ' + v.bv + ' = ' + parts(v.s) + ' · ' + v.side },
-      ['BV ', el('b', { class: 'num', text: String(v.bv) }), el('span', { class: 'va-side', text: v.side === PO ? 'PO' : 'AI' })])
+    return el('span', { class: 'pill va-pill' + (v.side === PO ? ' is-po' : ''), 'data-va-pill': String(v.bv), title: '비즈니스 가치(BV) ' + v.bv + ' = ' + parts(v.s) + ' · ' + (v.side === PO ? PO : 'AI 채점, PO 확인 전' + (lowered(v) ? ' · 고치는 일이라 ' + bvOf(v.rework.full) + '에서 낮춤' : '')) },
+      ['BV ', el('b', { class: 'num', text: String(v.bv) }), el('span', { class: 'va-side', text: sideKo(v.side) })])
   }
 
   /* ── 자세히: 점수 · 근거 · 비슷한 지난 작업 · 고치기 ── */
   function box(key) { const n = el('div', { class: 'va-box', 'data-va-box': key }); fill(n, key); return n }
-  const sideTag = (side) => el('span', { class: 'pill va-tag' + (side === PO ? ' is-po' : ''), text: side })
+  const sideTag = (side) => el('span', { class: 'pill va-tag' + (side === PO ? ' is-po' : ''), text: sideKo(side) })
+  const nameOf = (key) => { const o = get(key), c = h.findChange(key), t = (c && c.title) || (o && o.title) || key; return c ? el('button', { type: 'button', class: 'wt-link', 'data-va-ref': key, title: key, onclick: () => h.openDetail(key, S.opener) }, t) : el('span', { 'data-va-ref': key, title: key, text: t }) }
   function refTable(v) {
-    const name = (key) => { const o = get(key), c = h.findChange(key), t = (c && c.title) || (o && o.title) || key; return c ? el('button', { type: 'button', class: 'wt-link', 'data-va-ref': key, title: key, onclick: () => h.openDetail(key, S.opener) }, t) : el('span', { 'data-va-ref': key, title: key, text: t }) }
     const row = (cls, first, s, side) => el('tr', { class: cls }, [el('td', { class: 'va-c0' }, [first, ' ', side ? sideTag(side) : null]), ...KEYS.map((k) => el('td', { class: 'num', text: String(s[k]) })), el('td', { class: 'num va-sum', text: String(bvOf(s)) })])
-    const body = [row('va-me', el('b', { text: '이 change(AI 의견)' }), v.ai)]
+    const body = [row('va-me', el('b', { text: lowered(v) ? '이 change(낮추기 전)' : '이 change(AI 의견)' }), lowered(v) ? v.rework.full : v.ai)]
     v.refs.forEach((r) => {
-      const t = row('va-ref', name(r.key), r.s, r.side)
+      const o = get(r.key), was = r.side !== PO && o && lowered(o) && bvOf(r.s) === bvOf(o.rework.full) // 모델은 낮추기 전 점수를 보고 견주었다
+      const t = row('va-ref', was ? el('span', null, [nameOf(r.key), '(낮추기 전)']) : nameOf(r.key), r.s, r.side)
       t.setAttribute('data-va-refrow', r.key)
       body.push(t)
       if (r.why) body.push(el('tr', { class: 'va-refwhy' }, el('td', { colspan: '5', text: r.why })))
@@ -110,6 +128,24 @@ window.CB_VALUES = function (h) {
     if (!v.ai) return null
     return el('div', { class: 'va-sim' }, [el('h4', { text: '비슷한 지난 작업과 견주기' }),
       v.refs.length ? refTable(v) : el('p', { class: 'va-note', 'data-va-noref': '1', text: '점수가 있는 비슷한 지난 작업이 없어, 고정 기준 예시(가장 단순한 문구 고침 = 1)만으로 매겼어요.' })])
+  }
+  // (v1.34) 재작업 · 오류 수정이라 낮춘 까닭
+  function reworkBox(v) {
+    const r = v.rework
+    if (!r || !v.ai) return null
+    const a = bvOf(r.full), b = bvOf(v.ai), left = Math.max(0, r.base - r.spent), short = !!r.key && left < r.base / 2
+    const o = r.key && get(r.key), base = '원래 값 ' + r.base + (o && o.side !== PO && lowered(o) ? '(앞 작업도 고치는 일이라 낮추기 전 값)' : '')
+    const how = r.urgent ? '고치는 일이지만 급한 사고를 멈춘 일이라 낮추지 않았어요 — ' + r.urgent
+      : !lowered(v) ? '고치는 일이지만 원래 값의 절반보다 크지 않아 그대로 두었어요.'
+        : !r.key ? '이미 있는 기능을 고치거나 다시 하는 일이라, 새로 만들 때 점수의 약 절반으로 매겼어요.'
+          : short ? '앞 작업을 고치거나 다시 하는 일이에요. 먼저 한 고침들이 ' + base + '을 나눠 써서 ' + (left ? '남은 ' + left + '까지만 셌어요.' : '가장 낮은 점수로 셌어요.')
+            : '앞 작업을 고치거나 다시 하는 일이라 ' + (r.added ? '고치는 몫은 ' : '') + base + '의 약 절반으로 매겼어요.'
+    return el('div', { class: 'va-rework', 'data-va-rework': r.key || '-' }, [
+      el('h4', null, ['재작업 · 오류 수정', lowered(v) ? el('span', { class: 'num va-cut', 'data-va-cut': '1', text: 'BV ' + a + ' → ' + b }) : null]),
+      el('p', { class: 'va-note' }, (v.side === PO ? 'AI 의견: ' : '') + how),
+      r.key ? el('p', { class: 'va-note' }, ['앞 작업: ', nameOf(r.key)]) : null,
+      r.added && !r.urgent ? el('p', { class: 'va-note', 'data-va-added': '1', text: '새로 더한 기능의 몫 ' + bvOf(r.added) + '은 낮추지 않고 더했어요' + (r.addedWhy ? ' — ' + r.addedWhy : '') }) : null,
+      r.why ? el('p', { class: 'va-note', text: '이렇게 본 까닭 — ' + r.why }) : null])
   }
   function editor(key, v) {
     const ed = S.vaEdit[key], cur = v && v.s
@@ -149,10 +185,10 @@ window.CB_VALUES = function (h) {
     if (v && v.s) {
       const poSet = v.side === PO
       add(n, [el('div', { class: 'va-top' }, [el('span', { class: 'va-big num', 'data-va-bv': '1', text: String(v.bv) }), el('span', { class: 'va-eq' }, [el('b', { text: '비즈니스 가치(BV)' }), el('span', { text: parts(v.s) })]), sideTag(v.side)]),
-        el('p', { class: 'va-by', text: (poSet ? h.whoName(v.who) + ' 님이 확정' : 'AI 가 매긴 처음 점수 — PO 가 언제든 고칠 수 있어요') + (isFinite(v.at) ? ' · ' + fmtFull(v.at) : '') }),
+        el('p', { class: 'va-by', text: (poSet ? h.whoName(v.who) + ' 님이 확정' : 'AI 가 매긴 점수예요. PO 가 확인하고 확정해 주세요') + (isFinite(v.at) ? ' · ' + fmtFull(v.at) : '') }),
         el('dl', { class: 'va-items' }, ITEMS.map(([k, name]) => [el('dt', null, [el('i', { class: 'va-dot is-' + k }), name]), el('dd', null, [el('b', { class: 'num', 'data-va-score': k, text: String(v.s[k]) }),
           el('span', { class: 'va-why' }, [poSet && v.ai && v.ai[k] !== v.s[k] ? el('span', { class: 'va-aiop', text: 'AI 의견 ' + v.ai[k] + ' · ' }) : null, v.why[k] || (v.ai ? '' : 'PO 가 정함')])])]))])
-      add(n, similar(v))
+      add(n, [reworkBox(v), similar(v)])
     } else {
       n.appendChild(el('p', { class: 'va-note', 'data-va-empty': '1', text: v && v.state.startsWith('채점 못 함') ? 'AI 가 점수를 매기지 못했어요 — ' + v.state.replace(/^채점 못 함( · )?/, '') + '. PO 가 직접 매길 수 있어요.'
         : v ? 'AI 가 점수를 매기는 중이에요 — 몇 분 안에 나와요. PO 가 먼저 매겨도 돼요.' : '아직 점수가 없어요 — proposal 이 생기면 AI 가 처음 점수를 매기고, PO 가 고칠 수 있어요.' }))
@@ -293,7 +329,7 @@ window.CB_VALUES = function (h) {
       : el('div', { class: 'empty', text: '점수가 있는 끝난 change 가 없습니다.' }))
     const desc = (m) => Object.values(m).sort((a, b) => (a.name === NOBODY) - (b.name === NOBODY) || b.bv - a.bv || a.name.localeCompare(b.name, 'ko'))
     bars($('vaRepo'), desc(o.repos), o.total, '아직 없습니다.')
-    bars($('vaSide'), [PO, AI].filter((k) => o.sides[k]).map((k) => Object.assign(o.sides[k], { cls: k === PO ? 'c-blue' : 'va-gray' })), o.total, '아직 없습니다.')
+    bars($('vaSide'), [PO, AI].filter((k) => o.sides[k]).map((k) => Object.assign(o.sides[k], { name: sideKo(k), cls: k === PO ? 'va-by-po' : 'va-by-ai' })), o.total, '아직 없습니다.')
     bars($('vaPeople'), desc(o.people).map((x) => Object.assign(x, x.name === NOBODY ? { cls: 'va-gray', dim: true } : {})), o.total, '아직 없습니다.')
     $('vaPeopleSum').textContent = o.total ? '모두 더하면 ' + fmt1(Object.values(o.people).reduce((a, x) => a + x.bv, 0)) + ' = 누적 창출 가치' : ''
     table($('vaTable'), o)
