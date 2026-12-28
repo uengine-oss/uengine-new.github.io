@@ -4,7 +4,7 @@
 // 새 빌드는 새 판: 설치 때 새 캐시를 채우고, 켜질 때 옛 캐시를 지운다.
 /* eslint-env serviceworker */
 'use strict'
-const VERSION = '74d32fe53b1e'
+const VERSION = 'ec99f3fa246b'
 const PREFIX = 'software-factory-'
 const CACHE = PREFIX + VERSION
 const SHELL = ["./","index.html","app.js","atlas.js","atlas.css","values.js","values.css","constitution.js","constitution.css","impact.js","impact.css","sheets.js","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","prompts.js","prompts.css"]

@@ -40,6 +40,7 @@
     { name: 'design 검토', cls: 'st-gate', desc: '계획 검토 — 아키텍트의 design 승인 · 거절을 기다림', review: 'design' },
     { name: '구현 중', cls: 'st-work', desc: '구현하는 중 — PR 이 초안이거나, PR 없는 change 가 아직 검수 요청 전' }, // (v1.5) v1.4 「작업 중」
     { name: '검수 대기', cls: 'st-review', desc: '열린 PR(초안 아님) 또는 PR 없는 change 의 검수 요청 — Accept 는 이 단계와 병합 실패에서' }, // (v1.3) record.md 「- 검수 요청 · <시각>」
+    { name: '판단 보류', cls: 'st-hold', desc: 'PO 가 판단을 미뤄 둔 검수 대기 — 바로 Accept 하거나 반려할 수 있고, 보류를 풀면 검수 대기로 돌아감' }, // (v1.41) 화면에만 있는 열 — colOf
     { name: '병합 실패', cls: 'st-fail', desc: '열린 PR 이 충돌하거나 필수 CI 가 실패 — Accept 하면 풀린 뒤 이어서 병합' },
     { name: '스펙 반영 대기', cls: 'st-spec', desc: 'PR 병합됨 — archive(스펙 반영)를 기다림' },
     { name: '종료', cls: 'st-done', desc: 'archive 끝 — 30일 동안 보임', end: true },
@@ -48,7 +49,7 @@
   const STAGE_BY = {}
   const skey = (s) => String(s == null ? '' : s).replace(/\s+/g, '')
   STAGES.forEach((s, i) => { s.i = i; STAGE_BY[skey(s.name)] = s })
-  const IMPL = '구현 중'
+  const IMPL = '구현 중', REVIEW = '검수 대기', HOLD_COL = '판단 보류'
   const REVIEW_STAGE = { proposal: 'proposal 검토', spec: 'spec 검토', design: 'design 검토' }
   // (v1.5 호환) v1.4 수집기가 쓴 이름: 「작업 중」 = 「구현 중」, 「계획 검토」 = 승인 칸으로 차례 문서의 검토 단계(legacyStage)
   const STAGE_ALIAS = { [skey('작업 중')]: IMPL }
@@ -537,13 +538,13 @@
   /* ── 거르기 ── */
   function matches(c, words) {
     if (!words.length) return true
-    const hay = [c.key, c.title, c.repo, c.branch, c.worktree, c.stage, c.request, c.pr && c.pr.number ? '#' + c.pr.number : ''].join('\n').toLowerCase()
+    const hay = [c.key, c.title, c.repo, c.branch, c.worktree, colOf(c), c.request, c.pr && c.pr.number ? '#' + c.pr.number : ''].join('\n').toLowerCase()
     return words.every((w) => hay.includes(w))
   }
   function visible() {
     const words = S.q.toLowerCase().split(/\s+/).filter(Boolean)
     const st = statsOn() // (v1.13) 요청자 · 유형 거르기는 보드 · 목록에도
-    return S.changes.filter((c) => (!S.repo || c.repoShort === S.repo) && (!S.only || S.only.includes(c.stage)) && matches(c, words) && IMPACT.ok(c) &&
+    return S.changes.filter((c) => (!S.repo || c.repoShort === S.repo) && (!S.only || S.only.includes(colOf(c))) && matches(c, words) && IMPACT.ok(c) &&
       (!st || ((!S.requester || c.requester === S.requester) && typeOk(c.type))))
   }
   const KB_LIMIT = 12
@@ -555,7 +556,7 @@
     fillStatsFilters()
     IMPACT.fill() // (v1.38) 통계 탭과 상관없이
     const list = visible(), reqs = visibleReqs()
-    S.rqSig = reqSig()
+    S.rqSig = reqSig(); S.holdSig = holdSig()
     $('clearFilter').hidden = !(S.only || S.repo || S.q || S.requester || S.type || S.level || S.period !== 'all')
     renderKpis(list)
     if (S.view === 'list') renderList(list.concat(reqs)); else if (S.view === 'stats') renderStats(); else renderBoard(list.concat(reqs))
@@ -567,7 +568,7 @@
     const box = clear($('kpis'))
     if (!S.readOk) return
     const open = list.filter((c) => !stageOf(c.stage).end)
-    const n = (st) => list.filter((c) => c.stage === st).length
+    const n = (st) => list.filter((c) => colOf(c) === st).length
     const dirty = list.filter((c) => c.dirty > 0), ahead = list.filter((c) => c.ahead > 0)
     const today = list.filter((c) => isFinite(c.updatedAt) && dayOf(c.updatedAt) === dayOf(Date.now()))
     const last = list.reduce((m, c) => Math.max(m, c.updatedAt || 0), 0)
@@ -585,7 +586,7 @@
     add(box, [
       tile({ id: 'open', hero: true, label: '열린 change', value: open.length, sub: '구현 중 ' + n(IMPL) + ' · 종료 ' + n('종료') + ' · 버림 ' + n('버림') + '(끝난 것은 30일 동안 보임)' }),
       tile({ id: 'gate', cls: 'st-gate', dot: true, label: '승인 기다림', value: gate.length, sub: gateSub || '접수 · proposal · spec · design 검토', go: toList('@gate') }),
-      tile({ id: 'review', cls: 'st-review', dot: true, label: '검수 대기', value: n('검수 대기'), sub: 'Accept 기다림 — 열린 PR · 검수 요청한 change', go: toList('검수 대기') }),
+      tile({ id: 'review', cls: 'st-review', dot: true, label: '검수 대기', value: n('검수 대기'), sub: n(HOLD_COL) ? 'Accept 기다림 · 판단 보류 ' + n(HOLD_COL) + ' 따로' : 'Accept 기다림 — 열린 PR · 검수 요청한 change', go: toList('검수 대기') }),
       tile({ id: 'fail', cls: 'st-fail', dot: true, label: '병합 실패', value: n('병합 실패'), alert: n('병합 실패') > 0, sub: failSummary(list).text, go: toList('병합 실패') }),
       tile({ id: 'dirty', label: '미커밋 있음', value: dirty.length, sub: '안 올린 커밋 있는 곳 ' + ahead.length, go: toList('@dirty') }),
       tile({ id: 'today', label: '오늘 바뀐 것', value: today.length, sub: last ? '마지막 ' + rel(last) : '' }),
@@ -613,6 +614,7 @@
   const awaits = (c) => isReviewStage(c.stage) && !surveying(c) // 「승인 기다림」 — 요약 수 · 목록이 함께 쓴다
   function stageDesc(c) {
     if (surveying(c)) return surveyFailed(c) ? '앞선 설계를 조사하지 못함 — 작업자가 다시 조사하거나 까닭을 적으면 spec 검토로 올라와요' : '스펙 · 설계를 쓰기 전에 앞선 설계를 조사하는 중 — 끝나면 spec 검토로 올라와요'
+    if (colOf(c) === HOLD_COL) return stageOf(HOLD_COL).desc
     const why = failReasons(c)
     return why.length === 2 ? FAIL_BOTH_DESC : why.length ? FAIL_WHY[why[0]].desc : stageOf(c.stage).desc
   }
@@ -625,7 +627,7 @@
     return { total: fails.length, conflict: n.conflict, ci: n.ci, unknown: n.unknown, text }
   }
   function stageChip(c) {
-    const st = stageOf(c.stage)
+    const st = stageOf(colOf(c))
     const why = failReasons(c)
     return el('span', { class: 'chip-stage ' + st.cls + (why.length ? ' has-why' : ''), title: stageDesc(c), 'data-fail': why.join(' ') || null }, [
       el('i'), st.name, why.length ? [el('span', { class: 'chip-sep', 'aria-hidden': 'true', text: '·' }), el('span', { class: 'chip-why', text: failLabel(why) })] : null])
@@ -724,10 +726,17 @@
     if (last && evStatus(last) === 'pending') h = last.kind === 'hold'
     return h
   }
+  /* (v1.41) 판단 보류 — 검수 대기에서 PO 가 「보류」를 누른 것. 단계는 「검수 대기」 그대로고(수집기 · 시트 · 통계도 그대로) 화면의 열만 다르다.
+     다른 단계의 보류는 제 열에 「보류」 표시로 남는다. */
+  function colOf(c) { return c.stage === REVIEW && !c.rq && isHeld(c) ? HOLD_COL : c.stage }
+  const holdSig = () => S.changes.filter((c) => colOf(c) === HOLD_COL).map((c) => c.key).join(' ')
+  const heldAccept = () => contractAtLeast('1.41') // 옛 수집기는 보류 중 Accept 를 거절하고, 반려해도 보류를 풀지 않는다
   function pendingOf(c, kind) { return eventsOf(c.key).some((e) => busyStatus(evStatus(e)) && (!kind || e.kind === kind)) }
   function acceptBusy(c) { return pendingOf(c, 'accept') || !!(c.action && c.action.kind === 'accept' && resultClass(c.action.result) === 'progress') }
+  // (v1.41) 검수 대기에서 보내는 피드백은 화면에서 「반려」라 부른다(사건은 같은 feedback)
+  const kindName = (c, kind) => (kind === 'feedback' && c && c.stage === REVIEW ? '반려' : KIND_KO[kind] || kind)
   function evLabel(e) {
-    return evStatus(e) === 'pending' ? '처리 중 · ' + (KIND_KO[e.kind] || e.kind) : e.result || (KIND_KO[e.kind] || e.kind) + ' 처리됨'
+    return evStatus(e) === 'pending' ? '처리 중 · ' + kindName(findChange(e.key), e.kind) : e.result || (KIND_KO[e.kind] || e.kind) + ' 처리됨'
   }
   function evTitle(e) {
     return (KIND_KO[e.kind] || e.kind) + ' · ' + (e.who || '?') + ' · ' + fmtFull(e.at) + ' → ' + (evStatus(e) === 'pending' ? '처리 중(수집기가 다음 회차에 처리)' : (e.result || '처리됨') + (isFinite(e.doneAt) ? ' · ' + fmtFull(e.doneAt) : ''))
@@ -752,7 +761,7 @@
         out.push(el('span', { class: 'pill ev ' + pillCls(st), 'data-ev': st, 'data-ev-kind': other.kind, title: evTitle(other), text: cut(evLabel(other), 26) }))
       }
     }
-    if (held) out.push(el('span', { class: 'pill held', 'data-held': '1', title: '보류 중' + (isFinite(c.heldAt) ? '(' + fmtFull(c.heldAt) + '부터)' : '') + ' — 「보류 풀기」 전까지 Accept 를 받지 않아요', text: '보류' }))
+    if (held && colOf(c) !== HOLD_COL) out.push(el('span', { class: 'pill held', 'data-held': '1', title: '보류 중' + (isFinite(c.heldAt) ? '(' + fmtFull(c.heldAt) + '부터)' : '') + ' — 「보류 풀기」 전까지 Accept 를 받지 않아요', text: '보류' }))
     return out
   }
   function evSlot(c) { return el('span', { class: 'ev-slot', 'data-ev-key': c.key }, evPills(c)) }
@@ -770,10 +779,10 @@
     list.forEach((c) => { const st = stageOf(c.stage); if (st.unknown && !cols.some((x) => x.name === st.name)) cols.push(st) })
     // (v1.5) 열 열 개 — 카드가 있는 열은 넓게, 빈 열은 좁게(너비는 CSS 변수 · 좁은 화면 규칙). 넘치면 보드를 옆으로 민다
     // (2026-12-10) 세로 보기는 같은 열을 한 줄씩 위에서 아래로(모양은 CSS body.layout-rows) — 열 너비는 쓰지 않는다
-    host.style.gridTemplateColumns = S.layout === 'rows' ? '' : cols.map((st) => list.some((c) => c.stage === st.name) ? (st.end ? 'var(--kb-col-end)' : 'var(--kb-col)') : 'var(--kb-col-empty)').join(' ')
+    host.style.gridTemplateColumns = S.layout === 'rows' ? '' : cols.map((st) => list.some((c) => colOf(c) === st.name) ? (st.end ? 'var(--kb-col-end)' : 'var(--kb-col)') : 'var(--kb-col-empty)').join(' ')
     host.setAttribute('data-layout', S.layout)
     for (const st of cols) {
-      const items = list.filter((c) => c.stage === st.name).sort(byChanged)
+      const items = list.filter((c) => colOf(c) === st.name).sort(byChanged)
       const ul = el('ul', { class: 'kb-cards' })
       if (!items.length) ul.appendChild(el('li', { class: 'kb-empty', text: '없음' }))
       // 한 열이 길면 앞 KB_LIMIT 장만 — 나머지는 「N개 더 보기」(찾기 · 저장소로 좁히면 다 보일 때가 많다)
@@ -782,7 +791,7 @@
         if (c.rq) { ul.appendChild(el('li', { class: 'kb-li', 'data-flow-key': c.key }, [rqCard(c, st)])); return } // (v1.40) change 가 되기 전의 새 요청
         // (v1.9) 종료 카드 아래 홍보 단추 · (2026-12-25) 영상이 있으면 카드 위에 대표 영상 썸네일
         const vt = kcThumb(c, st) || kcProgThumb(c, st) // (v1.26) 영상이 없으면 진행 사진(가장 최근 올린 한 장)
-        ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : ''), 'data-flow-key': c.key }, [vt, kcCard(c, st), askSlot(c), ansSlot(c), waitLines(c), c.stage === '종료' ? mkRow(c) : null]))
+        ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : ''), 'data-flow-key': c.key }, [vt, kcCard(c, st), c.stage === REVIEW ? rvRow(c) : null, askSlot(c), ansSlot(c), waitLines(c), c.stage === '종료' ? mkRow(c) : null]))
       })
       if (shown.length < items.length) {
         ul.appendChild(el('li', { class: 'kb-more-li' }, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
@@ -1082,7 +1091,7 @@
     const cmp = {
       changed: byChanged,
       created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0) || byChanged(a, b),
-      stage: (a, b) => stageOf(a.stage).i - stageOf(b.stage).i || byChanged(a, b),
+      stage: (a, b) => stageOf(colOf(a)).i - stageOf(colOf(b)).i || byChanged(a, b),
       key: (a, b) => a.key.localeCompare(b.key),
       impact: (a, b) => IMPACT.rank(a) - IMPACT.rank(b) || byChanged(a, b), // (v1.38)
     }[S.lvSort] || byChanged
@@ -1092,7 +1101,7 @@
     const chips = $('lvChips'), keep = chips.scrollLeft
     clear(chips)
     const counts = {}
-    list.forEach((c) => { counts[c.stage] = (counts[c.stage] || 0) + 1 })
+    list.forEach((c) => { const k = colOf(c); counts[k] = (counts[k] || 0) + 1 })
     const nDirty = list.filter((c) => c.dirty > 0).length
     const nGate = list.filter((c) => !c.rq && awaits(c)).length
     const opts = [['', '전체', list.length, '']]
@@ -1103,7 +1112,7 @@
     opts.forEach((o) => chips.appendChild(el('button', { type: 'button', class: 'lv-chip ' + o[3], 'aria-pressed': String(S.lvStage === o[0]), 'data-stage': o[0] },
       [o[3] ? el('i', { class: 'dot' }) : null, o[1] + ' ', el('b', { class: 'num', text: String(o[2]) })])))
     chips.scrollLeft = keep
-    const shown = lvSorted(list.filter((c) => !S.lvStage || (S.lvStage === '@dirty' ? c.dirty > 0 : S.lvStage === '@gate' ? !c.rq && awaits(c) : c.stage === S.lvStage)))
+    const shown = lvSorted(list.filter((c) => !S.lvStage || (S.lvStage === '@dirty' ? c.dirty > 0 : S.lvStage === '@gate' ? !c.rq && awaits(c) : colOf(c) === S.lvStage)))
     const total = S.changes.length + reqItems().length
     const sortName = (LIST_SORTS.concat([IMPACT.SORT]).find((o) => o[0] === S.lvSort) || LIST_SORTS[0])[1]
     $('lvSum').textContent = S.readOk ? (shown.length === total ? shown.length + '건' : total + '건 중 ' + shown.length + '건') + ' · ' + sortName : ''
@@ -1115,7 +1124,7 @@
   function lvCard(c) {
     const open = !!S.lvOpen[c.key]
     const bodyId = 'lv-' + c.key.replace(/[^A-Za-z0-9_-]/g, '_')
-    const st = stageOf(c.stage), stale = !!(c.progress && c.progress.stale) && !waiting(c) // (v1.30) 기다리는 중이면 「멈춘 듯」 아님
+    const st = stageOf(colOf(c)), stale = !!(c.progress && c.progress.stale) && !waiting(c) // (v1.30) 기다리는 중이면 「멈춘 듯」 아님
     const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': bodyId }, [
       el('span', { class: 'lv-main' }, [
         el('span', { class: 'lv-top' }, [IMPACT.signal(c), el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), VALUES.pill(c), RULES.pill(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
@@ -1161,12 +1170,13 @@
       try { navigator.clipboard.writeText(text).then(done, () => { b.textContent = '복사 못 함' }) } catch (x) { b.textContent = '복사 못 함' }
     } }, '복사')
   }
+  const stageHead = (c) => [stageChip(c), el('span', { class: 'd-stage-desc', text: stageDesc(c) })]
   function detail(c) {
     const st = stageOf(c.stage)
     const box = el('div', { class: 'detail', 'data-key': c.key })
     add(box, [
       askBox(c, 'wait'), // (v1.31) 답을 기다리는 물음 — 맨 위에서 바로 답한다
-      el('div', { class: 'd-stage' }, [stageChip(c), el('span', { class: 'd-stage-desc', text: stageDesc(c) })]),
+      el('div', { class: 'd-stage', 'data-stage-of': c.key }, stageHead(c)),
       waitBox(c), // (v1.30) 기다림 · 이 작업을 기다리는 것
       IMPACT.box(c), // (v1.38) 영향 수준 — 승인 · Accept 전에 먼저 볼 것
       RULES.box(c), // (v1.35) 가정 · 모르는 것 · 찾은 것 — PO 가 먼저 읽는 자리
@@ -1550,7 +1560,7 @@
     }
     if (c.stage !== '검수 대기' && !blockedOk) return '검수 대기에서만 보낼 수 있어요(지금: ' + stageOf(c.stage).name + ')'
     if (c.deploy && c.deploy.error) return 'deploy.json 꼴이 틀려요(' + c.deploy.error + ') — 작업자가 고치면 열려요' // (v1.6)
-    if (isHeld(c)) return '보류 중이에요 — 먼저 보류를 풀어 주세요'
+    if (isHeld(c) && !(c.stage === REVIEW && heldAccept())) return '보류 중이에요 — 먼저 보류를 풀어 주세요' // (v1.41) 판단 보류는 수집기가 보류를 풀고 이어서
     if (acceptBusy(c)) return '보낸 Accept 를 처리하는 중이에요'
     const pr = c.pr
     if (pr && pr.number && pr.state === 'OPEN') {
@@ -1566,7 +1576,36 @@
   const blockedNow = (c) => c.stage === '병합 실패' || !!(c.pr && c.pr.conflict)
   const SHEET_ROW = LOCAL ? '이 맥의 사건 장부' : '시트 「받은 사건」'
   const FB_PLACEHOLDER = '무엇을 고치면 좋을지 적어 주세요 — 그 change 의 작업자에게 그대로 전해져요.'
+  const FB_INPUT = '무엇을 고칠지 꼭 적어 주세요 — 작업자에게 그대로 전해져요' // (v1.41) 카드의 「반려」
   const FB_PLACEHOLDER_END = '무엇을 고치면 좋을지 적어 주세요 — 끝난 change 라 이 글로 후속 change(재작업)를 만들어요.' // (v1.19)
+  /* (v1.41) 검수 대기 · 판단 보류 카드 아래 줄 — 카드를 열지 않고 Accept · 반려(종료 카드의 홍보 줄과 같은 자리 · 같은 모양).
+     Accept 는 자세히의 Accept 와 같은 길(act — 닫힘 조건 · 확인 창), 반려는 피드백 보내기와 같은 사건. 처리되는 동안은 거둔다(테두리가 흐름). */
+  function rvRow(c) { const row = el('div', { class: 'kc-mk kc-rv', 'data-rv-row': c.key }); fillRvRow(row, c); return row }
+  function fillRvRow(row, c) {
+    clear(row)
+    row.hidden = c.stage !== REVIEW || !canSend() || S.write === false || !can(ROLES) || acceptBusy(c) || pendingOf(c, 'feedback')
+    if (row.hidden) return
+    const busy = S.sending[c.key], po = can(PO_KINDS_ROLE), why = po ? kindWhy('accept') || acceptWhy(c) : '', m = S.actMsg[c.key], held = isHeld(c)
+    const b = (kind, cls, label, dis) => el('button', { type: 'button', class: 'btn sm ' + cls, 'data-rv-act': kind, disabled: !!busy || dis || !!kindWhy(kind), title: (kind === 'accept' ? why : kindWhy(kind)) || null,
+      onclick: (e) => { e.stopPropagation(); if (kind === 'accept') act(c, kind); else rejectWork(c) } }, busy === kind ? '보내는 중…' : label)
+    add(row, [
+      m && m.bad && (m.kind === 'accept' || m.kind === 'feedback') ? el('span', { class: 'kc-mk-lead bad', role: 'status', 'data-rv-lead': 'bad', text: m.text })
+        : why ? el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'why', title: why, text: 'Accept 할 수 없어요 — ' + why })
+        : held ? el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'held' }, ['판단을 미뤄 뒀어요', isFinite(c.heldAt) ? el('span', { 'data-t': c.heldAt, 'data-pre': ' · ', title: fmtFull(c.heldAt), text: ' · ' + rel(c.heldAt) }) : null])
+        : el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'ask', text: '검수를 마쳤나요?' }),
+      el('div', { class: 'mk-acts' }, [po ? b('accept', 'primary', 'Accept', !!why) : null, b('feedback', '', '반려', false)]),
+    ])
+  }
+  // 카드의 「반려」 — 무엇을 고칠지 글이 있어야 보낸다. 쓰던 글은 자세히의 글 칸과 한 벌(취소하거나 보내지 못해도 남는다)
+  function rejectWork(c) {
+    c = findChange(c.key) || c
+    if (kindWhy('feedback') || !can(ROLES) || S.sending[c.key]) return
+    const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
+    confirmBox({ title: '반려 — 다시 작업', ok: '반려 보내기', input: FB_INPUT, required: true, need: '무엇을 고칠지 적어야 보낼 수 있어요.', draft: fb, max: 4000,
+      body: [el('b', { text: c.title || c.key }), ' — 고칠 내용을 작업자에게 보내요. change 를 버리지는 않아요.' + (!isHeld(c) ? '' : heldAccept() && can(PO_KINDS_ROLE) ? ' 보류도 함께 풀려요.' : ' 보류는 그대로 남아요.')] })
+      .then((r) => { if (r && r.text) send(c, 'feedback', r.text) })
+  }
+  const FB_SEND = (c) => (c.stage === REVIEW ? '반려 보내기' : '피드백 보내기')
   function actsBox(c) {
     const root = el('div', { class: 'acts', 'data-acts': c.key })
     const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
@@ -1579,7 +1618,7 @@
       el('div', { class: 'fb-foot' }, [
         el('span', { class: 'faint', text: SHEET_ROW + '에 한 줄로 남아요(⌘/Ctrl + Enter 로 보내기).' }),
         el('button', { type: 'button', class: 'btn sm', onclick: () => { fb.open = false; fillActs(root, findChange(c.key) || c) } }, '접기'),
-        el('button', { type: 'button', class: 'btn sm primary', 'data-fb-send': '1', onclick: () => sendFeedback(c, ta) }, '피드백 보내기'),
+        el('button', { type: 'button', class: 'btn sm primary', 'data-fb-send': '1', onclick: () => sendFeedback(c, ta) }, FB_SEND(c)),
       ]),
     ])
     add(root, [el('div', { class: 'acts-top' }), fbBox, cqBox(c), el('p', { class: 'act-msg', role: 'status', 'aria-live': 'polite' }), el('ol', { class: 'ev-list', 'aria-label': '이 change 에 보낸 사건' })])
@@ -1625,11 +1664,12 @@
       const held = isHeld(c)
       const why = acceptWhy(c)
       const po = can(PO_KINDS_ROLE)
+      const rv = c.stage === REVIEW // (v1.41)
       const poTitle = 'PO 만 보낼 수 있어요'
       top.appendChild(el('div', { class: 'act-row' }, [
         btn('accept', 'primary', 'Accept', c.deploy && c.deploy.items.length ? '검수 통과 → 병합 · 운영 반영 ' + c.deploy.items.length + '가지' : '검수 통과 → 병합 · archive', !!why || !po, !po ? poTitle : why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
-        btn('feedback', fb.open ? 'on' : '', '피드백 보내기', '작업자에게 글로', false),
-        held ? btn('unhold', 'on', '보류 풀기', '다시 병합할 수 있게', pendingOf(c, 'unhold') || !po, po ? null : poTitle) : btn('hold', '', '보류', '병합을 멈춰 둠', pendingOf(c, 'hold') || !po, po ? null : poTitle),
+        btn('feedback', fb.open ? 'on' : '', rv ? '반려' : '피드백 보내기', rv ? '고칠 것을 작업자에게 글로' : '작업자에게 글로', false),
+        held ? btn('unhold', 'on', '보류 풀기', rv ? '검수 대기로 되돌림' : '다시 병합할 수 있게', pendingOf(c, 'unhold') || !po, po ? null : poTitle) : btn('hold', '', '보류', rv ? '판단 보류로 옮겨 둠' : '병합을 멈춰 둠', pendingOf(c, 'hold') || !po, po ? null : poTitle),
         btn('drop', 'danger', '버림', dropWipes() ? '병합 안 함 · PR 닫고 지움' : '병합 안 함 · PR 닫기', pendingOf(c, 'drop') || !po, po ? null : poTitle),
       ]))
       if (!po) top.appendChild(el('p', { class: 'act-why', 'data-why': 'role', text: 'Accept · 보류 · 버림은 PO 만 보낼 수 있어요(내 역할: ' + (myRoles() || []).map((x) => ROLE_KO[x]).join(' · ') + '). 피드백 · 문서 승인은 그대로 됩니다.' }))
@@ -1639,7 +1679,7 @@
     }
     fbBox.hidden = !open
     const sendB = fbBox.querySelector('[data-fb-send]')
-    if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : '피드백 보내기' }
+    if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : FB_SEND(c) }
     const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' && S.actMsg[key].kind !== 'reject' && S.actMsg[key].kind !== 'unwait' && S.actMsg[key].kind !== 'value' ? S.actMsg[key] : null // (승인 · 거절 알림은 「문서 승인」 칸에 · (v1.32) 점수는 「비즈니스 가치」 칸에 · (v1.30) 풀기는 「기다림」 칸에)
     const msg = root.querySelector('.act-msg')
     msg.textContent = m ? m.text : ''
@@ -1675,14 +1715,15 @@
       const why = acceptWhy(c)
       if (why) return
       const pr = acceptPr(c)
+      const freed = isHeld(c) ? ' 보류가 먼저 풀려요.' : '' // (v1.41)
       const dep = c.deploy && c.deploy.items.length ? c.deploy.items : null // (v1.6) Accept = 운영 반영 승인
       confirmBox({ title: dep ? 'Accept — 검수 통과 · 운영 반영' : 'Accept — 검수 통과', ok: dep ? 'Accept · 운영 반영 보내기' : 'Accept 보내기',
         warn: dep ? 'Accept 하면 운영에 나가요 — ' + dep.map((x) => (x.phase === 'pre' ? '(병합 전) ' : '') + deployLabel(x)).join(' · ') + '. 따로 묻지 않아요.' : null,
         body: pr && blockedNow(c)
-          ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 지금은 병합 실패(충돌 · CI 실패)라 바로 병합하지 않고 기다려요 — 작업자가 main 을 합치거나 CI 를 다시 돌려 풀면, 다시 검수하지 않고 이어서 병합해요(main 합치기 말고 다른 커밋이 오면 멈추고 다시 검수를 받아요). 기다리는 동안 카드는 병합 실패 칸에 있어요.', IMPACT.confirmLine(c)]
+          ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 지금은 병합 실패(충돌 · CI 실패)라 바로 병합하지 않고 기다려요 — 작업자가 main 을 합치거나 CI 를 다시 돌려 풀면, 다시 검수하지 않고 이어서 병합해요(main 합치기 말고 다른 커밋이 오면 멈추고 다시 검수를 받아요). 기다리는 동안 카드는 병합 실패 칸에 있어요.' + freed, IMPACT.confirmLine(c)]
           : pr
-          ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 수집기가 change 를 archive 하고 CI 를 기다려 그 커밋을 병합해요(그 사이 PR 에 새 커밋이 오면 멈춰요). 걸음마다 이 카드에 보여 줘요.', IMPACT.confirmLine(c)]
-          : [el('b', { text: c.key }), ' — PR 이 없는 change 예요. 수집기가 change 를 archive 하고 main 에 합친 뒤 결과를 이 카드에 보여 줘요.', IMPACT.confirmLine(c)] })
+          ? [el('b', { text: c.key }), ' — PR #' + pr.number + ' 의 지금 커밋 ', el('code', { text: pr.head.slice(0, 7) }), ' 을 검수 통과로 보냅니다. 수집기가 change 를 archive 하고 CI 를 기다려 그 커밋을 병합해요(그 사이 PR 에 새 커밋이 오면 멈춰요). 걸음마다 이 카드에 보여 줘요.' + freed, IMPACT.confirmLine(c)]
+          : [el('b', { text: c.key }), ' — PR 이 없는 change 예요. 수집기가 change 를 archive 하고 main 에 합친 뒤 결과를 이 카드에 보여 줘요.' + freed, IMPACT.confirmLine(c)] })
         .then((r) => { if (r) send(c, 'accept', pr ? 'head=' + pr.head : '') })
       return
     }
@@ -1712,7 +1753,7 @@
     send(c, 'feedback', text)
   }
   function send(c, kind, text, note) {
-    const key = c.key
+    const key = c.key, name = kindName(findChange(key), kind)
     if (S.sending[key] || !canSend()) return
     S.sending[key] = kind
     S.actMsg[key] = null
@@ -1724,7 +1765,7 @@
       S.me = S.me || (SRC.me && SRC.me())
       if (kind === 'feedback') S.fb[key] = { open: false, text: '' }
       const doc = kind === 'approve' || kind === 'reject' ? String(text).split('\n')[0].slice(4) : ''
-      S.actMsg[key] = { kind, text: '「' + (KIND_KO[kind] || kind) + (doc ? ' — ' + doc : '') + (note ? ' · ' + note : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
+      S.actMsg[key] = { kind, text: '「' + name + (doc ? ' — ' + doc : '') + (note ? ' · ' + note : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
     }, (err) => {
       if (err && err.code === 'forbidden') S.write = false
       S.actMsg[key] = { kind, text: '보내지 못했어요 — ' + ((err && err.message) || err), bad: true }
@@ -1735,11 +1776,13 @@
     })
   }
   // 확인 창 — Accept · 버림 · 승인 · (v1.5) 거절. 결과: null(취소) | { text }
+  // (v1.41) o.draft: 쓰던 글을 담는 자리({ text } — 취소해도 남음) · o.max: 글 길이(기본 2000)
   // o.required: 글이 비면 보내기 단추를 닫고 까닭을 보인다(거절의 까닭). o.warn: 눈에 띄는 경고 한 줄(proposal 거절 = 버림)
   function confirmBox(o) {
     return new Promise((resolve) => {
       const prev = document.activeElement
-      const ta = o.input ? el('textarea', { 'aria-label': o.input, maxlength: '2000', placeholder: o.input, 'aria-required': o.required ? 'true' : null }) : null
+      const ta = o.input ? el('textarea', { 'aria-label': o.input, maxlength: String(o.max || 2000), placeholder: o.input, 'aria-required': o.required ? 'true' : null }) : null
+      if (ta && o.draft) { ta.value = o.draft.text; ta.addEventListener('input', () => { o.draft.text = ta.value }) }
       let viaBack = false // (뒤로 가기 = 취소 — 위 「뒤로 가기 = 열린 팝업 닫기」)
       const finish = (v) => { if (!viaBack) popLayer('confirm'); document.removeEventListener('keydown', onKey, true); wrap.remove(); if (prev && prev.isConnected) prev.focus(); resolve(v) }
       // (v1.9) o.extra: 글 칸 위에 넣을 칸(고르기 등) · o.valid(): 참이어야 보냄(아니면 o.need 를 보인다)
@@ -1778,7 +1821,10 @@
     document.querySelectorAll('.acts[data-acts]').forEach((n) => { const c = findChange(n.getAttribute('data-acts')); if (c) fillActs(n, c) })
     document.querySelectorAll('.appr-box[data-appr-box]').forEach((n) => { const c = findChange(n.getAttribute('data-appr-box')); if (c) fillAppr(n, c) })
     document.querySelectorAll('.wt-box[data-wt-box]').forEach((n) => { const c = findChange(n.getAttribute('data-wt-box')); if (c) fillWaitBox(n, c) }) // (v1.30)
+    document.querySelectorAll('.kc-rv[data-rv-row]').forEach((n) => { const c = findChange(n.getAttribute('data-rv-row')); if (c) fillRvRow(n, c) }) // (v1.41)
+    document.querySelectorAll('.d-stage[data-stage-of]').forEach((n) => { const c = findChange(n.getAttribute('data-stage-of')); if (c) add(clear(n), stageHead(c)) })
     VALUES.refresh() // (v1.32)
+    if (S.readOk && S.holdSig !== holdSig()) render() // (v1.41) 보류 · 보류 풀기를 누르면 곧바로 열을 옮긴다
     syncReqs() // (v1.40) 「접수」 · 「버림」 열의 요청 카드
     updateNewBtn()
     renderQueues() // (v1.8) 승인 요청 · 질문 카드의 「처리 중」도 받은 사건으로 정한다
@@ -3935,7 +3981,7 @@
   function askQuestion(c) {
     if (sendWhy(ROLES, 'qa-ask') || S.sending[c.key]) return
     confirmBox({ title: '질문하기 — ' + c.key, ok: '질문 보내기', input: '묻고 싶은 것', required: true, need: '물을 것을 적어야 보낼 수 있어요.',
-      body: [el('b', { text: c.key }), ' 에 대해 물어요. 오케스트레이터가 답하고, 답은 이 자리와 「질문 · 단순 작업」 칸에 보여요. 질문은 작업 지시가 아니에요 — 고치게 하려면 「피드백 보내기」를 쓰세요.'] })
+      body: [el('b', { text: c.key }), ' 에 대해 물어요. 오케스트레이터가 답하고, 답은 이 자리와 「질문 · 단순 작업」 칸에 보여요. 질문은 작업 지시가 아니에요 — 고치게 하려면 「' + (c.stage === REVIEW ? '반려' : '피드백 보내기') + '」를 쓰세요.'] })
       .then((r) => { if (r) send(c, 'qa-ask', r.text) })
   }
 
@@ -6583,7 +6629,7 @@
         // 방금 이 화면에서 누른 change(Accept 걸음 · 승인 결과를 지켜봄)이거나 맨 위를 보고 있으면 그 자리 그대로 다시 그림,
         // 아래를 읽는 중이면 다시 그리지 않고 띠로만(사용자 12-07 「읽고 있는 중에 리프레시가 벌어지면 스크롤이 자꾸 위로」)
         else if (top < 24 || recentlyActed(c.key)) renderDrawer(true)
-        else drawerFresh('새 내용이 있어요(' + (c.stage || '') + ')')
+        else drawerFresh('새 내용이 있어요(' + (colOf(c) || '') + ')')
       }
       S.evSig = evSig
       refreshEvents()
@@ -6847,7 +6893,7 @@
   }
 
   // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
-  const VIEW = { render, applyView, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
+  const VIEW = { render, applyView, colOf, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
   window.__cb = { ui: VIEW, atlas: ATLAS, values: VALUES, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
