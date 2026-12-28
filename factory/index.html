@@ -114,7 +114,7 @@ body.is-loading #refreshBtn svg { animation: spin .9s linear infinite; }
 .update-bar[hidden] { display: none; }
 .banner.bad { background: var(--crit-soft); color: var(--crit); }
 /* (2026-12-19 V-1219-03) 시트 권한 없음 — 빈 보드 대신 안내 · 「권한 요청」 */
-body.no-access .filters, body.no-access #kpis, body.no-access #reqs, body.no-access #spaces, body.no-access #boardView, body.no-access #listView,
+body.no-access .filters, body.no-access #kpis, body.no-access #spaces, body.no-access #boardView, body.no-access #listView,
 body.no-access #statsView, body.no-access .qv { display: none !important; }
 .access-view { display: flex; justify-content: center; padding: 28px 0 40px; }
 .access-card { max-width: 620px; width: 100%; padding: 26px 28px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
@@ -255,6 +255,16 @@ body.layout-rows .kb-col.is-empty .kb-empty { padding: 0; text-align: left; font
 .kc-meta { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; color: var(--ink-2); }
 .kc-when { margin-right: 2px; }
 .kc.compact .kc-title { -webkit-line-clamp: 2; font-size: 13px; font-weight: 550; }
+/* (2026-12-28) 처리 중 테두리 — 카드 위에 겹친 SVG 점선 하나(자리를 차지하지 않아 카드 크기 · 자리는 그대로). 움직임은 CSS 뿐이고 카드가 화면 밖이면 그리지 않는다.
+   `prefers-reduced-motion` 이면 아래 공통 규칙이 애니메이션을 꺼 움직이지 않는 점선만 남는다. 한 바퀴 0.9초 = app.js FLOW_MS */
+.flow { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.kb-li > .flow, .drawer > .flow { inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); }
+.flow rect { rx: var(--flow-r, 11px); fill: none; stroke: var(--surface); stroke-width: 3; }
+.flow .flow-dash { stroke: var(--blue); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 10 8; animation: flow .9s linear infinite; }
+.flow[data-flow="send"] .flow-dash { animation-iteration-count: 1000; } /* 보내기가 끝나지 않아도 15분이면 멈춘다 */
+.lv-card { --flow-r: 12px; } .q-card { --flow-r: 14px; } .drawer { --flow-r: 3px; }
+.kb-li.flowing > .kc, .lv-card.flowing, .q-card.flowing { border-color: transparent !important; }
+@keyframes flow { to { stroke-dashoffset: -18; } }
 /* (2026-12-25 kanban-card-video-thumbnail) 영상이 있는 카드 — 카드 바로 위의 대표 영상 썸네일(카드 단추 곁의 링크 · 누르면 유튜브 새 탭).
    16:9 · 높이 상한(종료 · 버림 카드는 더 낮게) — 넓은 카드(휴대폰 폭)는 그림을 자르지 않고 가운데에 두어 카드가 부풀지 않는다. 그림은 지연 로딩 */
 .kc-vt { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; max-height: var(--kc-vt-max, 132px); overflow: hidden;
@@ -565,17 +575,11 @@ body.layout-rows .kb-cards > li.has-vt > .kc-vt { flex: none; margin-bottom: -6p
 .pill.rej { background: var(--orange-soft); color: var(--orange-ink); }
 .appr-note.rej { color: var(--orange-ink); }
 .box-why, .appr-box > .appr-why { display: block; margin: 8px 0 0; white-space: normal; }
-/* (v1.3) 접수 대기 */
-.reqs { margin: 0 0 16px; }
-.reqs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 2px 8px; }
-.reqs-head h2 { margin: 0; font-size: 14px; font-weight: 650; }
-.reqs-head .kb-count { margin-left: 0; background: var(--surface-3); }
-.rq-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
-.rq { min-width: 0; padding: 10px 12px; border-radius: 11px; border: 1px dashed var(--axis); background: var(--surface); }
-.rq[data-rq="bad"] { border-color: var(--crit); border-style: solid; }
-.rq-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.rq-text { margin: 6px 0 4px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.rq-meta { margin: 0; font-size: 11.5px; color: var(--ink-3); }
+/* (v1.40) 새 요청 카드 — change 카드(.kc · .lv-card)와 같은 모양 */
+.rq-sub { min-width: 0; font-size: 12px; line-height: 1.4; color: var(--ink-2); }
+.rq-card[data-rq="bad"] .rq-sub { color: var(--crit); }
+.rq-full { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rq-att { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 /* (v1.8) 종 · 칸(변경 · 질문 · 승인 요청) · 카드 */
 .bell { position: relative; }
 .bell.on { color: var(--crit); border-color: color-mix(in srgb, var(--crit) 45%, var(--line)); }
@@ -591,7 +595,7 @@ body.layout-rows .kb-cards > li.has-vt > .kc-vt { flex: none; margin-bottom: -6p
 .sp-n:empty { display: none; }
 .sp-n.hot { background: var(--crit); color: #fff; }
 #notifyBtn[aria-pressed="true"] { color: var(--good-ink); }
-body.space-other .filters, body.space-other #kpis, body.space-other #reqs, body.space-other #boardView, body.space-other #listView { display: none !important; }
+body.space-other .filters, body.space-other #kpis, body.space-other #boardView, body.space-other #listView { display: none !important; }
 /* (CS) 현장 · CS 메뉴 — 칸반은 보드의 열 · 카드(.kb · .kc)를 그대로 쓴다 */
 .cs-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
 .cs-bar .search { flex: 1 1 200px; }
@@ -658,7 +662,7 @@ body.space-other .filters, body.space-other #kpis, body.space-other #reqs, body.
 .qv-head .kb-count { margin-left: 0; background: var(--surface-3); }
 .q-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 10px; align-items: start; }
 .q-empty { padding: 28px 10px; text-align: center; color: var(--ink-2); grid-column: 1 / -1; }
-.q-card { min-width: 0; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+.q-card { position: relative; min-width: 0; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
 .q-card[data-state="wait"], .q-card[data-status="답함"] { border-color: color-mix(in srgb, var(--warn) 70%, var(--line)); }
 .q-card[data-state="busy"] { border-color: var(--blue); }
 .q-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
@@ -848,10 +852,8 @@ body.dragging .nr-drop { border-color: var(--blue); background: var(--blue-soft)
 .pill.voice { background: var(--plan-soft); color: var(--plan-ink); text-decoration: none; }
 a.pill.voice:hover { text-decoration: underline; }
 .pill.auto { background: var(--orange-soft); color: var(--orange-ink); }
-.rq-keys { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
 .pill.key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 500; font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; border: 0; }
 button.pill.key { cursor: pointer; background: transparent; color: var(--good-ink); box-shadow: inset 0 0 0 1px currentColor; }
-.rq-text.faint { color: var(--ink-3); font-style: normal; }
 .nr-msg { margin: 0; font-size: 12.5px; color: var(--good-ink); line-height: 1.55; }
 .nr-msg.bad { color: var(--crit); }
 .nr-msg:empty { display: none; }
@@ -1168,7 +1170,6 @@ button.rw-item:hover { background: var(--surface-2); }
   .ev-list .ev-text { grid-column: 1 / -1; }
   .appr-list li { grid-template-columns: minmax(0, 1fr) auto; }
   .appr-st { grid-column: 1 / -1; grid-row: 2; }
-  .rq-list { grid-template-columns: minmax(0, 1fr); }
   .spaces { margin-right: -16px; }
   .sp-tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 24px; }
   .q-acts .btn { flex: 1 1 auto; min-width: 84px; justify-content: center; white-space: nowrap; }
@@ -1339,11 +1340,11 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=6b4bb0ceffe9">
-<link rel="stylesheet" href="values.css?v=6b4bb0ceffe9">
-<link rel="stylesheet" href="prompts.css?v=6b4bb0ceffe9">
-<link rel="stylesheet" href="constitution.css?v=6b4bb0ceffe9">
-<link rel="stylesheet" href="impact.css?v=6b4bb0ceffe9">
+<link rel="stylesheet" href="atlas.css?v=74d32fe53b1e">
+<link rel="stylesheet" href="values.css?v=74d32fe53b1e">
+<link rel="stylesheet" href="prompts.css?v=74d32fe53b1e">
+<link rel="stylesheet" href="constitution.css?v=74d32fe53b1e">
+<link rel="stylesheet" href="impact.css?v=74d32fe53b1e">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1368,7 +1369,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"6b4bb0ceffe9","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"74d32fe53b1e","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1459,13 +1460,6 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
         <span class="faint small">OpenSpec 없이 답만 하는 요청 — 작업자가 접수할 때 질문 · 단순 작업 · change 로 나눠요</span></div>
       <ul class="q-list" id="qaList"></ul>
       <details class="qv-done" id="qaDone"><summary>끝난 것(확인함 · change 로 옮김 · 안 함 · 못 함) <span class="num" id="qaDoneN">0</span></summary><ul class="q-list" id="qaDoneList"></ul></details>
-    </section>
-    <section class="reqs" id="reqs" aria-labelledby="reqsTitle" hidden>
-      <div class="reqs-head">
-        <h2 id="reqsTitle">접수 대기</h2><span class="kb-count num" id="reqsCount">0</span>
-        <span class="faint small">새 요청 — 작업자가 change 로 만들면 보드로 옮겨 가요</span>
-      </div>
-      <ul class="rq-list" id="reqsList"></ul>
     </section>
     <section id="boardView" aria-label="단계별 보드">
       <div class="kb-wrap" id="kbWrap"><div class="kb" id="board"><div class="state-msg" style="grid-column:1/-1">시트를 읽는 중…</div></div></div>
@@ -1708,12 +1702,12 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=6b4bb0ceffe9"></script>
-<script src="atlas.js?v=6b4bb0ceffe9"></script>
-<script src="values.js?v=6b4bb0ceffe9"></script>
-<script src="prompts.js?v=6b4bb0ceffe9"></script>
-<script src="constitution.js?v=6b4bb0ceffe9"></script>
-<script src="impact.js?v=6b4bb0ceffe9"></script>
-<script src="app.js?v=6b4bb0ceffe9"></script>
+<script src="sheets.js?v=74d32fe53b1e"></script>
+<script src="atlas.js?v=74d32fe53b1e"></script>
+<script src="values.js?v=74d32fe53b1e"></script>
+<script src="prompts.js?v=74d32fe53b1e"></script>
+<script src="constitution.js?v=74d32fe53b1e"></script>
+<script src="impact.js?v=74d32fe53b1e"></script>
+<script src="app.js?v=74d32fe53b1e"></script>
 </body>
 </html>
