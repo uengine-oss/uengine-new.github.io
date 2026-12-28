@@ -72,7 +72,8 @@
     '기다림', // (약속 v1.30 — 앞 change 를 기다림 · 영향 알림: 수집기 waits.cell)
     '구현 전 확인', // (약속 v1.35 — 가정 · 모르는 것 · 찾은 것: 수집기 preflight.cell)
     '기존 설계', // (약속 v1.36 — 앞선 change 의 그때 설계와 이번 판단: 수집기 prior.cell)
-    '영향 수준'] // (약속 v1.38 — 자료 · API · 더하기 · 코드 · 화면 가운데 무엇이 바뀌나)
+    '영향 수준', // (약속 v1.38 — 자료 · API · 더하기 · 코드 · 화면 가운데 무엇이 바뀌나)
+    '프롬프트'] // (약속 v1.39 — 모델 호출 수와 바뀐 수: 수집기 prompts.cell. 맨 끝)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
@@ -280,6 +281,7 @@
       cleanup: parseCleanup(c.cleanup), // (v1.8.1) { state: removed · kept · pruned, text, backup, gone } | null
       videoReq: parseVideoReq(c.videoReq), // (v1.10) { state: 요청됨 · 만드는 중 · 못 만듦, at, note } | null
       type: normType(c.type), requester: str(c.requester), rework: int(c.rework), // (v1.13)
+      prompts: PROMPTS.parse(c.prompts), // (v1.39) 모델 호출 수 · 새로 · 바꿈 | null
       waits: parseWaits(c.waits), // (v1.30) [{ id, mode: wait · notify, on, until, at, stuck, why }]
       check: RULES.parseCheck(c.check), // (v1.35) 구현 전 확인 · 가정 | null
       level: IMPACT.parse(c.impactLevel), // (v1.38) 영향 수준 | null(칸 없음 · 빈칸)
@@ -448,7 +450,7 @@
         updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
-        rejections: c.rejections, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
+        rejections: c.rejections, prompts: c.prompts, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
         type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits, check: c.preflight, prior: c.prior, impactLevel: c.impactLevel })
     }).filter((c) => c.key)
     return { changes, events: parseEvents((raw && raw.events) || []), roles: (raw && raw.roles) || null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
@@ -481,7 +483,7 @@
         worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
-        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'),
+        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'), prompts: g('프롬프트'),
         type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림'), check: g('구현 전 확인'), prior: g('기존 설계'), impactLevel: g('영향 수준') }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), domainRoles: parseDomainRoles(raw.roles), title: str(raw.title),
@@ -892,6 +894,7 @@
         VALUES.pill(c), // (v1.32)
         RULES.pill(c), // (v1.35) 가정 · 물을 것
         RULES.priorPill(c), // (v1.36) 앞선 설계
+        PROMPTS.pill(c), // (v1.39) 프롬프트 수
         typePill(c), reworkPill(c), // (v1.13)
         prPill(c.pr),
         st.end ? null : dirtyPill(c),
@@ -1128,6 +1131,7 @@
       secTitle('출처 · 산출물'),
       provBox(c),
       c.videos.length ? [secTitle('영상 · ' + c.videos.length + '편'), videoThumbs(c)] : videoVisible(c) ? [secTitle('영상'), videoBox(c)] : null, // (v1.10) 없으면 「영상 만들기」
+      PROMPTS.box(c), // (v1.39) 프롬프트와 호출 흐름
       secTitle('문서'),
       docsBox(c),
       st.end && !(c.stage === '버림' && c.rejections.proposal) ? null : [secTitle('문서 승인'), apprBox(c)], // (v1.5) proposal 거절로 버린 change 는 거절 까닭을 보인다
@@ -1734,12 +1738,12 @@
     refreshMk() // (v1.9)
   }
 
-  /* ── 문서(시트 「문서」 — 열 때 읽고, 그 change 의 바뀐 때가 같으면 다시 읽지 않는다) ── */
+  /* ── 문서(시트 「문서」 — 열 때 읽고, 그 change 의 바뀐 때와 프롬프트의 지문이 같으면 다시 읽지 않는다) ── */
   function loadDocs(c) {
-    const hit = S.docCache[c.key]
-    if (hit && hit.at === c.updatedAt) return hit.p
+    const at = c.updatedAt + ((c.prompts && c.prompts.mark) || ''), hit = S.docCache[c.key] // (v1.39) 코드의 프롬프트만 바뀌면 바뀐 때는 그대로다
+    if (hit && hit.at === at) return hit.p
     const p = Promise.resolve().then(() => SRC.docs(c)).then(normDocs)
-    S.docCache[c.key] = { at: c.updatedAt, p }
+    S.docCache[c.key] = { at, p }
     p.catch(() => { if (S.docCache[c.key] && S.docCache[c.key].p === p) delete S.docCache[c.key] })
     return p
   }
@@ -1747,6 +1751,7 @@
   const RS_SUB_ORDER = ['brief.md', 'web.md', 'oss.md', 'gemini.md', 'codex.md', 'codex2.md', 'claude.md']
   function groupResearch(docs) {
     const out = [], rs = {}
+    docs = docs.filter((d) => !PROMPTS.owns(d)) // (v1.39) 「프롬프트와 호출 흐름」에서 보인다
     docs.forEach((d) => {
       if (d.base !== 'research') { out.push(d); return }
       const i = d.cap.indexOf('/')
@@ -3105,6 +3110,8 @@
   // (v1.32) 비즈니스 가치 — 화면은 values.js(도우미만 넘긴다)
   const VALUES = window.CB_VALUES({ S, $, el, add, clear, parseTime, fmtFull, fmtMD: (t) => fmtMD(t), kst, weekStart, svgEl, colPath: tpColPath, niceMax: tpNiceMax, typeOk: (t) => typeOk(t), whoName, eventsOf, evStatus, sendWhy, send,
     contractAtLeast, findChange, openDetail, statsAll: () => (S.stats || []).filter((e) => (!S.repo || e.repoShort === S.repo) && (!S.requester || e.requester === S.requester) && typeOk(e.type)) })
+  // (v1.39) 프롬프트와 호출 흐름 — 화면은 prompts.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
+  const PROMPTS = window.CB_PROMPTS ? window.CB_PROMPTS({ el, add, clear, loadDocs }) : { parse: () => null, pill: () => null, box: () => null, owns: (d) => /^prompt/.test(d.id) }
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
