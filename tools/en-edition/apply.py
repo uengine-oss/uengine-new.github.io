@@ -91,6 +91,9 @@ DOC_ANCHORS = {
     # Process GPT Lite 13장(folders) · 19장(process-run) — 블로그 processgptlite-project-goals · processgptlite-process-board
     '따라-하기-9-프로젝트-목표를-정하고-단계로-보기': 'try-it-6-set-project-goals-and-see-them-as-levels',
     '따라-하기-6-보드에서-일이-쌓인-곳-찾기': 'try-it-6-find-where-work-is-piling-up-on-the-board',
+    # Process GPT Lite 3장(first-chat) · 28장(admin) — 블로그 processgptlite-raise-model
+    '따라-하기-4-답이-아쉬우면-더-높은-모델에-맡기기': 'try-it-3-hand-it-to-a-higher-model-when-the-answer-falls-short',
+    '더-높은-모델로-켜기': 'turn-on-higher-model',
 }
 
 

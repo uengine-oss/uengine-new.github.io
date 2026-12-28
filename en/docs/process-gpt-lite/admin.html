@@ -357,6 +357,43 @@
 <li>In an install without ArtCraft (installed without <code>--with-craft</code>) or without the routing model server, those tests end not as failures but as <strong>skipped</strong>, with the reason.</li>
 </ul>
 <p>We recommend running smoke and feature on every upgrade, and agent too before a big release.</p>
+<h2 id="turn-on-higher-model">Turn on "Higher model"<a class="anchor" href="#turn-on-higher-model" title="Permanent link">#</a></h2>
+<p>This lets people look at an answer and hand the work to a higher-level model (<a href="first-chat.html#try-it-3-hand-it-to-a-higher-model-when-the-answer-falls-short">Chapter 3</a>). It's off at first. If any of steps 2 to 5 below is missing, the button doesn't appear. Everything else works as before.</p>
+<table>
+<thead>
+<tr>
+<th>Setting (install bundle <code>.env</code>)</th>
+<th>Environment variable per service</th>
+<th>What to enter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AGENT_MODEL_SECRET</code></td>
+<td>Server <code>PRO_AGENT_MODEL_SECRET</code> · agent <code>MODEL_TICKET_SECRET</code></td>
+<td>A secret of 32 characters or more. Both services must use the same value</td>
+</tr>
+<tr>
+<td><code>AGENT_MODELS</code></td>
+<td>Agent <code>MODEL_ALLOW_LIST</code></td>
+<td>The model names to use, separated by commas. Include the model the agent usually uses</td>
+</tr>
+<tr>
+<td><code>AGENT_RESPONSES_MODELS</code></td>
+<td>Agent <code>MODEL_RESPONSES_LIST</code></td>
+<td>Those among them that must be called through the Responses API</td>
+</tr>
+</tbody>
+</table>
+<ol class="steps">
+<li><strong>Test that your models can take over from each other.</strong> Whether one model can continue a conversation in which another used tools depends on the models. So far this has been checked only on a small scale, with one in-house model and one OpenAI model, so test it first with the models your company will use.</li>
+<li><strong>Prepare the database and the agent service.</strong> Apply <code>server/sql/100_raise_model.sql</code>, and move the agent service (process-gpt-deepagents) to a version that supports choosing a model. If it's an earlier version, the admin screen says so.</li>
+<li><strong>Enter the settings above and restart.</strong> Don't keep the secret in a repository.</li>
+<li><strong>Set the levels.</strong> In Settings → System, under the settings for switching models step by step, a company admin places 2 to 6 levels from low to high. For each level, set its name, the model, the plans that can use it, whether it leaves the company, and the provider name. The model the agent usually uses must be among them.</li>
+<li><strong>Turn it on and save.</strong> Turn on <strong>Raise to a higher model</strong> and the levels to use. The top plan tier starts turned off. Saving tries each level once through the agent, so it costs a little. If a level doesn't work, you see the reason and nothing is saved.</li>
+</ol>
+<figure><a href="img/raise-admin.webp" target="_blank" rel="noopener" title="View larger"><img alt="The admin's level settings — for each level, the model, the plan and whether it leaves the company (test model names, Korean screen)" src="img/raise-admin.webp" style="max-width:530px;margin:0 auto" / loading="lazy" decoding="async"></a><figcaption>The admin's level settings — for each level, the model, the plan and whether it leaves the company (test model names, Korean screen)</figcaption></figure>
+<p>You can set the daily limit from 1 to 100 per person; the default is 10. A record is kept of who raised what to which level and when, without the request text, the answers or file contents. Records are kept for 90 days by default.</p>
 <h2 id="defaults-that-protect-personal-data">Defaults that protect personal data<a class="anchor" href="#defaults-that-protect-personal-data" title="Permanent link">#</a></h2>
 <table>
 <thead>
@@ -422,7 +459,7 @@
     <nav class="pager"><a class="prev" href="architecture.html"><span>Previous</span>Architecture — Lite on the Process GPT backend</a><a class="next" href="project.html"><span>Next</span>Final project — a new customer request from start to finish</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">Contact</a> · Every screen and result in this tutorial comes from actually running Process GPT Lite in English mode.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">In this chapter</div><ul><li><a href="#teammates-and-roles">Teammates and roles</a><ul><li><a href="#who-can-change-what">Who can change what</a></li></ul></li><li><a href="#admins">Admins</a></li><li><a href="#where-are-the-keys">Where are the keys?</a></li><li><a href="#turn-off-demo-login">Turn off demo login</a></li><li><a href="#vault-encryption-and-key-rotation">Vault encryption and key rotation</a></li><li><a href="#backups-and-upgrades">Backups and upgrades</a></li><li><a href="#regression-tests-before-an-upgrade">Regression tests before an upgrade</a></li><li><a href="#defaults-that-protect-personal-data">Defaults that protect personal data</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">In this chapter</div><ul><li><a href="#teammates-and-roles">Teammates and roles</a><ul><li><a href="#who-can-change-what">Who can change what</a></li></ul></li><li><a href="#admins">Admins</a></li><li><a href="#where-are-the-keys">Where are the keys?</a></li><li><a href="#turn-off-demo-login">Turn off demo login</a></li><li><a href="#vault-encryption-and-key-rotation">Vault encryption and key rotation</a></li><li><a href="#backups-and-upgrades">Backups and upgrades</a></li><li><a href="#regression-tests-before-an-upgrade">Regression tests before an upgrade</a></li><li><a href="#turn-on-higher-model">Turn on &quot;Higher model&quot;</a></li><li><a href="#defaults-that-protect-personal-data">Defaults that protect personal data</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

@@ -430,6 +430,43 @@
 <li><strong>되돌리려면</strong> 변경한 설정을 이전 값으로 복원하고 다시 실행합니다. 프록시에 추가한 모델은 남겨 두어도 됩니다.</li>
 </ol>
 <p>Lite가 자동으로 처리하는 부분도 있습니다. 모델이 특정 매개변수(예: <code>temperature</code>)를 거부하면 해당 매개변수를 빼고 다시 요청하며, 이후에도 해당 모델에는 그 매개변수를 보내지 않습니다. JSON으로 응답하도록 요청했는데 모델이 <code>```json</code> 울타리로 감싸서 응답하면 울타리 안의 JSON을 읽습니다.</p>
+<h2 id="더-높은-모델로-켜기">「더 높은 모델로」 켜기<a class="anchor" href="#더-높은-모델로-켜기" title="Permanent link">#</a></h2>
+<p>사람이 답을 보고 더 높은 등급의 모델에 일을 넘기는 기능입니다(<a href="first-chat.html#따라-하기-4-답이-아쉬우면-더-높은-모델에-맡기기">3장</a>). 처음에는 꺼져 있습니다. 아래 2~5단계 중 하나라도 빠지면 단추가 보이지 않습니다. 다른 기능은 그대로 작동합니다.</p>
+<table>
+<thead>
+<tr>
+<th>설정 (설치 번들 <code>.env</code>)</th>
+<th>서비스의 환경 변수</th>
+<th>넣을 값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AGENT_MODEL_SECRET</code></td>
+<td>서버 <code>PRO_AGENT_MODEL_SECRET</code> · 에이전트 <code>MODEL_TICKET_SECRET</code></td>
+<td>32자 이상의 비밀 값. 두 서비스가 같은 값을 써야 합니다</td>
+</tr>
+<tr>
+<td><code>AGENT_MODELS</code></td>
+<td>에이전트 <code>MODEL_ALLOW_LIST</code></td>
+<td>쓸 모델 이름을 쉼표로 구분해 넣습니다. 에이전트가 평소 쓰는 모델도 넣습니다</td>
+</tr>
+<tr>
+<td><code>AGENT_RESPONSES_MODELS</code></td>
+<td>에이전트 <code>MODEL_RESPONSES_LIST</code></td>
+<td>그중 Responses API로 불러야 하는 모델</td>
+</tr>
+</tbody>
+</table>
+<ol class="steps">
+<li><strong>쓸 모델끼리 이어받는지 시험합니다.</strong> 도구를 쓴 대화를 다른 모델이 이어받을 수 있는지는 모델마다 다릅니다. 지금까지는 회사 안 모델 하나와 OpenAI 모델 하나로 작게만 확인했으므로, 우리 회사가 쓸 모델로 먼저 시험해 보세요.</li>
+<li><strong>데이터베이스와 에이전트 서비스를 준비합니다.</strong> <code>server/sql/100_raise_model.sql</code>을 적용하고, 에이전트 서비스(process-gpt-deepagents)를 모델 고르기를 지원하는 버전으로 바꿉니다. 이전 버전이면 관리자 화면에 그 이유가 보입니다.</li>
+<li><strong>위 설정을 넣고 다시 실행합니다.</strong> 비밀 값은 저장소에 두지 않습니다.</li>
+<li><strong>등급을 정합니다.</strong> 회사 관리자가 설정 → 시스템 설정 → 「단계별 모델 전환」에서 2~6개 등급을 낮은 순서로 배치합니다. 등급마다 이름, 모델, 쓸 수 있는 요금제, 회사 밖으로 나가는지와 제공자 이름을 정합니다. 에이전트가 평소 쓰는 모델이 반드시 있어야 합니다.</li>
+<li><strong>켜고 저장합니다.</strong> 「더 높은 모델로 올리기」와 쓸 등급을 켭니다. 고급 모델 등급은 처음에는 꺼져 있습니다. 저장할 때 에이전트가 각 등급을 한 번씩 사용하므로 비용이 조금 듭니다. 작동하지 않는 등급이 있으면 이유가 보이고 저장되지 않습니다.</li>
+</ol>
+<figure><a href="img/raise-admin.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="관리자의 등급 설정 — 등급마다 모델, 요금제, 회사 밖 모델인지를 정합니다(시험용 모델 이름)" src="img/raise-admin.webp" style="max-width:530px;margin:0 auto" / loading="lazy" decoding="async"></a><figcaption>관리자의 등급 설정 — 등급마다 모델, 요금제, 회사 밖 모델인지를 정합니다(시험용 모델 이름)</figcaption></figure>
+<p>하루 횟수는 한 사람당 1~100번으로 바꿀 수 있고 기본값은 10번입니다. 누가 언제 어느 등급으로 올렸는지는 기록에 남고, 요청 글과 답, 파일 내용은 그 기록에 넣지 않습니다. 기록의 기본 보관 기간은 90일입니다.</p>
 <h2 id="배포-뒤-점검">배포 뒤 점검<a class="anchor" href="#배포-뒤-점검" title="Permanent link">#</a></h2>
 <p>로그인하지 않고도 외부에서 확인할 수 있는 항목입니다.</p>
 <table>
@@ -530,7 +567,7 @@
     <nav class="pager"><a class="prev" href="architecture.html"><span>이전</span>구조 — Process GPT 백엔드 위의 Lite</a><a class="next" href="agentic.html"><span>다음</span>에이전트 가드레일 — 맡길 일, 볼 일, 막을 일</a></nav>
     <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 튜토리얼의 화면과 결과는 Process GPT Lite 0.1.1 이후 개발판에서 실제로 실행해 얻었습니다.</footer>
   </main>
-  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#팀원과-역할">팀원과 역할</a><ul><li><a href="#누가-바꿀-수-있나">누가 바꿀 수 있나</a></li></ul></li><li><a href="#관리자">관리자</a></li><li><a href="#키는-어디에-있나">키는 어디에 있나</a></li><li><a href="#회사-google-연결-클라이언트">회사 Google 연결 클라이언트</a></li><li><a href="#데모-로그인-끄기">데모 로그인 끄기</a></li><li><a href="#보관함-암호화와-키-교체">보관함 암호화와 키 교체</a></li><li><a href="#백업과-업그레이드">백업과 업그레이드</a></li><li><a href="#업그레이드-전-회귀-테스트">업그레이드 전 회귀 테스트</a></li><li><a href="#기본-모델-바꾸기">기본 모델 바꾸기</a></li><li><a href="#배포-뒤-점검">배포 뒤 점검</a></li><li><a href="#개인정보를-지키는-기본값">개인정보를 지키는 기본값</a></li></ul></aside>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#팀원과-역할">팀원과 역할</a><ul><li><a href="#누가-바꿀-수-있나">누가 바꿀 수 있나</a></li></ul></li><li><a href="#관리자">관리자</a></li><li><a href="#키는-어디에-있나">키는 어디에 있나</a></li><li><a href="#회사-google-연결-클라이언트">회사 Google 연결 클라이언트</a></li><li><a href="#데모-로그인-끄기">데모 로그인 끄기</a></li><li><a href="#보관함-암호화와-키-교체">보관함 암호화와 키 교체</a></li><li><a href="#백업과-업그레이드">백업과 업그레이드</a></li><li><a href="#업그레이드-전-회귀-테스트">업그레이드 전 회귀 테스트</a></li><li><a href="#기본-모델-바꾸기">기본 모델 바꾸기</a></li><li><a href="#더-높은-모델로-켜기">「더 높은 모델로」 켜기</a></li><li><a href="#배포-뒤-점검">배포 뒤 점검</a></li><li><a href="#개인정보를-지키는-기본값">개인정보를 지키는 기본값</a></li></ul></aside>
 </div>
 <script src="assets/docs.js"></script>
 </body>

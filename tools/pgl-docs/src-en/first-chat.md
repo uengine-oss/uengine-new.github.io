@@ -89,6 +89,35 @@ While the assistant is writing an answer, **Stop** appears at the top right of t
 
 ![While the answer is being written — the "Working" status line on the left, Stop on the right](img/first-chat-stop.webp)
 
+## Try it 3 — hand it to a higher model when the answer falls short
+
+If an answer misses something or you don't like how the work is going, you can hand it to a **higher-level model** without explaining it all again. The next model takes over your original request, what has been done so far and the files made.
+
+!!! warning "If you don't see the button"
+    This feature is off at first. The button appears from the first answer after a company admin turns it on. [Chapter 25](admin.html#turn-on-higher-model) explains how. If it's off, just read through this exercise and move on.
+
+<ol class="steps" markdown="1">
+<li>Give the assistant work that reads files or makes a document. You can send the request from Try it 1 again.</li>
+<li>When the answer arrives, look for <b>Higher model</b> under it. It shows the level now, the next level and the estimated cost. While work is under way, the same button is on the progress card.</li>
+<li>Click the button. To pick a level yourself or say what was missing, click the arrow next to it, then <b>Again with this model</b>.</li>
+<li>If "Send it outside the company?" appears, read where it goes and choose. If you click <b>Don't send</b>, nothing is sent.</li>
+<li>If "Some work was already done outside" appears, check the list and choose. Usually that's <b>Keep it and go on</b>. The next model then can't use that tool, so it doesn't create the same calendar event twice.</li>
+</ol>
+
+![An answer whose result couldn't be checked — the button to try a higher model and the estimated cost are below it (demo data, Korean screen)](img/raise-unchecked.webp){: style="max-width:490px;margin:0 auto"}
+
+![Picking a level and saying what was missing — level names and cost multiples differ by company; here the levels are named Fast, Middle and High in Korean](img/raise-ladder.webp){: style="max-width:440px;margin:0 auto"}
+
+![Raising after a calendar event was created — it shows what is already done and asks how to go on (Korean screen)](img/raise-choose.webp){: style="max-width:470px;margin:0 auto"}
+
+**Check**: the new answer comes below the earlier one, and the earlier one is folded with its level name on it. Below the new answer you see which level answered and who raised it. If you then send a new message, the usual model answers again.
+
+!!! note "Good to know"
+    - You can raise only work you asked for, and only up to the levels in your plan. The admin sets how many times a day (10 by default). The cost counts toward the usage of the person who raised it.
+    - The button is only on the last answer of a conversation. It isn't on short answers that didn't go through the agent, CLI agents on your own PC, scheduled runs, process steps or browser task cards.
+    - "Not checked" means the result couldn't be looked at. It doesn't mean the work failed.
+    - If you don't choose what to do with the finished work within 10 minutes, or you send a new message in the same conversation, the raise is dropped and what was done up to then stays as the answer.
+
 ## Next
 
 So far you've only talked about Moonlight Coffee. In the next chapter, you mix a completely different topic into the same chat and watch the assistant split the conversation by working out, for each message, which story it follows up on ([Chapter 4](contexts.html)).
