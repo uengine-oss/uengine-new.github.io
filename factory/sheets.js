@@ -445,6 +445,7 @@
     'qa-ask': 1, // (v1.25 change 카드 질문하기)
     'impact-report': 1, // (v1.38 상세 영향도 보고서 만들기)
     unwait: 1, // (v1.30 기다림 풀기)
+    'request-drop': 1, // (v1.40 새 요청 버리기)
     value: 1, // (v1.32 비즈니스 가치 점수)
     'scout-deepen': 1, 'scout-adopt': 1, 'scout-drop': 1, 'scout-request': 1, 'atlas-refresh': 1 } // (v1.29 아키텍처 갱신 요청) (v1.14 조사 — 추가 조사 · 채택 · 버림 · 조사 요청)
   function send(ev) {
