@@ -6,7 +6,7 @@ window.CB_EFFORT = function (h) {
   const { S, $, el, add, clear, parseTime, fmtFull, svgEl } = h
   const str = (v) => String(v == null ? '' : v).trim()
   const CONTRACT = '1.43', SEP = ' · '
-  const COLS = ['key', '저장소', '제목', '단계', '고름', '추천', '쓴 것', '예상', '비슷한 일', '실제', '요인', '시안', '상태']
+  const COLS = ['key', '저장소', '제목', '단계', '고름', '추천', '쓴 것', '예상', '비슷한 일', '실제', '요인', '시안', '상태', '일한 시간']
   const FIT_COLS = ['구분', '이름', '값', '둘째 값', '셋째 값']
   const MODELS = [['haiku', 'Haiku', '가장 빠름, 글자·색 수정'], ['sonnet', 'Sonnet', '빠름, 할 일이 분명할 때'], ['opus', 'Opus', '꼼꼼함, 화면·저장 함께 수정'], ['fable', 'Fable', '최고 성능·고비용·직접 선택만']]
   const EFFORTS = [['low', '낮음', '짧게 생각하고 바로 만듦'], ['medium', '보통', ''], ['high', '높음', ''], ['xhigh', '매우 높음', '오래 생각해 더 걸림'], ['max', '최대', '가장 오래 생각, 직접 선택만']]
@@ -38,7 +38,14 @@ window.CB_EFFORT = function (h) {
       real: +r[0] ? { min: +r[0], wait: +r[1] || 0, bad: str(r[2]) } : null, lost: +r[0] ? '' : str(r[2]), facts: f,
       mock: k.length ? { first: k0[0] === '먼저', why: k0.length > 2 ? k0.slice(1, -1).join(SEP) : str(k0[1]), ask: /^A-\d{4}-\d+$/.test(k0[k0.length - 1]) ? k0[k0.length - 1] : '',
         pics: k.slice(1).map((x) => { const i = x.indexOf(' '), id = i > 0 ? x.slice(0, i) : x; return /^[\w-]{10,}$/.test(id) ? { id, name: i > 0 ? x.slice(i + 1) : '화면 시안' } : null }).filter(Boolean) } : null,
-      state: str(g['상태']) }
+      state: str(g['상태']), live: liveOf(g['일한 시간']) }
+  }
+  // (v1.44) 「일한 시간」 — 가는 중이면 「멈춘 적 없이 달렸다면 시작했을 때」, 멈췄으면 그때까지 일한 초. 모르는 꼴 · 옛 수집기면 null
+  function liveOf(cell) {
+    const p = str(cell).split(SEP), t = parseTime(p[p.length - 1])
+    if (p[0] === '끝') return { end: true }
+    if (p[0] === '가는 중' && isFinite(t)) return { from: t }
+    return p[0] === '멈춤' && /^\d+$/.test(p[1]) ? { work: +p[1] / 60, why: p[2], since: t } : null
   }
   function normFit(g) { const k = str(g['구분']); return k ? { k, name: str(g['이름']), a: str(g['값']), b: str(g['둘째 값']), c: str(g['셋째 값']) } : null }
   function apply(list, fit) { S.effort = list || null; S.effortFit = fit || null; S.effortOf = {}; (S.effort || []).forEach((v) => { S.effortOf[v.key] = v }); form() }
@@ -76,11 +83,50 @@ window.CB_EFFORT = function (h) {
   const isToken = (t) => { const o = tokens(t); return Object.keys(o).length === 1 }
   const say = (t) => says(Object.assign({}, tokens(t))) || 'AI 추천으로'
 
+  /* ── (v1.44) 걸린 시간과 남은 시간 — 걸린 것은 AI가 일한 시간, 남은 것은 가운데 예상에서 그것을 뺀 것. 셈은 여기서만 하고 시계는 app.js 의 tick 하나를 함께 쓴다 ── */
+  const PAUSED = { 답: ['답 기다림', '질문에 답하면 시간이 다시 흘러요.'], 보류: ['보류 중', '‘재생’을 누르면 시간이 다시 흘러요.'], '앞 작업': ['앞 작업을 기다림', '앞 작업이 끝나면 시간이 다시 흘러요.'], 조용: ['30분 넘게 멈춤', 'AI가 다시 일하면 시간이 다시 흘러요.'] }
+  const LOST_MS = 15 * 60000 // 수집이 이만큼 끊기면 그 자리에서 선다(머리의 「N분 전 수집」이 빨개지는 때)
+  function left(key) {
+    const v = get(key), c = h.findChange(key)
+    if (!v || !v.est || v.real || v.lost || !c || ['종료', '버림', '스펙 반영 대기', '검수 대기'].includes(c.stage)) return null
+    const few = v.est.basis === '적음' ? '(자료 적음)' : '', l = v.live
+    if (l && l.end) return null
+    if (!l || c.stage !== '구현 중') return { kind: 'before', text: '예상 약 ' + dur(v.est.mid) + few }
+    const now = Math.min(Date.now(), isFinite(S.info.collectedAt) ? S.info.collectedAt + LOST_MS : Infinity)
+    const worked = l.from ? Math.max(0, now - l.from) / 60000 : l.work, mid = Math.round(v.est.mid), took = Math.floor(worked + 1e-6), past = took - mid, over = past > 0, stop = l.from ? null : PAUSED[l.why] || ['멈춤', '']
+    return { kind: over ? 'over' : 'go', stop, since: l.since, few, part: Math.min(1, Math.max(0, 1 - worked / mid)), past: over ? Math.min(1, past / mid) : 0,
+      say: dur(took) + ' 걸림' + SEP + (over ? dur(past) + ' 넘김' : past ? '약 ' + dur(-past) + ' 남음' : '예상만큼 씀') }
+  }
+  const ringName = (x) => (x.stop ? '멈춤, ' : '') + (x.kind === 'over' ? (x.past < 1 ? '예상 시간을 ' + Math.round(x.past * 100) + '% 넘김' : '예상 시간의 두 배 이상 걸림') : '예상 시간의 ' + Math.round(x.part * 100) + '% 남음')
+  // 링: 남은 만큼 찬 고리. 멈추면 가운데에 두 막대, 넘기면 넘친 만큼 굵은 붉은 띠와 느낌표(예상의 두 배부터는 꽉 참) — 색을 몰라도 모양과 글로 안다
+  function ring(size) {
+    const s = svgEl('svg', { class: 'ef-ring', viewBox: '0 0 36 36', width: size, height: size, role: 'img' })
+    add(s, [svgEl('circle', { class: 'ef-rt', cx: 18, cy: 18, r: 14 }), svgEl('circle', { class: 'ef-ra', cx: 18, cy: 18, r: 14, pathLength: 100, transform: 'rotate(-90 18 18)' }),
+      svgEl('path', { class: 'ef-rp', d: 'M14.5 12.5v11M21.5 12.5v11' }), svgEl('path', { class: 'ef-rx', d: 'M18 10.5v9M18 24.2v.6' })])
+    return s
+  }
+  function paint(n) {
+    const x = left(n.getAttribute('data-ef-left'))
+    n.hidden = !x
+    if (!x) return
+    const g = n.querySelector('.ef-ring'), t = n.querySelector('[data-ef-say]'), big = n.classList.contains('ef-now'), text = x.text || (x.stop && !big ? x.stop[0] + SEP : '') + x.say + (big ? '' : x.few)
+    if (t.textContent !== text) add(clear(t), text.split(SEP).flatMap((w, i, a) => [el('span', { class: 'ef-w', text: w + (i < a.length - 1 ? ' ·' : '') }), i < a.length - 1 ? ' ' : null]).filter(Boolean)) // 좁으면 덩어리째 줄을 바꾼다
+    n.classList.toggle('is-stop', !!x.stop); n.classList.toggle('is-over', x.kind === 'over'); n.classList.toggle('is-before', x.kind === 'before')
+    if (x.kind === 'before') return
+    g.setAttribute('aria-label', ringName(x))
+    g.querySelector('.ef-ra').setAttribute('stroke-dasharray', ((x.kind === 'over' ? Math.max(.03, x.past) : x.part) * 100).toFixed(1) + ' 100')
+    const sub = n.querySelector('[data-ef-sub]')
+    if (sub) add(clear(sub), ['AI가 일한 시간만 넣었어요.' + x.few, x.stop ? [el('br'), x.stop[0], isFinite(x.since) ? [SEP + '멈춘 때 ', el('span', { 'data-t': x.since, text: (h.rel || fmtFull)(x.since) })] : null, SEP + x.stop[1]] : null].flat(2))
+  }
+  const tick = () => document.querySelectorAll('[data-ef-left]').forEach(paint)
+
   /* ── 카드 ── */
   function pill(c) {
     const v = get(c.key)
-    if (!v || !v.est || v.real || ['종료', '버림', '스펙 반영 대기', '검수 대기'].includes(c.stage)) return null
-    return el('span', { class: 'pill ef-pill', 'data-ef-pill': String(v.est.mid), title: 'AI 가 일하는 시간의 예상 · 가운데 ' + dur(v.est.mid) + ' · 답을 기다리는 시간은 넣지 않음' + (v.est.basis === '적음' ? ' · 자료가 적음' : ''), text: '예상 ' + span(v.est) + (v.est.basis === '적음' ? '(자료 적음)' : '') })
+    if (!left(c.key)) return null
+    const n = el('span', { class: 'pill ef-pill', 'data-ef-left': c.key, 'data-ef-pill': String(v.est.mid), title: '처음 예상은 ' + span(v.est) + '이에요. 걸린 시간은 AI가 일한 시간이고, 남은 시간은 완료 시각을 뜻하지 않아요. 답을 기다리거나 보류 중이거나 앞 작업을 기다리는 동안에는 세지 않아요.' }, [ring(22), el('span', { 'data-ef-say': '1' })])
+    paint(n)
+    return n
   }
 
   /* ── 자세히 ── */
@@ -97,7 +143,9 @@ window.CB_EFFORT = function (h) {
     if (lost && !e) return lost
     if (!e && !r) return el('p', { class: 'va-note', 'data-ef-none': '1', text: v.state ? '예상 시간을 내지 못했어요 — ' + v.state + '.' : '예상 시간은 구현 전 확인이 끝나면 나와요.' })
     const inside = e && r && r.min >= e.lo && r.min <= e.hi
-    return el('div', { class: 'ef-top' }, [
+    const x = left(v.key), now = x && x.kind !== 'before' ? el('div', { class: 'ef-now', 'data-ef-left': v.key }, [ring(64), el('div', { class: 'ef-stat' }, [el('span', { class: 'ef-l', text: '걸린 시간 · 남은 시간' }), el('b', { class: 'ef-big num', 'data-ef-say': '1' }), el('span', { class: 'ef-s', 'data-ef-sub': '1' })])]) : null
+    if (now) paint(now)
+    return el('div', { class: 'ef-top' }, [now,
       e ? el('div', { class: 'ef-stat' }, [el('span', { class: 'ef-l', text: '예상' }), el('b', { class: 'ef-big num', 'data-ef-est': '1', text: span(e) }), el('span', { class: 'ef-s', text: '가운데 ' + dur(e.mid) + ' · AI 가 일하는 시간' })]) : null,
       r ? el('div', { class: 'ef-stat' }, [el('span', { class: 'ef-l', text: '실제' }), el('b', { class: 'ef-big num', 'data-ef-real': '1', text: dur(r.min) }),
         el('span', { class: 'ef-s', text: (e ? (inside ? '예상 범위 안' : r.min > e.hi ? '예상보다 오래 걸림' : '예상보다 빨리 끝남') + ' · ' : '') + '답을 기다린 시간 ' + dur(r.wait) })]) : null,
@@ -238,5 +286,5 @@ window.CB_EFFORT = function (h) {
       }))]))
   }
   S.efEdit = {}; S.effort = null; S.effortFit = null; S.effortOf = {}
-  return { COLS, FIT_COLS, norm, normFit, apply, on, get, fitOf, pill, box, refresh, render, words, isToken, reset, draft, say, askPics, dur, form }
+  return { COLS, FIT_COLS, norm, normFit, apply, on, get, fitOf, pill, box, refresh, render, words, isToken, reset, draft, say, askPics, dur, form, tick }
 }

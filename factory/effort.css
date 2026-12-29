@@ -51,3 +51,21 @@
 .ef-help { font-size: 12px; color: var(--ink-2); }
 .ef-left { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
 @media (max-width: 480px) { .ef-parts td.ef-bar { width: 22%; } .ef-big { font-size: 20px; } }
+/* (v1.44 · effort-remaining-ring) 남은 시간과 링 — 남은 만큼 찬 파란 고리 · 멈춤 = 회색 고리와 두 막대 · 넘김 = 넘친 만큼 굵은 붉은 띠와 느낌표 */
+.ef-pill { height: auto; min-height: 20px; white-space: normal; text-align: left; }
+.ef-pill:not(.is-before) { min-height: 26px; border-radius: 13px; }
+.pill .ef-ring { width: 22px; height: 22px; flex: none; margin-left: -5px; }
+.ef-now { flex: 1 0 100%; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ef-now > .ef-ring { flex: none; }
+.ef-now[hidden], .ef-pill[hidden], .is-before .ef-ring { display: none; }
+.ef-ring { fill: none; stroke-width: 5; color: var(--blue); }
+.ef-pill .ef-ring { stroke-width: 6; }
+.ef-rt { stroke: var(--gray-bar); opacity: .35; }
+.ef-ra { stroke: currentColor; transition: stroke-dasharray .6s ease; }
+.ef-rp, .ef-rx { stroke: currentColor; stroke-width: 3.6; display: none; }
+.is-stop .ef-ring { color: var(--ink-2); }
+.is-over .ef-ring { color: var(--crit); }
+.is-over .ef-ra { stroke-width: 8; }
+.ef-w { white-space: nowrap; }
+.is-stop .ef-rp, .is-over:not(.is-stop) .ef-rx { display: inline; }
+.ef-pill.is-over { background: var(--crit-soft); color: var(--ink); }
