@@ -276,6 +276,7 @@
       docsText: str(c.docsText), docsFlags: c.docsFlags || null,
       archivedAt: parseTime(c.archivedAt),
       held: c.held == null ? null : !!c.held, heldAt: parseTime(c.heldAt),
+      returned: parseTime(c.returned && c.returned.at), // 검수 대기에서 피드백을 받아 구현 중으로 돌아간 때 | NaN
       action: c.action && str(c.action.result) ? { kind: str(c.action.kind) || 'accept', result: str(c.action.result), step: str(c.action.step), at: parseTime(c.action.at) } : null,
       planReview: !!c.planReview, approvals: parseApprovals(c.approvals), // (v1.3)
       rejections: parseRejections(c.rejections), // (v1.5)
@@ -456,7 +457,7 @@
     const d = APPR_DOCS.find((x) => !a[x])
     return d ? REVIEW_STAGE[d] : IMPL
   }
-  // 「사건 진행」 칸: 「accept: 진행 중 — CI 기다림」
+  // 「사건 진행」 칸: 「accept: 진행 중 — CI 기다림」 · 「feedback: 피드백 받아 고치는 중 · <시각>」(그동안은 accept 글 대신)
   function parseAction(v) {
     const m = /^\s*([a-z]+)\s*:\s*([\s\S]+)$/.exec(str(v))
     return m ? { kind: m[1], result: m[2].trim() } : str(v) ? { kind: 'accept', result: str(v) } : null
@@ -469,7 +470,7 @@
       return normChange({ key: c.key, repo: c.repo, repoShort: c.repoShort, name: c.name, title: c.title, stage: c.stage, createdAt: c.createdAt,
         updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
-        held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, action: c.action || null, planReview: c.planReview, approvals: c.approvals,
+        held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, returned: c.returned, action: c.returned ? null : c.action || null, planReview: c.planReview, approvals: c.approvals,
         rejections: c.rejections, prompts: c.prompts, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
         type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits, check: c.preflight, prior: c.prior, impactLevel: c.impactLevel })
     }).filter((c) => c.key)
@@ -498,12 +499,12 @@
       const g = (n) => { const j = idx[n]; return j >= 0 && row[j] != null ? String(row[j]) : '' }
       if (!str(g('key'))) return
       const repo = str(g('저장소'))
-      const pr = parsePr(g('PR'), g('PR 상태'), g('CI'), repo)
+      const pr = parsePr(g('PR'), g('PR 상태'), g('CI'), repo), act = parseAction(g('사건 진행')), back = act && act.kind === 'feedback'
       if (pr) { const h = str(g('PR head')); if (/^[0-9a-f]{7,40}$/i.test(h)) pr.head = h.toLowerCase() }
       changes.push(normChange({ key: g('key'), repo, name: g('이름'), title: g('제목'), stage: g('단계'), createdAt: g('만든 때'), updatedAt: g('바뀐 때'),
         worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
-        held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: parseAction(g('사건 진행')),
+        held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: back ? null : act, returned: back ? { at: act.result.split(' · ').pop() } : null,
         planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'), prompts: g('프롬프트'),
         type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림'), check: g('구현 전 확인'), prior: g('기존 설계'), impactLevel: g('영향 수준') }))
     })
@@ -636,6 +637,7 @@
   function stageDesc(c) {
     if (surveying(c)) return surveyFailed(c) ? '앞선 설계를 조사하지 못함 — 작업자가 다시 조사하거나 까닭을 적으면 spec 검토로 올라와요' : '스펙 · 설계를 쓰기 전에 앞선 설계를 조사하는 중 — 끝나면 spec 검토로 올라와요'
     if (colOf(c) === HOLD_COL) return stoppedImpl(c) ? '구현 중에 멈춘 작업 — 재생하면 구현 중으로 돌아가 이어서 해요' : 'PO가 판단을 미뤄 둔 검수 대기 — 바로 Accept 하거나 반려할 수 있고, 보류를 풀면 검수 대기로 돌아가요'
+    if (reworking(c)) return FB_DESC
     const why = failReasons(c)
     return why.length === 2 ? FAIL_BOTH_DESC : why.length ? FAIL_WHY[why[0]].desc : stageOf(c.stage).desc
   }
@@ -657,6 +659,14 @@
   function failLine(c) {
     const why = failReasons(c)
     return why.length ? el('span', { class: 'kc-why', 'data-fail': why.join(' '), title: stageDesc(c), text: failLabel(why) }) : null
+  }
+  // 검수 대기에서 피드백을 받아 구현 중으로 돌아간 카드 — 수집기가 단계를 돌리고(returns.py) 다시 검수를 요청하면 풀린다
+  const FB_DESC = '피드백을 받아 구현 중으로 돌아왔어요 — 작업자가 고친 뒤 다시 검수를 요청하면 검수 대기로 돌아와요'
+  const reworking = (c) => c.stage === IMPL && isFinite(c.returned)
+  function backLine(c, cls) {
+    if (!reworking(c)) return null
+    return el('span', { class: cls + ' fb-back', 'data-returned': c.returned, title: FB_DESC + ' · 피드백 ' + fmtFull(c.returned) }, [
+      el('b', { text: stoppedImpl(c) ? '피드백 받은 뒤 멈춤' : '피드백 받아 고치는 중' }), el('span', { class: 'pl-when', 'data-t': c.returned, 'data-pre': ' ', text: ' ' + rel(c.returned) })])
   }
   function prPill(pr, long) {
     if (!pr || !pr.number) return null
@@ -970,6 +980,7 @@
       el('span', { class: 'kc-title', text: c.title || c.name }),
       IMPACT.reason(c), // (v1.38) 그 수준인 까닭 한 줄
       failLine(c),
+      backLine(c, 'kc-now'),
       planLines(c, 'kc-plan'), // (v1.28) 지금 계획 · 마지막으로 바뀐 것
       nowLine(c, 'kc-now'), // (v1.27) 지금 하는 일(두 줄까지)
       progLine(c, st), // (v1.26)
@@ -1157,6 +1168,7 @@
       el('span', { class: 'lv-main' }, [
         el('span', { class: 'lv-top' }, [IMPACT.signal(c), el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), VALUES.pill(c), EFFORT.pill(c), RULES.pill(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
         el('span', { class: 'lv-title', text: c.title || c.name }),
+        backLine(c, 'lv-now'),
         planLines(c, 'lv-plan'), // (v1.28)
         nowLine(c, 'lv-now'), // (v1.27)
         el('span', { class: 'lv-meta' }, [
@@ -1198,7 +1210,7 @@
       try { navigator.clipboard.writeText(text).then(done, () => { b.textContent = '복사 못 함' }) } catch (x) { b.textContent = '복사 못 함' }
     } }, '복사')
   }
-  const stageHead = (c) => [stageChip(c), el('span', { class: 'd-stage-desc', text: stageDesc(c) })]
+  const stageHead = (c) => [stageChip(c), backLine(c, 'd-back'), el('span', { class: 'd-stage-desc', text: stageDesc(c) })]
   function detail(c) {
     const st = stageOf(c.stage)
     const box = el('div', { class: 'detail', 'data-key': c.key })
@@ -1587,6 +1599,7 @@
     if (c.stage === IMPL) {
       const rej = rejectedDocs(c)
       if (rej.length) return rej.join(' · ') + ' 이(가) 거절돼 작업자가 고치는 중이에요 — 고친 문서를 다시 승인하고 검수 요청이 오면 열려요'
+      if (reworking(c)) return '피드백을 받아 고치는 중이에요(' + fmtFull(c.returned) + ' 피드백) — 작업자가 고친 뒤 다시 검수를 요청하면 Accept 를 누를 수 있어요'
       return c.pr && c.pr.state === 'OPEN' && c.pr.draft ? 'PR 이 아직 초안이에요(구현 중) — 검수 대기가 되면 열려요'
         : '아직 구현 중이에요 — 작업자가 검수 요청을 하면 검수 대기가 되고 그때 열려요. 문서 승인은 위 「문서 승인」에서'
     }
