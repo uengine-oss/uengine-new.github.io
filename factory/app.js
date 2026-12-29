@@ -3472,8 +3472,8 @@
   // (v1.39) 프롬프트와 호출 흐름 — 화면은 prompts.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
   const PROMPTS = window.CB_PROMPTS ? window.CB_PROMPTS({ el, add, clear, loadDocs }) : { parse: () => null, pill: () => null, box: () => null, owns: (d) => /^prompt/.test(d.id) }
   // (v1.43) 예상 시간 · 모델과 생각 깊이 · 화면 시안 — 화면은 effort.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
-  const EFFORT = window.CB_EFFORT ? window.CB_EFFORT({ S, $, el, add, clear, parseTime, fmtFull, svgEl, eventsOf, evStatus, sendWhy, send, contractAtLeast, findChange, openDetail, ended: (c) => stageOf(c.stage).end })
-    : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none }
+  const EFFORT = window.CB_EFFORT ? window.CB_EFFORT({ S, $, el, add, clear, parseTime, fmtFull, rel, svgEl, eventsOf, evStatus, sendWhy, send, contractAtLeast, findChange, openDetail, ended: (c) => stageOf(c.stage).end })
+    : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none, tick: none }
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -4624,6 +4624,7 @@
   function tick() {
     refreshFlow() // 끝을 정한 때가 지난 테두리를 거둔다
     document.querySelectorAll('[data-t]').forEach((n) => { const t = +n.getAttribute('data-t'); if (isFinite(t)) n.textContent = (n.getAttribute('data-pre') || '') + rel(t) })
+    EFFORT.tick() // (v1.44) 남은 시간 · 링 — 카드가 많아도 시계는 이것 하나
     const late = S.asks.filter((a) => askOpen(a) && a.q && a.q.due <= Date.now()).map((a) => a.id).join(' ') // (v1.31) 마감이 지난 물음의 글
     if (late !== (S.lateAsks || '')) { S.lateAsks = late; renderQueues() }
   }
