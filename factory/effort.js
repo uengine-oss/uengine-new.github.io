@@ -172,7 +172,7 @@ window.CB_EFFORT = function (h) {
     const v = get(key) || norm({ key }), c = h.findChange(key), pend = h.eventsOf(key).filter((e) => e.kind === 'effort' && h.evStatus(e) === 'pending').pop(), busy = !!pend || S.sending[key] === 'effort'
     const ended = !c || h.ended(c), why = !h.contractAtLeast(CONTRACT) ? '수집기를 새 판으로 올린 뒤에 바꿀 수 있어요.' : h.sendWhy(['po'])
     add(n, [estimateBox(v), similarBox(v), modelBox(v)])
-    if (v.mock && v.mock.pics.length) n.appendChild(el('div', null, [el('h4', { class: 'ef-h', text: '화면 시안' }), pics(v.mock.pics)]))
+    if (v.mock && v.mock.pics.length) n.appendChild(el('div', null, [el('h4', { class: 'ef-h', text: '화면 시안' }), h.picRow(v.mock.pics, 'mock:' + key)]))
     if (busy) n.appendChild(el('p', { class: 'va-note', 'data-ef-busy': '1' }, [el('span', { class: 'pill wait', text: '처리 중' }), ' 고른 내용을 1분 안에 저장해요.']))
     else if (!ended && why) n.appendChild(el('p', { class: 'va-note', text: '모델과 생각 깊이를 바꿀 수 없어요 — ' + why }))
     else if (!ended && S.efEdit[key]) n.appendChild(editor(key, v))
@@ -198,10 +198,7 @@ window.CB_EFFORT = function (h) {
   }
 
   /* ── 화면 시안 사진 — 승인 요청 카드와 자세히 ── */
-  const thumb = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w
-  const pics = (list) => el('div', { class: 'ef-pics' }, list.map((p) => el('a', { class: 'ef-pic', href: 'https://drive.google.com/file/d/' + encodeURIComponent(p.id) + '/view', target: '_blank', rel: 'noopener', title: p.name + ' — 눌러서 크게' }, [
-    el('img', { src: thumb(p.id, 800), alt: p.name, loading: 'lazy' }), el('span', { text: p.name.replace(/\.\w+$/, '') })])))
-  function askPics(a) { const v = a.change && get(a.change); return v && v.mock && v.mock.ask === a.id && v.mock.pics.length ? pics(v.mock.pics) : null }
+  function askPics(a) { const v = a.change && get(a.change); return v && v.mock && v.mock.ask === a.id && v.mock.pics.length ? h.picRow(v.mock.pics, 'ask:' + a.id) : null }
 
   /* ── 통계: 예상이 얼마나 맞나 ── */
   function fitOf() {

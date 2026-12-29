@@ -299,8 +299,25 @@
   const pgTestKind = (t) => (t.ok ? 'ok' : /^(배경|중단|끝 코드 모름)/.test(t.state) ? 'wait' : 'bad')
   const PG_PILL = { ok: 'good', wait: 'pg-unk', bad: 'bad' }   // 결과를 모르는 시험은 회색(파랑 .wait 는 「기다림」 뜻이라 쓰지 않음)
   const pgFileId = (id) => (/^[A-Za-z0-9_-]{10,}$/.test(str(id)) ? str(id) : '')
-  const pgThumb = (id) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w640'
+  const picSrc = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w
+  const pgThumb = (id) => picSrc(id, 640)
   const pgView = (id) => 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'
+  /* (2026-12-29 image-carousel) 그림 — 링크에 표시(data-pic …)만 하면 pics.js 가 화면 안에서 크게 연다. 그 파일이 없으면 예전처럼 새 탭.
+     그림인지는 형식(mime)이나 파일 이름의 끝으로만 안다. 모르면 지금처럼 드라이브에서 연다 */
+  const PIC_EXT = /\.(png|jpe?g|gif|webp|avif|bmp|svg|heic|heif|tiff?)$/i
+  const picId = (url) => (/^https:\/\/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:[^#\s]*&)?id=)([A-Za-z0-9_-]{10,})/.exec(str(url)) || [])[1] || ''
+  const isPic = (name, mime) => (mime ? /^image\//.test(mime) : PIC_EXT.test(str(name)))
+  function picAttrs(url, name, mime) {
+    const id = isPic(name, mime) ? picId(url) : ''
+    return id ? { 'data-pic': id, 'data-pic-name': name, 'aria-haspopup': 'dialog' } : {}
+  }
+  // 그림 줄 — list = [{ id, name }], group = 함께 넘겨 볼 묶음 이름
+  function picRow(list, group, cls) {
+    return el('div', { class: 'pic-row' + (cls ? ' ' + cls : ''), 'data-pics': group, 'data-warm': '1' }, list.map((p) => el('a', { class: 'pic-c', href: pgView(p.id), target: '_blank', rel: 'noopener noreferrer', title: p.name + ' — 크게 보기', 'data-pic': p.id, 'data-pic-name': p.name, 'aria-haspopup': 'dialog' }, [
+      el('img', { src: picSrc(p.id, 800), alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', draggable: 'false', onerror: (e) => e.currentTarget.parentNode.classList.add('pic-broken') }), el('span', { text: p.name.replace(/\.\w+$/, '') })])))
+  }
+  // 첨부 목록 가르기 → [그림(줄로), 나머지(링크로)]
+  const splitPics = (att) => { const p = att.filter((a) => isPic(a.name, a.mime) && picId(a.url)); return [p.map((a) => ({ id: picId(a.url), name: a.name })), att.filter((a) => !p.includes(a))] }
   // (v1.28 progress-plan-reports) 계획 — 갈래는 수집기가 쓴 정해진 이름(보고 명령의 인자 · 부른 도구)으로만 안다
   const PLAN_KO = { plan: '계획', change: '방향 바꿈', blocked: '막힘', question: '물을 것', list: '할 일 목록', doc: '계획 문서' }
   const PLAN_KEY = Object.fromEntries(Object.entries(PLAN_KO).map(([k, v]) => [v, k]))
@@ -837,17 +854,17 @@
       n > 1 ? el('span', { class: 'kc-vt-more', 'aria-hidden': 'true', text: '+' + (n - 1) }) : null,
     ])
   }
-  // (v1.26) 영상이 없는 카드 — 진행 사진 썸네일(드라이브 · uengine.org 로그인한 브라우저에서만 보임). 누르면 그 사진이 든 첨부 폴더를 드라이브 새 탭에
-  // (Q-1229-05 — 다른 화면 사진도 이어 보게. 자세히의 「첨부 폴더 열기」와 같은 주소) · 폴더 주소가 없으면 그 사진
+  // (v1.26) 영상이 없는 카드 — 진행 사진 썸네일(드라이브 · uengine.org 로그인한 브라우저에서만 보임). 누르면 크게 보기
+  // (image-carousel). 다른 화면 사진이 든 첨부 폴더(Q-1229-05)는 그 안의 「첨부 폴더 열기」로 — 시트에는 대표 사진 한 장만 있다
   function kcProgThumb(c, st) {
     const p = c.progress
     if (!p || !p.thumb || st.end) return null
-    const tip = '진행 사진 ' + (p.thumb.name || '') + (p.media.folder ? ' — 이 사진이 든 폴더를' : ' —') + ' 드라이브 새 탭에서 ' + (p.media.folder ? '열기' : '보기') + '(회사 계정으로 로그인한 브라우저만)'
+    const tip = '진행 사진 ' + (p.thumb.name || '') + ' — 크게 보기(회사 구글 계정으로 로그인한 브라우저에서만 보여요)'
     return el('a', { class: 'kc-vt kc-pt', href: p.media.folder || pgView(p.thumb.id), target: '_blank', rel: 'noopener noreferrer', 'data-kc-progress-thumb': p.thumb.id,
-      title: tip, 'aria-label': c.key + ' — ' + tip }, [
+      'data-pic': p.thumb.id, 'data-pic-name': p.thumb.name || '진행 사진', 'data-pic-folder': p.media.folder || null, 'aria-haspopup': 'dialog', title: tip, 'aria-label': c.key + ' — ' + tip }, [
       el('img', { src: pgThumb(p.thumb.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', referrerpolicy: 'no-referrer',
         onerror: (e) => { e.currentTarget.classList.add('vt-broken'); e.currentTarget.parentNode.classList.add('pt-broken') } }),
-      el('span', { class: 'kc-pt-fallback', 'aria-hidden': 'true', text: '사진 — 드라이브에서 보기' }),
+      el('span', { class: 'kc-pt-fallback', 'aria-hidden': 'true', text: '못 불러왔어요. 눌러 보세요' }),
       el('span', { class: 'kc-vt-label', text: '진행 사진' }),
       p.media.count > 1 ? el('span', { class: 'kc-vt-more', 'aria-hidden': 'true', text: '사진 · 영상 ' + p.media.count }) : null,
     ])
@@ -1238,11 +1255,12 @@
     if (p.uploadError) put('사진 올리기', el('span', { class: 'bad-ink', text: '실패 — ' + p.uploadError + ' (10분 뒤 다시 해 봐요)' }))
     box.appendChild(dl)
     if (p.thumb) {
-      box.appendChild(el('a', { class: 'pg-thumb', href: pgView(p.thumb.id), target: '_blank', rel: 'noopener noreferrer', 'data-pg-thumb': p.thumb.id, title: '드라이브 새 탭에서 보기' }, [
+      box.appendChild(el('a', { class: 'pg-thumb', href: pgView(p.thumb.id), target: '_blank', rel: 'noopener noreferrer', 'data-pg-thumb': p.thumb.id, title: '크게 보기',
+        'data-pic': p.thumb.id, 'data-pic-name': p.thumb.name || '진행 사진', 'data-pic-folder': p.media.folder || null, 'aria-haspopup': 'dialog' }, [
         el('img', { src: pgThumb(p.thumb.id), alt: '진행 사진 ' + (p.thumb.name || ''), loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer',
           onerror: (e) => e.currentTarget.parentNode.classList.add('pt-broken') }),
         el('span', { class: 'pg-thumb-cap mono', text: p.thumb.name || '진행 사진' }),
-        el('span', { class: 'kc-pt-fallback', text: '사진을 불러오지 못했어요 — 회사 계정으로 로그인한 브라우저에서 드라이브로 열어 보세요' }),
+        el('span', { class: 'kc-pt-fallback', text: '못 불러왔어요. 눌러 보세요' }),
       ]))
     }
     if (p.recent.length) {
@@ -1534,7 +1552,9 @@
       const caps = c.stage === '종료' && gh ? specCaps(c) : []
       const dl = el('dl', { class: 'kv prov-kv' })
       const put = (k, v) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', null, v)) }
-      if (att.length) put('요청 첨부', att.map((a) => provLink(a.kind, a.url, a.label, /(^|\.)(drive|docs)\.google\.com$/.test(a.host) ? '구글 드라이브' : a.host)))
+      const [pics, rest] = splitPics(att.map((a) => ({ ...a, name: a.label })))
+      if (pics.length) put('요청 그림', picRow(pics, 'att:' + c.key, 'is-sm'))
+      if (rest.length) put('요청 첨부', rest.map((a) => provLink(a.kind, a.url, a.label, /(^|\.)(drive|docs)\.google\.com$/.test(a.host) ? '구글 드라이브' : a.host)))
       if (r.prs.length) put('PR(기록)', r.prs.map((p) => provLink('pr', p.url, (p.repo === c.repo ? '' : p.repo.split('/')[1] + ' ') + '#' + p.number, p.label && p.label !== 'PR' ? p.label : '')))
       if (r.videos.length) put('영상(기록)', r.videos.map((v) => provLink('video', v.url, v.label || '영상', '유튜브')))
       if (caps.length) put('본 스펙', caps.map((cap) => provLink('spec', 'https://github.com/' + gh + '/blob/HEAD/openspec/specs/' + encodeURIComponent(cap) + '/spec.md', cap, 'openspec/specs')))
@@ -2002,6 +2022,12 @@
   }
 
   /* ── 마크다운(글은 모두 이스케이프 — 원 HTML 은 그대로 글자로 보인다) · Mermaid ── */
+  // 글 속 그림 — 누르면 크게. 드라이브의 보기 주소는 그림이 아니라 화면이라 작은 그림 주소로 바꿔 보인다. 링크 안에 든 그림은 그 링크를 따른다(아래에서 벗김)
+  function picTag(url, alt) {
+    const id = picId(url), a = (o) => Object.entries(o).map(([k, v]) => ' ' + k + '="' + esc(v) + '"').join('')
+    return '<a class="md-pic"' + a({ href: url, target: '_blank', rel: 'noopener noreferrer', [id ? 'data-pic' : 'data-pic-url']: id || url, 'data-pic-name': alt || '그림', 'aria-haspopup': 'dialog' }) + '>' +
+      '<img' + a({ src: id ? picSrc(id, 800) : url, alt, loading: 'lazy', referrerpolicy: 'no-referrer' }) + '></a>'
+  }
   function safeHref(u) { return /^https?:\/\/[^\s"'<>]+$/i.test(u) }
   function inline(s) {
     const keep = []
@@ -2009,9 +2035,10 @@
     s = String(s)
     s = s.replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, (_, t, code) => put('<code>' + esc(code.replace(/^ ([\s\S]*) $/, '$1')) + '</code>'))
     s = s.replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, (_, alt, url) => safeHref(url)
-      ? put('<img src="' + esc(url) + '" alt="' + esc(alt) + '" loading="lazy" referrerpolicy="no-referrer">') : put('<span class="faint">[그림' + (alt ? ': ' + esc(alt) : '') + ']</span>'))
+      ? put(picTag(url, alt)) : put('<span class="faint">[그림' + (alt ? ': ' + esc(alt) : '') + ']</span>'))
     s = s.replace(/\[([^\]]+)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, (_, text, url) => safeHref(url)
-      ? put('<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">') + text + put('</a>')
+      ? put('<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"' + Object.entries(picAttrs(url, text)).map(([k, v]) => ' ' + k + '="' + esc(v) + '"').join('') + '>') +
+        text.replace(/\u0000(\d+)\u0000/g, (t, n) => { const m = /^<a class="md-pic"[^>]*>(<img [^>]*>)<\/a>$/.exec(keep[n]); if (m) keep[n] = m[1]; return t }) + put('</a>')
       : put('<span class="rel-link" title="' + esc(url) + '">') + text + put('</span>'))
     s = s.replace(/https?:\/\/[^\s<>"'`\u0000]*[^\s<>"'`\u0000.,;:!?)\]」』>]/g, (u) => put('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u) + '</a>'))
     s = esc(s)
@@ -2622,7 +2649,9 @@
     put('보낸 사람', el('span', { title: e.who, text: whoName(e.who) }))
     put('보낸 때', fmtFull(e.at) + ' · ' + rel(e.at))
     if (keys) put('만든 change', keys.map((k) => el('span', { class: 'pill key', 'data-made-key': k, text: k })))
-    if (p.att.length) put('첨부', el('ul', { class: 'rq-att' }, p.att.map((a) => el('li', null, a.kind === 'audio' ? [voicePill(a), ' ' + a.name] : safeHref(a.url) ? el('a', { class: 'lnk', href: a.url, target: '_blank', rel: 'noopener noreferrer', text: a.name }) : a.name))))
+    const [pics, rest] = splitPics(p.att)
+    if (pics.length) put('그림', picRow(pics, 'rq:' + c.key, 'is-sm'))
+    if (rest.length) put('첨부', el('ul', { class: 'rq-att' }, rest.map((a) => el('li', null, a.kind === 'audio' ? [voicePill(a), ' ' + a.name] : safeHref(a.url) ? el('a', { class: 'lnk', href: a.url, target: '_blank', rel: 'noopener noreferrer', text: a.name }) : a.name))))
     return el('div', { class: 'detail rq-detail', 'data-rq-id': c.key }, [
       el('div', { class: 'd-stage' }, [stageChip(c), rqPills(c, true), el('span', { class: 'd-stage-desc', text: rqSub(c) })]),
       secTitle('요청'),
@@ -2746,7 +2775,7 @@
     if (q.follow) put('앞 작업', go(q.follow))
     if (c.next) put('이어서 요청', go(c.next))
     if (q.change) put('관련 change', findChange(q.change) ? el('button', { type: 'button', class: 'pill key on', onclick: (e) => openDetail(q.change, e.currentTarget) }, q.change) : q.change)
-    if (links.length) put('관련', links.map((l, i) => [i ? ' · ' : '', safeHref(l.url) ? el('a', { class: 'lnk', href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.text || l.ctx || l.url }) : l.url]))
+    if (links.length) put('관련', links.map((l, i) => [i ? ' · ' : '', safeHref(l.url) ? el('a', { class: 'lnk', ...picAttrs(l.url, l.text || l.ctx), href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.text || l.ctx || l.url }) : l.url]))
     return el('div', { class: 'detail tk-detail', 'data-tk-detail': c.key }, [
       askBox(c, 'wait'),
       el('div', { class: 'd-stage' }, [stageChip(c), tkPills(c)]),
@@ -3059,13 +3088,24 @@
     return '--p:' + p.toFixed(2) + '%;--q:' + q.toFixed(2) + '%'
   }
   function forgetUp(f) { if (f && SRC && SRC.forgetUpload && (f.file || f.upKey)) SRC.forgetUpload(f.upKey || f.file) }
+  // (image-carousel) 붙인 그림 — 이 기기의 파일을 바로 보이고(<img> 로만 · 새 탭으로 여는 길은 두지 않음), 빼거나 비우면 주소를 놓는다
+  const nrUrls = new Map()
+  function nrPic(f) {
+    if (!f.file || !isPic(f.name, f.mime)) return null
+    if (!nrUrls.has(f.id)) nrUrls.set(f.id, URL.createObjectURL(f.file))
+    const url = nrUrls.get(f.id)
+    return el('button', { type: 'button', class: 'nr-pic', 'data-pic-url': url, 'data-pic-name': f.name, 'aria-haspopup': 'dialog', 'aria-label': f.name + ' 크게 보기', title: '크게 보기' },
+      [el('img', { src: url, alt: '', draggable: 'false', onerror: (e) => e.currentTarget.parentNode.remove() })])
+  }
   function renderNrFiles() {
+    for (const [id, url] of nrUrls) if (!NR.files.some((f) => f.id === id)) { URL.revokeObjectURL(url); nrUrls.delete(id) }
     const ul = clear($('nrFiles'))
     ul.hidden = !NR.files.length
     NR.files.forEach((f) => {
       const st = upState(f)
       ul.appendChild(el('li', { 'data-file': f.name, 'data-state': f.state, 'data-sent': f.state === 'up' || f.sent ? String(Math.min(f.sent || 0, f.size)) : null, 'data-wait': f.state === 'up' && f.wait ? '1' : null,
         'data-pasted': f.pasted ? '1' : null, class: f.fresh ? 'fresh' : null, style: upBar(f) }, [
+        nrPic(f) || el('span'),
         el('span', { class: 'nr-fname', text: f.name, title: f.name }),
         el('span', { class: 'nr-fsize faint', text: fmtSize(f.size) }),
         el('span', { class: 'nr-fst ' + f.state, text: st, title: upTitle(f, st) }),
@@ -3472,8 +3512,10 @@
   // (v1.39) 프롬프트와 호출 흐름 — 화면은 prompts.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
   const PROMPTS = window.CB_PROMPTS ? window.CB_PROMPTS({ el, add, clear, loadDocs }) : { parse: () => null, pill: () => null, box: () => null, owns: (d) => /^prompt/.test(d.id) }
   // (v1.43) 예상 시간 · 모델과 생각 깊이 · 화면 시안 — 화면은 effort.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
-  const EFFORT = window.CB_EFFORT ? window.CB_EFFORT({ S, $, el, add, clear, parseTime, fmtFull, rel, svgEl, eventsOf, evStatus, sendWhy, send, contractAtLeast, findChange, openDetail, ended: (c) => stageOf(c.stage).end })
+  const EFFORT = window.CB_EFFORT ? window.CB_EFFORT({ S, $, el, add, clear, parseTime, fmtFull, rel, svgEl, eventsOf, evStatus, sendWhy, send, contractAtLeast, findChange, openDetail, picRow, ended: (c) => stageOf(c.stage).end })
     : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none, tick: none }
+  // (2026-12-29 image-carousel) 그림 크게 보기 — 화면은 pics.js. 그 파일을 아직 내주지 않는 곳에서는 그림이 예전처럼 새 탭으로 열린다
+  const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -7163,7 +7205,7 @@
   // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
   const VIEW = { render, applyView, colOf, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { ui: VIEW, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { ui: VIEW, pics: PICS, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)
