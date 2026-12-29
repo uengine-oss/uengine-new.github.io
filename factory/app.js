@@ -40,7 +40,7 @@
     { name: 'design 검토', cls: 'st-gate', desc: '계획 검토 — 아키텍트의 design 승인 · 거절을 기다림', review: 'design' },
     { name: '구현 중', cls: 'st-work', desc: '구현하는 중 — PR 이 초안이거나, PR 없는 change 가 아직 검수 요청 전' }, // (v1.5) v1.4 「작업 중」
     { name: '검수 대기', cls: 'st-review', desc: '열린 PR(초안 아님) 또는 PR 없는 change 의 검수 요청 — Accept 는 이 단계와 병합 실패에서' }, // (v1.3) record.md 「- 검수 요청 · <시각>」
-    { name: '판단 보류', cls: 'st-hold', desc: 'PO 가 판단을 미뤄 둔 검수 대기 — 바로 Accept 하거나 반려할 수 있고, 보류를 풀면 검수 대기로 돌아감' }, // (v1.41) 화면에만 있는 열 — colOf
+    { name: '판단 보류', cls: 'st-hold', desc: 'PO 가 멈추거나 미뤄 둔 작업 — 구현 중이던 작업은 재생하면 이어서 하고, 검수 대기였던 작업은 바로 Accept · 반려 가능' }, // (v1.41) 화면에만 있는 열 — colOf
     { name: '병합 실패', cls: 'st-fail', desc: '열린 PR 이 충돌하거나 필수 CI 가 실패 — Accept 하면 풀린 뒤 이어서 병합' },
     { name: '스펙 반영 대기', cls: 'st-spec', desc: 'PR 병합됨 — archive(스펙 반영)를 기다림' },
     { name: '종료', cls: 'st-done', desc: 'archive 끝 — 30일 동안 보임', end: true },
@@ -50,6 +50,7 @@
   const skey = (s) => String(s == null ? '' : s).replace(/\s+/g, '')
   STAGES.forEach((s, i) => { s.i = i; STAGE_BY[skey(s.name)] = s })
   const IMPL = '구현 중', REVIEW = '검수 대기', HOLD_COL = '판단 보류'
+  const HOLD_FROM = [IMPL, REVIEW] // 보류하면 「판단 보류」 열로 옮겨 보이는 단계(Q-1229-06 — 구현 중 더함). 다른 단계의 보류는 제 열에
   const REVIEW_STAGE = { proposal: 'proposal 검토', spec: 'spec 검토', design: 'design 검토' }
   // (v1.5 호환) v1.4 수집기가 쓴 이름: 「작업 중」 = 「구현 중」, 「계획 검토」 = 승인 칸으로 차례 문서의 검토 단계(legacyStage)
   const STAGE_ALIAS = { [skey('작업 중')]: IMPL }
@@ -555,8 +556,8 @@
     if (S.view === 'stats' && S.readOk && !statsOn()) { S.view = 'board'; applyView() } // (v1.13) 옛 수집기 시트 — 통계 보기 없음
     fillStatsFilters()
     IMPACT.fill() // (v1.38) 통계 탭과 상관없이
-    const list = visible(), reqs = visibleReqs()
-    S.rqSig = reqSig(); S.holdSig = holdSig()
+    const list = visible(), reqs = visibleReqs().concat(visibleTasks())
+    S.rqSig = reqSig(); S.tkSig = taskSig(); S.holdSig = holdSig()
     $('clearFilter').hidden = !(S.only || S.repo || S.q || S.requester || S.type || S.level || S.period !== 'all')
     renderKpis(list)
     if (S.view === 'list') renderList(list.concat(reqs)); else if (S.view === 'stats') renderStats(); else renderBoard(list.concat(reqs))
@@ -569,6 +570,7 @@
     if (!S.readOk) return
     const open = list.filter((c) => !stageOf(c.stage).end)
     const n = (st) => list.filter((c) => colOf(c) === st).length
+    const nHeld = (st) => list.filter((c) => colOf(c) === HOLD_COL && c.stage === st).length // 판단 보류 — 어느 단계에서 왔는지
     const dirty = list.filter((c) => c.dirty > 0), ahead = list.filter((c) => c.ahead > 0)
     const today = list.filter((c) => isFinite(c.updatedAt) && dayOf(c.updatedAt) === dayOf(Date.now()))
     const last = list.reduce((m, c) => Math.max(m, c.updatedAt || 0), 0)
@@ -584,9 +586,9 @@
     const nWait = (st) => gate.filter((c) => c.stage === st).length, nSurvey = list.filter(surveying).length
     const gateSub = STAGES.filter((s) => s.review && nWait(s.name)).map((s) => s.name.replace(' 검토', '') + ' ' + nWait(s.name)).concat(nSurvey ? ['조사 중 ' + nSurvey] : []).join(' · ')
     add(box, [
-      tile({ id: 'open', hero: true, label: '열린 change', value: open.length, sub: '구현 중 ' + n(IMPL) + ' · 종료 ' + n('종료') + ' · 버림 ' + n('버림') + '(끝난 것은 30일 동안 보임)' }),
+      tile({ id: 'open', hero: true, label: '열린 change', value: open.length, sub: '구현 중 ' + n(IMPL) + (nHeld(IMPL) ? ' · 멈춤 ' + nHeld(IMPL) : '') + ' · 종료 ' + n('종료') + ' · 버림 ' + n('버림') + '(끝난 것은 30일 동안 보임)' }),
       tile({ id: 'gate', cls: 'st-gate', dot: true, label: '승인 기다림', value: gate.length, sub: gateSub || '접수 · proposal · spec · design 검토', go: toList('@gate') }),
-      tile({ id: 'review', cls: 'st-review', dot: true, label: '검수 대기', value: n('검수 대기'), sub: n(HOLD_COL) ? 'Accept 기다림 · 판단 보류 ' + n(HOLD_COL) + ' 따로' : 'Accept 기다림 — 열린 PR · 검수 요청한 change', go: toList('검수 대기') }),
+      tile({ id: 'review', cls: 'st-review', dot: true, label: '검수 대기', value: n('검수 대기'), sub: nHeld(REVIEW) ? 'Accept 기다림 · 판단 보류 ' + nHeld(REVIEW) + ' 따로' : 'Accept 기다림 — 열린 PR · 검수 요청한 change', go: toList('검수 대기') }),
       tile({ id: 'fail', cls: 'st-fail', dot: true, label: '병합 실패', value: n('병합 실패'), alert: n('병합 실패') > 0, sub: failSummary(list).text, go: toList('병합 실패') }),
       tile({ id: 'dirty', label: '미커밋 있음', value: dirty.length, sub: '안 올린 커밋 있는 곳 ' + ahead.length, go: toList('@dirty') }),
       tile({ id: 'today', label: '오늘 바뀐 것', value: today.length, sub: last ? '마지막 ' + rel(last) : '' }),
@@ -614,7 +616,7 @@
   const awaits = (c) => isReviewStage(c.stage) && !surveying(c) // 「승인 기다림」 — 요약 수 · 목록이 함께 쓴다
   function stageDesc(c) {
     if (surveying(c)) return surveyFailed(c) ? '앞선 설계를 조사하지 못함 — 작업자가 다시 조사하거나 까닭을 적으면 spec 검토로 올라와요' : '스펙 · 설계를 쓰기 전에 앞선 설계를 조사하는 중 — 끝나면 spec 검토로 올라와요'
-    if (colOf(c) === HOLD_COL) return stageOf(HOLD_COL).desc
+    if (colOf(c) === HOLD_COL) return stoppedImpl(c) ? '구현 중에 멈춘 작업 — 재생하면 구현 중으로 돌아가 이어서 해요' : 'PO가 판단을 미뤄 둔 검수 대기 — 바로 Accept 하거나 반려할 수 있고, 보류를 풀면 검수 대기로 돌아가요'
     const why = failReasons(c)
     return why.length === 2 ? FAIL_BOTH_DESC : why.length ? FAIL_WHY[why[0]].desc : stageOf(c.stage).desc
   }
@@ -726,15 +728,17 @@
     if (last && evStatus(last) === 'pending') h = last.kind === 'hold'
     return h
   }
-  /* (v1.41) 판단 보류 — 검수 대기에서 PO 가 「보류」를 누른 것. 단계는 「검수 대기」 그대로고(수집기 · 시트 · 통계도 그대로) 화면의 열만 다르다.
+  /* (v1.41) 판단 보류 — 검수 대기에서 「보류」, 구현 중에서 「멈춤」을 누른 것(HOLD_FROM). 단계는 그대로고(수집기 · 시트 · 통계도 그대로) 화면의 열만 다르다.
      다른 단계의 보류는 제 열에 「보류」 표시로 남는다. */
-  function colOf(c) { return c.stage === REVIEW && !c.rq && isHeld(c) ? HOLD_COL : c.stage }
-  const holdSig = () => S.changes.filter((c) => colOf(c) === HOLD_COL).map((c) => c.key).join(' ')
+  function colOf(c) { return HOLD_FROM.includes(c.stage) && !c.rq && !c.tk && isHeld(c) ? HOLD_COL : c.stage }
+  const stoppedImpl = (c) => c.stage === IMPL && colOf(c) === HOLD_COL // 구현 중에 멈춘 것 — Accept 없이 「재생」만
+  const holdSig = () => S.changes.filter(isHeld).map((c) => c.key).join(' ')
   const heldAccept = () => contractAtLeast('1.41') // 옛 수집기는 보류 중 Accept 를 거절하고, 반려해도 보류를 풀지 않는다
   function pendingOf(c, kind) { return eventsOf(c.key).some((e) => busyStatus(evStatus(e)) && (!kind || e.kind === kind)) }
   function acceptBusy(c) { return pendingOf(c, 'accept') || !!(c.action && c.action.kind === 'accept' && resultClass(c.action.result) === 'progress') }
   // (v1.41) 검수 대기에서 보내는 피드백은 화면에서 「반려」라 부른다(사건은 같은 feedback)
-  const kindName = (c, kind) => (kind === 'feedback' && c && c.stage === REVIEW ? '반려' : KIND_KO[kind] || kind)
+  const kindName = (c, kind) => (kind === 'feedback' && c && c.stage === REVIEW ? '반려' : c && c.stage === IMPL && IMPL_KO[kind] || KIND_KO[kind] || kind)
+  const IMPL_KO = { hold: '멈춤', unhold: '재생' } // 구현 중에서 부르는 이름(사건은 같은 hold · unhold)
   function evLabel(e) {
     return evStatus(e) === 'pending' ? '처리 중 · ' + kindName(findChange(e.key), e.kind) : e.result || (KIND_KO[e.kind] || e.kind) + ' 처리됨'
   }
@@ -761,7 +765,8 @@
         out.push(el('span', { class: 'pill ev ' + pillCls(st), 'data-ev': st, 'data-ev-kind': other.kind, title: evTitle(other), text: cut(evLabel(other), 26) }))
       }
     }
-    if (held && colOf(c) !== HOLD_COL) out.push(el('span', { class: 'pill held', 'data-held': '1', title: '보류 중' + (isFinite(c.heldAt) ? '(' + fmtFull(c.heldAt) + '부터)' : '') + ' — 「보류 풀기」 전까지 Accept 를 받지 않아요', text: '보류' }))
+    if (colOf(c) === HOLD_COL) out.push(el('span', { class: 'pill held', 'data-held-from': c.stage, title: stageDesc(c) + (isFinite(c.heldAt) ? ' · ' + fmtFull(c.heldAt) + '부터' : ''), text: c.stage === IMPL ? '구현 중에서 멈춤' : '검수 대기에서 보류' }))
+    else if (held) out.push(el('span', { class: 'pill held', 'data-held': '1', title: '보류 중' + (isFinite(c.heldAt) ? '(' + fmtFull(c.heldAt) + '부터)' : '') + ' — 「보류 풀기」 전까지 Accept 를 받지 않아요', text: '보류' }))
     return out
   }
   function evSlot(c) { return el('span', { class: 'ev-slot', 'data-ev-key': c.key }, evPills(c)) }
@@ -774,7 +779,7 @@
   function renderBoard(list) {
     const host = clear($('board'))
     if (!S.readOk) { host.appendChild(el('div', { class: 'state-msg', style: 'grid-column:1/-1', text: '데이터를 아직 읽지 못했습니다.' })); return }
-    if (!list.length) { host.appendChild(emptyMsg('div', S.changes.length + reqItems().length > 0)); return }
+    if (!list.length) { host.appendChild(emptyMsg('div', S.changes.length + reqItems().length + taskItems().length > 0)); return }
     const cols = S.only ? STAGES.filter((x) => S.only.includes(x.name)) : STAGES.slice()
     list.forEach((c) => { const st = stageOf(c.stage); if (st.unknown && !cols.some((x) => x.name === st.name)) cols.push(st) })
     // (v1.5) 열 열 개 — 카드가 있는 열은 넓게, 빈 열은 좁게(너비는 CSS 변수 · 좁은 화면 규칙). 넘치면 보드를 옆으로 민다
@@ -789,9 +794,10 @@
       const shown = S.kbAll[st.name] || items.length <= KB_LIMIT + 2 ? items : items.slice(0, KB_LIMIT)
       shown.forEach((c) => {
         if (c.rq) { ul.appendChild(el('li', { class: 'kb-li', 'data-flow-key': c.key }, [rqCard(c, st)])); return } // (v1.40) change 가 되기 전의 새 요청
+        if (c.tk) { ul.appendChild(el('li', { class: 'kb-li', 'data-flow-key': c.key }, [tkCard(c, st), tkActs(c), askSlot(c)])); return } // 단순 작업(Q-)
         // (v1.9) 종료 카드 아래 홍보 단추 · (2026-12-25) 영상이 있으면 카드 위에 대표 영상 썸네일
         const vt = kcThumb(c, st) || kcProgThumb(c, st) // (v1.26) 영상이 없으면 진행 사진(가장 최근 올린 한 장)
-        ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : ''), 'data-flow-key': c.key }, [vt, kcCard(c, st), c.stage === REVIEW ? rvRow(c) : null, askSlot(c), ansSlot(c), waitLines(c), c.stage === '종료' ? mkRow(c) : null]))
+        ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : ''), 'data-flow-key': c.key }, [vt, kcCard(c, st), HOLD_FROM.includes(c.stage) ? rvRow(c) : null, askSlot(c), ansSlot(c), waitLines(c), c.stage === '종료' ? mkRow(c) : null]))
       })
       if (shown.length < items.length) {
         ul.appendChild(el('li', { class: 'kb-more-li' }, [el('button', { type: 'button', class: 'kb-more', 'data-more': st.name,
@@ -829,12 +835,13 @@
       n > 1 ? el('span', { class: 'kc-vt-more', 'aria-hidden': 'true', text: '+' + (n - 1) }) : null,
     ])
   }
-  // (v1.26) 영상이 없는 카드 — 진행 사진 썸네일(드라이브 · uengine.org 로그인한 브라우저에서만 보임). 누르면 그 사진을 드라이브 새 탭에
+  // (v1.26) 영상이 없는 카드 — 진행 사진 썸네일(드라이브 · uengine.org 로그인한 브라우저에서만 보임). 누르면 그 사진이 든 첨부 폴더를 드라이브 새 탭에
+  // (Q-1229-05 — 다른 화면 사진도 이어 보게. 자세히의 「첨부 폴더 열기」와 같은 주소) · 폴더 주소가 없으면 그 사진
   function kcProgThumb(c, st) {
     const p = c.progress
     if (!p || !p.thumb || st.end) return null
-    const tip = '진행 사진 ' + (p.thumb.name || '') + ' — 드라이브 새 탭에서 보기(회사 계정으로 로그인한 브라우저만)'
-    return el('a', { class: 'kc-vt kc-pt', href: pgView(p.thumb.id), target: '_blank', rel: 'noopener noreferrer', 'data-kc-progress-thumb': p.thumb.id,
+    const tip = '진행 사진 ' + (p.thumb.name || '') + (p.media.folder ? ' — 이 사진이 든 폴더를' : ' —') + ' 드라이브 새 탭에서 ' + (p.media.folder ? '열기' : '보기') + '(회사 계정으로 로그인한 브라우저만)'
+    return el('a', { class: 'kc-vt kc-pt', href: p.media.folder || pgView(p.thumb.id), target: '_blank', rel: 'noopener noreferrer', 'data-kc-progress-thumb': p.thumb.id,
       title: tip, 'aria-label': c.key + ' — ' + tip }, [
       el('img', { src: pgThumb(p.thumb.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', referrerpolicy: 'no-referrer',
         onerror: (e) => { e.currentTarget.classList.add('vt-broken'); e.currentTarget.parentNode.classList.add('pt-broken') } }),
@@ -850,7 +857,7 @@
     if (!p || stageOf(c.stage).end) return null
     const live = Date.now() - p.lastAt < p.staleMin * 60000
     if (c.stage !== '구현 중' && !live) return null
-    if (waiting(c) && !p.now && !live) return null // (v1.30) 기다리느라 조용한 것 — 「진행 기록 없음」이라 하지 않는다
+    if (quiet(c) && !p.now && !live) return null // (v1.30) 기다리느라 조용한 것 — 「진행 기록 없음」이라 하지 않는다
     if (p.now) return { kind: 'now', label: !p.stale ? '지금' : waiting(c) ? '기다리기 전' : '멈추기 전', text: p.now.text, at: p.now.at, agent: p.now.agent }
     if (p.commit) return { kind: 'commit', label: '마지막 커밋', text: p.commit.subject, at: p.commit.at, agent: '' }
     if (p.recent[0]) return { kind: 'recent', label: '최근', text: p.recent[0].text, at: p.lastAt, agent: p.recent[0].agent }
@@ -880,7 +887,7 @@
     const left = q.left ? '남은 할 일 ' + (q.left.total - q.left.done) + '개 — ' + q.left.next : ''
     if (q.now) out.push(line(q.now.kind, PLAN_KO[q.now.kind], turnedAfter(q) + q.now.text + (q.now.kind === 'change' && q.now.why ? ' — ' + q.now.why : ''), PLAN_KO[q.now.kind] + ' — ' + q.now.text + (q.now.why ? ' · 까닭: ' + q.now.why : '') + ' · ' + fmtFull(q.now.at)))
     else if (q.state === 'missing') {
-      if (!waiting(c)) out.push(line('missing', '계획 보고 없음', '부터 일하는 중' + (left ? ' · ' + left : ''), '일을 시작한 지 오래됐는데(첫 움직임 ' + fmtFull(q.since) + ') 에이전트가 계획을 알리지 않았어요' + (left ? ' · ' + q.left.from + ' ' + q.left.done + '/' + q.left.total + ' · ' + q.left.next : ''),
+      if (!quiet(c)) out.push(line('missing', '계획 보고 없음', '부터 일하는 중' + (left ? ' · ' + left : ''), '일을 시작한 지 오래됐는데(첫 움직임 ' + fmtFull(q.since) + ') 에이전트가 계획을 알리지 않았어요' + (left ? ' · ' + q.left.from + ' ' + q.left.done + '/' + q.left.total + ' · ' + q.left.next : ''),
         el('span', { 'data-t': q.since, 'data-pre': ' ', text: ' ' + rel(q.since) })))
     } else if (q.state === 'early') out.push(line('early', '계획 보고 전', left, '방금 시작했어요 — 첫 움직임 ' + fmtFull(q.since)))
     else if (left) out.push(line('left', '할 일', left, q.left.from + ' ' + q.left.done + '/' + q.left.total + ' · ' + q.left.next))
@@ -898,7 +905,7 @@
     const q = c.progress.plan
     if (!q) return null
     const box = el('div', { class: 'pg-plan', 'data-plan-box': q.state || 'none' })
-    if ((q.state === 'missing' && !waiting(c)) || q.state === 'early') { // (v1.30) 기다리는 중이면 재촉하지 않는다
+    if ((q.state === 'missing' && !quiet(c)) || q.state === 'early') { // (v1.30) 기다리는 중이면 재촉하지 않는다
       box.appendChild(el('p', { class: 'pl-none ' + q.state }, [el('b', { text: q.state === 'missing' ? '계획 보고 없음' : '계획 보고 전' }),
         q.state === 'missing' ? ' — 에이전트가 계획을 알리지 않은 채 일하고 있어요(첫 움직임 ' : ' — 방금 시작했어요(첫 움직임 ',
         el('span', { 'data-t': q.since, 'data-pre': '', text: rel(q.since) }), '). ', q.state === 'missing' ? '계획이 없다는 뜻이 아니라 보고가 빠진 것이에요.' : '']))
@@ -927,11 +934,11 @@
     const t = p.test && pgTestKind(p.test) !== 'wait' ? p.test : null
     const live = isFinite(p.lastAt), at = live ? p.lastAt : p.commit ? p.commit.at : NaN // 훅 기록이 없으면 마지막 커밋 때
     if (!isFinite(at)) return null
-    return el('span', { class: 'kc-prog' + (p.stale && !waiting(c) ? ' stale' : ''), 'data-progress': p.stale ? 'stale' : live ? 'live' : 'commit',
+    return el('span', { class: 'kc-prog' + (p.stale && !quiet(c) ? ' stale' : ''), 'data-progress': p.stale ? 'stale' : live ? 'live' : 'commit',
       title: live ? '진행(훅) — 마지막 움직임 ' + fmtFull(p.lastAt) + (p.stale ? ' · ' + p.staleMin + '분 넘게 움직임 없음' : '') : '훅 기록 없음 — 마지막 커밋 ' + fmtFull(at) }, [
       el('b', { class: 'kc-prog-k', text: live ? '진행' : '커밋' }),
       el('span', { class: 'kc-prog-when', 'data-t': at, text: rel(at) }),
-      p.stale && !waiting(c) ? el('span', { class: 'pill bad', 'data-stale': '1', text: '멈춘 듯' }) : null, // (v1.30) 기다리는 중이면 멈춘 것이 맞다
+      p.stale && !quiet(c) ? el('span', { class: 'pill bad', 'data-stale': '1', text: '멈춘 듯' }) : null, // (v1.30) 기다리는 중이면 멈춘 것이 맞다
       t ? el('span', { class: 'pill ' + PG_PILL[pgTestKind(t)], 'data-test': pgTestKind(t), title: '마지막 시험 ' + t.cmd + ' · ' + t.state,
         text: '시험 ' + (t.ok ? '통과' : t.state.replace(/\(끝 코드 (\d+)\)/, ' $1')) }) : null,
       p.media.count ? el('span', { class: 'kc-prog-media', 'data-media': String(p.media.count), text: '사진 · 영상 ' + p.media.count }) : null,
@@ -1011,6 +1018,7 @@
   }
   const waitsOf = (c) => (stageOf(c.stage).end ? [] : c.waits.filter((w) => w.mode === 'wait'))
   const waiting = (c) => waitsOf(c).length > 0
+  const quiet = (c) => waiting(c) || isHeld(c) // 기다리거나 보류해 조용한 것이 맞는 change — 「멈춘 듯」 · 「계획 보고 없음」이라 재촉하지 않는다
   const waitersOf = (key) => S.changes.filter((c) => waitsOf(c).some((w) => w.on === key))
   const titleOf = (key) => { const c = findChange(key); return (c && (c.title || c.name)) || key }
   const waitPhrase = (w, n) => cut(titleOf(w.on), n || 60) + '의 ' + UNTIL_KO[w.until] + '을 기다림'
@@ -1103,7 +1111,7 @@
     const counts = {}
     list.forEach((c) => { const k = colOf(c); counts[k] = (counts[k] || 0) + 1 })
     const nDirty = list.filter((c) => c.dirty > 0).length
-    const nGate = list.filter((c) => !c.rq && awaits(c)).length
+    const nGate = list.filter((c) => !c.rq && !c.tk && awaits(c)).length
     const opts = [['', '전체', list.length, '']]
     if (nGate > 1 || S.lvStage === '@gate') opts.push(['@gate', '승인 기다림', nGate, 'st-gate']) // (v1.5) 요약 카드에서 오는 묶음
     opts.push(...STAGES.filter((s) => counts[s.name] || S.lvStage === s.name).map((s) => [s.name, s.name, counts[s.name] || 0, s.cls]))
@@ -1112,19 +1120,19 @@
     opts.forEach((o) => chips.appendChild(el('button', { type: 'button', class: 'lv-chip ' + o[3], 'aria-pressed': String(S.lvStage === o[0]), 'data-stage': o[0] },
       [o[3] ? el('i', { class: 'dot' }) : null, o[1] + ' ', el('b', { class: 'num', text: String(o[2]) })])))
     chips.scrollLeft = keep
-    const shown = lvSorted(list.filter((c) => !S.lvStage || (S.lvStage === '@dirty' ? c.dirty > 0 : S.lvStage === '@gate' ? !c.rq && awaits(c) : colOf(c) === S.lvStage)))
-    const total = S.changes.length + reqItems().length
+    const shown = lvSorted(list.filter((c) => !S.lvStage || (S.lvStage === '@dirty' ? c.dirty > 0 : S.lvStage === '@gate' ? !c.rq && !c.tk && awaits(c) : colOf(c) === S.lvStage)))
+    const total = S.changes.length + reqItems().length + taskItems().length
     const sortName = (LIST_SORTS.concat([IMPACT.SORT]).find((o) => o[0] === S.lvSort) || LIST_SORTS[0])[1]
     $('lvSum').textContent = S.readOk ? (shown.length === total ? shown.length + '건' : total + '건 중 ' + shown.length + '건') + ' · ' + sortName : ''
     const ul = clear($('lvList'))
     if (!S.readOk) { ul.appendChild(el('li', { class: 'state-msg', text: '데이터를 아직 읽지 못했습니다.' })); return }
     if (!shown.length) { ul.appendChild(emptyMsg('li', total > 0)); return }
-    shown.forEach((c) => ul.appendChild(c.rq ? rqRow(c) : lvCard(c)))
+    shown.forEach((c) => ul.appendChild(c.rq ? rqRow(c) : c.tk ? tkListRow(c) : lvCard(c)))
   }
   function lvCard(c) {
     const open = !!S.lvOpen[c.key]
     const bodyId = 'lv-' + c.key.replace(/[^A-Za-z0-9_-]/g, '_')
-    const st = stageOf(colOf(c)), stale = !!(c.progress && c.progress.stale) && !waiting(c) // (v1.30) 기다리는 중이면 「멈춘 듯」 아님
+    const st = stageOf(colOf(c)), stale = !!(c.progress && c.progress.stale) && !quiet(c) // (v1.30) 기다리는 중이면 「멈춘 듯」 아님
     const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': bodyId }, [
       el('span', { class: 'lv-main' }, [
         el('span', { class: 'lv-top' }, [IMPACT.signal(c), el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), VALUES.pill(c), RULES.pill(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
@@ -1215,7 +1223,7 @@
       el('span', { class: 'faint small', 'data-t': w.at, 'data-pre': ' · ', text: ' · ' + rel(w.at) })])
     if (!isFinite(p.lastAt)) put('마지막 움직임', '진행 기록 없음')
     else put('마지막 움직임', [el('span', { 'data-t': p.lastAt, 'data-pre': '', text: rel(p.lastAt) }), el('span', { class: 'faint small', text: ' · ' + fmtFull(p.lastAt) }),
-      p.stale && !waiting(c) ? el('span', { class: 'pill bad pg-stale', 'data-stale': '1', text: '멈춘 듯 — ' + p.staleMin + '분 넘게 움직임 없음' }) : null])
+      p.stale && !quiet(c) ? el('span', { class: 'pill bad pg-stale', 'data-stale': '1', text: '멈춘 듯 — ' + p.staleMin + '분 넘게 움직임 없음' }) : null])
     if (p.commit) put('마지막 커밋', [p.commit.subject, el('span', { class: 'faint small', text: ' · ' + fmtFull(p.commit.at) })])
     if (p.tasks) put('할 일 체크', p.tasks.done + ' / ' + p.tasks.total)
     if (p.test) put('마지막 시험', [el('span', { class: 'mono', text: p.test.cmd }), ' ',
@@ -1578,23 +1586,89 @@
   const FB_PLACEHOLDER = '무엇을 고치면 좋을지 적어 주세요 — 그 change 의 작업자에게 그대로 전해져요.'
   const FB_INPUT = '무엇을 고칠지 꼭 적어 주세요 — 작업자에게 그대로 전해져요' // (v1.41) 카드의 「반려」
   const FB_PLACEHOLDER_END = '무엇을 고치면 좋을지 적어 주세요 — 끝난 change 라 이 글로 후속 change(재작업)를 만들어요.' // (v1.19)
+  /* 구현 중 카드 아래 「멈춤」, 거기서 멈춘 판단 보류 카드 아래 「재생」(PO 만 · 확인 없이 — 되돌릴 수 있다). */
+  function fillStopRow(row, c) {
+    row.hidden = !canSend() || S.write === false || !can(PO_KINDS_ROLE) || pendingOf(c, 'drop')
+    if (row.hidden) return
+    const held = isHeld(c), kind = held ? 'unhold' : 'hold', busy = S.sending[c.key], m = S.actMsg[c.key], bad = m && m.bad && (m.kind === 'hold' || m.kind === 'unhold')
+    row.classList.toggle('slim', !held && !bad)
+    add(row, [
+      bad ? el('span', { class: 'kc-mk-lead bad', role: 'status', 'data-rv-lead': 'bad', text: m.text })
+        : held ? el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'stopped' }, ['작업을 멈춰 뒀어요', heldAgo(c)]) : null,
+      el('div', { class: 'mk-acts' }, [el('button', { type: 'button', class: 'btn sm' + (held ? ' primary' : ''), 'data-rv-act': kind, disabled: !!busy || !!kindWhy(kind),
+        title: kindWhy(kind) || (held ? HOLD_SUB.unhold : HOLD_SUB.hold), 'aria-label': IMPL_KO[kind] + ' — ' + (c.title || c.key), onclick: (e) => { e.stopPropagation(); act(c, kind) } }, busy === kind ? '보내는 중…' : IMPL_KO[kind])]),
+    ])
+  }
+  const HOLD_SUB = { hold: '작업을 멈추고 판단 보류로 옮김', unhold: '구현 중으로 돌려 이어서 함' }
+  const heldAgo = (c) => (isFinite(c.heldAt) ? el('span', { 'data-t': c.heldAt, 'data-pre': ' · ', title: fmtFull(c.heldAt), text: ' · ' + rel(c.heldAt) }) : null)
   /* (v1.41) 검수 대기 · 판단 보류 카드 아래 줄 — 카드를 열지 않고 Accept · 반려(종료 카드의 홍보 줄과 같은 자리 · 같은 모양).
      Accept 는 자세히의 Accept 와 같은 길(act — 닫힘 조건 · 확인 창), 반려는 피드백 보내기와 같은 사건. 처리되는 동안은 거둔다(테두리가 흐름). */
   function rvRow(c) { const row = el('div', { class: 'kc-mk kc-rv', 'data-rv-row': c.key }); fillRvRow(row, c); return row }
   function fillRvRow(row, c) {
     clear(row)
-    row.hidden = c.stage !== REVIEW || !canSend() || S.write === false || !can(ROLES) || acceptBusy(c) || pendingOf(c, 'feedback')
+    if (c.stage === IMPL) { fillStopRow(row, c); return }
+    row.classList.remove('slim')
+    row.hidden = c.stage !== REVIEW || !canSend() || S.write === false || !can(ROLES) || acceptBusy(c) || pendingOf(c, 'feedback') || pendingOf(c, 'drop')
     if (row.hidden) return
     const busy = S.sending[c.key], po = can(PO_KINDS_ROLE), why = po ? kindWhy('accept') || acceptWhy(c) : '', m = S.actMsg[c.key], held = isHeld(c)
     const b = (kind, cls, label, dis) => el('button', { type: 'button', class: 'btn sm ' + cls, 'data-rv-act': kind, disabled: !!busy || dis || !!kindWhy(kind), title: (kind === 'accept' ? why : kindWhy(kind)) || null,
       onclick: (e) => { e.stopPropagation(); if (kind === 'accept') act(c, kind); else rejectWork(c) } }, busy === kind ? '보내는 중…' : label)
     add(row, [
-      m && m.bad && (m.kind === 'accept' || m.kind === 'feedback') ? el('span', { class: 'kc-mk-lead bad', role: 'status', 'data-rv-lead': 'bad', text: m.text })
+      m && m.bad && ['accept', 'feedback', 'hold', 'unhold', 'drop'].includes(m.kind) ? el('span', { class: 'kc-mk-lead bad', role: 'status', 'data-rv-lead': 'bad', text: m.text })
         : why ? el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'why', title: why, text: 'Accept 할 수 없어요 — ' + why })
-        : held ? el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'held' }, ['판단을 미뤄 뒀어요', isFinite(c.heldAt) ? el('span', { 'data-t': c.heldAt, 'data-pre': ' · ', title: fmtFull(c.heldAt), text: ' · ' + rel(c.heldAt) }) : null])
+        : held ? el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'held' }, ['판단을 미뤄 뒀어요', heldAgo(c)])
         : el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'ask', text: '검수를 마쳤나요?' }),
-      el('div', { class: 'mk-acts' }, [po ? b('accept', 'primary', 'Accept', !!why) : null, b('feedback', '', '반려', false)]),
+      el('div', { class: 'mk-acts' }, [po ? b('accept', 'primary', 'Accept', !!why) : null, b('feedback', '', '반려', false), po ? moreBtn(c, !!busy) : null]),
     ])
+  }
+  /* 카드의 「…」 — 보류(판단 보류면 보류 풀기) · 버림. 자세히의 단추와 같은 길(act). PO 에게만 보인다.
+     메뉴는 body 에 띄운다: 열이 잘라내지 않고, 1분마다 카드를 다시 그려도 그대로 있다. */
+  let closeMore = null
+  function moreBtn(c, dis) {
+    return el('button', { type: 'button', class: 'btn sm rv-more', 'data-rv-more': c.key, 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': '더 보기 — 보류 · 버림', title: '보류 · 버림', disabled: dis,
+      onclick: (e) => { e.stopPropagation(); openMore(c.key, e.currentTarget) } }, '…')
+  }
+  function openMore(key, opener) {
+    const again = closeMore && closeMore.key === key
+    if (closeMore) closeMore()
+    const c = findChange(key)
+    if (again || !c) return
+    const item = (kind, label, sub) => el('button', { type: 'button', role: 'menuitem', class: 'rv-item' + (kind === 'drop' ? ' danger' : ''), 'data-rv-act': kind, disabled: !!kindWhy(kind) || pendingOf(c, kind), title: kindWhy(kind) || null,
+      onclick: (e) => { e.stopPropagation(); shut(true); act(c, kind) } }, [el('b', { text: label }), el('span', { text: sub })])
+    const menu = el('div', { class: 'rv-menu', role: 'menu', 'aria-label': (c.title || c.key) + ' — 더 보기', 'data-rv-menu': key }, [
+      isHeld(c) ? item('unhold', '보류 풀기', '검수 대기로 되돌림') : item('hold', '보류', '판단 보류로 옮겨 둠'),
+      item('drop', '버림', dropWipes() ? '병합 안 함 · PR 닫고 지움' : '병합 안 함 · PR 닫기'),
+    ])
+    const btnNow = () => document.querySelector('[data-rv-more="' + CSS.escape(key) + '"]') // 카드를 다시 그렸으면 새 단추
+    const items = () => [...menu.querySelectorAll('button:not(:disabled)')]
+    const outside = (e) => { if (!menu.contains(e.target) && !(btnNow() && btnNow().contains(e.target))) shut(false) }
+    const away = (e) => { if (!menu.contains(e.target)) shut(false) }
+    const keys = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(true); return }
+      if (e.key === 'Tab') { shut(true); return }
+      const to = { ArrowDown: 1, ArrowUp: -1 }[e.key], all = items()
+      if (!to || !all.length) return
+      e.preventDefault()
+      const at = all.indexOf(document.activeElement)
+      all[at < 0 ? (to > 0 ? 0 : all.length - 1) : (at + to + all.length) % all.length].focus()
+    }
+    function shut(focus) {
+      if (!menu.isConnected) return
+      menu.remove(); closeMore = null
+      document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', keys, true)
+      window.removeEventListener('scroll', away, true); window.removeEventListener('resize', away)
+      const b = btnNow()
+      if (b) { b.setAttribute('aria-expanded', 'false'); if (focus) b.focus() }
+    }
+    document.body.appendChild(menu)
+    const r = opener.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, gap = 6
+    menu.style.left = Math.max(8, Math.min(r.right - w, document.documentElement.clientWidth - w - 8)) + 'px'
+    menu.style.top = Math.max(8, r.bottom + gap + h > window.innerHeight - 8 ? r.top - gap - h : r.bottom + gap) + 'px'
+    opener.setAttribute('aria-expanded', 'true')
+    document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', keys, true)
+    window.addEventListener('scroll', away, true); window.addEventListener('resize', away)
+    closeMore = () => shut(false); closeMore.key = key
+    if (items()[0]) items()[0].focus({ preventScroll: true })
   }
   // 카드의 「반려」 — 무엇을 고칠지 글이 있어야 보낸다. 쓰던 글은 자세히의 글 칸과 한 벌(취소하거나 보내지 못해도 남는다)
   function rejectWork(c) {
@@ -1664,15 +1738,17 @@
       const held = isHeld(c)
       const why = acceptWhy(c)
       const po = can(PO_KINDS_ROLE)
-      const rv = c.stage === REVIEW // (v1.41)
+      const rv = c.stage === REVIEW, impl = c.stage === IMPL // (v1.41) · 구현 중은 「멈춤」 · 「재생」
+      const stopped = impl && held
       const poTitle = 'PO 만 보낼 수 있어요'
       top.appendChild(el('div', { class: 'act-row' }, [
-        btn('accept', 'primary', 'Accept', c.deploy && c.deploy.items.length ? '검수 통과 → 병합 · 운영 반영 ' + c.deploy.items.length + '가지' : '검수 통과 → 병합 · archive', !!why || !po, !po ? poTitle : why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
+        stopped ? null : btn('accept', 'primary', 'Accept', c.deploy && c.deploy.items.length ? '검수 통과 → 병합 · 운영 반영 ' + c.deploy.items.length + '가지' : '검수 통과 → 병합 · archive', !!why || !po, !po ? poTitle : why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
         btn('feedback', fb.open ? 'on' : '', rv ? '반려' : '피드백 보내기', rv ? '고칠 것을 작업자에게 글로' : '작업자에게 글로', false),
-        held ? btn('unhold', 'on', '보류 풀기', rv ? '검수 대기로 되돌림' : '다시 병합할 수 있게', pendingOf(c, 'unhold') || !po, po ? null : poTitle) : btn('hold', '', '보류', rv ? '판단 보류로 옮겨 둠' : '병합을 멈춰 둠', pendingOf(c, 'hold') || !po, po ? null : poTitle),
+        held ? btn('unhold', stopped ? 'primary' : 'on', kindName(c, 'unhold'), rv ? '검수 대기로 되돌림' : impl ? HOLD_SUB.unhold : '다시 병합할 수 있게', pendingOf(c, 'unhold') || !po, po ? null : poTitle) : btn('hold', '', kindName(c, 'hold'), rv ? '판단 보류로 옮겨 둠' : impl ? HOLD_SUB.hold : '병합을 멈춰 둠', pendingOf(c, 'hold') || !po, po ? null : poTitle),
         btn('drop', 'danger', '버림', dropWipes() ? '병합 안 함 · PR 닫고 지움' : '병합 안 함 · PR 닫기', pendingOf(c, 'drop') || !po, po ? null : poTitle),
       ]))
       if (!po) top.appendChild(el('p', { class: 'act-why', 'data-why': 'role', text: 'Accept · 보류 · 버림은 PO 만 보낼 수 있어요(내 역할: ' + (myRoles() || []).map((x) => ROLE_KO[x]).join(' · ') + '). 피드백 · 문서 승인은 그대로 됩니다.' }))
+      else if (stopped) top.appendChild(el('p', { class: 'act-why', 'data-why': 'stopped', text: '구현 중이던 작업이라 Accept할 수 없어요. 재생하면 이어서 해요.' }))
       else if (why) top.appendChild(el('p', { class: 'act-why', 'data-why': 'accept', text: 'Accept — ' + why + '.' }))
       top.appendChild(whoLine())
       open = fb.open
@@ -2456,7 +2532,10 @@
         const at = parseTime(d[1] + ' ' + d[2])
         if (now - at < REQ_END_MS) { put('dropped', { by: d[3], why: d[4] || '', at }); Object.assign(out[out.length - 1], { stage: '버림', updatedAt: at }) }
       } else if (made && made.length) { if (fresh && !made.some((k) => keys[k])) put('made', { keys: made }) }
-      else if (QA_MADE.test(str(e.result))) { /* 질문 칸으로 */ }
+      else if (QA_MADE.test(str(e.result))) { // 질문은 「질문 · 단순 작업」 칸으로. 단순 작업은 그 카드가 이어받고, 아직 읽지 못한 사이에만 여기 남는다
+        const m = QA_MADE.exec(str(e.result))
+        if (m[1] === TASK_CLS && S.queuesOn && fresh && !S.qa.some((q) => q.id === m[2])) put('moving', { qa: m[2] })
+      }
       else if (st === 'pending') put('wait')
       else if (e.result.indexOf('접수') === 0) put('received')
       else if (st === 'bad' && fresh) put('bad')
@@ -2487,8 +2566,8 @@
       ? el('a', { class: 'pill voice', href: a.url, target: '_blank', rel: 'noopener', 'data-voice': a.seconds == null ? '' : a.seconds, title: t, 'aria-label': t }, [el('span', { 'aria-hidden': 'true', text: '🎙' }), ' ' + dur])
       : el('span', { class: 'pill voice', 'data-voice': a.seconds == null ? '' : a.seconds, title: t }, [el('span', { 'aria-hidden': 'true', text: '🎙' }), ' ' + dur])
   }
-  const RQ_TEXT = { wait: '접수 기다림', received: '접수됨', made: 'change 만듦', bad: '접수 안 됨', dropped: '버림' }
-  const RQ_SUB = { wait: '1분 안에 접수해요', made: 'change 카드가 곧 보드에 나타나요', bad: '하루 뒤 이 열에서 사라져요', dropped: '30일 동안 이 열에 남아요' }
+  const RQ_TEXT = { wait: '접수 기다림', received: '접수됨', made: 'change 만듦', moving: '단순 작업으로', bad: '접수 안 됨', dropped: '버림' }
+  const RQ_SUB = { wait: '1분 안에 접수해요', made: 'change 카드가 곧 보드에 나타나요', moving: '단순 작업 카드가 곧 나타나요', bad: '하루 뒤 이 열에서 사라져요', dropped: '30일 동안 이 열에 남아요' }
   function rqSub(c) {
     const x = c.rq, auto = x.e.key === AUTO
     return x.state === 'bad' ? (x.e.result ? x.e.result + ' · ' : '') + RQ_SUB.bad : x.state === 'received' ? (auto ? '작업자가 저장소를 정하고 있어요' : '작업자가 change 로 만들고 있어요') : RQ_SUB[x.state]
@@ -2497,7 +2576,7 @@
   function rqPills(c, links) {
     const { e, p, state } = c.rq, voices = p.att.filter((a) => a.kind === 'audio'), others = p.att.length - voices.length
     return [
-      el('span', { class: 'pill ev ' + (state === 'bad' ? 'bad' : state === 'made' ? 'good' : state === 'dropped' ? '' : 'wait'), 'data-rq-state': state, title: evTitle(e), text: RQ_TEXT[state] }),
+      el('span', { class: 'pill ev ' + (state === 'bad' ? 'bad' : state === 'made' || state === 'moving' ? 'good' : state === 'dropped' ? '' : 'wait'), 'data-rq-state': state, title: evTitle(e), text: RQ_TEXT[state] }),
       p.review ? el('span', { class: 'pill plan', 'data-review': 'plan', title: '스펙 · 설계를 먼저 검토하고 구현', text: '계획 먼저' }) : null,
       p.hint ? el('span', { class: 'pill ' + (p.hint === 'task' ? 'cls-t' : 'cls-q'), 'data-hint': p.hint, title: '보낸 사람이 고른 종류', text: p.hint === 'task' ? '작업으로' : '질문으로' }) : null,
       links ? null : voices.map((a) => el('span', { class: 'pill voice', 'data-voice': a.seconds == null ? '' : a.seconds, title: '음성 — 자세히에서 열기' }, [el('span', { 'aria-hidden': 'true', text: '🎙' }), ' ' + (a.seconds == null ? '음성' : fmtDur(a.seconds))])),
@@ -2544,7 +2623,7 @@
       secTitle('요청'),
       p.text ? el('p', { class: 'req-body rq-full', text: p.text }) : el('p', { class: 'faint small', text: '글 없이 첨부만 보낸 요청이에요.' }),
       secTitle('정보'), dl,
-      state === 'dropped' || state === 'made' ? null : rqActs(c),
+      state === 'dropped' || state === 'made' || state === 'moving' ? null : rqActs(c),
     ])
   }
   function rqActs(c) {
@@ -2562,6 +2641,117 @@
     confirmBox({ title: '요청 버리기 — change 로 만들지 않음', ok: '버리기', danger: true, input: '까닭(선택 — 작업자에게 전해져요)',
       body: [el('b', { text: cut(rqTitle(c), 60) }), ' 요청을 버려요. 「버림」 열에 30일 동안 남아요.'] })
       .then((r) => { if (r) send(c, 'request-drop', 'at=' + c.rq.e.atText + (r.text ? '\n' + r.text : '')) })
+  }
+
+  /* ── (Q-1229-06) 단순 작업 카드 — 「질문」 탭의 분류 「단순 작업」을 보드 · 목록에 보인다 ──
+     따로 저장하는 것은 없다: 열은 그 항목의 상태에서 끌어낸다. 접수 → 「접수」 · 답하는 중 → 「구현 중」 · 답함 · 못 함 → 「검수 대기」(확인할 때까지) ·
+     확인함 → 「종료」(30일). 다시 요청해 새 번호가 이어받은 것도 「종료」. change 로 옮긴 것은 그 change 카드만. change 통계(요약 칸 · 통계 보기)에는 넣지 않는다. */
+  const TASK_CLS = '단순 작업', TASK_STAGE = { 접수: '접수', '답하는 중': IMPL, 답함: REVIEW, '못 함': REVIEW, 확인함: '종료' }
+  const TASK_ST = { '답하는 중': '작업 중', 답함: '다 됨' } // 화면 이름만 — 저장하는 값은 그대로
+  const TASK_LINK_MS = 3 * 60000 // 새 요청이 단순 작업으로 이어질 때 두 탭이 따로 읽히는 틈
+  const isTaskKey = (k) => /^Q-\d{4}-\d{2,3}$/.test(str(k))
+  const isTask = (q) => q.cls === TASK_CLS
+  const qaStName = (q) => (isTask(q) && TASK_ST[q.status]) || q.status
+  const qaEvName = (q, kind) => (isTask(q) && kind === 'qa-followup' ? '다시 요청' : QA_EV[kind])
+  const qaPend = (q) => eventsOf(q.id).filter((e) => QA_EV[e.kind] && evStatus(e) === 'pending').pop()
+  function taskItems() {
+    if (!S.readOk) return []
+    const now = Date.now(), linked = {}, next = {}, open = reqItems().some((c) => c.rq.state === 'wait' || c.rq.state === 'received')
+    S.events.forEach((e) => { const m = e.kind === 'propose' && QA_MADE.exec(str(e.result)); if (m) linked[m[2]] = 1 })
+    S.qa.forEach((q) => { if (q.follow) next[q.follow] = q.id })
+    return S.qa.filter(isTask).map((q) => {
+      let stage = TASK_STAGE[q.status]
+      if (stage === REVIEW && next[q.id]) stage = '종료'
+      const t = Math.max(q.ackAt || 0, q.answeredAt || 0, q.at || 0)
+      if (!stage || (stage === '종료' && now - t > REQ_END_MS)) return null
+      // 요청 카드가 아직 「접수」에 있는 동안은 그 카드만(어느 요청인지 이어진 줄을 곧 읽는다)
+      if (open && q.source === '대시보드' && !q.follow && !linked[q.id] && now - q.at < TASK_LINK_MS) return null
+      return { key: q.id, stage, updatedAt: t, createdAt: q.at, dirty: 0, tk: q, next: next[q.id] || '' }
+    }).filter(Boolean)
+  }
+  const findTask = (key) => taskItems().find((c) => c.key === key) || null
+  const tkState = (c) => JSON.stringify([c.stage, c.tk, c.next, S.sending[c.key], S.qMsg[c.key], eventsOf(c.key).map((e) => [e.kind, e.result])])
+  const taskSig = () => taskItems().map(tkState).join('\n')
+  function visibleTasks() {
+    if (S.type || S.level || S.requester) return [] // 유형 · 영향 수준 · 요청자는 change 에만 있다
+    const words = S.q.toLowerCase().split(/\s+/).filter(Boolean)
+    return taskItems().filter((c) => {
+      const q = c.tk, hay = [q.id, q.cls, c.stage, qaStName(q), q.text, q.interpret, q.answer, q.change].join('\n').toLowerCase()
+      return (!S.repo || q.change.split('/')[0] === S.repo) && (!S.only || S.only.includes(c.stage)) && words.every((w) => hay.includes(w))
+    })
+  }
+  // 질문 큐나 받은 사건이 바뀌었을 때 — 보드 · 목록과 열어 둔 자세히를 맞춘다
+  function syncTasks() {
+    if (!S.readOk || S.tkSig === undefined) return
+    if (S.tkSig !== taskSig()) render()
+    if (isReqKey(S.open) && !findReq(S.open)) renderDrawer(true)
+    if (isTaskKey(S.open)) { const c = findTask(S.open); if (S.drawerTk !== (c ? tkState(c) : '')) renderDrawer(true) }
+  }
+  const tkTitle = (c) => c.tk.text || c.tk.interpret || '(글 없음)'
+  const tkPlain = (t) => firstLine(t).replace(/^[#>*\s-]+/, '').replace(/[*`]+/g, '') // 마크다운 표시를 뺀 첫 줄
+  function tkSub(c) {
+    const q = c.tk
+    if (c.next) return '이어서 ' + c.next + '로 다시 요청했어요'
+    if (q.status === '접수') return '작업자가 곧 시작해요'
+    if (q.status === '답하는 중') return q.interpret || '작업자가 진행 중이에요'
+    return (q.status === '못 함' ? '이유 — ' : '결과 — ') + (tkPlain(q.answer) || '적은 글이 없어요')
+  }
+  const tkPills = (c) => [el('span', { class: 'pill cls-t', 'data-cls': TASK_CLS, title: 'OpenSpec change 를 만들지 않고 바로 하는 작은 일', text: TASK_CLS }),
+    el('span', { class: 'pill ' + qaStCls(c.tk.status), 'data-tk-status': c.tk.status, text: qaStName(c.tk) })]
+  const tkWhen = (c, cls) => el('span', { class: cls, title: fmtFull(c.updatedAt), 'data-t': c.updatedAt, text: rel(c.updatedAt) })
+  function tkCard(c, st) {
+    return el('button', { type: 'button', class: 'kc tk-card ' + st.cls + (st.end ? ' compact' : ''), 'data-tk-id': c.key, 'data-tk': c.tk.status, 'aria-haspopup': 'dialog', onclick: (e) => openDetail(c.key, e.currentTarget) }, [
+      el('span', { class: 'kc-top' }, [el('span', { class: 'mono kc-key', text: c.key })]),
+      el('span', { class: 'kc-title', text: tkTitle(c) }),
+      el('span', { class: 'rq-sub', text: tkSub(c) }),
+      el('span', { class: 'kc-meta' }, [tkWhen(c, 'kc-when'), tkPills(c)]),
+    ])
+  }
+  // 「검수 대기」 카드 아래 줄 — 확인함 · 다시 요청(자세히의 단추와 같은 길). 처리되는 동안은 거둔다(테두리가 흐름)
+  function tkActs(c) {
+    const q = c.tk
+    if (c.stage !== REVIEW || qaPend(q) || sendWhy(ROLES)) return null
+    const busy = S.sending[c.key], bad = qaMsg(q)
+    return el('div', { class: 'kc-mk kc-rv', 'data-tk-row': c.key }, [
+      bad && bad.bad ? el('span', { class: 'kc-mk-lead bad', role: 'status', text: bad.text }) : el('span', { class: 'kc-mk-lead', text: q.status === '못 함' ? '하지 못했어요. 이유를 봐 주세요.' : '결과를 확인해 주세요.' }),
+      el('div', { class: 'mk-acts' }, [['qa-ack', 'primary', '확인함'], ['qa-followup', '', '다시 요청']].map(([kind, cls, label]) => el('button', { type: 'button', class: 'btn sm ' + cls, 'data-tk-act': kind, disabled: !!busy,
+        onclick: (e) => { e.stopPropagation(); qaAct(q, kind) } }, busy === kind ? '보내는 중…' : label))),
+    ])
+  }
+  function tkListRow(c) {
+    const open = !!S.lvOpen[c.key], id = 'lv-' + c.key, st = stageOf(c.stage)
+    const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': id, onclick: () => { if (open) delete S.lvOpen[c.key]; else S.lvOpen[c.key] = 1; li.replaceWith(tkListRow(findTask(c.key) || c)); refreshFlow(); const n = document.querySelector('.lv-card[data-tk-id="' + c.key + '"] .lv-toggle'); if (n) n.focus() } }, [
+      el('span', { class: 'lv-main' }, [
+        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), tkPills(c)]),
+        el('span', { class: 'lv-title', text: tkTitle(c) }),
+        el('span', { class: 'lv-meta' }, [tkWhen(c, ''), el('span', { text: tkSub(c) })]),
+      ]),
+      svgIcon('M6 9l6 6 6-6', 'lv-chev'),
+    ])
+    const li = el('li', { class: 'lv-card ' + st.cls + (open ? ' is-open' : ''), 'data-tk-id': c.key, 'data-tk': c.tk.status, 'data-flow-key': c.key }, [toggle, el('div', { class: 'lv-body', id, hidden: !open }, open ? [tkDetail(c)] : []), askSlot(c)])
+    return li
+  }
+  function tkDetail(c) {
+    const q = c.tk, dl = el('dl', { class: 'kv' }), links = lineLinks(q.related)
+    const put = (k, v) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', null, v)) }
+    const go = (id) => el('button', { type: 'button', class: 'pill key on', 'data-tk-go': id, onclick: (e) => (findTask(id) ? openDetail(id, e.currentTarget) : (closeDetail(), showQa(id))) }, id)
+    put('받은 때', fmtFull(q.at) + (q.source ? ' · ' + q.source : ''))
+    if (isFinite(q.answeredAt)) put(q.status === '못 함' ? '못 한 때' : '다 된 때', fmtFull(q.answeredAt))
+    if (isFinite(q.ackAt)) put('확인한 때', fmtFull(q.ackAt))
+    if (q.follow) put('앞 작업', go(q.follow))
+    if (c.next) put('이어서 요청', go(c.next))
+    if (q.change) put('관련 change', findChange(q.change) ? el('button', { type: 'button', class: 'pill key on', onclick: (e) => openDetail(q.change, e.currentTarget) }, q.change) : q.change)
+    if (links.length) put('관련', links.map((l, i) => [i ? ' · ' : '', safeHref(l.url) ? el('a', { class: 'lnk', href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.text || l.ctx || l.url }) : l.url]))
+    return el('div', { class: 'detail tk-detail', 'data-tk-detail': c.key }, [
+      askBox(c, 'wait'),
+      el('div', { class: 'd-stage' }, [stageChip(c), tkPills(c)]),
+      secTitle('요청'), el('p', { class: 'req-body rq-full', text: tkTitle(c) }),
+      q.interpret && q.text ? [secTitle('작업자가 이해한 내용'), el('p', { class: 'req-body rq-full', text: q.interpret })] : null,
+      q.answer ? [secTitle(q.status === '못 함' ? '못 한 이유' : '결과'), mdBox(q.answer, 'req-body md')] : null,
+      secTitle(c.stage === REVIEW ? '확인' : '할 수 있는 것'), qaActs(q, qaPend(q)),
+      askBox(c, 'done'),
+      secTitle('정보'), dl,
+    ])
   }
 
   /* ── (v1.3) 새 요청(서랍) — 「받은 사건」에 propose 한 줄. 파일은 보내는 사람의 드라이브에 올려 첨부 줄로 ──
@@ -3247,16 +3437,23 @@
   const DEC_TOKEN = { approve: '승인', reject: '거절', comment: '의견', choose: '고름', change: '바꾸기', wait: '기다려 주세요' }
   const QA_EV = { 'qa-ack': '확인함', 'qa-followup': '다시 묻기', 'qa-reclass': 'change 로 바꾸기' }
   const SEEN_KEY = 'change-board-queue-seen', NOTIFY_KEY = 'change-board-notify'
-  const SPACES = ['changes', 'requests', 'qa', 'asks', 'scout', 'atlas', 'rules', 'cs'] // (v1.35 컨스티튜션) (v1.14 조사 · v1.20 요청 · v1.29 아키텍처)
+  const SPACES = ['changes', 'requests', 'qa', 'asks', 'specs', 'rules', 'atlas', 'scout', 'cs'] // 탭의 차례이기도 하다(putTab) — (v1.42) 스펙 → 컨스티튜션 → 아키텍처 // (v1.35 컨스티튜션) (v1.14 조사 · v1.20 요청 · v1.29 아키텍처)
   // 칸이 켜져 있는지 — 변경은 늘, 조사 · 요청은 그 탭이 있는 약속 판 시트에서만, 질문 · 승인 요청은 두 탭이 있을 때
-  const spaceOn = (sp) => sp === 'changes' || (sp === 'cs' ? csOn() : sp === 'scout' ? scoutOn() : sp === 'atlas' ? ATLAS.on() : sp === 'rules' ? RULES.on() : sp === 'requests' ? reqOn() : S.queuesOn)
+  const spaceOn = (sp) => sp === 'changes' || (sp === 'cs' ? csOn() : sp === 'scout' ? scoutOn() : sp === 'atlas' ? ATLAS.on() : sp === 'specs' ? SPECS.on() : sp === 'rules' ? RULES.on() : sp === 'requests' ? reqOn() : S.queuesOn)
+  // 칸 단추를 SPACES 의 차례에 놓는다 — 어느 칸이 먼저 켜지든 같은 자리
+  function putTab(tab) { const next = SPACES.slice(SPACES.indexOf(tab.dataset.space) + 1).map((x) => $('spTab-' + x)).find(Boolean); if (next) next.before(tab); else document.querySelector('#spaces .sp-tabs').appendChild(tab) }
+  const showSpace = (sp) => { closeDetail(); setSpace(sp, { focus: true }) }
   // (v1.29) 「아키텍처」 칸 — 화면은 atlas.js(도우미만 넘긴다)
-  const ATLAS = window.CB_ATLAS({ specLook: (box, body, repo) => RULES.spec(box, body, { repoShort: repo }), S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, ROLES, eventsOf, evStatus, sendWhy, sendQ, src: () => SRC })
+  const ATLAS = window.CB_ATLAS({ putTab, show: showSpace, toSpec: (repo, at, from) => SPECS.open(repo, at, from), codeBox: (...a) => SPECS.codeBox(...a), S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, ROLES, eventsOf, evStatus, sendWhy, sendQ, src: () => SRC })
   // (v1.35) 컨스티튜션 · 시작하기 전에 확인한 것 · Spec Kit 꼴 스펙 — 화면은 constitution.js(도우미만 넘긴다)
-  const RULES = window.CB_CONSTITUTION({ S, $, el, clear, svgIcon, mdBox, newWhy, openNew, ended: (c) => stageOf(c.stage).end, fbWhy: (c) => (!canSend() || LOCAL && S.write === false ? '-' : sendWhy(ROLES, 'feedback')), feedback: feedbackAbout,
+  const RULES = window.CB_CONSTITUTION({ putTab, show: showSpace, ruleBox: (repo, id) => SPECS.ruleBox(repo, id), S, $, el, clear, svgIcon, mdBox, newWhy, openNew, ended: (c) => stageOf(c.stage).end, fbWhy: (c) => (!canSend() || LOCAL && S.write === false ? '-' : sendWhy(ROLES, 'feedback')), feedback: feedbackAbout,
     findChange, openDetail: (key) => openDetail(key, S.opener), titleOf, loadDocs, // (v1.36) 앞선 설계
     sameOf: (c) => { const e = issuesOn() ? statOf(c.key) : null; return e && e.same ? issueDetail(e) : null },
-    canSpec: (repo) => ATLAS.hasSpec(repo), openSpec: (repo, cap) => { closeDetail(); ATLAS.toSpecOf(repo, cap); setSpace('atlas', { focus: true }) } })
+    canSpec: (repo) => SPECS.has(repo), openSpec: (repo, cap) => SPECS.open(repo, { t: 'e', id: 'openspec/specs/' + cap + '/spec.md' }) })
+  // (v1.42) 「스펙」 칸 — 업무 묶음 → 스펙 → 요구 → 코드 · 시험. 화면은 specs.js. 그 파일을 아직 내주지 않는 곳에서는 칸이 보이지 않을 뿐 나머지는 그대로 된다
+  const SPECS = (window.CB_SPECS || (() => ({ on: () => false, has: () => false, apply() {}, render() {}, status() {}, leave() {}, open() {}, isOld: () => false, ruleBox: () => null, codeBox: async () => null })))({
+    putTab, show: showSpace, atlas: () => ATLAS, specLook: (box, body, repo) => RULES.spec(box, body, { repoShort: repo }), ruleOf: RULES.ruleOf, toRule: RULES.go, toAtlas: ATLAS.open, toSpec: (...a) => SPECS.open(...a),
+    S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, findChange, titleOf, openDetail: (key) => openDetail(key, S.opener) })
   // (v1.38) 영향 수준 — 화면은 impact.js(도우미만 넘긴다). 그 파일을 아직 내주지 않는 곳(음성 앞단의 옛 판)에서는 보이지 않을 뿐 나머지는 그대로 된다
   const none = () => null
   const IMPACT = (window.CB_IMPACT || (() => ({ DOC: 'impact-level', SORT: ['impact', '영향 큰 순'], parse: none, signal: none, ok: () => true, rank: () => 0, fill: () => { if (S.lvSort === 'impact') S.lvSort = 'changed' }, box: none, reason: none, confirmLine: none })))({
@@ -3315,7 +3512,7 @@
     S.asks = asks || []
     S.qa = qa || []
     S.qRead = Date.now()
-    const sig = JSON.stringify([asks, qa])
+    const sig = JSON.stringify([asks, qa, holdSig()]) // 보류하면 걸린 승인 요청이 감춰지고, 재생하면 다시 보인다
     if (sig === S.qSig) { renderBell(); return }
     S.qSig = sig
     renderQueues()
@@ -3328,6 +3525,8 @@
     S.qLoading = true
     Promise.resolve().then(() => SRC.readQueues()).then((r) => {
       S.qLoading = false
+      const got = parseQueue(r && r.qa, QA_COLS, normQa) || []
+      if (got.some((q) => isTask(q) && !S.qa.some((x) => x.id === q.id))) { load(); return } // 새 단순 작업 — 이어진 요청 줄도 함께 읽어 카드가 겹치지 않게
       applyQueues(parseQueue(r && r.asks, ASK_COLS, normAsk), parseQueue(r && r.qa, QA_COLS, normQa))
     }, () => { S.qLoading = false })
   }
@@ -3344,11 +3543,13 @@
     if ($('reqView')) $('reqView').hidden = sp !== 'requests' // (v1.20)
     if ($('atlasView')) $('atlasView').hidden = sp !== 'atlas' // (v1.29)
     if ($('rulesView')) $('rulesView').hidden = sp !== 'rules' // (v1.35)
+    if ($('specsView')) $('specsView').hidden = sp !== 'specs' // (v1.42)
     if ($('csView')) $('csView').hidden = sp !== 'cs' // (CS) 현장 · CS
     if (sp === 'cs' && changed) { renderCs(); if (!S.cs.data) csLoad(); else if (S.cs.view === 'wiki') csWikiLoad() }
     SPACES.forEach((x) => { const t = $('spTab-' + x); if (!t) return; t.setAttribute('aria-selected', String(x === sp)); t.tabIndex = x === sp ? 0 : -1 })
     setUrl()
-    if (changed) { renderQueues(); if (sp === 'atlas') ATLAS.render(); else ATLAS.leave(); if (sp === 'rules') RULES.render(); else RULES.leave() }
+    if (changed) { renderQueues(); if (sp === 'atlas') ATLAS.render(); else ATLAS.leave(); if (sp === 'rules') RULES.render(); else RULES.leave(); if (sp === 'specs') SPECS.render(); else SPECS.leave() }
+    if (changed) { const t = $('spTab-' + sp), bar = t && t.closest('.sp-tabs'); if (bar && bar.scrollWidth > bar.clientWidth) { const a = t.getBoundingClientRect(), b = bar.getBoundingClientRect(); bar.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2 } } // (v1.42) 좁은 화면에서 지금 탭이 가려지지 않게
     if (opt && opt.focus) { const t = $('spTab-' + sp); if (t) { t.focus(); try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }) } catch (e) { /* 없음 */ } } }
   }
   function showQa(id) {
@@ -3366,7 +3567,7 @@
   function renderBell() {
     const b = $('bellBtn')
     if (!b) return
-    const waiting = S.asks.filter((a) => a.answer === ASK_WAIT).length, unread = unreadQa().length, n = waiting + unread
+    const waiting = S.asks.filter(askOpen).length, unread = unreadQa().length, n = waiting + unread
     b.hidden = !S.queuesOn
     const c = $('bellCount')
     c.hidden = !n
@@ -3387,9 +3588,9 @@
     if (!$('spaces')) return
     $('spaces').hidden = !(S.queuesOn || scoutOn() || reqOn() || csOn() || ATLAS.on() || RULES.on()) // (v1.14 조사 · v1.20 요청 칸만 있어도)
     if (!spaceOn(S.space)) setSpace('changes')
-    const waiting = S.asks.filter((a) => a.answer === ASK_WAIT)
+    const waiting = S.asks.filter(askOpen)
     spN('changes', S.changes.filter((c) => !stageOf(c.stage).end).length, false)
-    spN('qa', S.qa.filter((q) => !QA_DONE.includes(q.status)).length, unreadQa().length > 0)
+    spN('qa', S.qa.filter((q) => !qaEnded(q)).length, unreadQa().length > 0)
     spN('asks', waiting.length, waiting.length > 0)
     renderNotifyBtn()
     renderAsks()
@@ -3397,24 +3598,26 @@
     document.querySelectorAll('.ask-box[data-ask-box]').forEach(fillAskBox)
     document.querySelectorAll('.cq-box[data-cq-box]').forEach(fillCq) // (v1.25) change 카드의 질문 · 답
     refreshAskBells() // (2026-12-20) 카드 · 목록 행의 종 표시
+    syncTasks() // 단순 작업 카드(보드 · 목록 · 열어 둔 자세히)
     refreshMk() // (v1.9) 홍보 상태는 질문 큐 항목 · 걸린 승인 요청에서
     // 질문 칸을 보고 있으면 새 답을 읽은 것으로(이 방문 동안은 「새 답」 표시를 남긴다)
     if (S.space === 'qa' && !document.hidden) {
       const fresh = unreadQa()
       fresh.forEach((q) => { S.seen.r[q.id] = q.answeredText; S.justRead[q.id] = q.answeredText })
-      if (fresh.length) { seenSave(); spN('qa', S.qa.filter((q) => !QA_DONE.includes(q.status)).length, false) }
+      if (fresh.length) { seenSave(); spN('qa', S.qa.filter((q) => !qaEnded(q)).length, false) }
     }
     renderBell()
     renderScout() // (v1.14) 조사 — 처리 중도 받은 사건으로 정한다
     renderReqLedger() // (v1.20) 요청 장부
     if (S.space === 'atlas') ATLAS.status() // (v1.29) 갱신 요청의 처리 중
+    if (S.space === 'specs') SPECS.status()
     refreshFlow()
   }
 
   /* 알림: 화면 안 토스트 · (켠 사람만) 시스템 알림 */
   function notifyQueues() {
     if (S.preview || !S.queuesOn) return
-    const newAsks = S.asks.filter((a) => a.answer === ASK_WAIT && !S.seen.a[a.id]).sort(newest)
+    const newAsks = S.asks.filter((a) => askOpen(a) && !S.seen.a[a.id]).sort(newest)
     const newAns = S.qa.filter((q) => q.status === '답함' && q.answeredText && S.seen.q[q.id] !== q.answeredText).sort(newest)
     newAsks.forEach((a) => { S.seen.a[a.id] = 1 })
     newAns.forEach((q) => { S.seen.q[q.id] = q.answeredText })
@@ -3804,7 +4007,7 @@
   function ansSlot(c) { const n = el('span', { class: 'ans-slot', 'data-ans-key': c.key }); fillAnsSlot(n, c); return n }
   function fillAnsSlot(n, c) {
     clear(n)
-    const list = S.asks.filter((a) => a.change === c.key && a.q && askBellState(a) === 'wait').sort(newest)
+    const list = S.asks.filter((a) => a.q && asksOf(c.key)(a) && askBellState(a) === 'wait').sort(newest)
     n.hidden = !list.length
     if (!list.length) return
     const a = list[0], k = a.q.choices.length, due = list.map((x) => x.q.due).filter(isFinite).sort((x, y) => x - y)[0]
@@ -3819,7 +4022,7 @@
   // 계획 줄의 물음 — 답을 기다리면 「물을 것」, 답했으면 「답함 — … 이어서 진행」(승인 요청 번호로 잇는다)
   function askPlanAnswer(id) {
     const n = el('span', { class: 'pl-why', 'data-plan-ask': id })
-    n._fill = () => { const a = S.asks.find((x) => x.id === id); n.textContent = !a || a.answer === '취소' ? '' : a.answer === ASK_WAIT ? '답 기다림 · ' + id : '답함 — ' + answerSum(a); n.hidden = !n.textContent }
+    n._fill = () => { const a = S.asks.find((x) => x.id === id); n.textContent = !a || a.answer === '취소' ? '' : a.answer === ASK_WAIT ? (askHidden(a) ? '' : '답 기다림 · ' + id) : '답함 — ' + answerSum(a); n.hidden = !n.textContent }
     n._fill()
     return n
   }
@@ -3827,7 +4030,9 @@
   function askPlanSlot(h, cls, tag) {
     const n = el(tag || 'span', { 'data-plan-ask': h.ask })
     n._fill = () => {
-      const a = S.asks.find((x) => x.id === h.ask), done = a && a.answer !== ASK_WAIT && a.answer !== '취소'
+      const a = S.asks.find((x) => x.id === h.ask)
+      n.hidden = !!a && askHidden(a)
+      const done = a && a.answer !== ASK_WAIT && a.answer !== '취소'
       n.className = cls + ' pl-' + (done ? 'answered' : 'question')
       n.setAttribute('data-plan', done ? 'answered' : 'question')
       const text = done ? answerSum(a) + ' — 이어서 진행해요' : h.text + (h.why ? ' — ' + h.why : ''), at = done && isFinite(a.answeredAt) ? a.answeredAt : h.at
@@ -3838,7 +4043,7 @@
     return n
   }
   function renderAsks() {
-    const wait = S.asks.filter((a) => a.answer === ASK_WAIT).sort(newest)
+    const wait = S.asks.filter(askOpen).sort(newest)
     const t = (a) => Math.max(a.answeredAt || 0, a.handledAt || 0, a.at || 0)
     const rest = S.asks.filter((a) => a.answer !== ASK_WAIT).sort((a, b) => t(b) - t(a))
     const auto = rest.filter((a) => a.q && a.q.auto).sort((a, b) => b.answeredAt - a.answeredAt), done = rest.filter((a) => !auto.includes(a))
@@ -3860,13 +4065,25 @@
      상태: 답 기다림(wait — 진한 빨강 「🔔 N」) · 답을 보냈거나 답을 받아 처리 중(busy — 흐린 「🔔 처리 중」) · 처리함 · 못 함 · 취소(없음).
      걸린 change 가 없는 요청은 여기 오지 않는다(종 알림 · 탭에만). 원천은 S.asks(탭 「승인 요청」 · 스냅숏 asks)의 change 칸 하나뿐. */
   function askBellState(a) {
-    if (a.answer === ASK_WAIT) return askPend(a) ? 'busy' : 'wait'
+    if (a.answer === ASK_WAIT) return askHidden(a) ? null : askPend(a) ? 'busy' : 'wait'
     if (a.answer === '취소') return null
     return a.handled === '처리함' || a.handled === '못 함' ? null : 'busy'
   }
+  // 그 카드에 걸린 승인 요청 — change 는 change 칸, 단순 작업(Q-)은 「질문」의 승인 요청 칸
+  function asksOf(key) {
+    const q = isTaskKey(key) ? S.qa.find((x) => x.id === key) : null
+    return isTaskKey(key) ? (a) => !!q && q.ask === a.id : (a) => askKeys(a).includes(key)
+  }
+  // 승인 요청이 걸린 change — change 칸과, 그 요청이 걸린 질문(Q-)의 change
+  const askKeys = (a) => [a.change].concat(S.qa.filter((q) => q.ask === a.id).map((q) => q.change)).filter(Boolean)
+  /* 보류한 change 에 걸린, 아직 답하지 않은 승인 요청은 감춘다(지우거나 취소하지 않음 — 재생하면 그대로 다시 보인다).
+     목록 · 개수 · 종 · 카드의 종 · 「답하기」 · 알림이 모두 askOpen 하나로 정한다. */
+  const askHidden = (a) => a.answer === ASK_WAIT && askKeys(a).some((k) => { const c = findChange(k); return !!c && !stageOf(c.stage).end && isHeld(c) })
+  const askOpen = (a) => a.answer === ASK_WAIT && !askHidden(a)
+  const findCard = (key) => findChange(key) || findTask(key)
   function askBellsOf(key) {
     const out = { wait: [], busy: [] }
-    S.asks.filter((a) => a.change === key).sort(newest).forEach((a) => { const st = askBellState(a); if (st) out[st].push(a) })
+    S.asks.filter(asksOf(key)).sort(newest).forEach((a) => { const st = askBellState(a); if (st) out[st].push(a) })
     return out
   }
   // (v1.25) 이 change 에 한 질문의 칸반 표시: 기다림(접수 · 답하는 중 + 보냈는데 수집기가 아직 못 받은 것) · 아직 안 읽은 답
@@ -3882,7 +4099,7 @@
     const g = askBellsOf(c.key)
     const mk = (st, list) => {
       const label = st === 'wait' ? String(list.length) : '처리 중' + (list.length > 1 ? ' ' + list.length : '')
-      const tip = (st === 'wait' ? '답을 기다리는 승인 요청 — 이 change 가 멈춰 있어요' : '답을 받아 처리 중인 승인 요청') + '\n' + list.map((a) => a.id + ' ' + a.title).join('\n') + '\n(눌러서 승인 요청 칸으로)'
+      const tip = (st === 'wait' ? '답을 기다리는 승인 요청 — 이 작업이 멈춰 있어요' : '답을 받아 처리 중인 승인 요청') + '\n' + list.map((a) => a.id + ' ' + a.title).join('\n') + '\n(눌러서 승인 요청 칸으로)'
       return el('button', { type: 'button', class: 'ask-bell ' + st, 'data-ask-bell': st, 'data-ask-n': String(list.length), 'data-ask-ids': list.map((a) => a.id).join(' '),
         title: tip, 'aria-label': tip.replace(/\n/g, ' · '), onclick: (e) => { e.stopPropagation(); showAsk(list[0].id) } }, ['🔔 ', el('span', { class: 'ask-bell-n', text: label })])
     }
@@ -3899,7 +4116,7 @@
     if (host) { host.classList.toggle('has-ask', pad > 0); host.style.setProperty('--ask-pad', pad ? pad + 8 + 'px' : '0px') }
   }
   function refreshAskBells() {
-    document.querySelectorAll('.ask-slot[data-ask-key]').forEach((n) => { const c = findChange(n.getAttribute('data-ask-key')); if (c) fillAskSlot(n, c) })
+    document.querySelectorAll('.ask-slot[data-ask-key]').forEach((n) => { const c = findCard(n.getAttribute('data-ask-key')); if (c) fillAskSlot(n, c) })
     document.querySelectorAll('.ans-slot[data-ans-key]').forEach((n) => { const c = findChange(n.getAttribute('data-ans-key')); if (c) fillAnsSlot(n, c) }) // (v1.31)
     document.querySelectorAll('[data-plan-ask]').forEach((n) => { if (n._fill) n._fill() })
   }
@@ -3926,9 +4143,18 @@
   }
   function fillAskBox(box) {
     const key = box.getAttribute('data-ask-box'), wait = box.getAttribute('data-ask-which') === 'wait'
-    const list = S.asks.filter((a) => a.change === key && (a.answer === ASK_WAIT) === wait).sort(newest)
-    box.hidden = !list.length
+    const mine = S.asks.filter(asksOf(key)).sort(newest)
+    const list = mine.filter((a) => (wait ? askOpen(a) : a.answer !== ASK_WAIT)), hid = wait ? mine.filter(askHidden) : []
+    box.hidden = !list.length && !hid.length
+    box.querySelector('.sec-title').hidden = !list.length
     syncAsks(box.querySelector('.q-list'), list, true)
+    const old = box.querySelector('.ask-held')
+    if (old) old.remove()
+    if (hid.length) box.appendChild(el('div', { class: 'ask-held', 'data-ask-held': String(hid.length) }, [
+      el('b', { text: '보류 중이라 숨긴 승인 요청 ' + hid.length + '건' }),
+      el('ul', null, hid.map((a) => el('li', null, [el('span', { class: 'mono', text: a.id }), ' ' + a.title]))),
+      el('p', { class: 'faint small', text: '재생하면 승인 요청 목록에 다시 나와요.' }),
+    ]))
   }
 
   /* (v1.25) change 카드의 「질문하기」 — 피드백(재작업 지시)과 따로, 작업 지시가 아닌 단순 질문.
@@ -3972,7 +4198,7 @@
       if (fresh.length) {
         fresh.forEach((q) => { S.seen.r[q.id] = q.answeredText; S.justRead[q.id] = q.answeredText })
         seenSave()
-        spN('qa', S.qa.filter((q) => !QA_DONE.includes(q.status)).length, unreadQa().length > 0)
+        spN('qa', S.qa.filter((q) => !qaEnded(q)).length, unreadQa().length > 0)
         renderBell()
         setTimeout(refreshAskBells, 0) // 칸반 「답 옴」 배지는 자세히를 열면 사라짐(justRead 는 이 방문 동안 질문 칸 표시용이라 따로 센다)
       }
@@ -3989,7 +4215,7 @@
   const qaStCls = (s) => (s === '답함' ? 'good' : s === '확인함' || s === '안 함' ? '' : s === 'change 로 옮김' ? 'moved' : s === '못 함' ? 'bad' : 'wait')
   const QA_CLS_PILL = { 질문: 'cls-q', '단순 작업': 'cls-t', 마케팅: 'cls-m' } // (v1.9 마케팅)
   function qaCard(q, inDetail) {
-    const pend = eventsOf(q.id).filter((e) => QA_EV[e.kind] && evStatus(e) === 'pending').pop()
+    const pend = qaPend(q)
     const unread = q.status === '답함' && q.answeredText && (S.seen.r[q.id] !== q.answeredText || S.justRead[q.id] === q.answeredText)
     const follows = S.qa.filter((x) => x.follow === q.id).sort(newest)
     const moved = /^change (\S+\/\S+)/.exec(q.related)
@@ -3998,7 +4224,7 @@
       el('div', { class: 'q-top' }, [
         el('span', { class: 'q-id mono', text: q.id }),
         el('span', { class: 'pill ' + (QA_CLS_PILL[q.cls] || 'cls-q'), 'data-cls': q.cls, title: q.cls === '마케팅' ? '분류 — 종료 change 의 「마케팅 · 홍보 진행」에서 왔어요' : '분류 — 작업자가 접수할 때 정해요', text: q.cls }),
-        el('span', { class: 'pill ' + qaStCls(q.status), 'data-qa-status': q.status, text: q.status }),
+        el('span', { class: 'pill ' + qaStCls(q.status), 'data-qa-status': q.status, text: qaStName(q) }),
         unread ? el('span', { class: 'pill new', 'data-new': '1', text: '새 답' }) : null,
         el('span', { class: 'q-when', title: '받은 때 ' + fmtFull(q.at), 'data-t': isFinite(q.at) ? q.at : null }, rel(q.at)),
         q.source ? el('span', { class: 'q-from', text: '· ' + q.source }) : null,
@@ -4011,7 +4237,7 @@
         mc ? el('button', { type: 'button', class: 'pill key on', 'data-moved': moved[1], onclick: (e) => openDetail(moved[1], e.currentTarget) }, moved[1])
           : el('span', { class: 'pill key', 'data-moved': moved[1], text: moved[1] })]) : null,
       follows.length ? el('p', { class: 'q-follow' }, ['이어서 물음: '].concat(follows.map((f, i) => [i ? ' · ' : '',
-        el('button', { type: 'button', class: 'pill key on', 'data-followed': f.id, onclick: () => showQa(f.id) }, f.id + ' ' + f.status)]))) : null,
+        el('button', { type: 'button', class: 'pill key on', 'data-followed': f.id, onclick: () => showQa(f.id) }, f.id + ' ' + qaStName(f))]))) : null,
       q.status === 'change 로 옮김' ? null : qaActs(q, pend),
     ])
   }
@@ -4028,10 +4254,17 @@
     d.addEventListener('toggle', () => { S.qaOpen[q.id] = d.open })
     return d
   }
+  function qaMsg(q) {
+    const last = eventsOf(q.id).filter((e) => QA_EV[e.kind]).pop()
+    return S.qMsg[q.id] || (last && evStatus(last) === 'bad' ? { text: qaEvName(q, last.kind) + ' — 받지 않았어요. ' + last.result, bad: true } : null)
+  }
+  // 사람이 볼 것 — 답이 온 것, 단순 작업은 하지 못한 것도(확인할 때까지)
+  const toCheck = (q) => q.status === '답함' || (isTask(q) && q.status === '못 함')
+  const qaEnded = (q) => QA_DONE.includes(q.status) && !toCheck(q)
   function qaActs(q, pend) {
     const box = el('div', { class: 'q-act-box' })
     if (pend) {
-      box.appendChild(el('p', { class: 'act-note', 'data-qa-pending': pend.kind, text: '처리 중 · ' + QA_EV[pend.kind] + ' — 수집기가 1분 안에 받아요.' }))
+      box.appendChild(el('p', { class: 'act-note', 'data-qa-pending': pend.kind, text: '처리 중 · ' + qaEvName(q, pend.kind) + ' — 수집기가 1분 안에 받아요.' }))
       return box
     }
     const why = sendWhy(ROLES)
@@ -4041,20 +4274,25 @@
       const b = (kind, cls, label) => el('button', { type: 'button', class: 'btn ' + cls, 'data-qa-act': kind, disabled: !!busy, onclick: () => qaAct(q, kind) }, busy === kind ? '보내는 중…' : label)
       const mk = q.cls === '마케팅' // (v1.9) 홍보 항목은 확인함만 — 다시 하려면 그 change 에서
       const acts = [
-        q.status === '답함' ? b('qa-ack', 'primary', '확인함') : null,
-        !mk && (q.status === '답함' || q.status === '확인함') ? b('qa-followup', '', '다시 묻기') : null,
+        toCheck(q) ? b('qa-ack', 'primary', '확인함') : null,
+        !mk && (toCheck(q) || q.status === '확인함') ? b('qa-followup', '', qaEvName(q, 'qa-followup')) : null,
         mk ? null : b('qa-reclass', '', 'change 로 바꾸기'),
       ].filter(Boolean)
       if (acts.length) box.appendChild(el('div', { class: 'q-acts' }, acts))
     }
-    const last = eventsOf(q.id).filter((e) => QA_EV[e.kind]).pop()
-    const m = S.qMsg[q.id] || (last && evStatus(last) === 'bad' ? { text: QA_EV[last.kind] + ' 를 받지 않았어요 — ' + last.result, bad: true } : null)
+    const m = qaMsg(q)
     if (m) box.appendChild(el('p', { class: 'act-msg' + (m.bad ? ' bad' : ''), role: 'status', text: m.text }))
     return box
   }
   function qaAct(q, kind) {
     if (sendWhy(ROLES)) return
     if (kind === 'qa-ack') { sendQ(q.id, 'qa-ack', '', '확인함'); return }
+    if (kind === 'qa-followup' && isTask(q)) {
+      confirmBox({ title: '다시 요청 — ' + q.id, ok: '다시 요청 보내기', input: '더 하거나 고칠 것', required: true, need: '할 일을 적어야 보낼 수 있어요.',
+        body: ['작업자가 새 번호로 받아 ' + q.id + '에 이어서 해요.'] })
+        .then((r) => { if (r) sendQ(q.id, 'qa-followup', r.text, '다시 요청') })
+      return
+    }
     if (kind === 'qa-followup') {
       confirmBox({ title: '다시 묻기 — ' + q.id, ok: '다시 묻기 보내기', input: '이어서 물을 것', required: true, need: '물을 것을 적어야 보낼 수 있어요.',
         body: ['답을 보고 이어서 물어요. 작업자가 새 번호로 받아 이 질문(' + q.id + ')에 이어 답해요.'] })
@@ -4066,14 +4304,18 @@
       .then((r) => { if (r) sendQ(q.id, 'qa-reclass', r.text, 'change 로 바꾸기') })
   }
   function renderQa() {
-    const ans = S.qa.filter((q) => q.status === '답함').sort((a, b) => (b.answeredAt || 0) - (a.answeredAt || 0))
+    const ans = S.qa.filter(toCheck).sort((a, b) => (b.answeredAt || 0) - (a.answeredAt || 0))
     const open = S.qa.filter((q) => QA_OPEN.includes(q.status)).sort(newest)
-    const done = S.qa.filter((q) => QA_DONE.includes(q.status)).sort((a, b) => Math.max(b.ackAt || 0, b.answeredAt || 0, b.at || 0) - Math.max(a.ackAt || 0, a.answeredAt || 0, a.at || 0))
+    const done = S.qa.filter(qaEnded).sort((a, b) => Math.max(b.ackAt || 0, b.answeredAt || 0, b.at || 0) - Math.max(a.ackAt || 0, a.answeredAt || 0, a.at || 0))
     $('qaCount').textContent = String(ans.length + open.length)
     const ul = clear($('qaList'))
     if (!ans.length && !open.length) ul.appendChild(el('li', { class: 'q-empty', text: S.qa.length ? '답을 기다리거나 확인할 질문이 없어요.' : '아직 질문이 없어요 — 「새 요청」에서 종류를 「질문」 · 「작업」으로 고르거나, 작업자가 답만 하면 되는 요청을 여기로 나눠요.' }))
-    // 답이 온 것(확인할 것) 먼저, 그다음 작업자가 답하는 중인 것
-    ans.concat(open).forEach((q) => ul.appendChild(qaCard(q)))
+    // 진행 중인 것(새것부터) 먼저, 그 아래 답이 온 것
+    ;[['open', '진행 중', open], ['answered', '확인할 것', ans]].forEach(([k, name, list]) => {
+      if (!list.length) return
+      ul.appendChild(el('li', { class: 'q-group', 'data-qa-group': k }, [el('h3', null, [name + ' ', el('span', { class: 'num', text: String(list.length) })])]))
+      list.forEach((q) => ul.appendChild(qaCard(q)))
+    })
     $('qaDone').hidden = !done.length
     $('qaDoneN').textContent = String(done.length)
     const dl = clear($('qaDoneList'))
@@ -4110,7 +4352,7 @@
     if (last && (busyStatus(lst) || lst === 'ok') && after()) return { st: 'pending', q: null, ev: last }
     if (!q) return { st: null, q: null, ev: last }
     const ask = q.ask ? S.asks.find((a) => a.id === q.ask) || null : null
-    const st = q.status === '접수' ? 'req' : q.status === '답하는 중' ? (ask && ask.answer === ASK_WAIT ? 'preview' : 'make')
+    const st = q.status === '접수' ? 'req' : q.status === '답하는 중' ? (ask && askOpen(ask) ? 'preview' : 'make')
       : q.status === '답함' || q.status === '확인함' ? 'done' : q.status === '안 함' ? 'skip' : q.status === '못 함' ? 'fail' : 'make'
     return { st, q, ask, ev: last }
   }
@@ -4286,7 +4528,7 @@
     $('drawer').hidden = false
     document.body.style.overflow = 'hidden'
     renderDrawer(false)
-    if (SRC && SRC.onOpen && !isReqKey(key)) SRC.onOpen(key, findChange(key))
+    if (SRC && SRC.onOpen && !isReqKey(key) && !isTaskKey(key)) SRC.onOpen(key, findChange(key))
     if (!was) pushLayer('detail', () => closeDetail(true)) // (다른 change 로 건너가면 칸을 더 넣지 않는다)
     setUrl()
     setTimeout(() => { const x = document.querySelector('#drawer .close'); if (x) x.focus() }, 30)
@@ -4299,12 +4541,16 @@
     $('drawer').hidden = true
     document.body.style.overflow = ''
     setUrl()
-    if (SRC && SRC.onClose && !isReqKey(key)) SRC.onClose(key)
-    const back = S.opener && S.opener.isConnected ? S.opener : document.querySelector('.kc[data-key="' + CSS.escape(key) + '"], .kc[data-rq-id="' + CSS.escape(key) + '"]')
+    if (SRC && SRC.onClose && !isReqKey(key) && !isTaskKey(key)) SRC.onClose(key)
+    const back = S.opener && S.opener.isConnected ? S.opener : document.querySelector('.kc[data-key="' + CSS.escape(key) + '"], .kc[data-rq-id="' + CSS.escape(key) + '"], .kc[data-tk-id="' + CSS.escape(key) + '"]')
     if (back) back.focus()
   }
   // keep = 같은 change 를 다시 그릴 때 읽던 자리를 지킨다(「다시 보기」). 처음 열 때만 맨 위.
   function renderDrawer(keep) {
+    if (isReqKey(S.open) && S.readOk && !findReq(S.open)) { // 보고 있던 요청이 단순 작업이 됐으면 그 카드로 잇는다
+      const e = S.events.find((x) => 'row:' + x.row === S.open), m = e && QA_MADE.exec(str(e.result))
+      if (m && findTask(m[2])) { S.open = m[2]; setUrl() }
+    }
     const c = findChange(S.open)
     const top = keep ? $('drawerBody').scrollTop : 0
     const t = clear($('drawerTitle')), b = clear($('drawerBody'))
@@ -4314,6 +4560,17 @@
       const q = findReq(S.open)
       add(t, q ? [cut(rqTitle(q), 80), el('span', { class: 'sub', text: '새 요청 · ' + rqRepo(q) })] : ['새 요청'])
       b.appendChild(q ? rqDetail(q) : el('p', { class: 'state-msg', text: S.readOk ? '이 요청은 이제 「접수」 열에 없어요. change 나 질문으로 옮겨졌을 수 있어요.' : '시트를 읽는 중…' }))
+      refreshFlow()
+      holdScroll(b, top)
+      S.drawerSig = ''
+      return
+    }
+    if (isTaskKey(S.open)) {
+      const k = findTask(S.open)
+      add(t, k ? [cut(tkTitle(k), 80), el('span', { class: 'sub', text: TASK_CLS + ' · ' + k.key })] : [S.open])
+      b.appendChild(k ? tkDetail(k) : el('p', { class: 'state-msg', text: S.readOk ? '이 단순 작업은 보드에서 빠졌어요. 「질문 · 단순 작업」 칸에서 볼 수 있어요.' : '시트를 읽는 중…' }))
+      S.drawerTk = k ? tkState(k) : ''
+      if (k && k.tk.status === '답함' && S.seen.r[k.key] !== k.tk.answeredText) { S.seen.r[k.key] = k.tk.answeredText; S.justRead[k.key] = k.tk.answeredText; seenSave(); spN('qa', S.qa.filter((q) => !qaEnded(q)).length, unreadQa().length > 0); renderBell() } // 자세히에서 봤으면 읽은 것
       refreshFlow()
       holdScroll(b, top)
       S.drawerSig = ''
@@ -4358,7 +4615,7 @@
   function tick() {
     refreshFlow() // 끝을 정한 때가 지난 테두리를 거둔다
     document.querySelectorAll('[data-t]').forEach((n) => { const t = +n.getAttribute('data-t'); if (isFinite(t)) n.textContent = (n.getAttribute('data-pre') || '') + rel(t) })
-    const late = S.asks.filter((a) => a.answer === ASK_WAIT && a.q && a.q.due <= Date.now()).map((a) => a.id).join(' ') // (v1.31) 마감이 지난 물음의 글
+    const late = S.asks.filter((a) => askOpen(a) && a.q && a.q.due <= Date.now()).map((a) => a.id).join(' ') // (v1.31) 마감이 지난 물음의 글
     if (late !== (S.lateAsks || '')) { S.lateAsks = late; renderQueues() }
   }
 
@@ -5270,8 +5527,7 @@
   const scoutNewReport = (x) => x.status === '보고 있음' && !!x.reportedText && S.scoutSeen.r[x.id] !== x.reportedText
   function ensureScoutDom() {
     if ($('scoutView')) return
-    const tabs = document.querySelector('#spaces .sp-tabs')
-    tabs.appendChild(el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-scout', 'data-space': 'scout', 'aria-selected': 'false', 'aria-controls': 'scoutView', tabindex: '-1' }, [
+    putTab(el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-scout', 'data-space': 'scout', 'aria-selected': 'false', 'aria-controls': 'scoutView', tabindex: '-1' }, [
       svgIcon('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2M11 8v6M8 11h6'), '조사 ', el('span', { class: 'sp-n num', id: 'spN-scout' })]))
     const view = el('section', { class: 'qv', id: 'scoutView', 'aria-labelledby': 'scoutTitle', role: 'tabpanel', hidden: true }, [
       el('div', { class: 'qv-head' }, [el('h2', { id: 'scoutTitle', text: '조사' }), el('span', { class: 'kb-count num', id: 'scoutCount', title: '열린 것(새로 · 추가 조사 중 · 보고 있음)', text: '0' }),
@@ -5715,8 +5971,7 @@
   const csSay = (m) => { S.cs.msg = m || ''; const n = $('csMsg'); if (n) { n.textContent = S.cs.msg; n.hidden = !S.cs.msg } }
   function ensureCsDom() {
     if ($('csView')) return
-    const tabs = document.querySelector('#spaces .sp-tabs')
-    tabs.appendChild(el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-cs', 'data-space': 'cs', 'aria-selected': 'false', 'aria-controls': 'csView', tabindex: '-1' },
+    putTab(el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-cs', 'data-space': 'cs', 'aria-selected': 'false', 'aria-controls': 'csView', tabindex: '-1' },
       [svgIcon('M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6'), '현장 · CS ', el('span', { class: 'sp-n num', id: 'spN-cs' })]))
     const seg = el('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'CS 보기', id: 'csSeg' }, CS_VIEWS.map((v) => el('button', { type: 'button', role: 'radio', 'data-cs-view': v[0], 'aria-checked': 'false' }, v[1])))
     seg.addEventListener('click', (e) => { const b = e.target.closest('button[data-cs-view]'); if (!b) return; S.cs.caseId = ''; S.cs.view = b.getAttribute('data-cs-view'); csSay(''); renderCs(); if (S.cs.view === 'wiki') csWikiLoad() })
@@ -6613,6 +6868,7 @@
     notifyWaits() // (v1.30) 새 기다림 — 까닭과 함께(승인 요청 알림이 떠 있으면 그 뒤에)
     ATLAS.apply(m.atlas) // (v1.29) 아키텍처
     RULES.apply(m.constitutions) // (v1.35) 컨스티튜션
+    SPECS.apply() // (v1.42) 스펙 — 아키텍처의 현황에서
     applyScout(m.scout) // (v1.14) 조사
     applyReqs(m.requests) // (v1.20) 요청 장부
     applyCs() // (CS) 「현장 · CS」 메뉴(cs · sales 역할)
@@ -6620,7 +6876,7 @@
       S.sig = sig
       fillRepos()
       render()
-      if (S.open && !isReqKey(S.open)) { // 요청 카드의 자세히는 refreshEvents 가 맞춘다
+      if (S.open && !isReqKey(S.open) && !isTaskKey(S.open)) { // 요청 카드의 자세히는 refreshEvents 가 맞춘다
         const c = findChange(S.open)
         const top = $('drawerBody').scrollTop
         if (!S.drawerSig) { if (c) renderDrawer(false) }   // 시트를 읽기 전에 연 서랍(주소의 ?open=) — 처음 그림
@@ -6644,7 +6900,7 @@
     }
     if (first) {
       const sp = new URLSearchParams(location.search).get('space') // (v1.8) ?space=asks · qa · (v1.14) scout — 칸이 없으면 setSpace 가 「변경」으로
-      if (sp) setSpace(sp)
+      if (sp) setSpace(SPECS.isOld() ? 'specs' : sp) // (v1.42) 아키텍처 안에 있던 스펙 문서의 옛 주소
       const want = new URLSearchParams(location.search).get('open')
       if (want && !S.open) openDetail(want, null)
       restoreUploads() // (2026-12-19) 새로 고침 전에 올리던 첨부 — 이어 올리기
@@ -6819,7 +7075,7 @@
     const i = vis.indexOf(b.getAttribute('data-space')), j = (i + (e.key === 'ArrowRight' ? 1 : vis.length - 1)) % vis.length
     setSpace(vis[j]); $('spTab-' + vis[j]).focus()
   })
-  $('bellBtn').addEventListener('click', () => { const w = S.asks.some((a) => a.answer === ASK_WAIT); setSpace(w || !unreadQa().length ? 'asks' : 'qa', { focus: true }) })
+  $('bellBtn').addEventListener('click', () => { const w = S.asks.some(askOpen); setSpace(w || !unreadQa().length ? 'asks' : 'qa', { focus: true }) })
   $('notifyBtn').addEventListener('click', toggleNotify)
   $('nrKind').addEventListener('change', () => { syncKind(); saveDraft() })
   $('drawerFreshBtn').addEventListener('click', () => { if (S.open) renderDrawer(true) })
@@ -6895,7 +7151,7 @@
   // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
   const VIEW = { render, applyView, colOf, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { ui: VIEW, atlas: ATLAS, values: VALUES, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { ui: VIEW, atlas: ATLAS, specs: SPECS, values: VALUES, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)
