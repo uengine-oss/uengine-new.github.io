@@ -1,4 +1,4 @@
-// (v1.29 architecture-explorer) 「아키텍처」 칸 — 저장소마다 구성 요소 지도 · ERD · 스펙 문서. app.js 가 도우미를 넘겨 부른다(window.CB_ATLAS(h)).
+// (v1.29 architecture-explorer) 「아키텍처」 칸 — 저장소마다 구성 요소 지도 · ERD. (v1.42) 스펙 문서는 「스펙」 칸(specs.js)으로 옮겼고, 자료는 여기서 함께 읽는다. app.js 가 도우미를 넘겨 부른다(window.CB_ATLAS(h)).
 // 현황(마지막 갱신 · 바탕 커밋 · 상태)은 시트 탭 「아키텍처」, 자료는 탭 「아키텍처 <약칭>」에서 볼 때만 읽는다(SRC.atlasDoc — sheets.js).
 // 읽는 순서: 첫 그림(주요 폴더와 연결) → 폴더 → 파일 → 함수. 한 번에 다 그리지 않는다 — 그림은 주요 폴더(열넷까지)와 폴더마다 굵은 연결 둘,
 // 나머지는 「쓰는 곳 → 지금 → 쓰이는 곳」 세 칸과 「더 보기」로. 어느 폴더가 주요한지는 수집기 쪽 도구가 폴더 나무의 크기로 정한다.
@@ -8,7 +8,7 @@
     const { S, $, el, clear, svgIcon, mdBox, rel, fmtFull, parseTime } = h
     const COLS = ['저장소', '자료', '상태', '마지막 갱신', '바탕 커밋', '걸린 초', '요약', '실패 까닭', '실패한 때', '지금 커밋', '앞선 커밋', '확인한 때', 'GitHub', '자료 탭']
     const KIND = 'atlas-refresh'
-    const DOCS = [['map', '구성 요소 지도'], ['erd', 'ERD'], ['specs', '스펙 문서']]
+    const DOCS = [['map', '구성 요소 지도'], ['erd', 'ERD'], ['specs', '스펙 문서']], MINE = DOCS.slice(0, 2)   // 스펙 문서는 「스펙」 칸이 보인다
     const KO = Object.fromEntries(DOCS), SYM = { f: '함수', m: '메서드', c: '클래스' }
     const QUIET_MS = 3 * 3600e3
     const A = { rows: null, sig: '', repo: '', doc: 'map', at: null, back: [], q: '', set: 0, group: '', more: {}, cache: {}, idx: {}, seq: 0 }
@@ -33,7 +33,7 @@
       if (on()) ensureDom()
       if ($('spTab-atlas')) $('spTab-atlas').hidden = !on()
       if (!on()) return
-      if (!repos().includes(A.repo)) { const u = fromUrl(); Object.assign(A, { repo: repos().includes(u.repo) ? u.repo : repos()[0], doc: KO[u.doc] ? u.doc : 'map', at: u.at }) }
+      if (!repos().includes(A.repo)) { const u = fromUrl(); Object.assign(A, { repo: repos().includes(u.repo) ? u.repo : repos()[0], doc: u.doc === 'erd' ? 'erd' : 'map', at: u.at && u.at.t !== 'e' ? u.at : null }) }
       const sig = JSON.stringify(rows)
       if (sig !== A.sig) { A.sig = sig; if (S.space === 'atlas') render() }
     }
@@ -50,11 +50,11 @@
     }
 
     /* ── 자료 읽기 — 같은 갱신 판은 한 번만 ── */
-    const PART = (name) => (name === 'erd' ? 'erd' : /^spec/.test(name) ? 'specs' : 'map')
-    function doc(name) {
-      const r = row(PART(name)), key = A.repo + '\n' + name + '\n' + (r ? r.atText + (name === 'notes' ? r.sum : '') : '')   // 설명은 자료보다 나중에 채워진다 — 요약의 셈이 바뀌면 다시 읽음
+    const PART = (name) => (name === 'erd' ? 'erd' : /^(spec|trace|groups)/.test(name) ? 'specs' : 'map')
+    function doc(name, repo = A.repo) {
+      const r = row(PART(name), repo), key = repo + '\n' + name + '\n' + (r ? r.atText + (name === 'notes' || name === 'groups' ? r.sum : '') : '')   // 설명은 자료보다 나중에 채워진다 — 요약의 셈이 바뀌면 다시 읽음
       if (!A.cache[key]) {
-        A.cache[key] = h.src().atlasDoc(A.repo, name)
+        A.cache[key] = h.src().atlasDoc(repo, name)
         A.cache[key].catch(() => { delete A.cache[key] })
         const keys = Object.keys(A.cache)
         if (keys.length > 24) delete A.cache[keys[0]]
@@ -128,17 +128,18 @@
       if (opt.doc) A.doc = opt.doc
       render({ focus: true })
     }
-    function back() { const b = A.back.pop(); if (!b) return; Object.assign(A, b, { q: '', more: {} }); render({ y: b.y }) }
-    const toFile = (p) => go({ t: 'f', id: p }, { doc: 'map' }), toTable = (id) => go({ t: 't', id }, { doc: 'erd' }), toSpec = (p) => go({ t: 'e', id: p }, { doc: 'specs' })
+    function back() { const b = A.back.pop(); if (!b) return; if (b.ret) { b.ret(); return } Object.assign(A, b, { q: '', more: {} }); render({ y: b.y }) }
+    function ret() { const b = { repo: A.repo, doc: A.doc, at: A.at, group: A.group, set: A.set }, y = window.scrollY, stack = A.back.slice(); return () => { Object.assign(A, b, { back: stack, q: '', more: {} }); h.show('atlas'); render({ y }) } }   // 「스펙」 칸에서 「뒤로」로 돌아올 자리
+    const toFile = (p) => go({ t: 'f', id: p }, { doc: 'map' }), toTable = (id) => go({ t: 't', id }, { doc: 'erd' }), toSpec = (p) => h.toSpec(A.repo, { t: 'e', id: p }, ret())
     const toSym = (m, i) => go({ t: 's', id: m.files[m.syms[i][0]][0] + '#' + m.syms[i][1] + '#' + m.syms[i][3] }, { doc: 'map' })
 
     /* ── 틀 ── */
     function ensureDom() {
       if ($('atlasView')) return
-      document.querySelector('#spaces .sp-tabs').appendChild(el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-atlas', 'data-space': 'atlas', 'aria-selected': 'false', 'aria-controls': 'atlasView', tabindex: '-1' },
+      h.putTab(el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-atlas', 'data-space': 'atlas', 'aria-selected': 'false', 'aria-controls': 'atlasView', tabindex: '-1' },
         [svgIcon(PIC), '아키텍처']))
       const view = el('section', { class: 'qv at', id: 'atlasView', 'aria-labelledby': 'atlasTitle', role: 'tabpanel', hidden: true }, [
-        el('div', { class: 'qv-head' }, [el('h2', { id: 'atlasTitle', text: '아키텍처' }), el('span', { class: 'faint small', text: '저장소마다 코드가 어떻게 이어지는지 · DB 설계 · 스펙 문서 — 기본 가지의 코드에서 저절로 만들어요' })]),
+        el('div', { class: 'qv-head' }, [el('h2', { id: 'atlasTitle', text: '아키텍처' }), el('span', { class: 'faint small', text: '저장소마다 코드가 어떻게 이어지는지 · DB 설계 — 기본 가지의 코드에서 저절로 만들어요' })]),
         el('div', { class: 'lv-chips', id: 'atRepos', role: 'group', 'aria-label': '저장소' }),
         el('div', { class: 'at-docs', id: 'atDocs', role: 'group', 'aria-label': '자료' }),
         el('div', { id: 'atStatus' }),
@@ -158,7 +159,7 @@
       repos().forEach((r) => rs.appendChild(el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String(r === A.repo), 'data-at-repo': r,
         onclick: () => { if (r === A.repo && !A.at) return; Object.assign(A, { repo: r, at: null, back: [], q: '', group: '', set: 0, more: {} }); render() } }, r)))
       const ds = clear($('atDocs'))
-      DOCS.forEach(([id, ko]) => {
+      MINE.forEach(([id, ko]) => {
         const r = row(id)
         ds.appendChild(el('button', { type: 'button', class: 'at-doc', 'aria-pressed': String(id === A.doc), 'data-at-doc': id, onclick: () => { Object.assign(A, { doc: id, at: null, back: [], q: '', more: {} }); render() } }, [
           el('b', { text: ko }), el('span', { class: 'at-doc-s', text: r && r.sum || '아직 없음' }),
@@ -170,29 +171,30 @@
       body(opt)
     }
     /* 마지막 갱신 · 바탕 커밋 · 뒤처짐 · 실패 까닭 · 갱신 요청 */
-    function status() {
-      const box = clear($('atStatus')), r = row()
-      if (!r) return
-      const evs = h.eventsOf(A.repo).filter((e) => e.kind === KIND), pend = evs.some((e) => h.evStatus(e) === 'pending'), sending = S.sending[A.repo] === KIND
+    function status() { h.add(clear($('atStatus')), statusBox(A.repo, A.doc)) }
+    function statusBox(repo, part) {
+      const r = row(part, repo)
+      if (!r) return null
+      const evs = h.eventsOf(repo).filter((e) => e.kind === KIND), pend = evs.some((e) => h.evStatus(e) === 'pending'), sending = S.sending[repo] === KIND
       const busy = pend || sending ? '요청됨' : ['요청됨', '만드는 중'].includes(r.state) ? r.state : ''
-      const why = h.sendWhy(h.ROLES), msg = S.qMsg[A.repo], last = evs[evs.length - 1]
+      const why = h.sendWhy(h.ROLES), msg = S.qMsg[repo], last = evs[evs.length - 1]
       const c = (sha) => (r.gh ? el('a', { class: 'mono', href: 'https://github.com/' + r.gh + '/commit/' + sha, target: '_blank', rel: 'noopener', title: sha, text: sha.slice(0, 8) }) : el('span', { class: 'mono', title: sha, text: sha.slice(0, 8) }))
-      box.appendChild(el('div', { class: 'at-status', 'data-at-state': busy || r.state }, [
+      return el('div', { class: 'at-status', 'data-at-state': busy || r.state }, [
         el('div', { class: 'at-st-main' }, [
-          el('b', { text: KO[A.doc] }), ' ',
+          el('b', { text: KO[part] }), ' ',
           isFinite(r.at) ? el('span', { 'data-at-when': '1', title: fmtFull(r.at) }, ['마지막 갱신 ', el('b', { text: rel(r.at) }), ' (' + fmtFull(r.at) + ')']) : el('span', { text: '아직 만들지 않았어요' }),
           r.commit ? el('span', null, [' · 바탕 커밋 ', c(r.commit)]) : null, r.sec ? el('span', { text: ' · 만드는 데 ' + (parseFloat(r.sec) < 1 ? '1초 미만' : Math.round(parseFloat(r.sec)) + '초') }) : null]),
         busy ? el('span', { class: 'pill wait', 'data-at-pill': busy, text: busy === '만드는 중' ? '만드는 중' : '갱신 요청됨' })
           : r.state === '최신' ? el('span', { class: 'pill good', 'data-at-pill': '최신', text: '최신' })
           : r.state === '뒤처짐' ? el('span', { class: 'pill dirty', 'data-at-pill': '뒤처짐', title: '저장소의 지금 커밋 ' + r.head.slice(0, 8), text: '뒤처짐' + (r.behind ? ' · 새 커밋 ' + r.behind + '개' : '') })
           : r.state === '실패' ? el('span', { class: 'pill bad', 'data-at-pill': '실패', text: '마지막 만들기 실패' }) : null,
-        el('button', { type: 'button', class: 'btn sm', 'data-at-refresh': A.repo, disabled: !!(why || busy), title: why || '이 저장소의 지도 · ERD · 스펙 목록을 지금 커밋으로 다시 만들어요',
-          onclick: () => h.sendQ(A.repo, KIND, '', '갱신 요청') }, sending ? '보내는 중…' : '갱신 요청'),
+        el('button', { type: 'button', class: 'btn sm', 'data-at-refresh': repo, disabled: !!(why || busy), title: why || '이 저장소의 지도 · ERD · 스펙 목록을 지금 커밋으로 다시 만들어요',
+          onclick: () => h.sendQ(repo, KIND, '', '갱신 요청') }, sending ? '보내는 중…' : '갱신 요청'),
         r.err ? el('p', { class: 'at-note bad', 'data-at-err': '1' }, [(isFinite(r.errAt) ? fmtFull(r.errAt) + ' ' : '') + '만들지 못했어요 — ' + r.err + (r.commit ? ' · 아래는 지난번에 만든 것이에요.' : '')]) : null,
         isFinite(r.seen) && Date.now() - r.seen > QUIET_MS && !S.preview ? el('p', { class: 'at-note', 'data-at-quiet': '1', text: '만드는 작업이 ' + rel(r.seen) + '부터 저장소를 확인하지 않았어요 — 뒤처짐 표시가 늦을 수 있어요.' }) : null,
         why && !busy && !S.preview ? el('p', { class: 'at-note', 'data-at-why': '1', text: '갱신 요청: ' + why }) : null,
         msg && msg.bad ? el('p', { class: 'at-note bad', role: 'status', text: msg.text }) : pend ? el('p', { class: 'at-note', role: 'status', text: '갱신 요청을 보냈어요 — 1분 안에 받아서 만들기 시작하고, 끝나면 이 화면이 새 자료로 바뀌어요.' })
-          : last && /^(bad|rej)$/.test(h.evStatus(last)) ? el('p', { class: 'at-note bad', text: '갱신 요청을 받지 않았어요 — ' + last.result }) : null]))
+          : last && /^(bad|rej)$/.test(h.evStatus(last)) ? el('p', { class: 'at-note bad', text: '갱신 요청을 받지 않았어요 — ' + last.result }) : null])
     }
 
     /* ── 본문 ── */
@@ -202,7 +204,7 @@
       if (!A.q && !(r.commit && r.ready)) { clear(box).appendChild(note(r.commit ? '자료를 시트에 싣는 중이에요 — 잠시 뒤 다시 보세요.' : '아직 만든 자료가 없어요 — 「갱신 요청」을 누르거나 정기 갱신을 기다려 주세요.')); return }
       const slow = setTimeout(() => { if (my === A.seq) clear(box).appendChild(el('p', { class: 'at-wait', role: 'status', text: '자료를 읽는 중…' })) }, 150)
       let kids
-      try { kids = A.q ? await search() : A.doc === 'map' ? await mapView() : A.doc === 'erd' ? await erdView() : await specView() } catch (e) {
+      try { kids = A.q ? await search() : A.doc === 'map' ? await mapView() : await erdView() } catch (e) {
         kids = [note('자료를 읽지 못했어요 — ' + ((e && e.message) || e), true), el('button', { type: 'button', class: 'btn sm', onclick: () => { A.cache = {}; A.idx = {}; body() } }, '다시 읽기')]
       }
       clearTimeout(slow)
@@ -229,11 +231,11 @@
 
     /* ── 지도 ── */
     async function mapView() {
-      const m = await map(A.at && (A.at.t === 'f' || A.at.t === 's'))
+      const m = await map(A.at && (A.at.t === 'f' || A.at.t === 's')), rq = (p, n) => h.codeBox(A.repo, p, n)
       if (!m.files.length) return note('이 저장소에는 코드가 없어요(문서 · 설정만).')
       if (!A.at) return overview(m)
-      if (A.at.t === 'f' && m.byPath[A.at.id] != null) return fileView(m, m.byPath[A.at.id])
-      if (A.at.t === 's') { const [p, n, l] = A.at.id.split('#'); const ids = m.fileSyms[m.byPath[p]] || []; const i = ids.find((x) => m.syms[x][1] === n && String(m.syms[x][3]) === l) ?? ids.find((x) => m.syms[x][1] === n); if (i != null) return symView(m, i) }
+      if (A.at.t === 'f' && m.byPath[A.at.id] != null) return fileView(m, m.byPath[A.at.id], m.files[m.byPath[A.at.id]][4] ? null : await rq(A.at.id))
+      if (A.at.t === 's') { const [p, n, l] = A.at.id.split('#'); const ids = m.fileSyms[m.byPath[p]] || []; const i = ids.find((x) => m.syms[x][1] === n && String(m.syms[x][3]) === l) ?? ids.find((x) => m.syms[x][1] === n); if (i != null) return symView(m, i, await rq(p, n)) }
       if (A.at.t === 'd' || A.at.t === 'x') { const x = { path: A.at.id, direct: A.at.t === 'x' }; if (m.files.some((f) => inside(f[0], x))) return dirView(m, x) }
       return [note('지금 판에는 없는 자리예요(옮기거나 지운 파일일 수 있어요).'), el('button', { type: 'button', class: 'btn sm', onclick: () => { A.at = null; A.back = []; render() } }, '첫 그림으로')]
     }
@@ -414,7 +416,7 @@
     const specEv = (m, l) => (l[2] ? '같은 change 가 고침 · ' + l[3].map((c) => m.core.changes[c]).join(', ') : '스펙 글에 적힘' + (l[3] ? ' · ' + String(l[3]).split('/').slice(-1)[0] : ''))
     const specItem = (m, l) => item({ go: 'e:' + m.core.specs[l[0]], mono: false, name: specName(m.core.specs[l[0]]), desc: specEv(m, l), on: () => toSpec(m.core.specs[l[0]]) })
     /* 파일 */
-    function fileView(m, i) {
+    function fileView(m, i, reqs) {
       const f = m.files[i], ids = m.fileSyms[i] || [], by = (a, b) => m.files[a[0]][4] - m.files[b[0]][4] || b[1] - a[1], near = ([j, w]) => fileItem(m, j, (m.files[j][4] ? '시험 · ' : '') + w + '번')
       const calls = (s) => (m.callsIn[s] || []).length
       const syms = col('syms', '함수 · 클래스', ids.slice().sort((a, b) => m.syms[a][3] - m.syms[b][3]), 15, (s) => item({ go: 's:' + m.syms[s][1], name: m.syms[s][1], tag: SYM[m.syms[s][2]] + ' · ' + m.syms[s][3] + '줄' + (calls(s) ? ' · ' + calls(s) + '곳에서 부름' : ''), says: symSays(m, s), on: () => toSym(m, s) }))
@@ -422,17 +424,17 @@
         flow(col('in', '이 파일을 쓰는 곳', m.in[i].slice().sort(by), 8, near, '바로 쓰는 파일이 없어요'),
           [head(base(f[0]), ghLink(f[0])), says(m, fileSays(m, i), m.notes, f[4] ? '' : '설명 없음'), el('p', { class: 'faint small', text: n0(f[2]) + '줄 · 함수 · 클래스 ' + n0(f[1]) + (f[4] ? ' · 시험 파일' : '') }), f[4] ? null : syms],
           col('out', '이 파일이 쓰는 곳', m.out[i].slice().sort(by), 8, near, '다른 파일을 바로 쓰지 않아요')),
-        el('div', { class: 'at-two' }, [
+        el('div', { class: 'at-two' }, [reqs,
           col('specs', '이어진 스펙', (m.fileSpecs[i] || []).slice().sort((a, b) => a[2] - b[2]), 6, (l) => specItem(m, l), '이 파일을 말하는 스펙을 찾지 못했어요'),
           (m.fileTables[i] || []).length ? col('tables', '이름을 적은 테이블', m.fileTables[i], 8, (t) => item({ go: 't:' + t[0], name: tname(t[0]), tag: t[2] ? t[2] + '줄' : '', on: () => toTable(t[0]) })) : null])]
     }
     /* 함수 */
-    function symView(m, s) {
+    function symView(m, s, reqs) {
       const x = m.syms[s], p = m.files[x[0]][0], near = (j) => item({ go: 's:' + m.syms[j][1], name: m.syms[j][1], sub: m.files[m.syms[j][0]][0], tag: SYM[m.syms[j][2]], says: symSays(m, j), on: () => toSym(m, j) })
       return [dirCrumbs(m, dir(p), [{ text: base(p), on: () => toFile(p) }, { text: x[1] }]),
         flow(col('in', '이것을 부르는 곳', m.callsIn[s] || [], 10, near, '코드에서 바로 부르는 곳을 찾지 못했어요'),
           [head(x[1], ghLink(p, x[3])), says(m, symSays(m, s), m.notes, '설명 없음 — AI 설명은 다른 파일이 많이 부르는 함수에만 써요.'), el('p', { class: 'faint small', text: SYM[x[2]] + ' · ' + p + ' ' + x[3] + '줄' })],
-          col('out', '이것이 부르는 곳', m.callsOut[s] || [], 10, near, '다른 함수를 바로 부르지 않아요'))]
+          col('out', '이것이 부르는 곳', m.callsOut[s] || [], 10, near, '다른 함수를 바로 부르지 않아요')), reqs ? el('div', { class: 'at-two' }, [reqs]) : null]
     }
 
     /* ── ERD ── */
@@ -527,27 +529,6 @@
           col('specs', '이 테이블을 말하는 스펙', specs, 8, (i) => item({ go: 'e:' + m.core.specs[i], mono: false, name: specName(m.core.specs[i]), on: () => toSpec(m.core.specs[i]) }), '이 테이블을 말하는 스펙을 찾지 못했어요')]) : null]
     }
 
-    /* ── 스펙 ── */
-    async function specView() {
-      const d = await doc('specs')
-      if (!d.specs.length) return note('이 저장소에는 아직 스펙 문서가 없어요(openspec/specs · specs · docs/specs 를 봅니다).')
-      if (A.at && A.at.t === 'e') { const s = d.specs.find((x) => x.p === A.at.id); if (s) return specDoc(s) }
-      const kinds = [...new Set(d.specs.map((s) => s.k))], list = d.specs.filter((s) => !A.group || s.k === A.group).slice().sort((a, b) => (b.at || '').localeCompare(a.at || ''))
-      return [el('div', { class: 'at-intro' }, [el('h3', { tabindex: '-1', 'data-at-head': '1', text: '스펙 문서 ' + d.specs.length }), el('p', { class: 'faint small', text: '최근에 바뀐 것부터 · 누르면 본문이 열려요.' })]),
-        kinds.length > 1 ? el('div', { class: 'lv-chips', role: 'group', 'aria-label': '문서 갈래' }, [''].concat(kinds).map((k) => el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String(k === (kinds.includes(A.group) ? A.group : '')), onclick: () => { A.group = k; body() } }, k || '전체'))) : null,
-        el('ul', { class: 'at-ul at-specs', 'data-at-specs': d.specs.length }, more('speclist', list, 30, (s) => item({ go: 'e:' + s.p, mono: false, name: s.t || s.id, sub: s.id, desc: s.d, tag: (s.r ? '요구 ' + s.r : s.k) + (s.at ? ' · ' + rel(parseTime(s.at)) : ''), on: () => toSpec(s.p) })))]
-    }
-    const specBox = (body) => { const box = mdBox(body, 'md'); h.specLook(box, body, A.repo); return box } // (v1.35) Spec Kit 꼴이면 한국어 풀이
-    async function specDoc(s) {
-      const [b, m] = await Promise.all([doc(s.f), map().catch(() => null)]), si = m ? m.core.specs.indexOf(s.p) : -1
-      const files = m && si >= 0 ? (m.specFiles[si] || []) : [], tables = m && si >= 0 ? m.core.tableSpec.filter((x) => x[0] === si).map((x) => x[1]) : []
-      return [crumbs([{ text: A.repo + ' 스펙 문서', on: () => go(null) }, { text: s.id }]),
-        el('div', { class: 'at-spec' }, [
-          el('article', { class: 'at-now' }, [head(s.id, ghLink(s.p)), el('p', { class: 'faint small', text: s.k + (s.r ? ' · 요구 ' + s.r : '') + (s.at ? ' · 마지막으로 바뀜 ' + fmtFull(parseTime(s.at)) : '') }), specBox(b.body)]),
-          files.length || tables.length ? el('aside', null, [files.length ? col('files', '이어진 파일', files, 10, (l) => item({ go: 'f:' + m.files[l[1]][0], name: base(m.files[l[1]][0]), sub: dir(m.files[l[1]][0]), desc: specEv(m, l), on: () => toFile(m.files[l[1]][0]) })) : null,
-            tables.length ? col('tables', '이 스펙이 말하는 테이블', tables, 10, (id) => item({ go: 't:' + id, name: tname(id), on: () => toTable(id) })) : null]) : null])]
-    }
-
     /* ── 찾기 — 이름에 그 글자가 있는 것(같음 → 앞이 같음 → 들어 있음) ── */
     async function search() {
       const q = A.q.toLowerCase(), has = (id) => { const r = row(id); return r && r.commit && r.ready }
@@ -562,6 +543,9 @@
           syms.length ? col('qs', '함수 · 클래스', syms, 8, (i) => item({ go: 's:' + m.syms[i][1], name: m.syms[i][1], sub: m.files[m.syms[i][0]][0], tag: SYM[m.syms[i][2]], says: symSays(m, i), on: () => toSym(m, i) })) : null,
           tables.length ? col('qt', '테이블', tables, 8, (t) => tcard(N, setOf.get(t))(t)) : null, specs.length ? col('qe', '스펙', specs, 8, (s) => item({ go: 'e:' + s.p, mono: false, name: s.t || s.id, sub: s.id, on: () => toSpec(s.p) })) : null])]
     }
-    return { COLS, norm, on, apply, render, hasSpec: (repo) => !!row('specs', repo), hasErd: (repo) => { const r = row('erd', repo); return !!(r && r.commit && r.ready) }, toTableOf: (repo, id) => { Object.assign(A, { repo, doc: 'erd', at: { t: 't', id }, q: '' }) }, toSpecOf: (repo, cap) => { Object.assign(A, { repo, doc: 'specs', at: { t: 'e', id: 'openspec/specs/' + cap + '/spec.md' }, q: '' }) }, status: () => { if ($('atStatus')) status() }, leave: toUrl, state: A }
+    return { COLS, norm, on, apply, render, rows: () => A.rows || [], row: (part, repo) => row(part, repo), repos, doc, statusBox, forget: () => { A.cache = {}; A.idx = {} },
+      hasErd: (repo) => { const r = row('erd', repo); return !!(r && r.commit && r.ready) },
+      open: (repo, doc, at, from) => { Object.assign(A, { repo, doc, at, q: '', group: '', more: {}, back: from ? [{ ret: from }] : [] }); h.show('atlas'); render({ focus: true }) },
+      toTableOf: (repo, id) => { Object.assign(A, { repo, doc: 'erd', at: { t: 't', id }, q: '' }) }, status: () => { if ($('atStatus')) status() }, leave: toUrl, state: A }
   }
 })()

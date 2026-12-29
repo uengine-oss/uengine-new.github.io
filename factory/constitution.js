@@ -37,14 +37,22 @@ window.CB_CONSTITUTION = function (h) {
   function ensureDom() {
     if ($('rulesView')) return
     const tab = el('button', { type: 'button', class: 'sp', role: 'tab', id: 'spTab-rules', 'data-space': 'rules', 'aria-selected': 'false', 'aria-controls': 'rulesView', tabindex: '-1' }, [svgIcon(PIC), '컨스티튜션'])
-    const cs = $('spTab-cs')
-    if (cs) cs.before(tab); else document.querySelector('#spaces .sp-tabs').appendChild(tab)
+    h.putTab(tab)
     $('qaView').after(el('section', { class: 'qv ru', id: 'rulesView', 'aria-labelledby': 'ruTitle', role: 'tabpanel', hidden: true }, [
       el('div', { class: 'qv-head' }, [el('h2', { id: 'ruTitle', text: '컨스티튜션' }), el('span', { class: 'faint small', text: '저장소마다 모든 변경이 지키는 원칙이에요. 만들기 전과 검수 전에 하나씩 견줘 봐요.' })]),
       el('div', { class: 'lv-chips', id: 'ruRepos', role: 'group', 'aria-label': '저장소' }),
       el('div', { id: 'ruBody' })]))
   }
   const pick = (repo) => { A.repo = repo; render() }
+  // (v1.42) 스펙에서 원칙으로 — from 은 「뒤로」가 돌아갈 자리
+  const rulesFor = (repo) => { const r = row(repo), b = r && r.base && row(r.base); return r ? (b ? b.rules : []).concat(r.rules) : [] }
+  function go(repo, id, from) {
+    A.repo = repo; h.show('rules'); A.ret = from; render()
+    const n = document.querySelector('#ruBody [data-ru-rule="' + CSS.escape(id) + '"]')
+    if (!n) return
+    const d = n.closest('details'); if (d) d.open = true
+    n.classList.add('flash'); n.tabIndex = -1; n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'center' })
+  }
   const stateTag = (r) => el('span', { class: 'pill ru-st' + (r.state === '확정' ? ' good' : r.state === '초안' ? ' ru-draft' : ''), 'data-ru-state': r.state, text: r.state + (r.version ? ' ' + r.version : '') })
   function opinion(r, p) {
     const text = '컨스티튜션(' + r.repo + ') ' + (p ? p.id + ' 「' + p.name + '」에 대한 의견: ' : '에 더할 원칙: ')
@@ -56,6 +64,7 @@ window.CB_CONSTITUTION = function (h) {
       el('div', { class: 'ru-head' }, [el('span', { class: 'ru-id mono', text: p.id }), el('h3', { text: p.name }), mine ? opinion(r, p) : null]),
       h.mdBox(p.rule, 'md ru-text'),
       el('p', { class: 'ru-why' }, [el('b', { text: '까닭 ' }), p.why]),
+      h.ruleBox(A.repo, p.id),
       el('details', { class: 'ru-more' }, [el('summary', { text: '확인하는 방법 · 출처' }), h.mdBox('**확인** ' + p.check + '\n\n**출처** ' + p.source, 'md')])])
   }
   function render() {
@@ -66,6 +75,7 @@ window.CB_CONSTITUTION = function (h) {
     toUrl()
     const box = clear($('ruBody')), r = row(A.repo)
     if (!r) return
+    if (A.ret) box.appendChild(el('p', { class: 'ru-back' }, el('button', { type: 'button', class: 'btn sm', 'data-ru-back': '1', onclick: () => { const f = A.ret; A.ret = null; f() } }, '← 보던 스펙으로')))
     if (!r.rules.length) { box.appendChild(el('div', { class: 'ru-empty', 'data-ru-none': r.repo }, [el('p', { text: r.bad ? '컨스티튜션을 읽지 못했어요 — ' + r.bad : '이 저장소에는 아직 컨스티튜션이 없어요. 그동안은 원칙을 견주지 않고 지나가요.' }), opinion(r)])); return }
     const base = r.base && row(r.base)
     box.appendChild(el('div', { class: 'ru-top' }, [
@@ -260,5 +270,5 @@ window.CB_CONSTITUTION = function (h) {
       panel.prepend(el('button', { type: 'button', class: 'btn sm sk-first', 'data-sk-first': '1', onclick: () => mark.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, '먼저 볼 것: 가정 ' + n + '개' + (open ? ' · 모르는 것 ' + open + '개' : '')))
     }
   }
-  return { COLS, norm, on, apply, render, leave: toUrl, parseCheck, pill, box, parsePrior, priorPill, priorBox, spec, state: A }
+  return { COLS, norm, on, apply, render, go, ruleOf: (repo, id) => rulesFor(repo).find((p) => p.id === id), leave: () => { A.ret = null; toUrl() }, parseCheck, pill, box, parsePrior, priorPill, priorBox, spec, state: A }
 }
