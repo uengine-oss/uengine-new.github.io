@@ -463,6 +463,7 @@
       stats: Array.isArray(snap.stats) ? snap.stats.map(normStat).filter(Boolean) : null, reviewers: Array.isArray(snap.reviewers) ? snap.reviewers.map(normReviewer).filter(Boolean) : null,
       scout: Array.isArray(snap.scout) ? snap.scout.map(normScout).filter(Boolean) : null, // (v1.14) 조사
       values: Array.isArray(snap.values) ? snap.values.map(VALUES.norm).filter(Boolean) : null, // (v1.32) 비즈니스 가치
+      effort: Array.isArray(snap.effort) ? snap.effort.map(EFFORT.norm).filter(Boolean) : null, effortFit: Array.isArray(snap.effortFit) ? snap.effortFit.map(EFFORT.normFit).filter(Boolean) : null, // (v1.43) 예상 시간
       constitutions: Array.isArray(snap.constitutions) ? snap.constitutions.map(RULES.norm).filter(Boolean) : null, // (v1.35) 컨스티튜션
       atlas: Array.isArray(snap.atlas) ? snap.atlas.map(ATLAS.norm).filter(Boolean) : null, // (v1.29) 아키텍처 현황
       requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null, // (v1.20) 요청 장부
@@ -494,6 +495,7 @@
       stats: raw.stats ? statsFromSheet(raw.stats) : null, reviewers: raw.reviewers ? reviewersFromSheet(raw.reviewers) : null, // (v1.13)
       scout: parseQueue(raw.scout, SCOUT_COLS, normScout), // (v1.14) 조사
       values: parseQueue(raw.values, VALUES.COLS, VALUES.norm), // (v1.32) 비즈니스 가치
+      effort: parseQueue(raw.effort, EFFORT.COLS, EFFORT.norm), effortFit: parseQueue(raw.effortFit, EFFORT.FIT_COLS, EFFORT.normFit), // (v1.43) 예상 시간
       constitutions: parseQueue(raw.constitutions, RULES.COLS, RULES.norm), // (v1.35) 컨스티튜션
       atlas: parseQueue(raw.atlas, ATLAS.COLS, ATLAS.norm), // (v1.29) 아키텍처 현황
       requests: parseQueue(raw.requests, REQ_COLS, normReq), // (v1.20) 요청 장부
@@ -957,6 +959,7 @@
       el('span', { class: 'kc-meta' }, [
         el('span', { class: 'kc-when', 'data-t': c.updatedAt, title: '바뀐 때 ' + fmtFull(c.updatedAt), text: rel(c.updatedAt) }),
         VALUES.pill(c), // (v1.32)
+        EFFORT.pill(c), // (v1.43) 예상 시간
         RULES.pill(c), // (v1.35) 가정 · 물을 것
         RULES.priorPill(c), // (v1.36) 앞선 설계
         PROMPTS.pill(c), // (v1.39) 프롬프트 수
@@ -1135,7 +1138,7 @@
     const st = stageOf(colOf(c)), stale = !!(c.progress && c.progress.stale) && !quiet(c) // (v1.30) 기다리는 중이면 「멈춘 듯」 아님
     const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': bodyId }, [
       el('span', { class: 'lv-main' }, [
-        el('span', { class: 'lv-top' }, [IMPACT.signal(c), el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), VALUES.pill(c), RULES.pill(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
+        el('span', { class: 'lv-top' }, [IMPACT.signal(c), el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), VALUES.pill(c), EFFORT.pill(c), RULES.pill(c), typePill(c), reworkPill(c), prPill(c.pr, true), dirtyPill(c), c.stage === '종료' ? mkSlot(c) : null, evSlot(c)]),
         el('span', { class: 'lv-title', text: c.title || c.name }),
         planLines(c, 'lv-plan'), // (v1.28)
         nowLine(c, 'lv-now'), // (v1.27)
@@ -1195,6 +1198,7 @@
       secTitle('정보'),
       infoKv(c),
       VALUES.on() ? [secTitle('비즈니스 가치', el('span', { class: 'sec-note', text: 'BV = 지연 비용(늦추면 잃는 것)' })), VALUES.box(c.key)] : null, // (v1.32)
+      EFFORT.on() ? [secTitle('예상 시간 · 모델', el('span', { class: 'sec-note', text: '답·검수 대기 제외, 완료 시각은 아니에요' })), EFFORT.box(c.key)] : null, // (v1.43)
       c.progress ? [secTitle('작업 진행', el('span', { class: 'sec-note', text: '훅과 에이전트 보고 · 1분마다' })), progBox(c)] : null, // (v1.26) 작업 진행(「정보」의 「진행」은 tasks 체크 수라 이름을 나눔)
       secTitle('출처 · 산출물'),
       provBox(c),
@@ -1756,7 +1760,7 @@
     fbBox.hidden = !open
     const sendB = fbBox.querySelector('[data-fb-send]')
     if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : FB_SEND(c) }
-    const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' && S.actMsg[key].kind !== 'reject' && S.actMsg[key].kind !== 'unwait' && S.actMsg[key].kind !== 'value' ? S.actMsg[key] : null // (승인 · 거절 알림은 「문서 승인」 칸에 · (v1.32) 점수는 「비즈니스 가치」 칸에 · (v1.30) 풀기는 「기다림」 칸에)
+    const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' && S.actMsg[key].kind !== 'reject' && S.actMsg[key].kind !== 'unwait' && S.actMsg[key].kind !== 'value' && S.actMsg[key].kind !== 'effort' ? S.actMsg[key] : null // (승인 · 거절 알림은 「문서 승인」 칸에 · (v1.32) 점수는 「비즈니스 가치」 칸에 · (v1.30) 풀기는 「기다림」 칸에)
     const msg = root.querySelector('.act-msg')
     msg.textContent = m ? m.text : ''
     msg.className = 'act-msg' + (m && m.bad ? ' bad' : '')
@@ -1767,7 +1771,7 @@
       const stt = evStatus(e)
       const hm = e.kind === 'accept' ? /(?:^|\s)head=([0-9a-f]{7,40})(?=\s|$)/i.exec(e.text) : null
       const text = hm ? '커밋 ' + hm[1].slice(0, 7) : e.kind === 'accept' ? '' : e.kind === 'approve' ? approveDoc(e) + ' 승인'
-        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.kind === 'value' ? VALUES.say(e.text) : e.text
+        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.kind === 'value' ? VALUES.say(e.text) : e.kind === 'effort' ? EFFORT.say(e.text) : e.text
       ol.appendChild(el('li', { 'data-ev-kind': e.kind, 'data-ev': stt }, [
         el('span', { class: 'ev-when', title: fmtFull(e.at), 'data-t': isFinite(e.at) ? e.at : null }, rel(e.at)),
         el('span', { class: 'ev-what', title: e.who }, [el('b', { text: KIND_KO[e.kind] || e.kind }), ' · ' + whoName(e.who)]),
@@ -1900,6 +1904,7 @@
     document.querySelectorAll('.kc-rv[data-rv-row]').forEach((n) => { const c = findChange(n.getAttribute('data-rv-row')); if (c) fillRvRow(n, c) }) // (v1.41)
     document.querySelectorAll('.d-stage[data-stage-of]').forEach((n) => { const c = findChange(n.getAttribute('data-stage-of')); if (c) add(clear(n), stageHead(c)) })
     VALUES.refresh() // (v1.32)
+    EFFORT.refresh() // (v1.43)
     if (S.readOk && S.holdSig !== holdSig()) render() // (v1.41) 보류 · 보류 풀기를 누르면 곧바로 열을 옮긴다
     syncReqs() // (v1.40) 「접수」 · 「버림」 열의 요청 카드
     updateNewBtn()
@@ -2492,7 +2497,7 @@
     let review = false, hint = ''
     // 첫 줄이 약속 낱말로만: review=plan|none (v1.3) · (v1.8) hint=question|task(사람이 고른 종류)
     const toks = (lines[0] || '').trim().split(/\s+/).filter(Boolean)
-    const isTok = (t) => t === 'review=plan' || t === 'review=none' || t === 'hint=question' || t === 'hint=task'
+    const isTok = (t) => t === 'review=plan' || t === 'review=none' || t === 'hint=question' || t === 'hint=task' || EFFORT.isToken(t)
     if (toks.length && toks.every(isTok) && toks.some((t) => t.indexOf('review=') === 0)) {
       review = toks.includes('review=plan')
       hint = toks.includes('hint=question') ? 'question' : toks.includes('hint=task') ? 'task' : ''
@@ -3272,7 +3277,7 @@
   }
   function composeText(text, review, att, hint) {
     const body = String(text || '').trim()
-    let t = 'review=' + (review ? 'plan' : 'none') + (hint ? ' hint=' + hint : '') + '\n\n' + body
+    let t = 'review=' + (review ? 'plan' : 'none') + (hint ? ' hint=' + hint : EFFORT.words()) + '\n\n' + body
     if (att.length) t += (body ? '\n\n' : '') + '첨부:\n' + att.map(attLine).join('\n')
     return t
   }
@@ -3391,7 +3396,7 @@
       }
       NR.files = []; NR.sending = false; NR.failed = false
       dropVoice(); voiceMsg('')
-      $('nrText').value = ''; $('nrLinks').value = ''; $('nrReview').checked = false; $('nrRepo').value = AUTO; $('nrKind').value = ''; syncKind()
+      $('nrText').value = ''; $('nrLinks').value = ''; $('nrReview').checked = false; $('nrRepo').value = AUTO; $('nrKind').value = ''; syncKind(); EFFORT.reset()
       saveDraft()
       closeNew()
       flash('새 요청을 보냈어요 — 1분 안에 접수해요. 「접수」 열에서 볼 수 있어요.' + (shareBad ? ' (파일 ' + shareBad + '개는 회사 읽기 권한을 못 줘 나만 열 수 있어요)' : ''))
@@ -3466,6 +3471,9 @@
     contractAtLeast, findChange, openDetail, statsAll: () => (S.stats || []).filter((e) => (!S.repo || e.repoShort === S.repo) && (!S.requester || e.requester === S.requester) && typeOk(e.type)) })
   // (v1.39) 프롬프트와 호출 흐름 — 화면은 prompts.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
   const PROMPTS = window.CB_PROMPTS ? window.CB_PROMPTS({ el, add, clear, loadDocs }) : { parse: () => null, pill: () => null, box: () => null, owns: (d) => /^prompt/.test(d.id) }
+  // (v1.43) 예상 시간 · 모델과 생각 깊이 · 화면 시안 — 화면은 effort.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
+  const EFFORT = window.CB_EFFORT ? window.CB_EFFORT({ S, $, el, add, clear, parseTime, fmtFull, svgEl, eventsOf, evStatus, sendWhy, send, contractAtLeast, findChange, openDetail, ended: (c) => stageOf(c.stage).end })
+    : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none }
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -3794,6 +3802,7 @@
         c ? el('button', { type: 'button', class: 'pill key on ttl', 'data-ask-change': a.change, title: a.change + ' — 눌러서 자세히 보기', onclick: (e) => openDetail(a.change, e.currentTarget) }, c.title || a.change)
           : el('span', { class: 'pill key', 'data-ask-change': a.change, title: '지금 보드에 없는 change', text: a.change })]) : null,
       a.body ? askBody(a) : null,
+      EFFORT.askPics(a), // (v1.43) 화면 시안
       a.q && a.q.doc ? askDoc(a, c) : null,
       waiting ? null : auto ? autoBox(a, pend) : askAnswerBox(a),
       waiting ? askActs(a, pend) : null,
@@ -4986,6 +4995,7 @@
     renderVideoStats(list)
     renderReviewerTable()
     renderStatsFoot()
+    EFFORT.render() // (v1.43) 예상이 얼마나 맞나
     VALUES.render() // (v1.32) 가치 창출(맨 앞) — 저장소 · 유형 · 요청자 · 찾기 거르기만 따름
     renderThroughput() // (v1.21) 처리 현황 — 저장소 · 유형 · 요청자 거르기만 따름
   }
@@ -6847,7 +6857,7 @@
   function onData(raw) {
     let m
     try { m = raw && raw.kind === 'snapshot' ? fromSnapshot(raw.snapshot, raw) : fromSheet(raw || {}) } catch (e) { onFail(e); return }
-    const sig = JSON.stringify([m.changes, m.title, m.stats, m.reviewers, m.throughput, m.values])
+    const sig = JSON.stringify([m.changes, m.title, m.stats, m.reviewers, m.throughput, m.values, m.effort, m.effortFit])
     const first = !S.readOk
     S.changes = m.changes; S.info = m.info; S.title = m.title || S.title
     S.roles = m.roles || null
@@ -6856,6 +6866,7 @@
     linkIssues(S.stats) // (v1.15) 같은 이슈 묶음
     S.throughput = m.throughput || null // (v1.21) 처리 현황
     VALUES.apply(m.values) // (v1.32) 비즈니스 가치
+    EFFORT.apply(m.effort, m.effortFit) // (v1.43)
     S.lastRead = Date.now(); S.readOk = true
     showNoAccess(null) // (2026-12-19 V-1219-03) 권한을 받아 다시 읽혔으면 안내를 걷는다
     // 받은 사건: 시트에 보이게 된 내 줄은 지역 사본에서 뺀다(같은 key · 종류 · 누가 · 시각). 3분이 지나도 안 보이면 버린다
@@ -7151,7 +7162,7 @@
   // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
   const VIEW = { render, applyView, colOf, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { ui: VIEW, atlas: ATLAS, specs: SPECS, values: VALUES, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { ui: VIEW, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)
