@@ -1374,12 +1374,13 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=fc8f478f169d">
-<link rel="stylesheet" href="values.css?v=fc8f478f169d">
-<link rel="stylesheet" href="prompts.css?v=fc8f478f169d">
-<link rel="stylesheet" href="constitution.css?v=fc8f478f169d">
-<link rel="stylesheet" href="impact.css?v=fc8f478f169d">
-<link rel="stylesheet" href="specs.css?v=fc8f478f169d">
+<link rel="stylesheet" href="atlas.css?v=2a89a905e6f4">
+<link rel="stylesheet" href="values.css?v=2a89a905e6f4">
+<link rel="stylesheet" href="effort.css?v=2a89a905e6f4">
+<link rel="stylesheet" href="prompts.css?v=2a89a905e6f4">
+<link rel="stylesheet" href="constitution.css?v=2a89a905e6f4">
+<link rel="stylesheet" href="impact.css?v=2a89a905e6f4">
+<link rel="stylesheet" href="specs.css?v=2a89a905e6f4">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1404,7 +1405,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"fc8f478f169d","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"2a89a905e6f4","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1534,6 +1535,11 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
         </div>
         <details class="va-tablebox"><summary>주별 숫자를 표로 보기</summary><table class="rv-table" id="vaTable" aria-label="주별 창출 가치"></table></details>
         <p class="vs-rule">BV = 지연 비용 = 사용자 · 비즈니스 가치 + 시간 중요도 + 리스크 감소 · 기회 창출(항목마다 1 · 2 · 3 · 5 · 8 · 13 · 21). 구현을 AI 가 맡아 비용이 0 에 가까우므로 WSJF 처럼 작업 크기로 나누지 않아요. AI 는 이미 있는 것을 고치거나 다시 하는 일을 약 절반으로 매기고, 같은 일을 여러 번 고치면 원래 값만큼만 나눠 매겨요(다 쓰면 가장 낮은 3). 원래 일의 점수가 바뀌면 그것을 고친 일의 AI 점수와 지난 합계도 따라 바뀌어요.</p>
+      </section>
+      <!-- (v1.43) 예상이 얼마나 맞나 — 「예상 식」 탭이 없으면(옛 수집기) 숨김. 채우는 곳은 effort.js -->
+      <section class="card" id="efCard" aria-labelledby="efTitle" hidden>
+        <div class="card-head"><h2 id="efTitle">예상 시간이 얼마나 맞나요?</h2><p>모든 저장소 · AI 가 일한 시간</p></div>
+        <div id="efBody"></div>
       </section>
       <p class="st-sum" id="stSum" aria-live="polite"></p>
       <!-- (v1.21) 처리 현황 — 일별 · 주별(구현 끝 · 재검수 · 검수 · 버림 · 홍보 · 검수된 것의 유형). 「처리 현황」 탭이 없으면(옛 수집기) 숨김 -->
@@ -1689,6 +1695,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <label class="nr-check nr-only-new"><input type="checkbox" id="nrReview">
         <span><b>스펙 · 설계를 먼저 검토하고 구현</b>
           <span class="faint" id="nrReviewHint">켜면 change 를 만든 뒤 proposal(PO) · spec(비즈니스) · design(아키텍트) 승인을 받은 다음에 구현해요. 끄면 바로 구현해요.</span></span></label>
+      <div class="nr-only-new" id="efNew" hidden></div><!-- (v1.43) 모델 · 생각 깊이 · 화면 시안 — effort.js 가 채움 -->
       <div class="nr-field"><span>첨부 <em>(끌어다 놓기 · 붙여 넣기 · 고르기)</em></span>
         <div class="nr-drop" id="nrDrop">
           <p><span>파일을 화면 어디에든 끌어다 놓거나 붙여 넣으세요(<kbd class="nr-key" id="nrPasteKey">⌘V</kbd> — 화면 캡처도 바로 첨부돼요).</span> <button type="button" class="btn sm" id="nrPick">파일 고르기</button></p>
@@ -1737,13 +1744,14 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=fc8f478f169d"></script>
-<script src="atlas.js?v=fc8f478f169d"></script>
-<script src="values.js?v=fc8f478f169d"></script>
-<script src="prompts.js?v=fc8f478f169d"></script>
-<script src="constitution.js?v=fc8f478f169d"></script>
-<script src="impact.js?v=fc8f478f169d"></script>
-<script src="specs.js?v=fc8f478f169d"></script>
-<script src="app.js?v=fc8f478f169d"></script>
+<script src="sheets.js?v=2a89a905e6f4"></script>
+<script src="atlas.js?v=2a89a905e6f4"></script>
+<script src="values.js?v=2a89a905e6f4"></script>
+<script src="effort.js?v=2a89a905e6f4"></script>
+<script src="prompts.js?v=2a89a905e6f4"></script>
+<script src="constitution.js?v=2a89a905e6f4"></script>
+<script src="impact.js?v=2a89a905e6f4"></script>
+<script src="specs.js?v=2a89a905e6f4"></script>
+<script src="app.js?v=2a89a905e6f4"></script>
 </body>
 </html>
