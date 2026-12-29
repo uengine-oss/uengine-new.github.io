@@ -119,6 +119,28 @@ PGPT_URL=http://localhost:18080 MAILPIT_URL=http://localhost:18025 npm run test:
 
 We recommend running smoke and feature on every upgrade, and agent too before a big release.
 
+## Turn on "Higher model"
+
+This lets people look at an answer and hand the work to a higher-level model ([Chapter 3](first-chat.html#try-it-3-hand-it-to-a-higher-model-when-the-answer-falls-short)). It's off at first. If any of steps 2 to 5 below is missing, the button doesn't appear. Everything else works as before.
+
+| Setting (install bundle `.env`) | Environment variable per service | What to enter |
+|---|---|---|
+| `AGENT_MODEL_SECRET` | Server `PRO_AGENT_MODEL_SECRET` · agent `MODEL_TICKET_SECRET` | A secret of 32 characters or more. Both services must use the same value |
+| `AGENT_MODELS` | Agent `MODEL_ALLOW_LIST` | The model names to use, separated by commas. Include the model the agent usually uses |
+| `AGENT_RESPONSES_MODELS` | Agent `MODEL_RESPONSES_LIST` | Those among them that must be called through the Responses API |
+
+<ol class="steps" markdown="1">
+<li markdown="1">**Test that your models can take over from each other.** Whether one model can continue a conversation in which another used tools depends on the models. So far this has been checked only on a small scale, with one in-house model and one OpenAI model, so test it first with the models your company will use.</li>
+<li markdown="1">**Prepare the database and the agent service.** Apply `server/sql/100_raise_model.sql`, and move the agent service (process-gpt-deepagents) to a version that supports choosing a model. If it's an earlier version, the admin screen says so.</li>
+<li markdown="1">**Enter the settings above and restart.** Don't keep the secret in a repository.</li>
+<li markdown="1">**Set the levels.** In Settings → System, under the settings for switching models step by step, a company admin places 2 to 6 levels from low to high. For each level, set its name, the model, the plans that can use it, whether it leaves the company, and the provider name. The model the agent usually uses must be among them.</li>
+<li markdown="1">**Turn it on and save.** Turn on **Raise to a higher model** and the levels to use. The top plan tier starts turned off. Saving tries each level once through the agent, so it costs a little. If a level doesn't work, you see the reason and nothing is saved.</li>
+</ol>
+
+![The admin's level settings — for each level, the model, the plan and whether it leaves the company (test model names, Korean screen)](img/raise-admin.webp){: style="max-width:530px;margin:0 auto"}
+
+You can set the daily limit from 1 to 100 per person; the default is 10. A record is kept of who raised what to which level and when, without the request text, the answers or file contents. Records are kept for 90 days by default.
+
 ## Defaults that protect personal data
 
 | Area | Default behavior |
