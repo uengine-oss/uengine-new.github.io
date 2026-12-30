@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>두 팔로 비누 담기 — 로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code 튜토리얼</title>
+<meta name="description" content="로봇 팔 두 대가 비누를 하나씩 집어 한 상자에 담습니다. 세 방법 모두 20판을 전부 담았지만, 서로를 모른 채 움직인 방법에서는 8판이나 팔끼리 부딪쳤습니다. 담은 횟수도 손끝 거리도 알려 주지 않는 충돌을 접촉 기록에서 찾습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/robotics-plugin/soap.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="두 팔로 비누 담기 — 로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code 튜토리얼">
+<meta property="og:description" content="로봇 팔 두 대가 비누를 하나씩 집어 한 상자에 담습니다. 세 방법 모두 20판을 전부 담았지만, 서로를 모른 채 움직인 방법에서는 8판이나 팔끼리 부딪쳤습니다. 담은 횟수도 손끝 거리도 알려 주지 않는 충돌을 접촉 기록에서 찾습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/robotics-plugin/soap.html">
+<meta property="og:image" content="https://www.uengine.org/docs/robotics-plugin/img/pelican-after-push.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: MuJoCo, 제어기, 빙판, 충돌, 공 트랙, 스킬)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비: 플러그인과 실습 폴더</a></li>
+</ul>
+<div class="nav-part">실습 · 제어</div><ul>
+<li><a href="pole.html"><span class="n">02</span>막대 세우기</a></li>
+<li><a href="pelican.html"><span class="n">03</span>펠리컨 자전거</a></li>
+</ul>
+<div class="nav-part">실습 · 로봇 팔</div><ul>
+<li><a href="soap.html" class="on" aria-current="page"><span class="n">04</span>두 팔로 비누 담기</a></li>
+</ul>
+<div class="nav-part">실습 · 부품 설계</div><ul>
+<li><a href="ball-track.html"><span class="n">05</span>공 트랙</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">06</span>마무리: 결과를 믿기 전에</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">실습 · 로봇 팔<span class="chap">4</span></div>
+    <h1>두 팔로 비누 담기</h1>
+    <article>
+<!-- video:soap pending () -->
+<blockquote>
+<p>로봇 팔 두 대가 비누를 하나씩 집어 한 상자에 담습니다. 세 방법 모두 20판을 전부 담았지만, 서로를 모른 채 움직인 방법에서는 8판이나 팔끼리 부딪쳤습니다. 담은 횟수도 손끝 거리도 알려 주지 않는 충돌을 접촉 기록에서 찾습니다.</p>
+</blockquote>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>results/04_soap/</code>(방법마다의 영상 · 20판의 숫자) · <code>my/soap/contacts.py</code>(접촉 확인) · 플러그인과 우리 코드의 일을 나눈 표</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>책상 위에 비누 두 개와 상자 하나, 1장에서 그려 본 YAM 로봇 팔 두 대가 있습니다. 왼팔은 민트 비누, 오른팔은 귤 비누를 맡습니다. 비누의 위치와 방향은 판마다 다르고, 로봇은 <strong>위에서 내려다보는 카메라</strong>로만 비누를 찾습니다.</p>
+<figure><a href="img/soap-overhead.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="위에서 내려다보는 카메라의 화면. 로봇은 이 그림에서 비누의 위치와 방향을 구합니다" src="img/soap-overhead.webp" loading="lazy" decoding="async"></a><figcaption>위에서 내려다보는 카메라의 화면. 로봇은 이 그림에서 비누의 위치와 방향을 구합니다</figcaption></figure>
+<p>두 팔이 함께 움직이면 빠르지만, 상자가 하나라 상자 위에서 만납니다. 세 방법을 견줍니다.</p>
+<table>
+<thead>
+<tr>
+<th>방법</th>
+<th>옆 팔을 어떻게 보나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>각자 움직임</td>
+<td>보지 않습니다. 저마다 제 비누만 담습니다</td>
+</tr>
+<tr>
+<td>상자는 차례로</td>
+<td>상자 위에는 한 팔씩만 들어갑니다</td>
+</tr>
+<tr>
+<td>옆 팔이 갈 길까지 봄</td>
+<td>옆 팔이 앞으로 지나갈 길까지 장애물로 보고, 20 mm 넘게 떨어질 때만 움직입니다</td>
+</tr>
+</tbody>
+</table>
+<h2 id="따라-하기-①-세-방법-견주기">따라 하기 ① 세 방법 견주기<a class="anchor" href="#따라-하기-①-세-방법-견주기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>20판씩 돌리고, 숫자가 놓치는 것도 묻습니다.</strong></p>
+<div class="hl"><pre><span></span><code>labs/04_soap/run.py 를 돌려 줘. 로봇 팔 두 대가 비누를 상자에 담는 세 가지 방법을 20판씩 견주는 코드야. 방법마다 비누를 다 담은 판, 두 팔이 부딪친 판, 가장 가까웠던 거리, 평균 시간을 표로 보여 줘. 비누를 담은 횟수만 보면 어떤 결론이 나오고, 무엇을 놓치는지도 알려 줘.
+</code></pre></div>
+
+<p>계산이 많아 2분 남짓 걸렸습니다. Claude는 이 일을 뒤에서 돌려 두고 먼저 답을 마쳤습니다. 계산이 끝나기를 기다리지 않고 ②로 넘어가도 됩니다. 계산이 끝나면 Claude가 이어서 표를 보여 줍니다.</p>
+</li>
+<li>
+<p><strong>결과를 봅니다.</strong></p>
+<table>
+<thead>
+<tr>
+<th>방법</th>
+<th>비누를 다 담은 판</th>
+<th>두 팔이 부딪친 판</th>
+<th>가장 가까웠던 거리</th>
+<th>평균 시간</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>각자 움직임</td>
+<td>20/20</td>
+<td><strong>8/20</strong></td>
+<td>닿음</td>
+<td><strong>14.6초</strong></td>
+</tr>
+<tr>
+<td>상자는 차례로</td>
+<td>20/20</td>
+<td>0/20</td>
+<td>218 mm</td>
+<td>20.2초</td>
+</tr>
+<tr>
+<td>옆 팔이 갈 길까지 봄</td>
+<td>20/20</td>
+<td>0/20</td>
+<td>130 mm</td>
+<td>18.6초</td>
+</tr>
+</tbody>
+</table>
+<p>담은 횟수만 보면 셋 다 만점입니다. 시간까지 보면 가장 빠른 「각자 움직임」을 고르게 됩니다. <strong>그런데 이 방법은 두 팔이 부딪치는 유일한 방법이기도 합니다.</strong></p>
+</li>
+</ol>
+<figure><a href="img/soap-together.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="각자 움직임(2배속). 비누는 모두 담기지만 상자 위에서 두 팔이 닿습니다" src="img/soap-together.webp" loading="lazy" decoding="async"></a><figcaption>각자 움직임(2배속). 비누는 모두 담기지만 상자 위에서 두 팔이 닿습니다</figcaption></figure>
+<figure><a href="img/soap-path.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="옆 팔이 갈 길까지 봄(2배속). 한 팔이 담는 동안 다른 팔이 기다렸다가 들어갑니다" src="img/soap-path.webp" loading="lazy" decoding="async"></a><figcaption>옆 팔이 갈 길까지 봄(2배속). 한 팔이 담는 동안 다른 팔이 기다렸다가 들어갑니다</figcaption></figure>
+<p>Claude는 「옆 팔이 갈 길까지 봄」을 권하면서 주의할 점도 적었습니다. 0/20은 이번 20판에서 부딪치지 않았다는 뜻이지, 앞으로도 절대 부딪치지 않는다는 보장이 아닙니다.</p>
+<h2 id="따라-하기-②-어디가-부딪쳤나">따라 하기 ② 어디가 부딪쳤나<a class="anchor" href="#따라-하기-②-어디가-부딪쳤나" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>부딪친 판을 다시 돌려 접촉 기록을 찾습니다.</strong></p>
+<div class="hl"><pre><span></span><code>각자 움직이는 방법에서 부딪친 판을 하나 골라 다시 돌려서, 팔의 어느 마디끼리 언제 닿았는지 접촉 기록으로 찾아 줘. 원래 코드는 고치지 말고 my/soap 에 확인용 코드를 만들어. 손끝 사이의 거리만 쟀다면 알 수 있었을지도 봐 줘.
+</code></pre></div>
+
+<p>Claude는 원래 코드를 불러 쓰는 109줄짜리 확인 코드를 만들어, 물리 계산이 한 번 진행될 때마다(2 ms) 접촉을 기록했습니다.</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>고른 판(seed 1)의 기록</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>닿은 마디</td>
+<td>왼팔 <code>link_4</code> ↔ 오른팔 <code>link_4</code></td>
+</tr>
+<tr>
+<td>시각</td>
+<td>9.970~10.002초, 둘 다 비누를 들고 상자로 가는 중</td>
+</tr>
+<tr>
+<td>가장 센 힘</td>
+<td>12.5 N</td>
+</tr>
+<tr>
+<td>그 순간 손끝 사이 거리</td>
+<td><strong>146 mm</strong></td>
+</tr>
+</tbody>
+</table>
+<figure><a href="img/soap-first-contact.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="첫 접촉 순간. 손목 쪽의 검은 관절(link_4)끼리 닿았고, 집게와 비누는 떨어져 있습니다. Claude가 그린 그림입니다" src="img/soap-first-contact.webp" loading="lazy" decoding="async"></a><figcaption>첫 접촉 순간. 손목 쪽의 검은 관절(link_4)끼리 닿았고, 집게와 비누는 떨어져 있습니다. Claude가 그린 그림입니다</figcaption></figure>
+</li>
+<li>
+<p><strong>손끝 거리로는 알 수 있었을까요?</strong> Claude는 부딪치지 않은 판까지 20판을 모두 돌려 견주었습니다.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>판 수</th>
+<th>손끝이 가장 가까웠던 거리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>부딪친 판</td>
+<td>8</td>
+<td>145~147 mm</td>
+</tr>
+<tr>
+<td>부딪치지 않은 판</td>
+<td>12</td>
+<td>146~153 mm</td>
+</tr>
+</tbody>
+</table>
+<p>부딪친 판에서도 손끝은 14 cm 넘게 떨어져 있었습니다. 두 무리의 거리 범위가 겹치므로 기준을 어디에 두어도 명확하게 구분할 수 없습니다. 쉽게 잴 수 있는 값(손끝 거리)이 알고 싶은 것(충돌)을 대신하지 못하는 경우입니다.</p>
+</li>
+</ol>
+<p>Claude는 확인하지 않은 것도 밝혔습니다. 마디 이름은 고른 한 판에서만 확인했고, 나머지 7판에서도 같은 마디가 닿았는지는 보지 않았습니다. 궁금하면 「부딪친 8판이 모두 link_4끼리 닿았는지 확인해 줘」라고 이어서 묻습니다.</p>
+<h2 id="따라-하기-③-플러그인이-맡은-일-우리가-맡은-일">따라 하기 ③ 플러그인이 맡은 일, 우리가 맡은 일<a class="anchor" href="#따라-하기-③-플러그인이-맡은-일-우리가-맡은-일" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>충돌의 책임이 어디에 있는지 코드에서 찾습니다.</strong></p>
+<div class="hl"><pre><span></span><code>labs/04_soap/run.py 에서 플러그인 스크립트를 부르는 곳을 찾아 표로 정리해 줘. 스크립트마다 무엇을 맡기고 결과로 무엇을 받는지, 우리 코드가 맡은 일은 무엇인지도.
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>누가</th>
+<th>맡은 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rgb_localization.py</code>(플러그인)</td>
+<td>카메라 그림에서 비누의 위치와 방향을 구합니다</td>
+</tr>
+<tr>
+<td><code>motion_planner.py</code>(플러그인)</td>
+<td>집게가 갈 자리를 관절 각도로 바꾸고, 장애물을 피하는 길을 찾습니다</td>
+</tr>
+<tr>
+<td><code>grasp_helpers.py</code>(플러그인)</td>
+<td>닿을 때까지 집게를 오므리고, 정말 잡았는지 확인합니다</td>
+</tr>
+<tr>
+<td>우리 코드</td>
+<td>집는 순서와 높이, 놓을 자리, 두 팔의 차례, 실패했을 때의 처리, 채점</td>
+</tr>
+</tbody>
+</table>
+<p>경로 계획기는 <strong>알려 준 장애물만</strong> 피합니다. 「각자 움직임」에서 두 팔이 부딪친 것은 계획기가 틀려서가 아니라, 우리 코드가 옆 팔을 장애물로 알려 주지 않았기 때문입니다.</p>
+</li>
+</ol>
+<p>옆 팔을 장애물로 알려 주는 코드는 몇 줄입니다.</p>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">add_other</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">s</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;옆 팔이 지금 있는 자리와, 정해 놓고 앞으로 지나갈 자리를 모두 장애물로 넣는다.&quot;&quot;&quot;</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">q</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">other</span><span class="o">.</span><span class="n">q</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">other</span><span class="o">.</span><span class="n">ahead</span><span class="p">[::</span><span class="mi">12</span><span class="p">],</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">other</span><span class="o">.</span><span class="n">ahead</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]]):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">p</span><span class="o">.</span><span class="n">add_other_arm_to_scene</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="n">group_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;other</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">other_planner</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">other</span><span class="o">.</span><span class="n">p</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s</span>
+</code></pre></div>
+
+<p><code>self.other.q</code>는 옆 팔의 <strong>지금</strong> 자세, <code>self.other.ahead</code>는 <strong>앞으로</strong> 지나갈 길입니다. 예제를 만들 때 지금 자세만 넣었더니 부딪친 판이 8/20에서 줄지 않았습니다. 두 팔이 길을 정하는 순간에는 서로 멀리 있기 때문입니다.</p>
+<div class="admonition note">
+<p class="admonition-title">이 예제를 만들며 막혔던 곳</p>
+<ul>
+<li>비누의 방향을 재는 계산을 직접 만들었을 때는 오차가 최대 4.5도였습니다. 플러그인의 <code>rgb_localization.py</code>로 바꾸자 0.6도로 줄었습니다. <strong>이미 있는 것부터 찾는 편이 낫습니다.</strong></li>
+<li>두 팔이 20 mm 넘게 떨어지도록 했더니, 상자 위에서 서로 비키기를 기다리다 멈췄습니다. 상자 안에 다른 팔이 있으면 밖에서 기다리게 해서 해결했습니다.</li>
+<li>책상을 통째로 장애물로 넣자 책상에 붙은 팔 밑동이 늘 충돌한 것으로 판정되어 어떤 길도 찾지 못했습니다. 밑동 앞쪽만 책상으로 알려 주었습니다.</li>
+</ul>
+</div>
+<div class="admonition note">
+<p class="admonition-title">잡았는지 확인하는 일도 플러그인이 합니다</p>
+<p>집게를 넣는 높이를 바꿔 가며 40개씩 집어 보면 35 mm까지는 모두 담고, 40 mm부터는 하나도 집지 못합니다. 놓친 80번 모두 <code>verify_grasp</code>가 집게에 아무것도 없음을 알아챘습니다. 비누 윗면은 25 mm 높이입니다. 35 mm에서도 잡힌 것은 모델의 고무 끝부분이 기준점보다 조금 더 나와 있기 때문입니다. 실제 로봇에서도 끝부분만 걸쳐 잡은 채 버틸지는 확인하지 않았습니다.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">원래 예시와 다른 점</p>
+<p>플러그인 README의 예시는 YAM Pro 팔을 쓰고, 감사 쪽지를 뽑아 상자에 넣는 단계가 더 있습니다. 이 교재에서는 공개 모델인 YAM을 쓰고 쪽지 단계는 뺐습니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong>몇 분이 지나도 표가 나오지 않음</strong> — 뒤에서 돌고 있을 수 있습니다. 「어디까지 됐어?」라고 묻습니다. 빨리 보고 싶으면 「5판씩만 돌려 줘」라고 말합니다. 다만 판 수가 적으면 부딪치는 비율이 크게 달라집니다.</li>
+<li><strong>로봇 팔 모델을 찾지 못함</strong> — 1장의 모델 받기가 끝나지 않았습니다. 「로봇 팔 모델을 받았는지 확인하고 없으면 받아 줘」라고 말합니다.</li>
+<li>더 많은 항목은 <a href="troubleshooting.html">문제 해결</a>에 있습니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>세 방법 모두 비누를 20판 다 담았습니다. 왜 「각자 움직임」을 고르면 안 되나요?</summary>
+<p>20판 가운데 8판에서 두 팔이 부딪쳤기 때문입니다. 비누는 담겼으므로 담은 횟수에는 충돌 여부가 드러나지 않습니다. 실제 로봇이라면 팔이나 비누가 상할 수 있습니다.</p>
+</details>
+<details class="answer">
+<summary>손끝 사이의 거리를 재는 것으로는 왜 부족한가요?</summary>
+<p>부딪친 곳이 손끝이 아니라 손목 쪽 관절이기 때문입니다. 부딪친 판의 손끝 거리(145~147 mm)와 부딪치지 않은 판의 거리(146~153 mm)가 겹쳐 두 경우를 구분할 수도 없습니다. 팔의 모든 마디에서 접촉 여부를 확인해야 합니다.</p>
+</details>
+<details class="answer">
+<summary>옆 팔의 지금 위치만 장애물로 알려 주면 왜 충돌이 줄지 않나요?</summary>
+<p>길을 정하는 순간에는 두 팔이 멀리 있어 서로 방해가 되지 않기 때문입니다. 두 팔은 몇 초 뒤 상자 위에서 부딪칩니다. 그래서 옆 팔이 앞으로 지나갈 길까지 알려 줘야 합니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="pelican.html"><span>이전</span>펠리컨 자전거</a><a class="next" href="ball-track.html"><span>다음</span>공 트랙</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 30일 Claude Code 2.1.358(Sonnet 5.6)에 말로만 요청해 맥(Apple Silicon)에서 Python 3.12, MuJoCo 4.2.0과 구글 딥마인드 로봇 플러그인(커밋 d4a1de7)으로 실제로 실행해 얻은 결과입니다. 모두 시뮬레이션 결과이며 실제 로봇의 성능이나 안전을 뜻하지 않습니다. 모델이 쓰는 문장과 새로 만드는 코드는 실행할 때마다 달라질 수 있습니다. 유엔진의 독립 교육 자료로, 구글과 제휴하거나 구글의 승인을 받은 자료가 아닙니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-세-방법-견주기">따라 하기 ① 세 방법 견주기</a></li><li><a href="#따라-하기-②-어디가-부딪쳤나">따라 하기 ② 어디가 부딪쳤나</a></li><li><a href="#따라-하기-③-플러그인이-맡은-일-우리가-맡은-일">따라 하기 ③ 플러그인이 맡은 일, 우리가 맡은 일</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

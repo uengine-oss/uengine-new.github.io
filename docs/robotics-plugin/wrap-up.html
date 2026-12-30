@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마무리: 결과를 믿기 전에 — 로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code 튜토리얼</title>
+<meta name="description" content="네 실습에서 얻은 숫자를 모아 시뮬레이션 결과를 믿기 전에 확인할 다섯 가지를 정리합니다. 그 목록을 다음에도 쓸 수 있게 스킬로 만들고, 2장에서 성공으로 본 막대 세우기를 다시 검토합니다. 가만히 두면 60초를 버티던 막대가 2 N으로 잠깐 밀자 실패했습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/robotics-plugin/wrap-up.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="마무리: 결과를 믿기 전에 — 로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code 튜토리얼">
+<meta property="og:description" content="네 실습에서 얻은 숫자를 모아 시뮬레이션 결과를 믿기 전에 확인할 다섯 가지를 정리합니다. 그 목록을 다음에도 쓸 수 있게 스킬로 만들고, 2장에서 성공으로 본 막대 세우기를 다시 검토합니다. 가만히 두면 60초를 버티던 막대가 2 N으로 잠깐 밀자 실패했습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/robotics-plugin/wrap-up.html">
+<meta property="og:image" content="https://www.uengine.org/docs/robotics-plugin/img/pelican-after-push.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: MuJoCo, 제어기, 빙판, 충돌, 공 트랙, 스킬)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비: 플러그인과 실습 폴더</a></li>
+</ul>
+<div class="nav-part">실습 · 제어</div><ul>
+<li><a href="pole.html"><span class="n">02</span>막대 세우기</a></li>
+<li><a href="pelican.html"><span class="n">03</span>펠리컨 자전거</a></li>
+</ul>
+<div class="nav-part">실습 · 로봇 팔</div><ul>
+<li><a href="soap.html"><span class="n">04</span>두 팔로 비누 담기</a></li>
+</ul>
+<div class="nav-part">실습 · 부품 설계</div><ul>
+<li><a href="ball-track.html"><span class="n">05</span>공 트랙</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html" class="on" aria-current="page"><span class="n">06</span>마무리: 결과를 믿기 전에</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">마무리<span class="chap">6</span></div>
+    <h1>마무리: 결과를 믿기 전에</h1>
+    <article>
+<!-- video:wrap-up pending () -->
+<blockquote>
+<p>네 실습에서 얻은 숫자를 모아 시뮬레이션 결과를 믿기 전에 확인할 다섯 가지를 정리합니다. 그 목록을 다음에도 쓸 수 있게 스킬로 만들고, 2장에서 성공으로 본 막대 세우기를 다시 검토합니다. 가만히 두면 60초를 버티던 막대가 2 N으로 잠깐 밀자 실패했습니다.</p>
+</blockquote>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p>확인할 것 다섯 가지 · <code>.claude/skills/sim-check/SKILL.md</code>(점검 스킬) · <code>my/pole</code> 검토 결과</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>지금까지 겪은 실패에는 오류 문구가 없었다는 공통점이 있습니다. 빙판은 파랗게 보였고, 비누는 다 담겼고, 공은 20번 모두 도착했습니다. 이런 실패는 무엇을 볼지 미리 정해 두어야 찾을 수 있습니다. 그래서 지금까지 겪은 일을 목록으로 정리하고, 이를 AI가 쓸 수 있는 스킬로 바꿉니다.</p>
+<h2 id="따라-하기-①-다섯-가지로-정리하기">따라 하기 ① 다섯 가지로 정리하기<a class="anchor" href="#따라-하기-①-다섯-가지로-정리하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>내 폴더의 숫자만 근거로 쓰게 합니다.</strong> 2~5장을 한 폴더에서 이어서 했다면 <code>results</code>와 <code>my</code>에 결과가 모여 있습니다.</p>
+<div class="hl"><pre><span></span><code>results 폴더에 막대, 펠리컨, 비누, 공 트랙 실습 결과가 있고 my 폴더에 내가 더 해 본 것이 있어. 읽어 보고, 시뮬레이션 결과를 믿기 전에 확인할 것을 다섯 가지로 정리해 줘. 항목마다 이 폴더의 숫자를 근거로 하나씩 달고, 근거가 없는 일반론은 넣지 마.
+</code></pre></div>
+
+<p>「근거가 없는 일반론은 넣지 마」가 없으면 어디서나 볼 수 있는 조언이 섞입니다.</p>
+</li>
+<li>
+<p><strong>결과를 봅니다.</strong></p>
+<table>
+<thead>
+<tr>
+<th>확인할 것</th>
+<th>이 폴더의 근거</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. 부딪치는 모양이 설계와 같은가</td>
+<td>같은 공 트랙이 충돌 모양에 따라 20/20과 4/20으로 갈림</td>
+</tr>
+<tr>
+<td>2. 적어 넣은 값이 실제로 쓰였는가</td>
+<td>빙판에서 <code>priority</code>를 빼면 마찰이 0.05가 아니라 1.0</td>
+</tr>
+<tr>
+<td>3. 「성공」이 원하는 동작을 뜻하는가</td>
+<td>160 N으로 밀린 펠리컨은 「버팀」이지만 옆으로 9.62 m 벗어남. 길은 가운데에서 0.85 m까지</td>
+</tr>
+<tr>
+<td>4. 충분히 오래 지켜봤는가</td>
+<td>기울기만 보는 제어기는 10초에는 서 있지만 14.95초에 넘어짐</td>
+</tr>
+<tr>
+<td>5. 횟수를 늘려도 같은가</td>
+<td>13.6 mm 벽은 20번 중 20번, 200번 중 182번 도착</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h3 id="목록에서-빠진-것">목록에서 빠진 것<a class="anchor" href="#목록에서-빠진-것" title="Permanent link">#</a></h3>
+<p>첫째 항목을 5장의 결과와 견줘 봅니다. 5장에서는 울퉁불퉁한 모양과 비틀림 마찰이 <strong>겹칠 때만</strong> 공이 멈춘다는 것을 밝혔습니다. 그런데 Claude는 이번에 모양만 원인으로 적었습니다. 5장의 그 시험은 임시 폴더에서 돌린 뒤 <code>my</code>에 남기지 않았고, 폴더에는 처음의 비교 결과만 있었기 때문입니다.</p>
+<p><strong>새로 연 AI는 파일에 남은 것만 압니다.</strong> 중요한 것을 알아냈다면 「지금 알아낸 것과 시험 코드를 <code>my/ball_track</code>에 남겨 줘」라고 말하고 끝내는 편이 좋습니다.</p>
+<h2 id="따라-하기-②-점검-스킬-만들기">따라 하기 ② 점검 스킬 만들기<a class="anchor" href="#따라-하기-②-점검-스킬-만들기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>목록을 스킬로 바꿉니다.</strong></p>
+<div class="hl"><pre><span></span><code>이 다섯 가지를 다음에도 쓸 수 있게 이 프로젝트의 스킬 sim-check 로 만들어 줘. 시뮬레이션 코드와 결과를 주면 항목마다 통과 · 부족 · 확인 못 함으로 판정하고, 근거 파일과 다음에 해 볼 시험을 적게 해.
+</code></pre></div>
+
+<p>1장에서 옮겨 온 플러그인의 스킬과 같은 꼴입니다. <code>SKILL.md</code> 하나에 언제 쓰는지, 무엇을 보는지, 어떻게 보고하는지를 적습니다.</p>
+</li>
+<li>
+<p><strong>판정 기준을 읽어 봅니다.</strong> 만들어진 스킬에서 가장 중요한 부분입니다.</p>
+<table>
+<thead>
+<tr>
+<th>판정</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>통과</td>
+<td>그 항목을 시험한 숫자가 있고, 주장이 유지된다</td>
+</tr>
+<tr>
+<td>부족</td>
+<td>시험했거나 코드를 읽어 보니 주장이 유지되지 않거나, 시험 범위가 주장보다 좁다</td>
+</tr>
+<tr>
+<td>확인 못 함</td>
+<td>판정할 숫자가 없고, 이번에 시험하지도 못했다</td>
+</tr>
+</tbody>
+</table>
+<p>판정을 셋으로 나눈 까닭이 여기에 있습니다. 「통과」와 「부족」만 있으면 확인하지 않은 항목을 통과로 판정하기 쉽습니다. 스킬에는 「코드에 처리가 있다는 것만으로는 통과가 아니다」라는 규칙도 들어갔습니다. Claude는 스스로 더한 규칙이라고 밝히고, 원하지 않으면 빼겠다고 했습니다.</p>
+</li>
+</ol>
+<h2 id="따라-하기-③-성공한-결과를-다시-검토하기">따라 하기 ③ 성공한 결과를 다시 검토하기<a class="anchor" href="#따라-하기-③-성공한-결과를-다시-검토하기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>2장에서 만든 막대 세우기를 검토하게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>sim-check 스킬로 my/pole 의 결과를 검토해 줘. 코드는 고치지 마.
+</code></pre></div>
+
+<p>Claude는 먼저 결과가 주장하는 것을 한 줄로 적었습니다. 「처음 5도 기울인 막대를, 기울기와 수레 위치를 보는 제어기가 레일 안에서 세운다.」 그리고 이 주장에 대해 다섯 항목을 판정했습니다.</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>판정</th>
+<th>까닭</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>충돌 모양</td>
+<td>확인 못 함(해당 없음)</td>
+<td>이 장면은 접촉을 쓰지 않음</td>
+</tr>
+<tr>
+<td>실제로 쓰인 값</td>
+<td>통과</td>
+<td>질량, 힘의 한계, 레일 길이를 계산에 쓰인 값으로 읽어 확인</td>
+</tr>
+<tr>
+<td>성공 판정</td>
+<td>통과</td>
+<td>매 순간 판정하며, 수레는 0.114 m 안에 머묾</td>
+</tr>
+<tr>
+<td>관찰 시간</td>
+<td>통과</td>
+<td>600초까지 늘려도 유지됨</td>
+</tr>
+<tr>
+<td>조건과 횟수</td>
+<td>통과(위 주장 범위에서만)</td>
+<td>저장된 결과는 5도에서 시작한 한 판뿐이라 새로 시험함</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>마지막 줄을 봅니다.</strong> Claude는 저장된 결과가 한 판뿐이라는 점을 짚고, 조건을 바꾸는 시험을 직접 돌렸습니다.</p>
+<table>
+<thead>
+<tr>
+<th>바꾼 것</th>
+<th>버틴 범위</th>
+<th>실패한 값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>시작 각도</td>
+<td>35.4도까지</td>
+<td>35.5도에서 레일 끝에 닿음</td>
+</tr>
+<tr>
+<td>막대 가운데를 0.2초 동안 밀기</td>
+<td>1 N</td>
+<td><strong>2 N</strong></td>
+</tr>
+<tr>
+<td>상태를 읽는 지연</td>
+<td>38 ms</td>
+<td>40 ms</td>
+</tr>
+</tbody>
+</table>
+<p>60초를 버틴 제어기도 막대를 2 N으로 잠깐 밀면 실패합니다. 이는 200 g짜리 물건을 드는 정도의 힘입니다. 2장의 결론이 틀린 것은 아니지만, 「밀지 않으면 세운다」까지만 말할 수 있는 결과였습니다.</p>
+</li>
+</ol>
+<p>Claude의 결론은 이렇습니다. 지금 믿을 수 있는 범위는 「외란(밖에서 흔드는 힘) 없는 시뮬레이션에서 5도 기울인 막대를 세운다」까지이며, 실물에서 잰 값과 비교한 것은 없습니다. 실물로 옮기려면 먼저 실제 지연과 마찰을 재야 합니다.</p>
+<h2 id="이-교재에서-배운-것">이 교재에서 배운 것<a class="anchor" href="#이-교재에서-배운-것" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>시험하기 전에 기준을 정합니다.</strong> 무엇을 실패로 볼지, 얼마 동안 몇 번 볼지를 프롬프트에 적습니다.</li>
+<li><strong>한 번에 하나만 바꿉니다.</strong> 두 가지가 함께 바뀌면 그럴듯한 쪽을 원인으로 고르기 쉽습니다.</li>
+<li><strong>그림과 영상도 봅니다.</strong> 숫자는 맞는데 화면이 틀릴 때도 있고, 화면은 맞아 보이는데 숫자가 틀릴 때도 있습니다.</li>
+<li><strong>이미 있는 도구부터 찾습니다.</strong> 플러그인의 가장 큰 쓸모는 함정을 미리 적어 둔 설명서와 검증된 스크립트였습니다.</li>
+<li><strong>말할 수 있는 범위까지만 말합니다.</strong> 시뮬레이션에서 성공했다고 실제 로봇에서 안전한 것은 아닙니다.</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">하지 않은 것</p>
+<p>실제 로봇과 3D 프린터는 쓰지 않았습니다. Antigravity 화면과 윈도우 · 리눅스에서도 확인하지 않았습니다. 사람의 동작을 로봇에게 가르치는 예시는 자동 평가에 Gemini API 키가 필요해 다루지 않았습니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>sim-check</code> 스킬을 쓰지 않고 그냥 답함</strong> — Claude Code를 다시 연 뒤 「sim-check 스킬로」라고 분명히 말합니다.</li>
+<li><strong><code>results</code>에 네 실습의 결과가 모두 있지 않음</strong> — 있는 것만으로도 할 수 있습니다. 프롬프트에서 하지 않은 실습의 이름을 뺍니다.</li>
+<li><strong>검토가 몇 분 걸림</strong> — 녹화에서는 4분 가까이 걸렸습니다. 조건을 바꿔 가며 직접 시험하기 때문입니다.</li>
+<li>더 많은 항목은 <a href="troubleshooting.html">문제 해결</a>에 있습니다.</li>
+</ul>
+</div>
+<h2 id="다음에-해-볼-것">다음에 해 볼 것<a class="anchor" href="#다음에-해-볼-것" title="Permanent link">#</a></h2>
+<ul>
+<li>막대 제어기를 옆에서 5 N으로 밀어도 버티게 고쳐 달라고 하고, <code>sim-check</code>로 다시 검토해 봅니다.</li>
+<li>비누 담기의 「옆 팔이 갈 길까지 봄」을 200판으로 늘려 봅니다. 0/20이 그대로 유지되는지 확인합니다.</li>
+<li>공 트랙의 벽을 15 mm로 정하고, 비탈을 더 높여도 버티는지 봅니다.</li>
+<li>3D 프린터가 있다면 트랙을 찍어 공을 굴려 보고, 시뮬레이션의 도착 횟수와 견줍니다.</li>
+</ul>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>판정에 「확인 못 함」이 따로 있는 까닭은 무엇인가요?</summary>
+<p>확인하지 않은 것과 통과한 것을 구분하기 위해서입니다. 둘을 나누지 않으면 시험한 적 없는 항목이 문제가 없는 것처럼 보입니다.</p>
+</details>
+<details class="answer">
+<summary>5장에서 밝힌 원인이 ①의 목록에는 왜 절반만 들어갔나요?</summary>
+<p>5장의 시험 코드와 결과가 임시 폴더에만 있었기 때문입니다. 6장에서 새로 연 Claude는 폴더에 남은 처음의 비교 결과만 읽었습니다. 알아낸 것은 파일로 남겨야 다음 작업에서 쓸 수 있습니다.</p>
+</details>
+<details class="answer">
+<summary>막대 제어기는 2 N에 실패했는데 왜 「통과」인가요?</summary>
+<p>판정은 주장을 기준으로 내리기 때문입니다. 이 결과의 주장은 「5도 기울인 막대를 세운다」이고, 밀어도 버틴다고는 하지 않았습니다. 주장의 범위를 넓히려면 그만큼 시험 범위도 넓혀야 합니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="ball-track.html"><span>이전</span>공 트랙</a><a class="next" href="troubleshooting.html"><span>다음</span>문제 해결</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 30일 Claude Code 2.1.358(Sonnet 5.6)에 말로만 요청해 맥(Apple Silicon)에서 Python 3.12, MuJoCo 4.2.0과 구글 딥마인드 로봇 플러그인(커밋 d4a1de7)으로 실제로 실행해 얻은 결과입니다. 모두 시뮬레이션 결과이며 실제 로봇의 성능이나 안전을 뜻하지 않습니다. 모델이 쓰는 문장과 새로 만드는 코드는 실행할 때마다 달라질 수 있습니다. 유엔진의 독립 교육 자료로, 구글과 제휴하거나 구글의 승인을 받은 자료가 아닙니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-다섯-가지로-정리하기">따라 하기 ① 다섯 가지로 정리하기</a><ul><li><a href="#목록에서-빠진-것">목록에서 빠진 것</a></li></ul></li><li><a href="#따라-하기-②-점검-스킬-만들기">따라 하기 ② 점검 스킬 만들기</a></li><li><a href="#따라-하기-③-성공한-결과를-다시-검토하기">따라 하기 ③ 성공한 결과를 다시 검토하기</a></li><li><a href="#이-교재에서-배운-것">이 교재에서 배운 것</a></li><li><a href="#다음에-해-볼-것">다음에 해 볼 것</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

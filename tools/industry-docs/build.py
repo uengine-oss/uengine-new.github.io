@@ -17,6 +17,7 @@
     python3 tools/industry-docs/build.py claude-code-egov
     python3 tools/industry-docs/build.py org-quota-agentic
     python3 tools/industry-docs/build.py sales-multi-agent
+    python3 tools/industry-docs/build.py robotics-plugin
 
 <제품>/src/*.md (장마다 하나) → docs/<제품>/*.html. 목차·순서는 아래 PRODUCTS 가 정한다.
 이미지는 docs/<제품>/img/ 에 두고 본문에서 img/<이름>.webp 로 부른다.
@@ -104,6 +105,9 @@ PRODUCTS = {
                 chapters=[("index", "시작하기"), ("plan", "시작하기"), ("setup", "1부 장부 세우기"), ("import", "1부 장부 세우기"),
                           ("team", "2부 에이전트 팀"), ("ask", "2부 에이전트 팀"), ("improve", "2부 에이전트 팀"), ("documents", "2부 에이전트 팀"),
                           ("app", "3부 휴대폰으로"), ("worker", "3부 휴대폰으로"), ("wrap-up", "마무리")]),
+    "robotics-plugin": dict(name="로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code", page="axschool.html", pagelabel="AX School", og="pelican-after-push.webp", search="검색 (예: MuJoCo, 제어기, 빙판, 충돌, 공 트랙, 스킬)",
+                foot="이 교재의 화면과 수치는 2026년 12월 30일 Claude Code 2.1.358(Sonnet 5.6)에 말로만 요청해 맥(Apple Silicon)에서 Python 3.12, MuJoCo 4.2.0과 구글 딥마인드 로봇 플러그인(커밋 d4a1de7)으로 실제로 실행해 얻은 결과입니다. 모두 시뮬레이션 결과이며 실제 로봇의 성능이나 안전을 뜻하지 않습니다. 모델이 쓰는 문장과 새로 만드는 코드는 실행할 때마다 달라질 수 있습니다. 유엔진의 독립 교육 자료로, 구글과 제휴하거나 구글의 승인을 받은 자료가 아닙니다.",
+                chapters=[("index", "시작하기"), ("setup", "시작하기"), ("pole", "실습 · 제어"), ("pelican", "실습 · 제어"), ("soap", "실습 · 로봇 팔"), ("ball-track", "실습 · 부품 설계"), ("wrap-up", "마무리"), ("troubleshooting", "부록", "번호 없음")]),
     "sales-assistant": dict(name="영업 비서 · 구글 시트 하나로", page="axschool.html", pagelabel="AX School", og="index-chat.webp", search="검색 (예: 회의 녹음, 질문 탭, 폴링, 엑셀 옮기기)",
                 foot="이 교재의 화면과 수치는 2026년 12월 13일 Claude Code 2.1.341(만들기는 Opus 5.5, 에이전트 창은 Sonnet 5.5)로 실제로 실행해 얻었습니다. 회사 · 고객 · 사람 이름과 금액, 회의 녹음(합성 음성)은 모두 교육용으로 지어낸 것입니다. 모델이 쓰는 문장과 걸리는 시간은 실행할 때마다 달라질 수 있습니다.",
                 chapters=[("index", "시작하기"), ("build", "만들기"), ("anatomy", "만들기"), ("setup", "쓰기"), ("extend", "확장")]),
