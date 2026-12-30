@@ -155,6 +155,8 @@ def seo_fixes(s, page):
     alt = (f'\n        <link rel="alternate" hreflang="ko" href="{ko_url}">'
            f'\n        <link rel="alternate" hreflang="en" href="{en_url}">'
            f'\n        <link rel="alternate" hreflang="x-default" href="{ko_url}">')
+    # a Korean page may already carry its own set (apply_seo.py, "hreflang": true); keep one set only
+    s = re.sub(r'[ \t]*<link rel="alternate" hreflang="[^"]*"[^>]*>\n?', '', s)
     if '<!-- SEO:END -->' in s:
         s = s.replace('<!-- SEO:END -->', '<!-- SEO:END -->' + alt, 1)
     else:
