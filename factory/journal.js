@@ -139,7 +139,7 @@ window.CB_JOURNAL = function (h) {
     N.x = el('button', { type: 'button', class: 'btn icon jr-x', id: 'journalClose', 'aria-label': '저널 접기', title: '저널 접기', onclick: () => toggle(false) }, svgIcon('M14 6l-6 6 6 6M20 5v14'))
     N.scrim = el('div', { class: 'jr-scrim', onclick: () => toggle(false) })
     N.panel = el('aside', { class: 'jr', id: 'journal', 'aria-labelledby': 'journalTitle' }, [
-      el('header', { class: 'jr-head' }, [el('h2', { id: 'journalTitle', text: '저널' }), N.live = el('span', { class: 'vh', role: 'status' }), N.x]),
+      el('header', { class: 'jr-head' }, [el('h2', { id: 'journalTitle', text: '저널' }), N.live = el('span', { class: 'vh', role: 'status' }), N.tv = h.tv ? el('button', { type: 'button', class: 'btn sm jr-tv', id: 'journalTvOpen', title: '저널 소식을 화면 가득 하나씩 자동으로 넘겨 보기', onclick: () => h.tv() }, 'TV 모드') : null, N.x]),
       el('div', { class: 'jr-body' }, [N.pill, N.list])])
     document.body.append(N.scrim, N.panel, N.rail)
     N.list.addEventListener('scroll', () => { if (waiting.length && atTop()) apply() }, { passive: true })
@@ -277,5 +277,5 @@ window.CB_JOURNAL = function (h) {
     if (slid) { slide(false); place(); badge() }
     if (p.ask) h.showAsk(p.ask); else h.showQa(p.qa)
   }
-  return { parse, refresh, redraw: () => { if (N && N.ol) draw() }, on, posts, state: () => ({ open: open(), ids: shown.map((p) => p.id), waiting: waiting.length, unseen: all.filter((p) => !seen.has(p.mark)).length }) }
+  return { parse, refresh, redraw: () => { if (N && N.ol) draw() }, on, posts, kinds: KINDS, state: () => ({ open: open(), ids: shown.map((p) => p.id), waiting: waiting.length, unseen: all.filter((p) => !seen.has(p.mark)).length }) }
 }
