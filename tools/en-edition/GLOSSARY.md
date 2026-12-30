@@ -52,5 +52,5 @@ that a native product marketer would write, but keep every fact, number, product
 - 한글(HWPX) 문서 → HWPX (Korean Hangul word-processor) document — first mention, then "HWPX document"
 - 나라장터 → Nara Marketplace (Korean public procurement portal), 정부24 → Gov24, 한전/한국전력 → KEPCO
 - 중소기업 → SMEs, 공공기관 → public institutions, 대기업 → large enterprises
-- Product names verbatim: Process GPT, Ontology Studio, Ontologic Platform, uEngine6 BPM, uEngine RPA, uEngine Cloud,
+- Product names verbatim: Process GPT, Ontological Studio, Ontologic Platform, Ontological DB, uEngine6 BPM, uEngine RPA, uEngine Cloud,
   Robo Architect, Robo Analyzer, DreamVibe, MSA School, MSAEz, Showcase

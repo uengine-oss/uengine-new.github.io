@@ -242,6 +242,22 @@ def first_local_image(src: str, page: str) -> tuple[str | None, bool]:
 
 # ──────────────────────────────────────────────────────────── 블록 생성
 
+def hreflang_links(page: str, meta: dict, base: str, url: str) -> list[str]:
+    """언어판 표시. seo-meta.json 에 "hreflang": true 이고 영문판(en/<page>)이 실제로 있을 때만 넣는다.
+
+    서로 가리켜야 효력이 있다. 영문판의 짝은 tools/en-edition/apply.py 의 seo_fixes() 가 넣으므로
+    두 곳의 주소가 같아야 한다.
+    """
+    if not meta.get("hreflang") or meta.get("noindex") or meta.get("canonicalTo"):
+        return []
+    if not os.path.isfile(os.path.join(ROOT, "en", page)):
+        warn(f"{page}: hreflang 을 켰지만 영문판 en/{page} 이(가) 없어 넣지 않았습니다")
+        return []
+    en_url = base + "/en/" + ("" if page == "index.html" else page)
+    return [f'<link rel="alternate" hreflang="{lang}" href="{esc(href)}">'
+            for lang, href in (("ko", url), ("en", en_url), ("x-default", url))]
+
+
 def build_block(page: str, meta: dict, site: dict) -> str:
     base = site["baseUrl"].rstrip("/")
     url = base + "/" + ("" if page == "index.html" else page)
@@ -264,6 +280,7 @@ def build_block(page: str, meta: dict, site: dict) -> str:
     if meta.get("canonicalTo"):
         canonical = base + "/" + meta["canonicalTo"]
     L.append(f'<link rel="canonical" href="{esc(canonical)}">')
+    L += hreflang_links(page, meta, base, url)
 
     L.append(f'<meta property="og:type" content="{otype}">')
     L.append(f'<meta property="og:site_name" content="{esc(site["brand"])}">')
@@ -451,6 +468,7 @@ CLEAN_PATTERNS = [
     re.compile(r'<meta\s+(?:property|name)=["\']article:[^"\']*["\'][^>]*>\s*', re.I),
     re.compile(r'<meta\s+(?:name|property)=["\']twitter:[^"\']*["\'][^>]*>\s*', re.I),
     re.compile(r'<link\s+rel=["\']canonical["\'][^>]*>\s*', re.I),
+    re.compile(r'<link\s+rel=["\']alternate["\']\s+hreflang=[^>]*>\s*', re.I),
     re.compile(r'<meta\s+name=["\'](?:google|naver)-site-verification["\'][^>]*>\s*', re.I),
     re.compile(r'<meta\s+name=["\']facebook-domain-verification["\'][^>]*>\s*', re.I),
     re.compile(r"<script>\s*!function\(f,b,e,v,n,t,s\).*?</script\s*>\s*", re.S),
