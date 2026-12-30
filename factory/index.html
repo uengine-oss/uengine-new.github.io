@@ -349,8 +349,6 @@ body.layout-rows .kb-cards > li > .ans-slot > .wt-line { margin-top: 0; }
 .q-more[open] > .md { margin-top: 6px; padding: 2px 12px; border-left: 2px solid var(--line); max-height: 340px; overflow: auto; }
 .q-more > .btn { margin-top: 8px; }
 .cf-effect { margin: 0 0 12px; padding: 8px 10px; border-radius: 9px; background: var(--crit-soft); max-height: 220px; overflow: auto; font-size: 13px; }
-.ask-box.wait { margin: 0 0 14px; }
-.ask-box.wait > .sec-title { margin-top: 10px; }
 .wt-item { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--hair); background: var(--surface-2, var(--surface)); }
 .wt-item + .wt-item { margin-top: 8px; }
 .wt-item.wait { border-left: 3px solid var(--plan); }
@@ -462,6 +460,60 @@ body.layout-rows .kb-cards > li.has-vt > .kc-vt { flex: none; margin-bottom: -6p
 
 /* 자세히 보기 */
 .detail { min-width: 0; }
+/* (2026-12-30 card-detail-outputs-first) 자세히의 탭 — 머리의 작은 표시 · 사람이 할 일 띠 · 탭 줄 · 탭 안의 칸 */
+.d-part, .d-pop { min-width: 0; scroll-margin-top: 8px; }
+.drawer .d-panel > .d-part { scroll-margin-top: 48px; } /* 붙어 있는 탭 줄에 가리지 않게 */
+.d-marks { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.d-mark { display: inline-flex; align-items: center; min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.d-mark .il-sig { height: 18px; padding: 0 6px 0 4px; font-weight: 600; }
+.d-mark .il-sig.il-code, .d-mark .il-sig.il-ui, .d-mark .il-sig.il-none { height: auto; padding: 0; border: 0; } /* 바탕색이 없는 표시는 단추 테두리만 */
+.d-mark:hover, .d-mark[aria-expanded="true"] { background: var(--surface-2); border-color: var(--axis); }
+.d-mark:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.d-pop { margin: 8px 0 4px; padding: 0 14px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.d-pop[hidden], .d-panel[hidden] { display: none; }
+.d-pop > .sec-title { margin-top: 12px; }
+.d-pop > .il-box { padding: 0; margin: 0; border: 0; }
+.d-part[data-part="result"] > .sec-title { flex-wrap: wrap; gap: 0 8px; }
+.docs { min-width: 0; }
+.d-tabs { margin-top: 10px; }
+.drawer .d-tabs { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.d-tabs .tab { height: 40px; }
+.d-tabs .tab:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.d-tabs .tab[data-tab="result"], .d-tabs .tab[data-tab="mid"] { font-size: 13.5px; }
+.d-panel > .d-part:first-child > .sec-title:first-child { margin-top: 14px; }
+.d-panel > .d-part[data-part="result"]:first-child > .res-box:first-child { margin-top: 14px; }
+.d-subs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 2px; }
+.d-sub { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 12.5px; cursor: pointer; }
+.d-sub[aria-pressed="true"] { border-color: var(--blue); color: var(--ink); font-weight: 650; }
+.res-lead { min-width: 0; padding: 2px 14px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.res-lead-t > :last-child { margin-bottom: 8px; }
+.res-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; color: var(--ink-2); }
+.pg-log { margin-top: 12px; border-top: 1px solid var(--hair); }
+.pg-log > summary { min-height: 40px; line-height: 40px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.d-hangs { display: grid; gap: 6px; }
+.d-hangs:not(:empty) { margin-top: 8px; }
+.d-hang { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; width: 100%; padding: 7px 12px; border: 1px solid transparent; border-radius: 9px; background: var(--warn-soft); color: var(--warn-ink); font: inherit; font-size: 13px; line-height: 1.5; text-align: left; cursor: pointer; }
+.d-hang.review { background: var(--blue-soft, var(--plan-soft)); color: var(--blue-ink); }
+.d-hang.wait { background: var(--plan-soft); color: var(--plan-ink); }
+.d-hang:hover { border-color: currentColor; }
+.d-hang:focus-visible, .d-sum:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.rc-box { display: grid; gap: 4px; font-size: 13.5px; line-height: 1.55; }
+.rc-box p { margin: 0; overflow-wrap: anywhere; }
+.rc-box b { margin-right: 4px; font-size: 12.5px; color: var(--ink-2); }
+.rc-when { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.d-fold { margin-top: 16px; border-top: 1px solid var(--hair); }
+.d-part:first-child > .d-fold { margin-top: 4px; border-top: 0; }
+.d-part:has(> .d-fold) + .d-part > .d-fold { margin-top: 0; }
+.sec-title.d-sum { min-height: 44px; margin: 0; padding: 6px 0; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; cursor: pointer; list-style: none; border-radius: 6px; }
+.d-sum::-webkit-details-marker { display: none; }
+.d-sum-t { display: inline-flex; align-items: center; gap: 8px; }
+.d-sum-t::before { content: ""; width: 6px; height: 6px; margin: 0 2px; border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .12s; }
+.d-fold[open] > .d-sum .d-sum-t::before { transform: rotate(45deg); }
+.d-sum:hover .d-sum-t { color: var(--ink); }
+.d-brief { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; min-width: 0; margin-left: auto; font-weight: 400; color: var(--ink-2); text-align: right; overflow-wrap: anywhere; }
+.d-fold-body { padding: 2px 0 14px; }
+.d-fold-note { margin: 0 0 8px; }
+.d-fold .ask-box { margin: 0; }
 .d-stage { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 2px; font-size: 13px; color: var(--ink-2); }
 .sec-title { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin: 18px 0 8px; }
 .req-body { font-size: 13.5px; line-height: 1.6; color: var(--ink); padding: 10px 14px; border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; }
@@ -1216,6 +1268,7 @@ button.rw-item:hover { background: var(--surface-2); }
   .lv-body { padding: 4px 12px 12px; }
   .drawer { width: 100vw; }
   .drawer-body { padding: 0 14px 28px; }
+  .d-tabs { gap: 0; margin-right: -14px; padding-right: 18px; } .d-tabs .tab { height: 44px; padding: 0 10px; }
   .kv { grid-template-columns: 86px minmax(0, 1fr); }
   .vthumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .act-row .btn { flex: 1 1 calc(50% - 4px); }
@@ -1398,16 +1451,15 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=d872c88b3b0b">
-<link rel="stylesheet" href="values.css?v=d872c88b3b0b">
-<link rel="stylesheet" href="effort.css?v=d872c88b3b0b">
-<link rel="stylesheet" href="pics.css?v=d872c88b3b0b">
-<link rel="stylesheet" href="prompts.css?v=d872c88b3b0b">
-<link rel="stylesheet" href="constitution.css?v=d872c88b3b0b">
-<link rel="stylesheet" href="impact.css?v=d872c88b3b0b">
-<link rel="stylesheet" href="specs.css?v=d872c88b3b0b">
-<link rel="stylesheet" href="journal.css?v=d872c88b3b0b">
-<link rel="stylesheet" href="talk.css?v=d872c88b3b0b">
+<link rel="stylesheet" href="atlas.css?v=6f793685d62d">
+<link rel="stylesheet" href="values.css?v=6f793685d62d">
+<link rel="stylesheet" href="effort.css?v=6f793685d62d">
+<link rel="stylesheet" href="pics.css?v=6f793685d62d">
+<link rel="stylesheet" href="prompts.css?v=6f793685d62d">
+<link rel="stylesheet" href="constitution.css?v=6f793685d62d">
+<link rel="stylesheet" href="impact.css?v=6f793685d62d">
+<link rel="stylesheet" href="specs.css?v=6f793685d62d">
+<link rel="stylesheet" href="journal.css?v=6f793685d62d">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1432,7 +1484,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"d872c88b3b0b","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"6f793685d62d","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1771,17 +1823,16 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=d872c88b3b0b"></script>
-<script src="atlas.js?v=d872c88b3b0b"></script>
-<script src="values.js?v=d872c88b3b0b"></script>
-<script src="effort.js?v=d872c88b3b0b"></script>
-<script src="pics.js?v=d872c88b3b0b"></script>
-<script src="prompts.js?v=d872c88b3b0b"></script>
-<script src="constitution.js?v=d872c88b3b0b"></script>
-<script src="impact.js?v=d872c88b3b0b"></script>
-<script src="specs.js?v=d872c88b3b0b"></script>
-<script src="talk.js?v=d872c88b3b0b"></script>
-<script src="journal.js?v=d872c88b3b0b"></script>
-<script src="app.js?v=d872c88b3b0b"></script>
+<script src="sheets.js?v=6f793685d62d"></script>
+<script src="atlas.js?v=6f793685d62d"></script>
+<script src="values.js?v=6f793685d62d"></script>
+<script src="effort.js?v=6f793685d62d"></script>
+<script src="pics.js?v=6f793685d62d"></script>
+<script src="prompts.js?v=6f793685d62d"></script>
+<script src="constitution.js?v=6f793685d62d"></script>
+<script src="impact.js?v=6f793685d62d"></script>
+<script src="specs.js?v=6f793685d62d"></script>
+<script src="journal.js?v=6f793685d62d"></script>
+<script src="app.js?v=6f793685d62d"></script>
 </body>
 </html>

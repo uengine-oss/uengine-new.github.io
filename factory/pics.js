@@ -91,7 +91,7 @@ window.CB_PICS = function (h) {
     dlg = el('dialog', { id: 'picView', class: 'pv', 'aria-label': '그림 크게 보기' }, [
       el('div', { class: 'pv-head' }, [el('p', { class: 'pv-title' }, [N.count, N.name]), el('div', { class: 'pv-acts' }, [N.folder, N.src]), N.close]), N.stage, N.strip, N.live])
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); close() })
-    dlg.addEventListener('close', () => closed(false)) // 브라우저가 스스로 닫은 때
+    dlg.addEventListener('close', () => { if (!dlg.open) closed(false) }) // 브라우저가 스스로 닫은 때 — 이 알림은 늦게 오므로, 그새 다시 연 보기는 건드리지 않는다
     dlg.addEventListener('wheel', (e) => { if (!e.ctrlKey && !N.strip.contains(e.target)) e.preventDefault() }, { passive: false }) // 뒤 화면이 굴러가지 않게
     swipe(N.stage)
     document.body.appendChild(dlg)
