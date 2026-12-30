@@ -4,11 +4,30 @@
 //
 // 빠르기: 드라이브는 작은 그림이든 큰 그림이든 한 장에 1초쯤 걸리고(잰 값은 design.md) 답을 캐시하지 말라고 한다. 그래서
 //  ① 이미 화면에 있는 작은 그림을 누른 즉시 크게 보이고 ② 큰 그림은 줄이 보일 때 · 손이 갈 때 미리 받고 ③ 받은 그림은 요소째로 들고 있어 다시 받지 않는다.
+//
+// 드라이브가 그림을 주지 않으면(이 브라우저의 구글 로그인이 실려 가지 않음) 대시보드 로그인으로 받은 작은 미리보기로 바꾼다. 화면의 어느 <img> 든
+// 주소가 드라이브의 작은 그림이면 된다 — 부르는 쪽이 할 일은 없고, 그것도 없을 때만 그 <img> 의 onerror 가 불린다.
 window.CB_PICS = function (h) {
   'use strict'
   const { el, clear, svgIcon } = h
   const FULL = 2000, KEEP = 30, MANY = 6 // 큰 그림의 폭 · 들고 있을 장수 · 미리 받기를 한꺼번에 몇 장까지
   const PIC = '[data-pic], [data-pic-url]'
+
+  /* ── 드라이브에서 못 받은 그림: 파일 ID → 미리보기 주소 · 까닭 ── */
+  const saved = new Map(), asking = new Map(), whys = new Map(), missed = new Map(), AGAIN = 120000 // 미리보기도 없던 그림은 2분 동안 다시 묻지 않는다
+  const driveId = (src) => (/^https:\/\/drive\.google\.com\/thumbnail\?id=([\w-]+)/.exec(src || '') || [])[1] || ''
+  function rescue(id) { // → 미리보기 주소 | ''
+    if (saved.has(id) || Date.now() - missed.get(id) < AGAIN) return Promise.resolve(saved.get(id) || '')
+    if (!asking.has(id)) asking.set(id, h.pic(id).then((r) => { if (r.blob) { saved.set(id, URL.createObjectURL(r.blob)); whys.delete(id) } else { whys.set(id, r.why); if (r.why !== 'login') missed.set(id, Date.now()) } return saved.get(id) || '' }).finally(() => asking.delete(id)))
+    return asking.get(id)
+  }
+  if (h.pic) document.addEventListener('error', (e) => {
+    const img = e.target, id = img && img.tagName === 'IMG' && driveId(img.src)
+    if (!id || img.dataset.asked === id || !navigator.onLine) return
+    e.stopImmediatePropagation() // 바꿔 볼 동안 「못 불러왔어요」로 바뀌지 않게
+    img.dataset.asked = id
+    rescue(id).then((u) => { if (driveId(img.src) !== id) return; if (u) img.src = u; else img.dispatchEvent(new Event('error')) })
+  }, true)
 
   /* ── 받아 둔 큰 그림: 주소 → { img, state: wait|ok|bad, subs } ── */
   const held = new Map()
@@ -18,7 +37,7 @@ window.CB_PICS = function (h) {
     if (x && x.state !== 'bad') { held.delete(url); held.set(url, x); return x } // 최근에 본 것을 뒤로
     x = { url, img: null, state: 'idle', subs: new Set() }
     held.set(url, x)
-    if (held.size > KEEP) for (const [k, v] of held) { if (held.size <= KEEP) break; if (v.state === 'ok' && !v.img.isConnected && !(at && at.items.some((i) => i.big === k))) held.delete(k) }
+    if (held.size > KEEP) for (const [k, v] of held) { if (held.size <= KEEP) break; if (v.state === 'ok' && !v.img.isConnected && !(at && at.items.some((i) => i.big === k))) { held.delete(k); if (v.blob) URL.revokeObjectURL(v.blob) } }
     return x
   }
   function load(url) {
@@ -29,12 +48,17 @@ window.CB_PICS = function (h) {
     const done = (state) => { if (x.state !== 'wait') return; x.state = state; busy--; x.subs.forEach((f) => f(x)); x.subs.clear(); pump() }
     img.referrerPolicy = 'no-referrer'; img.alt = ''; img.draggable = false; img.className = 'pv-img'
     img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => done('ok')) // 다 푼 뒤에 바꿔 깜빡이지 않게
-    img.onerror = () => done('bad')
+    img.onerror = () => {
+      const id = !x.blob && h.pic && navigator.onLine && driveId(url)
+      if (!id) { done('bad'); return }
+      h.pic(id, true).then((r) => { if (r.blob) img.src = x.blob = URL.createObjectURL(r.blob); else { whys.set(id, r.why); done('bad') } }) // 이미 허락한 드라이브 권한이 있으면 원본
+    }
     img.src = url
     return x
   }
+  // 드라이브가 그림을 주지 않는 브라우저에서는 미리 받지 않는다(모두 실패할 요청)
   function pump() { while (busy < MANY && queue.length) load(queue.shift()) }
-  const warm = (urls) => { queue = urls.filter((u) => { const x = held.get(u); return !x || x.state === 'idle' }).concat(queue.filter((u) => !urls.includes(u))).slice(0, KEEP); pump() }
+  const warm = (urls) => { if (saved.size) return; queue = urls.filter((u) => { const x = held.get(u); return !x || x.state === 'idle' }).concat(queue.filter((u) => !urls.includes(u))).slice(0, KEEP); pump() }
 
   /* ── 화면의 표시 → 보기의 항목 ── */
   function itemOf(a) {
@@ -120,7 +144,8 @@ window.CB_PICS = function (h) {
     N.name.textContent = N.name.title = it.name
     N.live.textContent = (items.length > 1 ? items.length + '장 중 ' + (i + 1) + '번째, ' : '') + it.name
     N.src.hidden = !it.view // 이 기기의 파일(blob:)은 새 탭으로 열지 않는다 — 스크립트가 든 SVG 가 이 화면의 권한으로 돌 수 있다
-    if (it.view) N.src.href = it.view
+    const me = it.drive && h.me && h.me()
+    if (it.view) N.src.href = it.view + (me && me.email ? '?authuser=' + encodeURIComponent(me.email) : '') // 여러 계정으로 로그인한 브라우저에서도 대시보드의 계정으로
     N.src.textContent = it.drive ? '드라이브에서 원본 열기' : '새 탭에서 열기'
     N.folder.hidden = !it.folder
     if (it.folder) N.folder.href = it.folder
@@ -149,18 +174,39 @@ window.CB_PICS = function (h) {
     x.subs.add((y) => {
       if (!mine()) return
       if (y.state === 'ok') { clear(N.note); put('full', y.img); return }
-      dlg.setAttribute('data-state', 'bad')
-      N.note.append(...bad(it))
+      const fail = () => { if (mine()) { dlg.setAttribute('data-state', 'bad'); clear(N.note); N.note.append(...bad(it)) } }
+      if (it.small || !it.drive || !h.pic || !navigator.onLine) { fail(); return }
+      rescue(it.key).then((u) => {
+        if (u && mine()) { it.small = u; face(it, u); put('small', el('img', { class: 'pv-img', src: u, alt: it.name, draggable: 'false', onload: (e) => fit(e.currentTarget) })) }
+        fail()
+      })
     })
   }
+  // 까닭마다 처음 한 번만 할 일까지 알리고, 그 뒤에는 짧게(구글 로그인이 없는 AI CTO 는 늘 그대로)
+  const told = new Set()
+  const WHY = {
+    offline: ['인터넷 연결이 끊겨 그림을 불러오지 못했어요. 연결을 확인하고 다시 불러와 보세요.', '인터넷 연결이 끊겼어요.'],
+    login: ['로그인이 풀려 그림을 불러오지 못했어요. 대시보드에 다시 로그인해 주세요.', '로그인이 풀렸어요.'],
+    denied: ['이 그림을 볼 권한이 없거나 파일이 지워졌어요. 그림을 올린 사람에게 확인해 주세요.', '볼 권한이 없거나 지워진 그림이에요.'],
+    preview: ['드라이브에서 선명한 그림을 불러오지 못해 작은 그림을 늘려 보여 드려요. 흐리면 드라이브에서 원본을 열어 보세요.', '작은 그림을 늘려 보여 드려요.'],
+    none: ['그림을 못 불러왔어요. 회사 구글 계정으로 원본을 열어 보세요. 열리면 이 브라우저에서만 안 보이고, 안 열리면 권한이 없거나 지워진 그림이에요.', '그림을 불러오지 못했어요.'],
+  }
+  function reason(it) {
+    if (!navigator.onLine) return 'offline'
+    const w = whys.get(it.key)
+    return w === 'login' || w === 'denied' ? w : it.small && it.small === saved.get(it.key) ? 'preview' : 'none'
+  }
   function bad(it) {
-    clear(N.note)
-    const why = !navigator.onLine ? '인터넷 연결이 끊겨 그림을 불러오지 못했어요. 연결을 확인하고 다시 불러와 보세요.'
-      : !it.drive ? '그림을 불러오지 못했어요.' + (it.view ? ' 새 탭에서 열어 보세요.' : '')
-        : h.local ? 'AI CTO에 회사 구글 계정으로 로그인되어 있지 않아 그림을 불러오지 못했을 수 있어요. 드라이브에서 원본을 열어 보세요.'
-          : '그림을 불러오지 못했어요. 회사 구글 계정으로 로그인했는지, 파일이 지워지지 않았는지 확인해 주세요.'
-    return [el('span', { text: it.small ? '작은 그림을 늘려 보여 드려 흐릴 수 있어요. ' + why : why }),
-      el('button', { type: 'button', class: 'pv-btn', 'data-pv': 'again', onclick: () => { show(at.i); (at.items.length > 1 ? N.next : N.close).focus() } }, '다시 불러오기')]
+    const soft = it.small ? '작은 그림을 늘려 보여 드려 흐릴 수 있어요. ' : ''
+    let why = '그림을 불러오지 못했어요.' + (it.view ? ' 새 탭에서 열어 보세요.' : '')
+    if (h.local && it.drive && navigator.onLine) why = soft + 'AI CTO에 회사 구글 계정으로 로그인되어 있지 않아 그림을 불러오지 못했을 수 있어요. 드라이브에서 원본을 열어 보세요.'
+    else if (it.drive || !navigator.onLine) {
+      const r = reason(it), again = told.has(r)
+      told.add(r)
+      why = (again || r === 'preview' ? '' : soft) + WHY[r][again ? 1 : 0]
+    }
+    return [el('span', { text: why }),
+      el('button', { type: 'button', class: 'pv-btn', 'data-pv': 'again', onclick: () => { missed.delete(it.key); show(at.i); (at.items.length > 1 ? N.next : N.close).focus() } }, '다시 불러오기')]
   }
   // 아주 작은 그림은 두 배까지만 키운다. 드라이브의 작은 그림이 청한 폭을 다 채웠으면 원본은 더 크므로 화면에 꽉 맞춘다
   function fit(img) {
@@ -206,5 +252,5 @@ window.CB_PICS = function (h) {
   for (const ev of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(ev, (e) => { if (!at) ready(picOf(e)) }, { passive: true })
   // 그림 줄(data-warm)이 화면에 나와 작은 그림이 다 오면 큰 그림을 이어 받는다 — 누를 때는 이미 와 있게
   document.addEventListener('load', (e) => { const a = e.target.tagName === 'IMG' && e.target.closest('[data-warm]') && picOf(e); if (a && !saving()) { const u = itemOf(a).big; warm(queue.concat(u)) } }, true)
-  return { open, state: () => (at ? { i: at.i, n: at.items.length, key: at.items[at.i].key, show: dlg.getAttribute('data-state') } : null) }
+  return { open, kept: (id) => saved.get(id) || '', state: () => (at ? { i: at.i, n: at.items.length, key: at.items[at.i].key, show: dlg.getAttribute('data-state') } : null) }
 }
