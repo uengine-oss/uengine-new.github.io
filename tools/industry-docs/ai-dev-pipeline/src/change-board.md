@@ -17,6 +17,76 @@ change마다 작업 트리를 만들면([5장](worktrees.html)) 금방 수십 �
 
 시트를 쓰는 까닭은 서버를 따로 두지 않기 위해서입니다. 대시보드는 정적 파일이고, 회사 Google 계정으로 로그인한 사람의 권한으로 시트를 읽습니다. 시트의 버전 기록이 그대로 감사 기록이 됩니다.
 
+## 공장 안에서는 이렇게 움직입니다
+
+가운데 있는 오케스트레이터가 전체 맥락을 파악하고, 요청마다 알맞은 에이전트 팀을 꾸립니다. 에이전트들은 오케스트레이터를 거쳐 소통하고, 저장소의 기록을 함께 읽고 씁니다. 아래 팀 구성은 예시이며 요청의 특성에 따라 달라집니다.
+
+<figure class="dp-fig" style="margin:1.4em 0 1.8em">
+<div style="overflow-x:auto">
+<svg viewBox="0 0 540 432" role="img" aria-labelledby="cb-t cb-d" style="display:block;width:100%;max-width:600px;height:auto;margin:0 auto">
+<title id="cb-t">요청마다 다른 에이전트 팀</title>
+<desc id="cb-d">사람이 대시보드 · 채팅 · 음성으로 요청하고 질문에 답하면, 오케스트레이터가 전체 맥락을 보고 일을 나눕니다. 새 기능은 구현 · 시험, 독립 검증, 화면 문장, 음성 · 영상 제작을 맡는 팀이, 기술 검증은 자료 조사, 작은 시제품, 반대 의견 검토를 맡는 팀이, 교재 · 홍보는 글쓰기, 문장 다듬기, 음성 · 영상 제작을 맡는 팀이 처리합니다. 모든 팀은 중앙 저장소의 스펙, 설계, 할 일, 결정, 작업 기록을 함께 읽고 씁니다.</desc>
+<style>
+.cb-b{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.cb-a{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.cb-t{fill:var(--fg);font-size:15.5px;font-weight:700}
+.cb-s{fill:var(--dim);font-size:13px}
+.cb-c{fill:var(--mute);font-size:12.5px;font-weight:600}
+.cb-l{stroke:var(--mute);stroke-width:1.6;fill:none}
+.cb-m{fill:var(--mute)}
+</style>
+<defs><marker id="cb-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="cb-m"/></marker></defs>
+<rect x="110" y="10" width="320" height="56" rx="10" class="cb-b"/>
+<text x="270" y="33" text-anchor="middle" class="cb-t">사람</text>
+<text x="270" y="53" text-anchor="middle" class="cb-s">대시보드 · 채팅 · 음성으로 요청하고 질문에 답합니다</text>
+<path d="M270 69V95" class="cb-l" marker-start="url(#cb-arr)" marker-end="url(#cb-arr)"/>
+<rect x="10" y="98" width="520" height="62" rx="10" class="cb-a"/>
+<text x="270" y="123" text-anchor="middle" class="cb-t">오케스트레이터</text>
+<text x="270" y="145" text-anchor="middle" class="cb-s">전체 맥락을 보고 일을 나누고, 서로 영향을 주는 일은 순서를 맞춥니다</text>
+<path d="M90 163V188M90 342V367" class="cb-l" marker-start="url(#cb-arr)" marker-end="url(#cb-arr)"/>
+<rect x="10" y="191" width="160" height="148" rx="10" class="cb-b"/>
+<text x="90" y="212" text-anchor="middle" class="cb-c">요청 1</text>
+<text x="90" y="233" text-anchor="middle" class="cb-t">새 기능</text>
+<text x="90" y="257" text-anchor="middle" class="cb-s">구현 · 시험</text>
+<text x="90" y="279" text-anchor="middle" class="cb-s">독립 검증</text>
+<text x="90" y="301" text-anchor="middle" class="cb-s">화면 문장</text>
+<text x="90" y="323" text-anchor="middle" class="cb-s">음성 · 영상 제작</text>
+<path d="M270 163V188M270 342V367" class="cb-l" marker-start="url(#cb-arr)" marker-end="url(#cb-arr)"/>
+<rect x="190" y="191" width="160" height="148" rx="10" class="cb-b"/>
+<text x="270" y="212" text-anchor="middle" class="cb-c">요청 2</text>
+<text x="270" y="233" text-anchor="middle" class="cb-t">기술 검증</text>
+<text x="270" y="257" text-anchor="middle" class="cb-s">자료 조사</text>
+<text x="270" y="279" text-anchor="middle" class="cb-s">작은 시제품</text>
+<text x="270" y="301" text-anchor="middle" class="cb-s">반대 의견 검토</text>
+<path d="M450 163V188M450 342V367" class="cb-l" marker-start="url(#cb-arr)" marker-end="url(#cb-arr)"/>
+<rect x="370" y="191" width="160" height="148" rx="10" class="cb-b"/>
+<text x="450" y="212" text-anchor="middle" class="cb-c">요청 3</text>
+<text x="450" y="233" text-anchor="middle" class="cb-t">교재 · 홍보</text>
+<text x="450" y="257" text-anchor="middle" class="cb-s">글쓰기</text>
+<text x="450" y="279" text-anchor="middle" class="cb-s">문장 다듬기</text>
+<text x="450" y="301" text-anchor="middle" class="cb-s">음성 · 영상 제작</text>
+<rect x="10" y="370" width="520" height="54" rx="10" class="cb-a"/>
+<text x="270" y="392" text-anchor="middle" class="cb-t">중앙 저장소(git)</text>
+<text x="270" y="412" text-anchor="middle" class="cb-s">스펙 · 설계 · 할 일 · 결정 · 작업 기록</text>
+</svg>
+</div>
+<figcaption>요청마다 다른 에이전트 팀이 같은 저장소의 기록을 읽고 쓰며 일합니다.</figcaption>
+</figure>
+
+### 에이전트가 멈춰도 이어 갑니다
+
+에이전트의 기억 대신 저장소에 작업 기록을 남깁니다. 에이전트가 중간에 멈추면 오케스트레이터가 새 에이전트에게 일을 다시 맡깁니다. 새 에이전트는 기록과 작업 브랜치를 살펴보고 멈춘 곳부터 이어 갑니다.
+
+### 서로 부딪히지 않게 조정합니다
+
+요청마다 작업 트리와 브랜치를 따로 씁니다. 한 요청의 방향이 바뀌어 다른 요청에 영향을 주면, 영향을 받는 일을 멈춥니다. 방향이 바뀐 요청의 진행 방향이 정해지면 멈춘 일을 이어 갑니다. 작업 트리를 나누는 방법은 [5장](worktrees.html)에 있습니다.
+
+### 스펙을 기준으로 만들고 확인합니다
+
+어느 팀이 맡아도 스펙(무엇을, 왜) → 설계(어떻게) → 구현 → 시험(스펙대로 되는지) → 사람의 검수를 거칩니다. 기본으로는 먼저 구현하고 스펙과 설계를 실제 결과에 맞춰 채우며, 「스펙 · 설계 먼저」를 고르면 승인받은 뒤 구현합니다([13장](plan-review.html)). 어느 쪽이든 병합할 때 메인 스펙에 합칩니다. 스펙을 코드와 시험에 잇는 방법은 [7장](spec.html)에 있습니다.
+
+> 공개 설치판에는 전체 일을 조율하는 오케스트레이터, 작업 기록, 영상 제작 도구가 들어 있습니다. 멈춘 일을 이어 가는 기능, 요청 사이를 조정하는 기능, 스펙 · 코드 연결 지도는 유엔진이 사용하는 버전을 기준으로 설명했습니다. 말로 대화하며 일을 맡기는 AI CTO는 공개 설치판에 없습니다.
+
 ## 따라 하기 ① 말로 시키기
 
 소프트웨어 공장은 채팅에서 말로 시켜 만들었고, 핵심은 아래 세 마디입니다. 사람이 한 일은 무엇을 원하는지 말하고, 구글 로그인 · 동의 화면에서 한 번 「허용」을 누른 것입니다. Claude가 쓰는 문장과 만드는 코드는 실행할 때마다 달라질 수 있습니다.
