@@ -49,7 +49,8 @@ main{margin:0 auto 0 39vw;width:61vw;padding:clamp(16px,2.5vw,50px);min-height:1
 #welcome span{flex:1;min-width:145px;font-size:14px}
 #welcome[hidden],#party [hidden],#online[hidden]{display:none}
 #friends button{font-size:14px;padding:9px 13px}
-#friends button:last-child{background:#fee765;color:#26332e}
+#foes #friendsBtn{background:#fee765;color:#26332e;border-color:#fee765}
+#friendsBtn i{flex:none;width:clamp(32px,3.6vw,58px);aspect-ratio:1;border-radius:50%;background:#26332e;color:#fee765;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;letter-spacing:-.5px}
 #party{width:min(410px,92vw);background:#092632;color:white;border:1px solid #ffffff35;border-radius:20px;padding:22px;line-height:1.55;max-height:90dvh;overflow:auto}
 #party::backdrop{background:#051922ac}
 #party p,#party label,#party details{font-size:14px;margin:10px 0}
@@ -59,6 +60,8 @@ main{margin:0 auto 0 39vw;width:61vw;padding:clamp(16px,2.5vw,50px);min-height:1
 #party output,#party b{display:block;white-space:pre-line;margin:12px 0;color:#d3fb79}
 #party .on,#welcome button:first-of-type{background:#d3fb79;color:#102e31}
 #party .agree{display:flex;align-items:center;gap:8px;padding:10px 0}
+#party .agree.ask{animation:ask 1.2s 2;border-radius:10px}
+@keyframes ask{50%{background:#d3fb7955;box-shadow:0 0 0 4px #d3fb7955}}
 #party .agree input{width:22px;height:22px;margin:0;flex:none}
 #party.invited #hostRow,#party.invited #roomCode{display:none}
 #party.invited #joinRoom{display:block;width:100%;margin:4px 0;padding:15px;font-size:17px;background:#d3fb79;color:#102e31}
@@ -68,17 +71,13 @@ main{margin:0 auto 0 39vw;width:61vw;padding:clamp(16px,2.5vw,50px);min-height:1
 #coach strong{display:block;font-size:19px;margin-top:4px}
 #coach small,#online b{color:#d3fb79}
 #coach p{margin:6px 0 10px}
-#coach button,#online button{padding:7px 12px;font-size:13px;margin:3px}
-body[data-lesson] :is(#tools,#putting,nav,aside),body.network :is(#mode,#range,#reset,#practice,#level,#greenSpeed,#rc,#chat,#home,#clubhouse){display:none!important}
-body[data-lesson="0"] #zone,body[data-lesson="1"] #zone{background:#e3ff872c;border-color:#eeffac;color:white}
-body[data-lesson="0"] #zone:after,body[data-lesson="1"] #zone:after,body[data-lesson="2"]:after{content:'↑';font:700 28px system-ui;position:fixed;right:7vw;top:45%;background:#ebffa9;color:#17332d;border-radius:40px;width:42px;text-align:center;animation:pullhint 2s infinite;pointer-events:none}
-body[data-lesson="2"]:after{right:46vw}
-@keyframes pullhint{0%,90%,100%{transform:translateY(0);opacity:.5}55%{transform:translateY(21vh);opacity:1}78%{transform:translateY(-6vh)}}
+#coach button,#online button,#quit button{padding:7px 12px;font-size:13px;margin:3px}
+body[data-lesson] :is(#tools,#putting,nav,aside),body.network :is(#mode,#range,#reset,#practice,#level,#greenSpeed,#rc,#chat,#home){display:none!important}
 #online{width:min(400px,48vw);font-size:13px;padding:10px;text-align:center}
 #online div{white-space:pre-line}
 #online output{color:#ffe5a6;display:block}
-body.waiting :is(#game,nav,#tools,aside,#putting,#zone,#guide){pointer-events:none}
-body.waiting :is(#guide,#zone){display:none!important}
+body.waiting :is(#game,nav,#tools,aside,#putting,#guide){pointer-events:none}
+body.waiting :is(#guide,#shotCue){display:none!important}
 @media(max-width:750px){#coach{font-size:13px;width:63vw;top:6px;padding:10px;left:45%}#online{top:6px;width:50vw;padding:6px;font-size:11px}#online button{font-size:11px;padding:5px}body.network #tools{top:155px}}
 body[data-lesson] :is(#actions,#bag,#clubhouse){display:none!important}
 @media(max-width:650px){
@@ -97,6 +96,111 @@ body[data-lesson] #coach p{word-break:keep-all}
  body[data-lesson] header{display:none}
  body[data-lesson] #coach button{padding:5px;font-size:11px;margin:1px}
 }
+/* Where to drag: the right-hand line is the practice swing, the middle is the real shot. */
+#drill,#shotCue{display:none}
+#guide #drill{display:block;position:absolute;right:-12px;top:calc(100% + 20px);width:max-content;text-align:right;line-height:1.4;font-size:13px;font-weight:700;text-shadow:0 1px 5px #012}
+#drill em{display:none;font-style:normal}
+[data-cue=practice] #drill,#shotCue p{background:#062731ee;border:1px solid #d3fb79;border-radius:12px;padding:8px 11px}
+[data-cue=practice] #drill em{display:block;color:#d3fb79}
+[data-cue=practice] #guide{background:repeating-linear-gradient(#fff 0 7px,transparent 7px 13px)}
+#shotCue{position:fixed;left:50%;top:41%;height:var(--range);width:4px;margin-left:-2px;pointer-events:none;z-index:1;background:repeating-linear-gradient(#d3fb79 0 7px,transparent 7px 13px)}
+#shotCue p{position:absolute;left:50%;bottom:calc(100% + 34px);transform:translateX(-50%);margin:0;width:max-content;max-width:62vw;text-align:center;line-height:1.4;font-size:14px;font-weight:700;color:#d3fb79;word-break:keep-all}
+[data-cue=shot] #shotCue{display:block}
+.finger{display:none;position:absolute;left:50%;top:0;width:38px;height:38px;margin:-19px;border-radius:50%;background:#d3fb7999;border:3px solid #fff;box-shadow:0 2px 12px #0128;animation:finger 2.6s infinite}
+[data-cue=practice] #guide .finger,[data-cue=shot] #shotCue .finger{display:block}
+@keyframes finger{0%{top:0;opacity:0;scale:1.5}12%{top:0;opacity:1;scale:1}55%{top:var(--back);opacity:1;scale:1}62%{top:var(--back);opacity:1}78%{top:-30px;opacity:1}90%,100%{top:-30px;opacity:0}}
+@media(min-width:651px) and (min-height:561px){#shotCue{top:max(41vh,292px)}}
+@media(prefers-reduced-motion:reduce){.finger{animation-duration:6s}}
+/* Upright screens: the score sits above everything, never over the ball and the putting line. */
+@media(max-width:890px) and (min-height:541px){
+ body #shotCue p{bottom:auto;top:calc(100% + 28px)}
+ body.green #shotCue{left:70%}
+ body.green #shotCue p{top:calc(100% + 20px)}
+ body.green[data-cue=shot] #guide #drill{display:none}
+ body.duel #match{top:6px;bottom:auto;width:max-content;max-width:97vw}
+ body.duel #match div{display:inline-block}
+ body.duel #match button{margin:0 0 0 2px}
+ body.duel :is(header,aside:not(.big),#tools,#putting,#actions,#song){translate:0 62px}
+ body.duel header{top:10px;left:10px;padding:10px 13px}
+ body.duel header strong{font-size:17px}
+ body.duel header :is(#stats,#par){font-size:12px}
+ body.duel header :is(#elev,#forecast){font-size:10px}
+ body.duel aside:not(.big){top:10px;right:10px;padding:4px 7px;max-width:92px}
+ body.duel aside:not(.big) #map{width:68px}
+ body.duel aside:not(.big) #wind{white-space:nowrap;font-size:11px;padding:4px}
+ body.duel #tools{top:122px;left:10px;gap:3px;max-width:calc(100vw - 114px)}
+ body.duel #tools button{font-size:11px;padding:6px 7px}
+ body.duel.green #tools :is(#intro,#overview,#lamp,#seaView){display:none}
+ body.duel #putting,body.duel.green #putting{top:153px;left:10px;right:auto;flex-direction:row;gap:3px}
+ body.duel #putting button{font-size:11px;padding:5px 7px}
+ body.duel #actions,body.duel.green #actions{top:184px;left:10px;right:auto}
+ body.duel:not(.cinema) #info,body.duel.special #info{bottom:72px}
+ body.duel #caddieLine:not(:empty){bottom:110px}
+}
+@media(min-width:651px) and (max-width:890px) and (min-height:541px){
+ body.duel nav{left:12px;transform:none}
+ body.duel:not(.cinema) #info,body.duel.special #info{left:auto;right:12px;bottom:68px;transform:none;max-width:44vw}
+ body.duel #caddieLine:not(:empty){left:auto;right:12px;bottom:112px;transform:none;max-width:44vw}
+}
+@media(max-width:650px) and (min-height:541px){
+ body.network header{max-width:62vw}
+ body.network #actions,body.network.green #actions{top:216px;right:auto}
+ body.network.green #putting{top:248px}
+ body.network #tools{bottom:116px}
+}
+@media(max-width:890px) and (min-height:541px) and (max-height:700px){
+ body.duel aside:not(.big) #map{width:54px}
+ #shotCue p{white-space:nowrap}#shotCue p span{display:none}
+ body #shotCue p,body.green #shotCue p{top:calc(100% + 12px)}
+}
+/* While putting, the hint stands beside the line to the cup. */
+@media(min-width:891px),(max-height:540px){body.green #shotCue{left:66%}}
+@media(min-width:651px) and (max-width:890px) and (min-height:541px){
+ body.duel:not(.cinema) #info,body.duel.special #info{max-width:54vw;font-size:11px}
+ body.duel #caddieLine:not(:empty){bottom:103px}
+ body.green #shotCue p{top:calc(100% + 8px)}
+}
+@media(max-width:400px) and (min-height:541px){
+ body.duel.green header #par{display:none}
+ body.duel.green #putting button{font-size:10px;padding:5px}
+ body.duel.green header{max-width:46vw}
+}
+body.network.cpu nav{display:none}
+body.special #guide #drill em{display:none}
+
+/* Leaving is kept away from everything pressed during play: alone in the top left corner, with a question first. */
+#leave{position:fixed;z-index:17;top:max(12px,env(safe-area-inset-top));left:22px;padding:8px 13px;font-size:13px;border-radius:12px;background:#092936e6;border:1px solid #ffffff36}
+@media(min-width:651px){body.network :is(header,#tools,#putting){translate:0 46px}}
+#quit{width:min(340px,90vw);background:#092936fa;color:white;text-align:center;border:1px solid #ffffff36;border-radius:20px;padding:22px}
+#quit::backdrop{background:#03132488}
+#quit h2{font-size:19px;margin:0 0 6px}#quit p{font-size:14px;line-height:1.5;margin:0 0 14px;word-break:keep-all}
+#quit button{padding:11px 18px;font-size:15px;background:#ffffff1c}#quit .on{background:#d3fb79}
+@media(max-width:750px),(max-height:560px){#leave{top:max(6px,env(safe-area-inset-top));left:6px;padding:8px 9px;font-size:12px}}
+@media(max-width:750px){#online{left:82px;right:112px;width:auto;transform:none}}
+/* The score card after a hole. */
+body.settled :is(header,aside,nav,#tools,#info,#guide,#putting,#skip,#online,#actions,#shotCue,#sand,#grass,#caddieLine),body.podium #online,body.holed :is(nav,#guide,#putting,#actions,#shotCue){display:none!important}
+#card.friend{width:min(410px,94vw);padding:18px 18px 14px;line-height:1.5;z-index:15}
+.friend #verdict{font-size:25px;margin:4px 0 10px;word-break:keep-all}
+.friend .plus{color:#d7ff79}.friend .minus{color:#ff9d8c}
+.friend #rows div{display:flex;align-items:center;gap:10px;padding:7px 8px;text-align:left}
+.friend #rows .mine{background:#3f7fd444;border-radius:12px}
+.friend #rows img{width:40px;height:40px;flex:none}
+.friend #rows span{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.friend #rows small{display:block;letter-spacing:0;font-weight:500;font-size:12px;color:#c7dcea}
+.friend #rows i{font-style:normal;font-size:11px;background:#ffd84f;color:#2c2a10;border-radius:8px;padding:2px 6px;margin-left:6px}
+.friend #rows b{white-space:nowrap;color:#fff}.friend #rows .plus{color:#d7ff79}.friend #rows .minus{color:#ff9d8c}
+.friend #net{margin:9px 0;font-size:13px;color:#ffe5a6;word-break:keep-all}
+.friend #stake{letter-spacing:0;color:#a9c5cc;font-weight:500}
+.friend #summary{margin:8px 0;word-break:keep-all}
+.friend p:last-child{margin:10px 0 0;position:sticky;bottom:-14px;padding:6px 0 14px;margin-bottom:-14px;background:linear-gradient(transparent,#092936 12px)}
+.friend #next{font-size:17px;padding:13px 26px}
+#card.friend button{margin:3px}
+.friend #tip{background:#ffd84f;color:#2c2a10}
+.friend button:disabled{opacity:.45}
+#others{margin:6px 0;font-size:13px;color:#90d4ff}#others:empty{display:none}
+#popup{z-index:20}#talk{z-index:18}
+.bill{position:fixed;left:0;top:0;z-index:19;padding:9px 14px;border-radius:5px;background:#9edc8c;color:#173e1c;font-weight:800;border:2px solid #4c8c4c;box-shadow:0 0 0 2px #9edc8c,0 4px 14px #0126;pointer-events:none}
+body.settled #talk{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}
 #friends #shop,#actions #shop{background:#dcfc8c;color:#143634;font-weight:800}
 #popup.store{box-sizing:border-box;width:min(680px,96vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;padding:18px;color:#f3fff8;background:linear-gradient(150deg,#144744,#071f29 75%);border:1px solid #7ba69a;border-radius:20px;box-shadow:0 16px 48px #00131977;touch-action:pan-y}
 #popup.store::backdrop{background:#00141999}
@@ -155,12 +259,12 @@ window.GOLF_FIREBASE = {
 <div id="loading"></div><div id="track"><button id="music" aria-label="테마곡 재생">▶</button><span id="lyric">골프가 좋아</span></div></div>
 <main><header><div><small>GOLF　 /　 PLAY</small><h1>골프가 좋아</h1></div><div class="line"><button id="metres">내 비거리</button><input id="player" aria-label="선수 이름" value="나" maxlength="12"><button id="male">남자</button><button id="female">여자</button></div></header>
 <div id="welcome" hidden><span>캐디와 5단계 레슨 · 페이드 → 드로우 → 웨지 → 벙커 → 퍼팅</span><button id="learn">시작하기</button><button id="later">건너뛰기</button></div>
-<div id="friends"><button id="againLearn">캐디 레슨</button><button id="basics">기본 스윙</button><button id="shop">가게</button><button id="gear">내 가방</button><button id="friendsBtn">친구 대전 · 카톡 초대</button></div>
+<div id="friends"><button id="againLearn">캐디 레슨</button><button id="basics">기본 스윙</button><button id="shop">가게</button><button id="gear">내 가방</button></div>
 <h2>골프장 선택</h2><div id="courses"></div>
-<h2>컴퓨터 대전 · 스트로크</h2><div id="foes"></div>
+<h2>누구와 칠까요? · 스트로크</h2><div id="foes"></div>
 <section id="settings"></section>
-<footer><div id="go"><button id="range">스윙 연습</button><button id="putt">퍼팅 연습</button><button id="sandbox">벙커 연습</button><button id="rough">러프 연습</button></div><button id="start">대결 시작　→</button></footer>
-<footer><select id="look" aria-label="오늘의 조명"><option value="auto">시간 자동</option><option value="day">오늘만 주간</option><option value="night">오늘만 야간</option></select><select id="season" aria-label="오늘의 계절"><option value="auto">계절 자동</option><option value="spring">오늘만 봄</option><option value="summer">오늘만 여름</option><option value="autumn">오늘만 가을</option><option value="winter">오늘만 겨울</option></select><button id="resume" hidden></button></footer></main><dialog id="distances"><h2>내 비거리 · 풀스윙 기준</h2><p>공이 굴러간 거리까지 포함합니다. 빈칸은 기존 값을 유지합니다.</p><div id="clubRows"></div><footer><button id="defaults">기본값</button><button id="storeDistances">저장</button></footer></dialog><dialog id="party">
+<footer><div id="go"><button id="range">스윙 연습</button><button id="putt">퍼팅 연습</button><button id="sandbox">벙커 연습</button><button id="rough">러프 연습</button><button id="alone">혼자 치기</button></div><button id="start">대결 시작　→</button></footer>
+<footer><select id="look" aria-label="오늘의 조명"><option value="auto">시간 자동</option><option value="day">오늘만 주간</option><option value="night">오늘만 야간</option></select><select id="season" aria-label="오늘의 계절"><option value="auto">계절 자동</option><option value="spring">오늘만 봄</option><option value="summer">오늘만 여름</option><option value="autumn">오늘만 가을</option><option value="winter">오늘만 겨울</option></select><button id="resume" hidden></button></footer></main><dialog id="distances"><h2>내 비거리 · 풀스윙 기준</h2><p id="reachNote"></p><div id="clubRows"></div><footer><button id="defaults">기본값</button><button id="storeDistances">저장</button></footer></dialog><dialog id="party">
 <h2 id="partyTitle">친구와 라운드</h2>
 <div id="roomEntry"><p id="partyLead">라운지에서 선택한 골프장과 홀 수로 시작합니다.</p>
 <label>표시 이름 <input id="alias" maxlength="12"></label>
@@ -182,4 +286,4 @@ window.GOLF_FIREBASE = {
 <div id="roomLobby" hidden><b id="inviteCode"></b><div id="venueRoom"></div><p id="roster" style="white-space:pre-line"></p>
 <input readonly id="inviteLink" aria-label="초대 링크"><button id="copyRoom">링크 복사</button><button id="kakao">카카오톡 초대</button>
 <button id="beginMatch" class="on" hidden>라운드 시작</button></div>
-<output id="roomNote"></output><button id="byeRoom">나가기</button></dialog><dialog id="popup"><button id="dismiss">닫기</button><strong id="panelTitle"></strong><div id="cash"></div><div id="choices"></div></dialog><script src="lounge-app.js?v=bc99b595950b"></script></html>
+<output id="roomNote"></output><button id="byeRoom">나가기</button></dialog><dialog id="popup"><button id="dismiss">닫기</button><strong id="panelTitle"></strong><div id="cash"></div><div id="choices"></div></dialog><script src="lounge-app.js?v=65393e290013"></script></html>

@@ -490,10 +490,10 @@
       rows.forEach(function (x, i) { if (x[0] === name && (ver === null || x[1] === ver)) { ver = x[1]; at.push({ row: i + 2, part: String(x[2] || '') }) } })
       var n = at.length ? +at[0].part.split('/')[1] : 0
       var retry = function () {
-        if ((again || 0) >= 3) throw new Error(at.length ? '자료를 다시 싣는 중이에요 — 잠시 뒤 다시 읽어 주세요.' : '이 자료가 아직 시트에 없어요.')
+        if ((again || 0) >= 3) throw Object.assign(new Error(at.length ? '자료를 다시 싣는 중이에요 — 잠시 뒤 다시 읽어 주세요.' : '이 자료가 아직 시트에 없어요.'), at.length ? {} : { code: 'absent' }) // 아직 만들지 않은 것과 읽지 못한 것을 가른다
         return new Promise(function (ok) { setTimeout(ok, 1500) }).then(function () { return atlasDoc(repo, name, (again || 0) + 1) })
       }
-      if (!at.length && name === 'notes') return null // (설명은 없을 수 있다)
+      if (!at.length && /^(notes|rel|scopes)$/.test(name)) return null // (설명 · (v1.45) 스펙끼리의 이음 · 고른 시험은 없을 수 있다 — 기다리지 않는다)
       if (at.length !== n || !n) return retry()
       return batch([tab + '!A' + at[0].row + ':D' + at[n - 1].row]).then(function (r) {
         var got = r[0], ok = got.length === n && got.every(function (x, i) { return x[0] === name && x[1] === ver && x[2] === (i + 1) + '/' + n })
