@@ -1,4 +1,6 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><base href="/golf-d50bfi/"><meta name="golf-runtime" content="three1"><meta name="viewport" content="width=device-width,initial-scale=1"><title>골프가 좋아</title>
+<link rel="manifest" href="/golf-d50bfi/app/app.webmanifest"><link rel="icon" href="/golf-d50bfi/app/icon-192.png"><link rel="apple-touch-icon" href="/golf-d50bfi/app/icon-180.png">
+<meta name="theme-color" content="#08272c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="골프가 좋아">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="골프가 좋아">
 <meta property="og:title" content="골프가 좋아 — 스와이프 3D 골프">
@@ -290,6 +292,25 @@ body.settled #say,body.podium #say,body.flying #say,body.cinema #say{display:non
 #card #tip{padding:8px 16px;font-size:14px}
 body.solo #actions{top:200px}body.solo.green #actions{top:236px}
 @media(max-height:540px){#card{width:min(600px,94vw)}#card #cheer{display:none}#card.over #verdict,#card #verdict{font-size:21px;margin:0 0 4px}#card #rows img{width:34px;height:34px}#card #rows{display:grid;grid-auto-flow:column;gap:8px}#card.friend #rows{display:block}#card #rows div{border:0}}
+
+#install{position:fixed;z-index:30;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,94vw);display:flex;align-items:center;gap:12px;padding:14px;background:#fffdf5;color:#14313b;border-radius:20px;box-shadow:0 14px 50px #000a;animation:rise .35s ease-out}
+#install[hidden],#installApp[hidden]{display:none}
+@keyframes rise{from{transform:translate(-50%,130%)}}
+#install img{width:52px;height:52px;border-radius:13px;flex:none}
+#install div{flex:1;min-width:0;word-break:keep-all}
+#install strong{display:block;font-size:16px;line-height:1.3}
+#install span{display:block;font-size:13px;margin-top:3px;color:#4d6b70}
+#install button{flex:none;border:0;padding:12px 14px;font-size:15px}
+#install #installLater{background:none;color:#4d6b70}
+#install #installNow{background:#14313b;color:#d3fb79;padding-inline:20px}
+@media(max-width:520px){#install{flex-wrap:wrap}#install div{flex-basis:calc(100% - 64px)}#install button{flex:1}#install #installNow{flex:2}}
+#installApp{background:#d3fb79;color:#102e31}
+#installGuide{width:min(400px,92vw);background:#fffdf5;color:#14313b;border:0;border-radius:20px;padding:22px;word-break:keep-all}
+#installGuide::backdrop{background:#051922c0}
+#installGuide h2{margin:0;font-size:21px;color:inherit}
+#installGuide ol{padding-left:24px;line-height:1.55;font-size:16px}#installGuide li{margin:10px 0}
+#installGuide button{width:100%;background:#14313b;color:#d3fb79;padding:14px}
+#installGuide .share{display:inline-block;width:17px;height:21px;vertical-align:-4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 21' fill='none' stroke='%230a7aff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8H2v11.500h13V8h-3M8.500 13V1.500M5 5l3.500-3.500L12 5'/%3E%3C/svg%3E") center/contain no-repeat}
 #friends #shop,#actions #shop{background:#dcfc8c;color:#143634;font-weight:800}
 #popup.store{box-sizing:border-box;width:min(680px,96vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;padding:18px;color:#f3fff8;background:linear-gradient(150deg,#144744,#071f29 75%);border:1px solid #7ba69a;border-radius:20px;box-shadow:0 16px 48px #00131977;touch-action:pan-y}
 #popup.store::backdrop{background:#00141999}
@@ -348,7 +369,7 @@ window.GOLF_FIREBASE = {
 <div id="loading"></div><div id="track"><button id="music" aria-label="테마곡 재생">▶</button><span id="lyric">골프가 좋아</span></div></div>
 <main><header><div><small>GOLF　 /　 PLAY</small><h1>골프가 좋아</h1></div><div class="line"><button id="metres">내 비거리</button><input id="player" aria-label="선수 이름" maxlength="12"><button id="male">남자</button><button id="female">여자</button></div></header>
 <div id="welcome" hidden><span>캐디와 5단계 레슨 · 페이드 → 드로우 → 웨지 → 벙커 → 퍼팅</span><button id="learn">시작하기</button><button id="later">건너뛰기</button></div>
-<div id="friends"><button id="againLearn">캐디 레슨</button><button id="basics">기본 스윙</button><button id="shop">가게</button><button id="gear">내 가방</button></div>
+<div id="friends"><button id="againLearn">캐디 레슨</button><button id="basics">기본 스윙</button><button id="shop">가게</button><button id="gear">내 가방</button><button id="installApp" hidden>앱 설치</button></div>
 <h2>골프장 선택</h2><div id="courses"></div>
 <h2>누구와 칠까요? · 스트로크</h2><div id="foes"></div>
 <section id="settings"></section>
@@ -375,4 +396,5 @@ window.GOLF_FIREBASE = {
 <div id="roomLobby" hidden><b id="inviteCode"></b><div id="venueRoom"></div><p id="roster" style="white-space:pre-line"></p>
 <input readonly id="inviteLink" aria-label="초대 링크"><button id="copyRoom">링크 복사</button><button id="kakao">카카오톡 초대</button>
 <button id="beginMatch" class="on" hidden>라운드 시작</button></div>
-<output id="roomNote"></output><button id="byeRoom">나가기</button></dialog><dialog id="popup"><button id="dismiss">닫기</button><strong id="panelTitle"></strong><div id="cash"></div><div id="choices"></div></dialog><script src="lounge-app.js?v=e0c66a10c1ab"></script></html>
+<output id="roomNote"></output><button id="byeRoom">나가기</button></dialog><div id="install" role="region" aria-label="앱 설치" hidden><img alt="" src="app/icon-192.png"><div><strong>골프가 좋아를 앱으로 설치할까요?</strong><span id="installHow">홈 화면에서 바로 열고 넓은 화면으로 쳐요</span></div><button id="installLater">나중에</button><button id="installNow">설치</button></div>
+<dialog id="installGuide"><h2>홈 화면에 추가하기</h2><ol id="installSteps"></ol><button id="installClose">확인</button></dialog><dialog id="popup"><button id="dismiss">닫기</button><strong id="panelTitle"></strong><div id="cash"></div><div id="choices"></div></dialog><script src="lounge-app.js?v=cd6e0522ddaf"></script></html>
