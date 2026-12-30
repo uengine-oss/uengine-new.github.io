@@ -71,8 +71,8 @@ main{margin:0 auto 0 39vw;width:61vw;padding:clamp(16px,2.5vw,50px);min-height:1
 #coach strong{display:block;font-size:19px;margin-top:4px}
 #coach small,#online b{color:#d3fb79}
 #coach p{margin:6px 0 10px}
-#coach button,#online button{padding:7px 12px;font-size:13px;margin:3px}
-body[data-lesson] :is(#tools,#putting,nav,aside),body.network :is(#mode,#range,#reset,#practice,#level,#greenSpeed,#rc,#chat,#home,#clubhouse){display:none!important}
+#coach button,#online button,#quit button{padding:7px 12px;font-size:13px;margin:3px}
+body[data-lesson] :is(#tools,#putting,nav,aside),body.network :is(#mode,#range,#reset,#practice,#level,#greenSpeed,#rc,#chat,#home){display:none!important}
 #online{width:min(400px,48vw);font-size:13px;padding:10px;text-align:center}
 #online div{white-space:pre-line}
 #online output{color:#ffe5a6;display:block}
@@ -167,6 +167,40 @@ body[data-lesson] #coach p{word-break:keep-all}
 }
 body.network.cpu nav{display:none}
 body.special #guide #drill em{display:none}
+
+/* Leaving is kept away from everything pressed during play: alone in the top left corner, with a question first. */
+#leave{position:fixed;z-index:17;top:max(12px,env(safe-area-inset-top));left:22px;padding:8px 13px;font-size:13px;border-radius:12px;background:#092936e6;border:1px solid #ffffff36}
+@media(min-width:651px){body.network :is(header,#tools,#putting){translate:0 46px}}
+#quit{width:min(340px,90vw);background:#092936fa;color:white;text-align:center;border:1px solid #ffffff36;border-radius:20px;padding:22px}
+#quit::backdrop{background:#03132488}
+#quit h2{font-size:19px;margin:0 0 6px}#quit p{font-size:14px;line-height:1.5;margin:0 0 14px;word-break:keep-all}
+#quit button{padding:11px 18px;font-size:15px;background:#ffffff1c}#quit .on{background:#d3fb79}
+@media(max-width:750px),(max-height:560px){#leave{top:max(6px,env(safe-area-inset-top));left:6px;padding:8px 9px;font-size:12px}}
+@media(max-width:750px){#online{left:82px;right:112px;width:auto;transform:none}}
+/* The score card after a hole. */
+body.settled :is(header,aside,nav,#tools,#info,#guide,#putting,#skip,#online,#actions,#shotCue,#sand,#grass,#caddieLine),body.podium #online,body.holed :is(nav,#guide,#putting,#actions,#shotCue){display:none!important}
+#card.friend{width:min(410px,94vw);padding:18px 18px 14px;line-height:1.5;z-index:15}
+.friend #verdict{font-size:25px;margin:4px 0 10px;word-break:keep-all}
+.friend .plus{color:#d7ff79}.friend .minus{color:#ff9d8c}
+.friend #rows div{display:flex;align-items:center;gap:10px;padding:7px 8px;text-align:left}
+.friend #rows .mine{background:#3f7fd444;border-radius:12px}
+.friend #rows img{width:40px;height:40px;flex:none}
+.friend #rows span{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.friend #rows small{display:block;letter-spacing:0;font-weight:500;font-size:12px;color:#c7dcea}
+.friend #rows i{font-style:normal;font-size:11px;background:#ffd84f;color:#2c2a10;border-radius:8px;padding:2px 6px;margin-left:6px}
+.friend #rows b{white-space:nowrap;color:#fff}.friend #rows .plus{color:#d7ff79}.friend #rows .minus{color:#ff9d8c}
+.friend #net{margin:9px 0;font-size:13px;color:#ffe5a6;word-break:keep-all}
+.friend #stake{letter-spacing:0;color:#a9c5cc;font-weight:500}
+.friend #summary{margin:8px 0;word-break:keep-all}
+.friend p:last-child{margin:10px 0 0;position:sticky;bottom:-14px;padding:6px 0 14px;margin-bottom:-14px;background:linear-gradient(transparent,#092936 12px)}
+.friend #next{font-size:17px;padding:13px 26px}
+#card.friend button{margin:3px}
+.friend #tip{background:#ffd84f;color:#2c2a10}
+.friend button:disabled{opacity:.45}
+#others{margin:6px 0;font-size:13px;color:#90d4ff}#others:empty{display:none}
+#popup{z-index:20}#talk{z-index:18}
+.bill{position:fixed;left:0;top:0;z-index:19;padding:9px 14px;border-radius:5px;background:#9edc8c;color:#173e1c;font-weight:800;border:2px solid #4c8c4c;box-shadow:0 0 0 2px #9edc8c,0 4px 14px #0126;pointer-events:none}
+body.settled #talk{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}
 #friends #shop,#actions #shop{background:#dcfc8c;color:#143634;font-weight:800}
 #popup.store{box-sizing:border-box;width:min(680px,96vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;padding:18px;color:#f3fff8;background:linear-gradient(150deg,#144744,#071f29 75%);border:1px solid #7ba69a;border-radius:20px;box-shadow:0 16px 48px #00131977;touch-action:pan-y}
 #popup.store::backdrop{background:#00141999}
