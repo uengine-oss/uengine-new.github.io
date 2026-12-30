@@ -76,7 +76,8 @@
     '기존 설계', // (약속 v1.36 — 앞선 change 의 그때 설계와 이번 판단: 수집기 prior.cell)
     '영향 수준', // (약속 v1.38 — 자료 · API · 더하기 · 코드 · 화면 가운데 무엇이 바뀌나)
     '프롬프트', // (약속 v1.39 — 모델 호출 수와 바뀐 수: 수집기 prompts.cell)
-    '결과물'] // (2026-12-30 — 검수 결과물: 첫 줄은 사람이 읽는 글, 둘째 줄은 JSON. 수집기 results.cell. 맨 끝)
+    '결과물', // (2026-12-30 — 검수 결과물: 첫 줄은 사람이 읽는 글, 둘째 줄은 JSON. 수집기 results.cell.)
+    '소식'] // (저널 — 사진 · 결과물 · 단계가 바뀐 때: 수집기 journal.cell. 맨 끝)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
@@ -87,6 +88,7 @@
     unwait: '기다림 풀기', // (v1.30)
     'request-drop': '요청 버리기', // (v1.40)
     'impact-report': '영향 보고서', // (v1.38)
+    'opinion-send': '의견을 피드백으로', 'opinion-lane': '의견 갈래 바꾸기', // (v1.47)
     value: '가치 점수' } // (v1.32)
   // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남.
   // (v1.5) 「거절 — spec(비즈니스) · …」(문서를 거절함 — 받아들여진 거절 사건)은 주황 'rej', 「거절: …」(사건을 받지 않음)은 그대로 빨강
@@ -106,7 +108,7 @@
   const S = {
     changes: [], info: {}, title: '', preview: !!(SRC && SRC.preview), sig: '',
     view: 'board', layout: 'cols', repo: '', q: '', lvStage: '', lvSort: 'changed', lvOpen: {}, kbAll: {}, only: null, // only = (v1.33) 고른 단계만(AI CTO 화면의 거르기 — null 이면 모두)
-    open: null, opener: null, loading: false, lastRead: 0, readOk: false, docCache: {}, docTab: {},
+    open: null, opener: null, loading: false, lastRead: 0, readOk: false, docCache: {}, docTab: {}, specTab: {}, pop: {},
     // 2단계(검수 · 피드백): 시트 「받은 사건」 · 방금 보낸 것(시트에 보일 때까지) · 쓸 수 있는지(null = 모름) · 보내는 중 · 알림 · 피드백 초안
     events: [], localEv: [], evSig: '', write: null, me: null, sending: {}, actMsg: {}, fb: {},
     roles: null, // (v1.3) 「역할」 탭: { 이메일(소문자): { name, roles: ['po' …] } } — null 이면 못 읽음(탭 없음)
@@ -305,6 +307,7 @@
       check: RULES.parseCheck(c.check), // (v1.35) 구현 전 확인 · 가정 | null
       level: IMPACT.parse(c.impactLevel), // (v1.38) 영향 수준 | null(칸 없음 · 빈칸)
       prior: RULES.parsePrior(c.prior), // (v1.36) 앞선 change 의 그때 설계 · 이번 판단 | null
+      news: JOURNAL ? JOURNAL.parse(c.news, key) : null, // 저널 { hidden, items } | null(칸 없음)
       progress: parseProgress(c.progress), // (v1.26) { lastAt, stale, staleMin, test, media, thumb, recent, uploadError } | null
     }
   }
@@ -488,7 +491,7 @@
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, results: c.results, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, returned: c.returned, action: c.returned ? null : c.action || null, planReview: c.planReview, approvals: c.approvals,
         rejections: c.rejections, prompts: c.prompts, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
-        type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits, check: c.preflight, prior: c.prior, impactLevel: c.impactLevel })
+        type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits, check: c.preflight, prior: c.prior, impactLevel: c.impactLevel, news: c.news })
     }).filter((c) => c.key)
     return { changes, events: parseEvents((raw && raw.events) || []), roles: (raw && raw.roles) || null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
       // (v1.8) 스냅숏의 asks · qa = 시트 줄과 같은 칸(머리 이름 → 값)
@@ -501,6 +504,7 @@
       constitutions: Array.isArray(snap.constitutions) ? snap.constitutions.map(RULES.norm).filter(Boolean) : null, // (v1.35) 컨스티튜션
       atlas: Array.isArray(snap.atlas) ? snap.atlas.map(ATLAS.norm).filter(Boolean) : null, // (v1.29) 아키텍처 현황
       requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null, // (v1.20) 요청 장부
+      talk: Array.isArray(snap.talk) ? snap.talk : null, // (v1.47) 저널의 반응 · 의견
       throughput: tpFromSnap(snap.throughput) } // (v1.21) 처리 현황
   }
   function fromSheet(raw) {
@@ -522,7 +526,7 @@
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), results: g('결과물'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: back ? null : act, returned: back ? { at: act.result.split(' · ').pop() } : null,
         planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'), prompts: g('프롬프트'),
-        type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림'), check: g('구현 전 확인'), prior: g('기존 설계'), impactLevel: g('영향 수준') }))
+        type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림'), check: g('구현 전 확인'), prior: g('기존 설계'), impactLevel: g('영향 수준'), news: idx['소식'] >= 0 ? g('소식') : null }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), domainRoles: parseDomainRoles(raw.roles), title: str(raw.title),
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
@@ -533,6 +537,7 @@
       constitutions: parseQueue(raw.constitutions, RULES.COLS, RULES.norm), // (v1.35) 컨스티튜션
       atlas: parseQueue(raw.atlas, ATLAS.COLS, ATLAS.norm), // (v1.29) 아키텍처 현황
       requests: parseQueue(raw.requests, REQ_COLS, normReq), // (v1.20) 요청 장부
+      talk: raw.talk && TALK ? tabRows(raw.talk, TALK.COLS) : null, // (v1.47) 저널의 반응 · 의견
       throughput: raw.throughput ? tpFromSheet(raw.throughput) : null } // (v1.21) 처리 현황
   }
   // 「받은 사건」: 머리 이름으로 칸을 찾는다(없으면 약속 순서). 처리 결과는 수집기가 쓴 글 그대로 — 「실패: …」로 시작하면 실패
@@ -600,6 +605,7 @@
     renderFoot()
     updateNewBtn()
     refreshFlow()
+    if (JOURNAL) JOURNAL.refresh()
   }
   function renderKpis(list) {
     const box = clear($('kpis'))
@@ -875,20 +881,16 @@
     return el('a', { href: resUrl(x), target: '_blank', rel: 'noopener noreferrer', ...pic, ...attrs }, kids)
   }
   function openReport(c, x, from) {
-    const id = S.docTab[c.key] = 'research:' + x.id.replace(/\.md$/, ''), box = from.closest('.detail')
-    if (!box) openDetail(c.key, from)
-    const host = box || document.querySelector('#drawer .detail')
-    if (!host) return
-    const tab = [...host.querySelectorAll('.docs .tab')].find((n) => n.getAttribute('data-doc') === id)
-    if (tab) tab.click()
-    requestAnimationFrame(() => host.querySelector('.docs').scrollIntoView({ block: 'start' }))
+    const id = 'research:' + x.id.replace(/\.md$/, ''), box = from.closest('.detail')
+    if (!box) openDetail(c.key, from, id)
+    toTab(box || document.querySelector('#drawer .detail'), id)
   }
   const resImg = (x, onbad) => el('img', { src: x.src === 'yt' ? ytThumb(x.id) : pgThumb(x.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', referrerpolicy: x.src === 'yt' ? null : 'no-referrer', onerror: onbad })
   function kcThumb(c, st) {
     const x = cardResult(c)
     if (!x) return null
     const n = c.results.now.length, drive = resDrive([x]), look = x.kind === 'video' || x.kind === 'image'
-    const tip = x.name + (x.kind === 'video' && !x.name.includes('영상') ? ' 영상' : '') + ' — ' + (x.src === 'yt' ? '유튜브 새 탭에서 바로 보기' : x.src === 'report' ? '자세히 보기의 「문서」에서 보기' : x.kind === 'image' ? '크게 보기' : '구글 드라이브 새 탭에서 열기') +
+    const tip = x.name + (x.kind === 'video' && !x.name.includes('영상') ? ' 영상' : '') + ' — ' + (x.src === 'yt' ? '유튜브 새 탭에서 바로 보기' : x.src === 'report' ? '자세히 보기에서 보고서 읽기' : x.kind === 'image' ? '크게 보기' : '구글 드라이브 새 탭에서 열기') +
       (drive ? '(회사 구글 계정으로 로그인한 브라우저에서만 열려요)' : '') + (n > 1 ? ' · ' + (resVideos(c).length === n ? '영상' : '결과물') + ' 총 ' + n + (resVideos(c).length === n ? '편' : '개') + ' · 나머지는 카드를 눌러 자세히 보기에서 확인하세요' : '')
     const label = el('span', { class: 'kc-vt-label' }, [look ? null : el('b', { text: RES_KO[x.kind] + ' ' }), x.name + (drive ? ' · 회사 계정' : '')])
     const more = n > 1 ? el('span', { class: 'kc-vt-more', 'aria-hidden': 'true', text: '+' + (n - 1) }) : null
@@ -914,23 +916,40 @@
       x.src === 'yt' ? null : el('span', { class: 'res-bad', text: RES_NOLOGIN }),
       x.kind === 'video' ? el('span', { class: 'vplay', 'aria-hidden': 'true' }) : null,
       el('span', { class: 'vcap', text: x.name + ' · ' + (x.src === 'yt' ? '유튜브' : x.kind === 'video' ? '드라이브' : '사진') })]))) : null,
-    rest.length ? el('div', { class: 'res-docs' }, rest.map((x) => resOpener(c, x, { class: 'prov-link', 'data-res': x.kind, 'data-prov': x.kind === 'folder' ? 'folder' : 'file', title: x.src === 'report' ? '아래 「문서」에서 보기' : resUrl(x) }, [
-      el('span', { class: 'prov-kind', text: RES_KO[x.kind] }), el('span', { class: 'prov-label', text: x.name }), el('span', { class: 'prov-sub', text: x.src === 'report' ? '「문서」의 보고서' : '구글 드라이브' })]))) : null]
+    rest.length ? el('div', { class: 'res-docs' }, rest.map((x) => resOpener(c, x, { class: 'prov-link', 'data-res': x.kind, 'data-prov': x.kind === 'folder' ? 'folder' : 'file', title: x.src === 'report' ? '전체 보고서 보기' : resUrl(x) }, [
+      el('span', { class: 'prov-kind', text: RES_KO[x.kind] }), el('span', { class: 'prov-label', text: x.name }), el('span', { class: 'prov-sub', text: x.src === 'report' ? '전체 보고서' : '구글 드라이브' })]))) : null]
   }
   function resBox(c) {
-    const r = c.results
-    if (!r.now.length && !r.old.length && !r.fixed.length && !resMissing(c)) return null
+    const r = c.results, end = stageOf(c.stage).end, early = !end && !r.now.length && !resMissing(c)
     const box = el('div', { class: 'res-box', 'data-res-box': c.key })
     if (reworking(c)) box.appendChild(el('p', { class: 'res-note', 'data-res-back': '1', text: '피드백을 받아 고치는 중이에요. 아래에는 고치기 전 결과물이 보일 수 있어요.' }))
+    if (early && !r.old.length && !r.fixed.length) add(box, resEarly(c))
+    const pr = c.pr && c.pr.number, meta = [c.stage === REVIEW ? el('span', { 'data-res-asked': '1', hidden: true }) : null,
+      pr ? (c.pr.url ? el('a', { class: 'lnk res-pr', href: c.pr.url, target: '_blank', rel: 'noopener noreferrer', 'data-res-pr': c.pr.number, text: 'PR #' + c.pr.number }) : el('span', { class: 'res-pr', 'data-res-pr': c.pr.number, text: 'PR #' + c.pr.number })) : null,
+      pr ? el('span', { text: prLabel(c.pr) + (c.pr.ci ? ' · ' + ciText(c.pr) : '') }) : null].filter(Boolean)
     if (r.fixed.length) box.appendChild(el('div', { class: 'res-fixed' }, [el('b', { text: '이번에 고친 내용' }), el('ul', null, r.fixed.map((x) => el('li', { text: x })))]))
-    if (r.now.length) add(box, resGrid(c, r.now, 'res'))
-    else if (resMissing(c)) box.appendChild(el('p', { class: 'res-none', 'data-res-none': r.none ? 'why' : 'empty' }, r.none ? [el('b', { text: '결과물 없음' }), ' — ' + r.none] : [el('b', { text: '결과물 없음' }), ' — 왜 없는지는 적혀 있지 않아요. 아래 「문서」의 record 탭에서 작업 기록을 확인해 보세요.']))
+    // 조사는 보고서의 결론이 곧 결과다 — 영상 · 사진이 있으면 그 다음에
+    const rep = r.now.find((x) => x.src === 'report'), look = r.now.some((x) => x.kind === 'video' || x.kind === 'image')
+    const lead = rep || (c.type === '조사' && !early) ? el('div', { class: 'res-lead', 'data-lead': rep ? 'research:' + rep.id.replace(/\.md$/, '') : '', hidden: !rep }, rep ? el('p', { class: 'faint small', text: '보고서를 읽는 중…' }) : null) : null
+    if (lead && (c.type === '조사' || !look)) box.appendChild(lead)
+    const rest = r.now.filter((x) => x !== rep) // 결론을 편 보고서는 그 아래 단추로 연다
+    if (rest.length) add(box, resGrid(c, rest, 'res'))
+    else if (rep) { /* 보고서뿐 */ } else if (!early) box.appendChild(el('p', { class: 'res-none', 'data-res-none': r.none ? 'why' : 'empty' }, [el('b', { text: '결과물 없음' }), ' — ' + (r.none || '왜 없는지는 적혀 있지 않아요. record 탭에서 작업 기록을 확인해 보세요.')]))
+    else if (r.old.length || r.fixed.length) add(box, resEarly(c))
+    if (lead && !lead.parentNode) box.appendChild(lead)
+    if (meta.length) box.appendChild(el('p', { class: 'res-meta' }, meta))
     if (r.old.length) {
       const old = el('details', { class: 'res-old', 'data-res-old': r.old.length }, el('summary', { text: '이전 버전 ' + r.old.length + '개 보기 — ' + resCount(r.old) }))
       old.addEventListener('toggle', () => { if (old.open && old.children.length === 1) add(old, resGrid(c, r.old, 'res-old')) }) // 펼칠 때 그림을 받는다
       box.appendChild(old)
     }
-    return [secTitle('결과물' + (r.now.length ? ' · ' + resCount(r.now) : ''), resDrive(r.now.concat(r.old)) ? el('span', { class: 'sec-note', text: '구글 드라이브 파일은 회사 구글 계정으로 로그인하면 열려요' }) : null), box]
+    return [r.now.length ? secTitle((midway(c) && !reworking(c) ? '지금까지 나온 결과' : '결과물') + ' · ' + resCount(r.now), resDrive(r.now.concat(r.old)) ? el('span', { class: 'sec-note', text: '구글 드라이브 파일은 회사 구글 계정으로 로그인하면 열려요' }) : null) : null, box]
+  }
+  // 아직 나온 것이 없음 — 지금 하는 일 한 줄만(다음 할 일 · 진행 사진은 「중간 결과」 탭에)
+  function resEarly(c) {
+    const w = pgNow(c), now = w && w.kind !== 'none' ? w : null
+    return el('p', { class: 'res-none', 'data-res-none': 'early' }, [el('b', { text: '아직 결과가 없어요.' }), ' ', now ? now.label + ': ' + now.text : stageDesc(c),
+      now && isFinite(now.at) ? el('span', { class: 'rc-when', title: fmtFull(now.at), 'data-t': now.at, 'data-pre': ' ', text: ' ' + rel(now.at) }) : null])
   }
   // (v1.26) 영상이 없는 카드 — 진행 사진 썸네일(드라이브 · uengine.org 로그인한 브라우저에서만 보임). 누르면 크게 보기
   // (image-carousel). 다른 화면 사진이 든 첨부 폴더(Q-1229-05)는 그 안의 「첨부 폴더 열기」로 — 시트에는 대표 사진 한 장만 있다
@@ -1117,6 +1136,7 @@
     }).filter(Boolean)
   }
   const waitsOf = (c) => (stageOf(c.stage).end ? [] : c.waits.filter((w) => w.mode === 'wait'))
+  const notesOf = (c) => (stageOf(c.stage).end ? [] : c.waits.filter((w) => w.mode === 'notify'))
   const waiting = (c) => waitsOf(c).length > 0
   const quiet = (c) => waiting(c) || isHeld(c) // 기다리거나 보류해 조용한 것이 맞는 change — 「멈춘 듯」 · 「계획 보고 없음」이라 재촉하지 않는다
   const waitersOf = (key) => S.changes.filter((c) => waitsOf(c).some((w) => w.on === key))
@@ -1124,31 +1144,32 @@
   const waitPhrase = (w, n) => cut(titleOf(w.on), n || 60) + '의 ' + UNTIL_KO[w.until] + '을 기다림'
   // 카드(목록 행) 바로 아래 한 줄 — 카드가 단추라 그 안에 단추를 넣지 않고 곁에 둔다. 누르면 앞 작업으로, 앞 작업에서는 기다리는 작업으로
   function waitLines(c) {
-    const out = [], ws = waitsOf(c), notes = stageOf(c.stage).end ? [] : c.waits.filter((w) => w.mode === 'notify'), by = waitersOf(c.key)
-    const line = (kind, to, tip, kids) => out.push(el('button', { type: 'button', class: 'wt-line ' + kind, 'data-wt': kind, 'data-wt-to': to, title: tip, onclick: (e) => openDetail(to, e.currentTarget) }, kids))
+    const out = [], ws = waitsOf(c), notes = notesOf(c), by = waitersOf(c.key)
+    const line = (kind, to, part, tip, kids) => out.push(el('button', { type: 'button', class: 'wt-line ' + kind, 'data-wt': kind, 'data-wt-to': to, title: tip, onclick: (e) => openAt(to, e.currentTarget, part) }, kids)) // 그 이야기가 있는 칸에서 연다(접혀 있으면 편다)
     if (ws.length) {
       const w = ws.find((x) => x.stuck) || ws[0]
-      line(w.stuck ? 'wait stuck' : 'wait', findChange(w.on) ? w.on : c.key, waitPhrase(w) + '\n까닭: ' + w.why + '\n' + fmtFull(w.at) + '부터' + (w.stuck ? '\n' + STUCK_KO[w.stuck] : '') + '\n(눌러서 앞 작업 보기)',
+      line(w.stuck ? 'wait stuck' : 'wait', findChange(w.on) ? w.on : c.key, findChange(w.on) ? 'deps' : 'stop', waitPhrase(w) + '\n까닭: ' + w.why + '\n' + fmtFull(w.at) + '부터' + (w.stuck ? '\n' + STUCK_KO[w.stuck] : '') + '\n(눌러서 앞 작업 보기)',
         [el('b', { text: '대기 중' }), ' — ' + waitPhrase(w, 24) + (ws.length > 1 ? ' 외 ' + (ws.length - 1) : ''), w.stuck ? el('b', { class: 'wt-stuck', text: w.stuck === 'dropped' ? ' · 앞 작업 버려짐' : ' · 앞 작업 없음' }) : null])
     } else if (notes.length) {
-      line('note', c.key, notes.map((w) => titleOf(w.on) + ' — ' + w.why).join('\n') + '\n(멈추지 않고 알리기만 — 눌러서 자세히)', [el('b', { text: '영향 알림' }), ' — ' + cut(titleOf(notes[0].on), 24) + (notes.length > 1 ? ' 외 ' + (notes.length - 1) : '')])
+      line('note', c.key, 'deps', notes.map((w) => titleOf(w.on) + ' — ' + w.why).join('\n') + '\n(멈추지 않고 알리기만 — 눌러서 자세히)', [el('b', { text: '영향 알림' }), ' — ' + cut(titleOf(notes[0].on), 24) + (notes.length > 1 ? ' 외 ' + (notes.length - 1) : '')])
     }
-    if (by.length) line('by', by.length === 1 ? by[0].key : c.key, by.map((x) => x.title || x.key).join('\n') + '\n(눌러서 보기)', ['이 작업을 기다리는 것 ', el('b', { class: 'num', text: by.length + '개' })])
+    if (by.length) line('by', by.length === 1 ? by[0].key : c.key, by.length === 1 ? 'stop' : 'deps', by.map((x) => x.title || x.key).join('\n') + '\n(눌러서 보기)', ['이 작업을 기다리는 것 ', el('b', { class: 'num', text: by.length + '개' })])
     return out
   }
-  function waitBox(c) {
-    const box = el('div', { class: 'wt-box', 'data-wt-box': c.key })
+  // part = stop(지금 이 일을 멈추게 한 기다림 — 위쪽에 편 채로) · rel(멈추지 않는 영향 알림 · 이 작업을 기다리는 것 — 「다른 작업과의 관계」에 접어 둠)
+  function waitBox(c, part) {
+    const box = el('div', { class: 'wt-box', 'data-wt-box': c.key, 'data-wt-part': part })
     fillWaitBox(box, c)
     return box
   }
   function fillWaitBox(box, c) {
     clear(box)
-    const list = stageOf(c.stage).end ? [] : c.waits, by = waitersOf(c.key)
+    const stop = box.getAttribute('data-wt-part') === 'stop', list = stop ? waitsOf(c) : notesOf(c), by = stop ? [] : waitersOf(c.key)
     box.hidden = !list.length && !by.length
     if (box.hidden) return
     const link = (key) => (findChange(key) ? el('button', { type: 'button', class: 'wt-link', 'data-wt-open': key, title: key, onclick: () => openDetail(key, S.opener) }, titleOf(key)) : el('span', { class: 'mono', text: key }))
     if (list.length) {
-      box.appendChild(secTitle('기다림', el('span', { class: 'sec-note', text: '앞 작업의 조건이 이뤄지면 저절로 풀려요' })))
+      if (stop) box.appendChild(secTitle('기다림', el('span', { class: 'sec-note', text: '앞 작업의 조건이 이뤄지면 저절로 풀려요' })))
       list.forEach((w) => {
         const wait = w.mode === 'wait'
         const busy = eventsOf(c.key).some((e) => e.kind === 'unwait' && evStatus(e) === 'pending' && str(e.text) === 'wait=' + w.id) || S.sending[c.key] === 'unwait'
@@ -1169,7 +1190,7 @@
       box.appendChild(el('ul', { class: 'wt-by' }, by.map((x) => { const w = waitsOf(x).find((y) => y.on === c.key); return el('li', null, [link(x.key), el('span', { class: 'wt-why', text: UNTIL_KO[w.until] + '을 기다림 · ' + w.why })]) })))
     }
     const m = S.actMsg[c.key]
-    if (m && m.kind === 'unwait') box.appendChild(el('p', { class: 'act-msg' + (m.bad ? ' bad' : ''), role: 'status', text: m.text }))
+    if (m && m.kind === 'unwait' && (stop || !waitsOf(c).length)) box.appendChild(el('p', { class: 'act-msg' + (m.bad ? ' bad' : ''), role: 'status', text: m.text }))
   }
   function unwait(c, w) {
     if (w.mode !== 'wait') { send(c, 'unwait', 'wait=' + w.id); return }
@@ -1206,6 +1227,10 @@
     return list.slice().sort(cmp)
   }
   function renderList(list) {
+    S.lvLate = !!S.byData && typing($('lvList')) // 펼친 카드에서 글을 쓰는 중이면 1분 읽기가 지우지 않는다 — 다 쓴 뒤의 다음 읽기에
+    if (S.lvLate) return
+    const kept = {}
+    $('lvList').querySelectorAll('.lv-card.is-open').forEach((n) => { kept[n.getAttribute('data-key')] = openDetails(n) })
     const chips = $('lvChips'), keep = chips.scrollLeft
     clear(chips)
     const counts = {}
@@ -1228,6 +1253,7 @@
     if (!S.readOk) { ul.appendChild(el('li', { class: 'state-msg', text: '데이터를 아직 읽지 못했습니다.' })); return }
     if (!shown.length) { ul.appendChild(emptyMsg('li', total > 0)); return }
     shown.forEach((c) => ul.appendChild(c.rq ? rqRow(c) : c.tk ? tkListRow(c) : lvCard(c)))
+    ul.querySelectorAll('.lv-card.is-open').forEach((n) => reopen(n, kept[n.getAttribute('data-key')]))
   }
   function lvCard(c) {
     const open = !!S.lvOpen[c.key]
@@ -1259,7 +1285,7 @@
     if (open) body.appendChild(detail(c))
     toggle.addEventListener('click', () => {
       const on = !S.lvOpen[c.key]
-      if (on) S.lvOpen[c.key] = 1; else delete S.lvOpen[c.key]
+      if (on) { S.lvOpen[c.key] = 1; S.docTab[c.key] = ''; delete S.pop[c.key] } else delete S.lvOpen[c.key] // 펼칠 때마다 「결과」부터(서랍과 같음)
       toggle.setAttribute('aria-expanded', String(on))
       li.classList.toggle('is-open', on)
       clear(body)
@@ -1279,39 +1305,249 @@
       try { navigator.clipboard.writeText(text).then(done, () => { b.textContent = '복사 못 함' }) } catch (x) { b.textContent = '복사 못 함' }
     } }, '복사')
   }
-  const stageHead = (c) => [stageChip(c), backLine(c, 'd-back'), el('span', { class: 'd-stage-desc', text: stageDesc(c) })]
+  /* 자세히의 탭(2026-12-30 card-detail-outputs-first, 재작업) — 규칙은 docs/CONTRACT.md 「자세히 보기의 탭」.
+     탭 줄 위에는 단계 · 가치 숫자 · 영향 수준 표시와 「사람이 할 일」 한 줄씩만 온다. 첫 탭은 늘 「결과」다. 새 칸은 위에 끼우지 않고 맞는 탭에 더한다. */
+  const TABS = [ // [이름, 화면의 이름, 그 안의 칸(문서 탭은 칸 다음에 문서)]
+    ['result', '결과', ['result', 'done', 'ask', 'stop', 'deploy', 'acts', 'market', 'video']],
+    ['proposal', 'proposal', ['approve', 'request', 'prior']],
+    ['design', 'design', ['approve']],
+    ['spec', 'spec', ['approve', 'check']],
+    ['mid', '중간 결과', ['progress', 'effort']],
+    ['more', '더 보기', ['approve', 'asked', 'deps', 'research', 'prompts', 'sources', 'info']], // 연구 보고서 · tasks · record 탭 다음, 맨 끝
+  ]
+  const DOC_TABS = { proposal: 1, design: 1, spec: 1 }
+  // 승인할 차례인 문서의 탭에 「문서 승인」을 함께 둔다(읽고 바로 누르게). 차례가 없으면 「더 보기」
+  const apprTab = (c) => { const d = awaits(c) ? turnOf(c) : ''; return d && hasDoc(c, d) ? d : 'more' }
+  const PARTS = {
+    result: (c) => resBox(c), // 검수자가 먼저 볼 것
+    done: (c) => (stageOf(c.stage).end ? recentBox(c) : null), // 끝났으면 반영 결과까지
+    ask: (c) => askBox(c, 'wait'), // (v1.31) 답을 기다리는 물음
+    stop: (c) => waitBox(c, 'stop'), // (v1.30) 지금 이 일을 멈추게 한 기다림 — 접지 않는다
+    progress: (c) => (c.progress ? [secTitle('작업 진행', el('span', { class: 'sec-note', text: '훅과 에이전트 보고 · 1분마다' })), progBox(c)] : null), // (v1.26) 「정보」의 「진행」은 tasks 체크 수라 이름을 나눔
+    acts: (c) => (stageOf(c.stage).end && !eventsOf(c.key).length && !endFeedback() && !qaAskOn() ? null : [secTitle('검수 · 피드백'), actsBox(c)]), // (v1.19) 끝난 change 도 피드백 · (v1.25) 질문하기
+    market: (c) => (mkVisible(c) ? [secTitle('마케팅 · 홍보'), mkBox(c)] : null), // (v1.9) Accept 반영이 끝난 종료 change
+    request: (c) => (c.request || !hasDoc(c, 'proposal') ? [secTitle('요청'), c.request ? mdBox(c.request, 'req-body md') : el('p', { class: 'faint small', text: '요청 글이 없어요 — proposal 의 「## 요청」 절이 비어 있습니다.' })] : null),
+    check: (c) => RULES.box(c), // (v1.35) 가정 · 모르는 것 · 있는 것과 견준 결과
+    sources: (c) => [secTitle('출처 · 산출물'), provBox(c)],
+    deploy: (c) => (c.deploy || c.stage === '검수 대기' ? [secTitle('Accept 하면 운영에 나가는 것'), deployBox(c)] : null), // (v1.6) 검수 단추 곁에 — 접지 않는다
+  }
+  // 접어 두는 칸 — title · note(편 자리의 첫 줄) · brief(접힌 줄의 짧은 값, null 이면 칸이 없음) · body
+  const FOLDS = {
+    prior: { title: '앞선 설계와 이어진 작업', brief: (c) => RULES.priorBrief(c), body: (c) => RULES.priorBox(c) }, // (v1.36)
+    asked: { title: '승인 요청 · 정한 것', brief: (c) => { const l = S.asks.filter(asksOf(c.key)).filter((a) => a.answer !== ASK_WAIT), n = l.filter((a) => a.q && a.q.auto).length; return l.length ? l.length + '건' + (n ? ' · 자동 결정 ' + n : '') : null }, body: (c) => askBox(c, 'done') }, // (v1.8)
+    approve: { title: '문서 승인', brief: (c) => (stageOf(c.stage).end && !(c.stage === '버림' && c.rejections.proposal) ? null : apprBrief(c)), body: (c) => apprBox(c) }, // (v1.5) proposal 거절로 버린 change 는 거절 까닭을 보인다
+    effort: { title: '예상 시간 · 모델', note: '답·검수 대기 제외, 완료 시각은 아니에요', brief: (c) => (EFFORT.on() ? EFFORT.brief(c) : null), body: (c) => EFFORT.box(c.key) }, // (v1.43)
+    deps: { title: '다른 작업과의 관계', brief: (c) => { const n = notesOf(c).length, by = waitersOf(c.key).length; return n || by ? [n ? '영향 알림 ' + n : '', by ? '이 작업을 기다리는 것 ' + by + '개' : ''].filter(Boolean).join(' · ') : null }, body: (c) => waitBox(c, 'rel') },
+    video: { title: '영상 만들기', brief: (c) => (!resVideos(c).length && videoVisible(c) ? vidPill(c) || '아직 영상 없음' : null), body: (c) => videoBox(c) }, // (v1.10) 있는 영상은 「결과물」에
+    research: { title: '추가 연구 · 기술 검증', brief: (c) => (c.research ? researchPill(c) : RS_STAGES.includes(c.stage) ? '요청한 것 없음' : null), body: (c) => researchBox(c) }, // (v1.8)
+    prompts: { title: '프롬프트와 호출 흐름', brief: (c) => (c.prompts ? PROMPTS.pill(c) || '기록 있음' : null), body: (c) => PROMPTS.box(c) }, // (v1.39)
+    info: { title: '정보', brief: (c) => [prPill(c.pr, true) || c.repoShort, dirtyPill(c)], body: (c) => infoKv(c) },
+  }
+  // 머리의 작은 표시 — 누르면 바로 아래에 펴진다. [단추 이름, 단추 안, 편 내용]
+  const POPS = {
+    value: ['비즈니스 가치', (c) => (VALUES.on() ? VALUES.short(c) : null), (c) => [secTitle('비즈니스 가치', el('span', { class: 'sec-note', text: 'BV = 지연 비용(늦추면 잃는 것)' })), VALUES.box(c.key)]], // (v1.32)
+    impact: ['영향 수준', (c) => IMPACT.mark(c), (c) => [secTitle('영향 수준'), IMPACT.box(c)]], // (v1.38)
+  }
+  function stageHead(c) {
+    return [stageChip(c), backLine(c, 'd-back'), el('span', { class: 'd-marks' }, Object.keys(POPS).map((k) => {
+      const kids = POPS[k][1](c)
+      return kids ? el('button', { type: 'button', class: 'd-mark', 'data-pop': k, 'aria-expanded': String(popOf(c.key) === k), onclick: (e) => setPop(e.currentTarget.closest('.detail'), popOf(c.key) === k ? '' : k) }, kids) : null
+    }))]
+  }
+  const popOf = (key) => S.pop[key] || ''
+  function setPop(host, k) {
+    S.pop[host.getAttribute('data-key')] = k
+    host.querySelectorAll('.d-pop').forEach((n) => { n.hidden = n.getAttribute('data-part') !== k })
+    host.querySelectorAll('.d-mark').forEach((n) => n.setAttribute('aria-expanded', String(n.getAttribute('data-pop') === k)))
+  }
+  function partsOf(c, names, tab) {
+    return names.map((k) => {
+      if (k === 'approve' && apprTab(c) !== tab) return null
+      const n = FOLDS[k] ? fold(c, k) : PARTS[k](c)
+      return n && (!Array.isArray(n) || n.some(Boolean)) ? el('section', { class: 'd-part', 'data-part': k }, n) : null
+    }).filter(Boolean)
+  }
   function detail(c) {
-    const st = stageOf(c.stage)
-    const box = el('div', { class: 'detail', 'data-key': c.key })
-    add(box, [
-      askBox(c, 'wait'), // (v1.31) 답을 기다리는 물음 — 맨 위에서 바로 답한다
+    const box = el('div', { class: 'detail', 'data-key': c.key }, [
       el('div', { class: 'd-stage', 'data-stage-of': c.key }, stageHead(c)),
-      waitBox(c), // (v1.30) 기다림 · 이 작업을 기다리는 것
-      resBox(c), // 검수자가 먼저 볼 것
-      IMPACT.box(c), // (v1.38) 영향 수준 — 승인 · Accept 전에 먼저 볼 것
-      RULES.box(c), // (v1.35) 가정 · 모르는 것 · 찾은 것 — PO 가 먼저 읽는 자리
-      RULES.priorBox(c), // (v1.36) 앞선 설계 · 같은 이슈 · 영향받는 요구사항 · 이 설계를 이어 간 작업
-      askBox(c, 'done'), // (v1.8) 이 change 에 걸린 승인 요청 가운데 답한 것 · 저절로 정한 것(없으면 숨김 — 새로 오면 그 자리에서 채움)
-      secTitle('요청'),
-      c.request ? mdBox(c.request, 'req-body md') : el('p', { class: 'faint small', text: '요청 글이 없어요 — proposal 의 「## 요청」 절이 비어 있습니다.' }),
-      secTitle('정보'),
-      infoKv(c),
-      VALUES.on() ? [secTitle('비즈니스 가치', el('span', { class: 'sec-note', text: 'BV = 지연 비용(늦추면 잃는 것)' })), VALUES.box(c.key)] : null, // (v1.32)
-      EFFORT.on() ? [secTitle('예상 시간 · 모델', el('span', { class: 'sec-note', text: '답·검수 대기 제외, 완료 시각은 아니에요' })), EFFORT.box(c.key)] : null, // (v1.43)
-      c.progress ? [secTitle('작업 진행', el('span', { class: 'sec-note', text: '훅과 에이전트 보고 · 1분마다' })), progBox(c)] : null, // (v1.26) 작업 진행(「정보」의 「진행」은 tasks 체크 수라 이름을 나눔)
-      secTitle('출처 · 산출물'),
-      provBox(c),
-      !resVideos(c).length && videoVisible(c) ? [secTitle('영상'), videoBox(c)] : null, // (v1.10) 없으면 「영상 만들기」 — 있는 것은 맨 앞의 「결과물」에
-      PROMPTS.box(c), // (v1.39) 프롬프트와 호출 흐름
-      secTitle('문서'),
-      docsBox(c),
-      st.end && !(c.stage === '버림' && c.rejections.proposal) ? null : [secTitle('문서 승인'), apprBox(c)], // (v1.5) proposal 거절로 버린 change 는 거절 까닭을 보인다
-      RS_STAGES.includes(c.stage) || c.research ? [secTitle('추가 연구 · 기술 검증'), researchBox(c)] : null, // (v1.8)
-      c.deploy || c.stage === '검수 대기' ? [secTitle('Accept 하면 운영에 나가는 것'), deployBox(c)] : null, // (v1.6)
-      mkVisible(c) ? [secTitle('마케팅 · 홍보'), mkBox(c)] : null, // (v1.9) Accept 반영이 끝난 종료 change
-      st.end && !eventsOf(c.key).length && !endFeedback() && !qaAskOn() ? null : [secTitle('검수 · 피드백'), actsBox(c)], // (v1.19) 끝난 change 도 피드백 · (v1.25) 질문하기
-    ])
+      Object.keys(POPS).map((k) => (POPS[k][1](c) ? el('div', { class: 'd-pop', 'data-part': k, hidden: popOf(c.key) !== k }, POPS[k][2](c)) : null)),
+      el('div', { class: 'd-hangs', 'data-hangs-of': c.key }, hangLines(c))])
+    tabsOf(c, box)
     return box
+  }
+  /* 탭 줄과 탭마다의 자리 — 칸은 곧바로 만들고(찾기 · 짚기 · 1분 고침이 닿게), 문서 글은 그 탭을 처음 열 때 그린다.
+     문서가 있는지는 카드 자료로 먼저 알고, 시트 「문서」를 읽은 뒤 맞춘다. */
+  function tabsOf(c, box) {
+    const bar = el('div', { class: 'tabs d-tabs', role: 'tablist', 'aria-label': '카드 상세 보기 탭' })
+    const host = el('div', { class: 'docs', 'data-docs': c.key }, [bar])
+    let docs = null, bad = null
+    const uid = 'dt-' + c.key.replace(/[^A-Za-z0-9_-]/g, '_') + '-' + (S.tabSeq = (S.tabSeq || 0) + 1) + '-'
+    const put = (id, label, title, kids, doc, before) => {
+      const pid = uid + id.replace(/[^A-Za-z0-9_-]/g, '_')
+      const tab = el('button', { type: 'button', class: 'tab', role: 'tab', id: pid + 't', 'aria-controls': pid, 'data-tab': id, 'data-doc': doc ? id : null, title: title || null, 'aria-selected': 'false', tabindex: '-1', onclick: () => { host._show(id); toTabTop(host) } }, label)
+      const panel = el('div', { class: 'd-panel', role: 'tabpanel', id: pid, 'aria-labelledby': pid + 't', 'data-panel': id, hidden: true }, [kids, doc ? el('div', { class: 'doc-panel', 'data-doc-of': id }) : null])
+      const at = before && bar.querySelector('[data-tab="' + before + '"]')
+      if (at) { at.before(tab); host.querySelector('[data-panel="' + before + '"]').before(panel) } else { bar.appendChild(tab); host.appendChild(panel) }
+    }
+    TABS.forEach(([id, label, names]) => {
+      const kids = partsOf(c, names, id), doc = !!DOC_TABS[id]
+      if (id === 'result' || kids.length || (doc && hasDoc(c, id))) put(id, label, DOC_KO[id], kids, doc)
+    })
+    const say = (body, kids) => clear(body).appendChild(el('p', { class: 'doc-msg' }, kids))
+    // 문서 한 자리를 그린다 — spec 은 여럿이면 고르는 줄을 앞에
+    const fill = (id) => {
+      const body = host.querySelector('[data-doc-of="' + CSS.escape(id) + '"]')
+      if (!body || body._done) return
+      if (bad) { clear(body).appendChild(el('p', { class: 'doc-msg bad' }, ['문서를 읽지 못했어요 — ' + ((bad && bad.message) || bad) + ' ', el('button', { type: 'button', class: 'btn sm', onclick: () => { bad = null; fill(id); go() } }, '다시 읽기')])); return }
+      if (!docs) { say(body, '문서를 읽는 중…'); return }
+      const mine = docs.filter((d) => (id === 'spec' ? d.base === 'spec' : d.id === id))
+      if (!mine.length) { clear(body); if (hasDoc(c, id)) say(body, '시트 「문서」에 이 문서의 내용이 없어요.'); return }
+      body._done = true
+      if (id !== 'spec' || mine.length < 2) { drawDoc(clear(body), mine[0], c); if (id === 'spec') body.setAttribute('data-spec', mine[0].id); return }
+      const text = el('div', { class: 'd-spec' }), row = el('div', { class: 'd-subs', role: 'group', 'aria-label': '요구사항 문서 고르기' }, mine.map((d) => el('button', { type: 'button', class: 'd-sub', 'data-doc': d.id, title: d.id, onclick: () => pick(d.id) }, d.cap)))
+      const pick = (want) => {
+        const d = mine.find((x) => x.id === want) || mine[0]
+        S.specTab[c.key] = d.id
+        body.setAttribute('data-spec', d.id)
+        row.querySelectorAll('.d-sub').forEach((n) => n.setAttribute('aria-pressed', String(n.getAttribute('data-doc') === d.id)))
+        drawDoc(clear(text), d, c)
+      }
+      host._spec = pick
+      add(clear(body), [row, text])
+      pick(S.specTab[c.key])
+    }
+    host._show = (want) => {
+      const cap = /^spec:/.test(want) ? want : '', id = cap ? 'spec' : want
+      if (cap) { S.specTab[c.key] = cap; if (host._spec) host._spec(cap) }
+      const on = bar.querySelector('[data-tab="' + CSS.escape(id) + '"]') ? id : 'result'
+      S.docTab[c.key] = docs || on === id ? on : id // 아직 읽지 않은 문서의 탭이면 읽은 뒤에
+      bar.querySelectorAll('.tab').forEach((t) => { const y = t.getAttribute('data-tab') === on; t.setAttribute('aria-selected', String(y)); t.tabIndex = y ? 0 : -1; if (y) seeTab(bar, t) })
+      host.querySelectorAll(':scope > .d-panel').forEach((p) => { p.hidden = p.getAttribute('data-panel') !== on })
+      fill(on)
+      return on === id
+    }
+    bar.addEventListener('keydown', (e) => {
+      const list = [...bar.querySelectorAll('.tab')], i = list.indexOf(document.activeElement), j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: list.length - 1 }[e.key]
+      if (i < 0 || j == null) return
+      e.preventDefault()
+      const t = list[(j + list.length) % list.length]
+      host._show(t.getAttribute('data-tab')); t.focus()
+    })
+    const go = () => loadDocs(c).then((docs0) => {
+      docs = groupResearch(docs0.filter((d) => d.base !== 'prior' && d.id !== IMPACT.DOC)) // (v1.36) prior:<이름> 은 「앞선 설계」에서 펼친다
+      const has = (id) => !!bar.querySelector('[data-tab="' + CSS.escape(id) + '"]')
+      docs.forEach((d) => {
+        const id = d.base === 'spec' ? 'spec' : d.id
+        if (has(id)) return
+        const later = id === 'proposal' ? ['design', 'spec', 'mid', 'more'] : id === 'design' ? ['spec', 'mid', 'more'] : id === 'spec' ? ['mid', 'more'] : ['more']
+        put(id, d.base === 'research' ? docLabel(d) : id, (DOC_KO[d.base] || d.id) + (d.base === 'research' ? ' — ' + d.cap : ''), null, true, later.find(has))
+      })
+      const own = docs.find((d) => d.id === 'proposal'), req = host.querySelector('[data-part="request"]'), same = (t) => String(t || '').replace(/\s+/g, '')
+      if (own && req && c.request && same(mdSection(own.body, '요청')) === same(c.request)) req.remove() // 바로 아래 proposal 에 똑같은 글이 있다
+      fillLead(host, c, docs)
+      host.querySelectorAll('[data-doc-of]').forEach((n) => { if (n.firstChild) fill(n.getAttribute('data-doc-of')) })
+      host._show(S.docTab[c.key] || 'result')
+    }, (err) => { bad = err || '알 수 없는 까닭'; fillLead(host, c, null, () => { bad = null; go() }); host._show(S.docTab[c.key] || 'result') })
+    box.appendChild(host)
+    host._show(S.docTab[c.key] || 'result')
+    go()
+  }
+  // 고른 탭이 가려졌을 때만 탭 줄을 옆으로 민다 — 맨 앞의 「결과」가 괜히 밀려나지 않게
+  function seeTab(bar, t) {
+    const l = t.offsetLeft - bar.offsetLeft, r = l + t.offsetWidth + 36
+    if (l < bar.scrollLeft) bar.scrollLeft = l - 36; else if (r > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = r - bar.clientWidth
+  }
+  // 탭을 바꾸면 그 탭의 처음부터 — 탭 줄이 위에 붙어 있을 때만(머리를 보고 있으면 그대로)
+  function toTabTop(host) {
+    const b = host.closest('.drawer-body'), bar = host.firstChild
+    if (b && bar.getBoundingClientRect().top <= b.getBoundingClientRect().top + 1) b.scrollTop += host.getBoundingClientRect().top - b.getBoundingClientRect().top
+  }
+  /* 접는 칸 — 한 번 편 칸은 종류마다 이 브라우저에 기억한다. 저절로 편 것(문서를 검토할 차례 · AI CTO 가 짚음 · 띠를 누름)은 이 카드에서만. */
+  const FOLD_KEY = 'change-board-folds'
+  function foldSaved() { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || '{}') || {} } catch (e) { return {} } }
+  const foldAuto = (c, kind) => (isReviewStage(c.stage) && (kind === 'approve' || (kind === 'prior' && c.stage !== '접수'))) || (kind === 'approve' && c.stage === '버림' && !!c.rejections.proposal)
+  const foldNow = {} // key → { 종류: 펴짐 } — 이 카드에서 방금 편 것 · 접은 것
+  const foldOpen = (c, kind) => { const v = (foldNow[c.key] || {})[kind]; return v != null ? v : foldAuto(c, kind) || !!foldSaved()[kind] }
+  function setFold(n, on) { n.open = on; const k = n.getAttribute('data-fold-of'); (foldNow[k] = foldNow[k] || {})[n.getAttribute('data-fold')] = on }
+  function fold(c, kind) {
+    const f = FOLDS[kind], body = f.brief(c) == null && kind !== 'deps' && kind !== 'asked' ? null : f.body(c)
+    if (!body || (Array.isArray(body) && !body.some(Boolean))) return null
+    const box = el('details', { class: 'd-fold', 'data-fold': kind, 'data-fold-of': c.key, open: foldOpen(c, kind) }, [
+      el('summary', { class: 'sec-title d-sum', 'data-sec': f.title.split(' · ')[0] }, [el('span', { class: 'd-sum-t', text: f.title }), el('span', { class: 'd-brief' })]),
+      el('div', { class: 'd-fold-body' }, [f.note ? el('p', { class: 'sec-note d-fold-note', text: f.note }) : null, body])])
+    box.firstChild.addEventListener('click', (e) => {
+      e.preventDefault()
+      const on = !box.open, saved = foldSaved()
+      setFold(box, on)
+      if (foldAuto(c, kind)) return
+      if (on) saved[kind] = 1; else delete saved[kind]
+      try { localStorage.setItem(FOLD_KEY, JSON.stringify(saved)) } catch (x) { /* 없음 */ }
+    })
+    fillFold(box, c)
+    return box
+  }
+  function fillFold(box, c) {
+    const b = FOLDS[box.getAttribute('data-fold')].brief(c)
+    box.hidden = b == null
+    add(clear(box.querySelector('.d-brief')), b)
+  }
+  // 열어 둔 자세히에서 「지금 막는 것」 띠와 접힌 줄의 짧은 값만 고친다(사건 · 승인 요청이 바뀔 때)
+  function refreshBriefs() {
+    document.querySelectorAll('.d-hangs[data-hangs-of]').forEach((n) => { const c = findChange(n.getAttribute('data-hangs-of')); if (c) add(clear(n), hangLines(c)) })
+    document.querySelectorAll('.d-fold[data-fold-of]').forEach((n) => { const c = findChange(n.getAttribute('data-fold-of')); if (c) fillFold(n, c) })
+  }
+  // 단계 바로 아래의 짧은 띠 — 사람을 기다리거나 일을 막는 것만. 누르면 그 자리로 간다(전체는 결과물 · 최근 진행 다음에)
+  function hangLines(c) {
+    if (stageOf(c.stage).end) return []
+    const out = [], asks = S.asks.filter(asksOf(c.key)).filter(askOpen).sort(newest), ws = waitsOf(c), q = c.progress && c.progress.plan, last = q && q.last, act = c.action
+    const line = (kind, label, text, to) => out.push(el('button', { type: 'button', class: 'd-hang ' + kind, 'data-hang': kind, title: text, onclick: (e) => toPart(e.currentTarget.closest('.detail'), to) }, [el('b', { text: label }), ' ' + text]))
+    if (awaits(c) && turnOf(c)) line('approve', '문서 승인', turnOf(c) + ' 문서가 승인을 기다려요', 'approve')
+    if (asks.length) line('ask', '답할 것 ' + asks.length + '건', asks[0].title, 'ask')
+    if (ws.length) line('wait', '대기 중', waitPhrase(ws[0]) + (ws.length > 1 ? ' 외 ' + (ws.length - 1) : ''), 'stop')
+    if (c.stage === IMPL && last && last.kind === 'blocked') line('blocked', '막힘', last.text + (last.why ? ' — ' + last.why : ''), 'progress')
+    if (act && act.kind === 'accept' && resultClass(act.result) === 'bad') line('blocked', 'Accept 후 멈춤', act.result, 'acts')
+    else if (c.stage === '병합 실패') line('blocked', '병합 실패', stageDesc(c), 'acts')
+    if (c.stage === REVIEW) line('review', isHeld(c) ? '판단 보류' : '검수할 차례', 'Accept 하거나 피드백을 보내 주세요', 'acts')
+    return out
+  }
+  // 그 칸이 든 탭을 열고(머리의 작은 표시면 편다) 접힌 칸을 편다 — 띠 · 카드의 줄 · AI CTO 의 짚기가 함께 쓴다
+  function reveal(n) {
+    const pop = n.closest('.d-pop'), panel = n.closest('.d-panel'), d = n.closest('.d-fold')
+    if (pop && pop.hidden) setPop(pop.closest('.detail'), pop.getAttribute('data-part'))
+    if (panel && panel.hidden) panel.parentNode._show(panel.getAttribute('data-panel'))
+    if (d && !d.open) setFold(d, true)
+  }
+  function toPart(host, name, jump) {
+    const n = host && host.querySelector('[data-part="' + name + '"]')
+    if (!n) return
+    reveal(n)
+    const d = n.querySelector(':scope > .d-fold')
+    if (d && !d.open) setFold(d, true)
+    n.scrollIntoView({ block: 'start', behavior: jump || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+  function toTab(host, id) { // 문서 · 보고서로
+    const t = host && host.querySelector('.docs')
+    if (!t) return
+    t._show(id)
+    requestAnimationFrame(() => t.scrollIntoView({ block: 'start' }))
+  }
+  // 끝난 change 의 반영 결과(수집기가 남긴 것) 또는 끝난 날짜 — 만드는 중의 보고 · 커밋은 「중간 결과」 탭에
+  const midway = (c) => c.stage === IMPL // 나온 것이 아직 중간인 때
+  function recentBox(c) {
+    const act = c.action, x = act && act.kind === 'accept' ? { label: '반영 결과', text: act.result.split(' · ').filter((y) => !y.startsWith('archive ')).join(' · '), at: act.at }
+      : isFinite(c.archivedAt) ? { label: '끝난 날짜', text: fmtDay(c.archivedAt), at: NaN } : null
+    return x ? el('div', { class: 'rc-box', 'data-recent': c.key }, el('p', { 'data-recent-kind': 'done' }, [el('b', { text: x.label }), ' ', el('span', { class: 'rc-t', text: x.text }),
+      isFinite(x.at) ? el('span', { class: 'rc-when', title: fmtFull(x.at), 'data-t': x.at, 'data-pre': ' ', text: ' ' + rel(x.at) }) : null])) : null
+  }
+  // 진행 사진 한 장(시트에는 대표 한 장만 실려 있다)
+  function progPic(p) {
+    return el('a', { class: 'pg-thumb', href: pgView(p.thumb.id), target: '_blank', rel: 'noopener noreferrer', 'data-pg-thumb': p.thumb.id, title: '크게 보기',
+      'data-pic': p.thumb.id, 'data-pic-name': p.thumb.name || '진행 사진', 'data-pic-folder': p.media.folder || null, 'aria-haspopup': 'dialog' }, [
+      el('img', { src: pgThumb(p.thumb.id), alt: '진행 사진 ' + (p.thumb.name || ''), loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer',
+        onerror: (e) => e.currentTarget.parentNode.classList.add('pt-broken') }),
+      el('span', { class: 'pg-thumb-cap mono', text: p.thumb.name || '진행 사진' }),
+      el('span', { class: 'kc-pt-fallback', text: '못 불러왔어요. 눌러 보세요' }),
+    ])
   }
   // (v1.26) 자세히 「진행」 칸 — 마지막 움직임 · 멈춘 듯 · 마지막 시험 · 사진 · 영상 수와 드라이브 · 진행 사진 · 최근 일(훅이 남긴 도구 · 경로 · 끝 코드)
   function progBox(c) {
@@ -1319,7 +1555,8 @@
     const box = el('div', { class: 'pg-box', 'data-pg-box': c.key })
     const dl = el('dl', { class: 'kv pg-kv' })
     const put = (k, v) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', null, v)) }
-    const pb = planBox(c) // (v1.28) 계획이 맨 위 — 무엇을 하려는지 알고 나서 지금 하는 일을 읽게
+    if (p.thumb) box.appendChild(progPic(p)) // 중간 사진 → 보고(v1.28 계획 · 방향 바꿈) → 움직임 → 명령 기록(접어 둠)
+    const pb = planBox(c)
     if (pb) box.appendChild(pb)
     const w = p.now
     if (w) put(p.stale ? (waiting(c) ? '기다리기 전' : '멈추기 전') : c.stage === '구현 중' ? '지금 하는 일' : '마지막으로 한 일', [el('span', { class: 'pg-now', text: w.text }), w.agent ? el('span', { class: 'pill pg-agent', title: '서브 에이전트', text: w.agent }) : null,
@@ -1336,23 +1573,16 @@
       p.media.folder ? [' · ', el('a', { class: 'lnk', href: p.media.folder, target: '_blank', rel: 'noopener noreferrer', text: '첨부 폴더 열기' })] : null])
     if (p.uploadError) put('사진 올리기', el('span', { class: 'bad-ink', text: '실패 — ' + p.uploadError + ' (10분 뒤 다시 해 봐요)' }))
     box.appendChild(dl)
-    if (p.thumb) {
-      box.appendChild(el('a', { class: 'pg-thumb', href: pgView(p.thumb.id), target: '_blank', rel: 'noopener noreferrer', 'data-pg-thumb': p.thumb.id, title: '크게 보기',
-        'data-pic': p.thumb.id, 'data-pic-name': p.thumb.name || '진행 사진', 'data-pic-folder': p.media.folder || null, 'aria-haspopup': 'dialog' }, [
-        el('img', { src: pgThumb(p.thumb.id), alt: '진행 사진 ' + (p.thumb.name || ''), loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer',
-          onerror: (e) => e.currentTarget.parentNode.classList.add('pt-broken') }),
-        el('span', { class: 'pg-thumb-cap mono', text: p.thumb.name || '진행 사진' }),
-        el('span', { class: 'kc-pt-fallback', text: '못 불러왔어요. 눌러 보세요' }),
-      ]))
-    }
+    const log = p.recent.length ? el('details', { class: 'pg-log' }, el('summary', { text: '명령 기록 ' + p.recent.length + '개' })) : box
     if (p.recent.length) {
-      box.appendChild(el('ol', { class: 'pg-recent', 'aria-label': '최근 일' }, p.recent.map((r) => el('li', null, [
+      log.appendChild(el('ol', { class: 'pg-recent', 'aria-label': '최근 일' }, p.recent.map((r) => el('li', null, [
         el('span', { class: 'pg-when mono', text: r.when }),
         r.agent ? el('span', { class: 'pill pg-agent', title: '서브 에이전트', text: r.agent }) : null,
         el('span', { class: 'pg-text', text: r.text }),
       ]))))
     }
-    box.appendChild(el('p', { class: 'faint small pg-note', text: !isFinite(p.lastAt) ? '이 change 작업 트리에서 훅이 남긴 기록이 아직 없어요 — 커밋과 할 일 체크만 보여요.' : '구현 에이전트가 도구를 쓸 때마다 훅이 도구 · 경로 · 끝 코드와 에이전트가 쓴 짧은 설명만 남겨요(명령 전체 · 파일 내용은 남기지 않음). 사진은 10분에 한 번 묶어 드라이브 첨부 폴더에 올려요.' }))
+    log.appendChild(el('p', { class: 'faint small pg-note', text: !isFinite(p.lastAt) ? '이 change 작업 트리에서 훅이 남긴 기록이 아직 없어요 — 커밋과 할 일 체크만 보여요.' : '구현 에이전트가 도구를 쓸 때마다 훅이 도구 · 경로 · 끝 코드와 에이전트가 쓴 짧은 설명만 남겨요(명령 전체 · 파일 내용은 남기지 않음). 사진은 10분에 한 번 묶어 드라이브 첨부 폴더에 올려요.' }))
+    if (log !== box) box.appendChild(log)
     return box
   }
   // (v1.6) 반영 목록 — Accept 전에는 「할 일」, Accept 가 진행되면 걸음마다 상태(수집기 action 이 고정한 목록)
@@ -1490,6 +1720,7 @@
       put('재작업', rs.length ? el('ul', { class: 'rw-rounds' }, rs.map((r) => el('li', { 'data-round': r.kind, 'data-round-root': r.root || null,
         title: r.root ? '사슬의 뿌리 ' + r.root + ' 에서 세요(여기서는 보이기만)' : null }, roundText(r)))) : el('span', { class: 'faint', text: c.rework > 0 ? c.rework + '번' : '없음' }))
     }
+    put('단계', [stageOf(colOf(c)).name + ' — ', el('span', { class: 'd-stage-desc', text: stageDesc(c) })])
     put('만든 때', c.createdDay ? fmtDay(c.createdAt) + ' · ' + relDay(c.createdAt) : fmtFull(c.createdAt) + ' · ' + rel(c.createdAt))
     put('바뀐 때', fmtFull(c.updatedAt) + ' · ' + rel(c.updatedAt))
     put('작업 트리', c.worktree ? [el('span', { class: 'mono', text: c.worktree }), copyBtn(c.worktree, '작업 트리 경로')] : el('span', { class: 'faint', text: '없음(PR 브랜치 · main 에서 읽음)' }))
@@ -1657,13 +1888,13 @@
     // (v1.5) 문서 검토 단계 · 구현 중
     if (surveying(c)) return (surveyFailed(c) ? '앞선 설계를 조사하지 못했어요 — 작업자가 다시 조사하거나 까닭을 적으면 spec 검토로 올라와요' : '앞선 설계를 조사하는 중이에요 — 끝나면 spec 검토로 올라와요') + '. Accept 는 구현이 끝나 검수 대기가 되면 열려요'
     if (c.stage === '접수') return '아직 접수 단계예요 — 작업자가 proposal 을 채우면 PO 가 「문서 승인」에서 승인해요. Accept 는 구현이 끝나 검수 대기가 되면 열려요'
-    if (isReviewStage(c.stage)) return c.stage + ' 중이에요 — 문서는 위 「문서 승인」에서 문서를 승인하고, Accept 는 구현이 끝나 검수 대기가 되면 열려요'
+    if (isReviewStage(c.stage)) return c.stage + ' 중이에요 — 위 「문서 승인」에서 문서를 승인하고, Accept 는 구현이 끝나 검수 대기가 되면 열려요'
     if (c.stage === IMPL) {
       const rej = rejectedDocs(c)
       if (rej.length) return rej.join(' · ') + ' 이(가) 거절돼 작업자가 고치는 중이에요 — 고친 문서를 다시 승인하고 검수 요청이 오면 열려요'
       if (reworking(c)) return '피드백을 받아 고치는 중이에요(' + fmtFull(c.returned) + ' 피드백) — 작업자가 고친 뒤 다시 검수를 요청하면 Accept 를 누를 수 있어요'
       return c.pr && c.pr.state === 'OPEN' && c.pr.draft ? 'PR 이 아직 초안이에요(구현 중) — 검수 대기가 되면 열려요'
-        : '아직 구현 중이에요 — 작업자가 검수 요청을 하면 검수 대기가 되고 그때 열려요. 문서 승인은 위 「문서 승인」에서'
+        : '아직 구현 중이에요 — 작업자가 검수 요청을 하면 검수 대기가 되고 그때 열려요. 문서 승인은 「문서 승인」에서'
     }
     if (c.stage !== '검수 대기' && !blockedOk) return '검수 대기에서만 보낼 수 있어요(지금: ' + stageOf(c.stage).name + ')'
     if (c.deploy && c.deploy.error) return 'deploy.json 꼴이 틀려요(' + c.deploy.error + ') — 작업자가 고치면 열려요' // (v1.6)
@@ -1717,7 +1948,7 @@
         : why ? el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'why', title: why, text: 'Accept 할 수 없어요 — ' + why })
         : held ? el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'held' }, ['판단을 미뤄 뒀어요', heldAgo(c)])
         : el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'ask', text: '검수를 마쳤나요?' }),
-      el('div', { class: 'mk-acts' }, [po ? b('accept', 'primary', 'Accept', !!why) : null, b('feedback', '', '반려', false), po ? moreBtn(c, !!busy) : null]),
+      el('div', { class: 'mk-acts' }, [po ? b('accept', 'primary', 'Accept', !!why) : null, b('feedback', '', fbNever() ? '의견' : '반려', false), po ? moreBtn(c, !!busy) : null]),
     ])
   }
   /* 카드의 「…」 — 보류(판단 보류면 보류 풀기) · 버림. 자세히의 단추와 같은 길(act). PO 에게만 보인다.
@@ -1774,11 +2005,23 @@
     c = findChange(c.key) || c
     if (kindWhy('feedback') || !can(ROLES) || S.sending[c.key]) return
     const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
-    confirmBox({ title: '반려 — 다시 작업', ok: '반려 보내기', input: FB_INPUT, required: true, need: '무엇을 고칠지 적어야 보낼 수 있어요.', draft: fb, max: 4000,
-      body: [el('b', { text: c.title || c.key }), ' — 고칠 내용을 작업자에게 보내요. change 를 버리지는 않아요.' + (!isHeld(c) ? '' : heldAccept() && can(PO_KINDS_ROLE) ? ' 보류도 함께 풀려요.' : ' 보류는 그대로 남아요.')] })
-      .then((r) => { if (r && r.text) send(c, 'feedback', r.text) })
+    const slot = el('div'), word = () => (fbOfficial(fb) ? '반려 보내기' : '의견 보내기')
+    fillLane(slot, fb, () => { const b = document.querySelector('.cf-wrap [data-confirm="ok"]'); if (b) b.textContent = word() })
+    confirmBox({ title: fbNever() ? '의견 보내기' : '반려 — 다시 작업', ok: word(), extra: slot.firstChild ? slot : null, input: FB_INPUT, required: true, need: '무엇을 고칠지 적어야 보낼 수 있어요.', draft: fb, max: 4000,
+      body: [el('b', { text: c.title || c.key }), fbNever() ? ' — 의견을 보내도 이 작업은 검수 대기 상태로 남아요.' : ' — 고칠 내용을 작업자에게 보내요. change 를 버리지는 않아요.' + (!isHeld(c) ? '' : heldAccept() && can(PO_KINDS_ROLE) ? ' 보류도 함께 풀려요.' : ' 보류는 그대로 남아요.')] })
+      .then((r) => { if (r && r.text) send(c, 'feedback', TALK ? TALK.feedbackText(fb, r.text) : r.text, fbOfficial(fb) ? '' : '의견') })
   }
-  const FB_SEND = (c) => (c.stage === REVIEW ? '반려 보내기' : '피드백 보내기')
+  // (v1.47) 이 사람이 고른 갈래로 보내면 공식 피드백인지 — 아니면 의견으로 간다(정하는 것은 수집기)
+  const fbOfficial = (fb) => !TALK || TALK.route(fb && fb.lane || '').official
+  const fbNever = () => !!TALK && !['spec', 'arch'].some((x) => TALK.route(x).official) // 어느 갈래도 정하지 못하는 역할(UI/UX)
+  const FB_SEND = (c, fb) => (!fbOfficial(fb) ? '의견 보내기' : c.stage === REVIEW ? '반려 보내기' : '피드백 보내기')
+  // 갈래 고르는 칸을 자리에 채운다 — 쓰던 글을 건드리지 않게, 바뀌었을 때만
+  function fillLane(slot, fb, onPick) {
+    const sig = JSON.stringify([myRoles(), S.info.contract, TALK && TALK.needOf('arch')])
+    if (!TALK || slot._fb === fb && slot._sig === sig) return
+    slot._fb = fb; slot._sig = sig
+    add(clear(slot), TALK.feedbackLane(fb, onPick))
+  }
   function actsBox(c) {
     const root = el('div', { class: 'acts', 'data-acts': c.key })
     const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
@@ -1788,13 +2031,14 @@
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && ta.value.trim()) { e.preventDefault(); sendFeedback(c, ta) } })
     const fbBox = el('div', { class: 'fb-box', 'data-fb': c.key, hidden: true }, [
       ta,
+      el('div', { class: 'fb-lane' }), // (v1.47)
       el('div', { class: 'fb-foot' }, [
         el('span', { class: 'faint', text: SHEET_ROW + '에 한 줄로 남아요(⌘/Ctrl + Enter 로 보내기).' }),
         el('button', { type: 'button', class: 'btn sm', onclick: () => { fb.open = false; fillActs(root, findChange(c.key) || c) } }, '접기'),
-        el('button', { type: 'button', class: 'btn sm primary', 'data-fb-send': '1', onclick: () => sendFeedback(c, ta) }, FB_SEND(c)),
+        el('button', { type: 'button', class: 'btn sm primary', 'data-fb-send': '1', onclick: () => sendFeedback(c, ta) }, FB_SEND(c, fb)),
       ]),
     ])
-    add(root, [el('div', { class: 'acts-top' }), fbBox, cqBox(c), el('p', { class: 'act-msg', role: 'status', 'aria-live': 'polite' }), el('ol', { class: 'ev-list', 'aria-label': '이 change 에 보낸 사건' })])
+    add(root, [el('div', { class: 'acts-top' }), fbBox, TALK ? TALK.cardBox(c) : null, cqBox(c), el('p', { class: 'act-msg', role: 'status', 'aria-live': 'polite' }), el('ol', { class: 'ev-list', 'aria-label': '이 change 에 보낸 사건' })])
     fillActs(root, c)
     return root
   }
@@ -1825,12 +2069,12 @@
       top.appendChild(el('p', { class: 'act-note', 'data-write': 'no' }, [el('b', { text: '소유자만' }), ' — Accept · 피드백 · 보류 · 버림은 시트 「받은 사건」에 쓸 수 있는 사람(지금은 시트 소유자)만 보낼 수 있어요. 보는 것은 그대로 됩니다.']))
     } else if ((!st.end || endFb) && !can(ROLES)) {
       // (v1.3) 「역할」 탭에 없는 사람 — 보기만
-      top.appendChild(el('p', { class: 'act-note', 'data-role': 'none' }, [el('b', { text: '역할 없음' }), ' — 검수 · 피드백 · 승인은 시트 「역할」 탭에 있는 사람(PO · UI/UX · 아키텍트)만 보낼 수 있어요. 역할은 시트 주인이 넣어요. 보는 것은 그대로 됩니다.']))
+      top.appendChild(el('p', { class: 'act-note', 'data-role': 'none' }, [el('b', { text: '역할 없음' }), S.talk && S.talk.on ? ' — 검수 · 승인은 시트 「역할」 탭에 있는 사람만 할 수 있어요. 의견은 아래에 누구나 남길 수 있어요.' : ' — 검수 · 피드백 · 승인은 시트 「역할」 탭에 있는 사람(PO · UI/UX · 아키텍트)만 보낼 수 있어요. 역할은 시트 주인이 넣어요. 보는 것은 그대로 됩니다.']))
     } else if (endFb) {
       // (v1.19) 끝난 change — Accept · 보류 · 버림은 없고 피드백만. 수집기는 이 change 를 다시 열지 않고 오케스트레이터가 후속 change 를 만든다
       top.appendChild(el('p', { class: 'act-note', 'data-ended': c.stage }, [el('b', { text: '끝난 change(' + c.stage + ')' }),
         ' — 피드백을 보내면 이 change 를 고치는 후속 change(재작업)로 이어 가요. 이 change 를 다시 열지는 않아요.']))
-      top.appendChild(el('div', { class: 'act-row' }, [btn('feedback', fb.open ? 'on' : '', '피드백 보내기', '후속 change(재작업)로', false)]))
+      top.appendChild(el('div', { class: 'act-row' }, [btn('feedback', fb.open ? 'on' : '', fbNever() ? '의견 보내기' : '피드백 보내기', fbNever() ? '승인되면 후속 change 생성' : '후속 change(재작업)로', false)]))
       top.appendChild(whoLine())
       open = fb.open
     } else if (!st.end) {
@@ -1842,11 +2086,11 @@
       const poTitle = 'PO 만 보낼 수 있어요'
       top.appendChild(el('div', { class: 'act-row' }, [
         stopped ? null : btn('accept', 'primary', 'Accept', c.deploy && c.deploy.items.length ? '검수 통과 → 병합 · 운영 반영 ' + c.deploy.items.length + '가지' : '검수 통과 → 병합 · archive', !!why || !po, !po ? poTitle : why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
-        btn('feedback', fb.open ? 'on' : '', rv ? '반려' : '피드백 보내기', rv ? '고칠 것을 작업자에게 글로' : '작업자에게 글로', false),
+        btn('feedback', fb.open ? 'on' : '', fbNever() ? '의견 보내기' : rv ? '반려' : '피드백 보내기', fbNever() ? 'AI가 답하고 승인을 요청해요' : rv ? '고칠 것을 작업자에게 글로' : '작업자에게 글로', false),
         held ? btn('unhold', stopped ? 'primary' : 'on', kindName(c, 'unhold'), rv ? '검수 대기로 되돌림' : impl ? HOLD_SUB.unhold : '다시 병합할 수 있게', pendingOf(c, 'unhold') || !po, po ? null : poTitle) : btn('hold', '', kindName(c, 'hold'), rv ? '판단 보류로 옮겨 둠' : impl ? HOLD_SUB.hold : '병합을 멈춰 둠', pendingOf(c, 'hold') || !po, po ? null : poTitle),
         btn('drop', 'danger', '버림', dropWipes() ? '병합 안 함 · PR 닫고 지움' : '병합 안 함 · PR 닫기', pendingOf(c, 'drop') || !po, po ? null : poTitle),
       ]))
-      if (!po) top.appendChild(el('p', { class: 'act-why', 'data-why': 'role', text: 'Accept · 보류 · 버림은 PO 만 보낼 수 있어요(내 역할: ' + (myRoles() || []).map((x) => ROLE_KO[x]).join(' · ') + '). 피드백 · 문서 승인은 그대로 됩니다.' }))
+      if (!po) top.appendChild(el('p', { class: 'act-why', 'data-why': 'role', text: 'Accept · 보류 · 버림은 PO 만 보낼 수 있어요(내 역할: ' + (myRoles() || []).map((x) => ROLE_KO[x]).join(' · ') + '). ' + (fbNever() ? '의견 · 문서 승인은 할 수 있어요.' : '피드백 · 문서 승인은 그대로 됩니다.') }))
       else if (stopped) top.appendChild(el('p', { class: 'act-why', 'data-why': 'stopped', text: '구현 중이던 작업이라 Accept할 수 없어요. 재생하면 이어서 해요.' }))
       else if (why) top.appendChild(el('p', { class: 'act-why', 'data-why': 'accept', text: 'Accept — ' + why + '.' }))
       top.appendChild(whoLine())
@@ -1854,7 +2098,8 @@
     }
     fbBox.hidden = !open
     const sendB = fbBox.querySelector('[data-fb-send]')
-    if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : FB_SEND(c) }
+    if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : FB_SEND(c, fb) }
+    fillLane(fbBox.querySelector('.fb-lane'), fb, () => { if (sendB) sendB.textContent = FB_SEND(c, fb) })
     const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' && S.actMsg[key].kind !== 'reject' && S.actMsg[key].kind !== 'unwait' && S.actMsg[key].kind !== 'value' && S.actMsg[key].kind !== 'effort' ? S.actMsg[key] : null // (승인 · 거절 알림은 「문서 승인」 칸에 · (v1.32) 점수는 「비즈니스 가치」 칸에 · (v1.30) 풀기는 「기다림」 칸에)
     const msg = root.querySelector('.act-msg')
     msg.textContent = m ? m.text : ''
@@ -1866,7 +2111,7 @@
       const stt = evStatus(e)
       const hm = e.kind === 'accept' ? /(?:^|\s)head=([0-9a-f]{7,40})(?=\s|$)/i.exec(e.text) : null
       const text = hm ? '커밋 ' + hm[1].slice(0, 7) : e.kind === 'accept' ? '' : e.kind === 'approve' ? approveDoc(e) + ' 승인'
-        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.kind === 'value' ? VALUES.say(e.text) : e.kind === 'effort' ? EFFORT.say(e.text) : e.text
+        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.kind === 'value' ? VALUES.say(e.text) : e.kind === 'effort' ? EFFORT.say(e.text) : e.kind === 'feedback' && TALK ? TALK.plain(e.text) : e.kind === 'opinion-send' ? e.text.split('\n').slice(1).join('\n') : e.text
       ol.appendChild(el('li', { 'data-ev-kind': e.kind, 'data-ev': stt }, [
         el('span', { class: 'ev-when', title: fmtFull(e.at), 'data-t': isFinite(e.at) ? e.at : null }, rel(e.at)),
         el('span', { class: 'ev-what', title: e.who }, [el('b', { text: KIND_KO[e.kind] || e.kind }), ' · ' + whoName(e.who)]),
@@ -1918,14 +2163,15 @@
     if (!fb.text.includes(prefix.trim())) fb.text = (fb.text.trim() ? fb.text.trim() + '\n\n' : '') + prefix
     refreshEvents()
     setTimeout(() => {
-      document.querySelectorAll('.acts[data-acts="' + CSS.escape(c.key) + '"] textarea').forEach((t) => { t.value = fb.text; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollIntoView({ block: 'center' }) })
+      document.querySelectorAll('.acts[data-acts="' + CSS.escape(c.key) + '"] textarea').forEach((t) => { reveal(t); t.value = fb.text; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollIntoView({ block: 'center' }) })
       refreshEvents()
     }, 20)
   }
   function sendFeedback(c, ta) {
     const text = ta.value.trim()
     if (!text || S.sending[c.key]) return
-    send(c, 'feedback', text)
+    const fb = S.fb[c.key] || {}
+    send(c, 'feedback', TALK ? TALK.feedbackText(fb, text) : text, fbOfficial(fb) ? '' : '의견')
   }
   function send(c, kind, text, note) {
     const key = c.key, name = kindName(findChange(key), kind)
@@ -1940,7 +2186,7 @@
       S.me = S.me || (SRC.me && SRC.me())
       if (kind === 'feedback') S.fb[key] = { open: false, text: '' }
       const doc = kind === 'approve' || kind === 'reject' ? String(text).split('\n')[0].slice(4) : ''
-      S.actMsg[key] = { kind, text: '「' + name + (doc ? ' — ' + doc : '') + (note ? ' · ' + note : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
+      S.actMsg[key] = kind === 'feedback' && note === '의견' ? { kind, text: '의견으로 보냈어요. 작업은 아직 바뀌지 않았어요. AI 답과 승인 요청은 1~3분 뒤 아래 ' + (S.talk && S.talk.on ? '「의견」' : '보낸 기록의 처리 결과') + '에서 볼 수 있어요.' } : { kind, text: '「' + name + (doc ? ' — ' + doc : '') + (note ? ' · ' + note : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
     }, (err) => {
       if (err && err.code === 'forbidden') S.write = false
       S.actMsg[key] = { kind, text: '보내지 못했어요 — ' + ((err && err.message) || err), bad: true }
@@ -2000,6 +2246,8 @@
     document.querySelectorAll('.d-stage[data-stage-of]').forEach((n) => { const c = findChange(n.getAttribute('data-stage-of')); if (c) add(clear(n), stageHead(c)) })
     VALUES.refresh() // (v1.32)
     EFFORT.refresh() // (v1.43)
+    if (TALK) TALK.refresh() // (v1.47)
+    refreshBriefs()
     if (S.readOk && S.holdSig !== holdSig()) render() // (v1.41) 보류 · 보류 풀기를 누르면 곧바로 열을 옮긴다
     syncReqs() // (v1.40) 「접수」 · 「버림」 열의 요청 카드
     updateNewBtn()
@@ -2044,56 +2292,54 @@
     panel.appendChild(mdBox(body.replace(/…\(잘림\)\s*$/, ''), 'md'))
     if (cut) panel.appendChild(el('p', { class: 'doc-msg', text: '…(잘림) — 시트 칸 하나에 45000자까지라 뒤가 잘렸어요. 전체는 작업 트리나 PR 에서 보세요.' }))
   }
-  function docsBox(c) {
-    const tabs = el('div', { class: 'tabs', role: 'tablist', 'aria-label': '문서' })
-    const panel = el('div', { class: 'doc-panel', role: 'tabpanel' }, [el('p', { class: 'doc-msg', text: '문서를 읽는 중…' })])
-    const box = el('div', { class: 'docs', 'data-docs': c.key }, [tabs, panel])
-    const show = (docs, id) => {
-      S.docTab[c.key] = id
-      Array.prototype.forEach.call(tabs.children, (t) => { const on = t.getAttribute('data-doc') === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1 })
-      const d = docs.find((x) => x.id === id)
-      clear(panel)
-      if (!d) return
-      panel.setAttribute('aria-label', d.id)
-      if (d.base === 'research') {
-        if (d.report && d.body.trim()) docMd(panel, d.body)
-        else panel.appendChild(el('p', { class: 'doc-msg', 'data-rs-noreport': '1', text: '보고서는 아직 없어요 — 조사 중이에요(아래는 지금까지 모은 근거).' }))
-        if (d.subs.length) {
-          panel.appendChild(el('div', { class: 'rs-subs', 'data-rs-subs': d.subs.length }, d.subs.map((x) => {
-            const det = el('details', { class: 'rs-sub', 'data-rs-sub': x.file }, [el('summary', { text: '근거 · ' + x.file })])
-            // 펼칠 때 그린다(근거는 길고 많다)
-            det.addEventListener('toggle', () => { if (det.open && det.children.length === 1) docMd(det, x.body || '') })
-            return det
-          })))
-        }
-        return
+  // 문서 한 편을 그린다(탭 줄은 tabsOf)
+  function drawDoc(panel, d, c) {
+    if (d.base === 'research') {
+      if (d.report && d.body.trim()) docMd(panel, d.body)
+      else panel.appendChild(el('p', { class: 'doc-msg', 'data-rs-noreport': '1', text: '보고서는 아직 없어요 — 조사 중이에요(아래는 지금까지 모은 근거).' }))
+      if (d.subs.length) {
+        panel.appendChild(el('div', { class: 'rs-subs', 'data-rs-subs': d.subs.length }, d.subs.map((x) => {
+          const det = el('details', { class: 'rs-sub', 'data-rs-sub': x.file }, [el('summary', { text: '근거 · ' + x.file })])
+          // 펼칠 때 그린다(근거는 길고 많다)
+          det.addEventListener('toggle', () => { if (det.open && det.children.length === 1) docMd(det, x.body || '') })
+          return det
+        })))
       }
-      if (!d.body.trim()) { panel.appendChild(el('p', { class: 'doc-msg', text: '빈 문서예요.' })); return }
-      docMd(panel, d.body)
-      if (d.base === 'spec') RULES.spec(panel, d.body, c, d.cap) // (v1.35) Spec Kit 꼴 · (v1.36) 요구사항이 온 곳
+      return
     }
-    const go = () => {
-      loadDocs(c).then((docs0) => {
-        const docs = groupResearch(docs0.filter((d) => d.base !== 'prior' && d.id !== IMPACT.DOC)) // (v1.36) prior:<이름> 은 「앞선 설계」에서 펼친다
-        if (!docs.length) { clear(panel).appendChild(el('p', { class: 'doc-msg', text: '시트 「문서」에 이 change 의 문서가 아직 없어요.' })); return }
-        clear(tabs)
-        docs.forEach((d) => tabs.appendChild(el('button', { type: 'button', class: 'tab', role: 'tab', 'data-doc': d.id, title: (DOC_KO[d.base] || d.id) + (d.base === 'research' ? ' — ' + d.cap : ''),
-          onclick: () => show(docs, d.id) }, docLabel(d))))
-        tabs.onkeydown = (e) => {
-          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-          const i = docs.findIndex((x) => x.id === S.docTab[c.key])
-          const j = (i + (e.key === 'ArrowRight' ? 1 : docs.length - 1)) % docs.length
-          show(docs, docs[j].id); tabs.children[j].focus()
-        }
-        const want = S.docTab[c.key]
-        show(docs, docs.some((d) => d.id === want) ? want : docs[0].id)
-      }, (err) => {
-        clear(panel).appendChild(el('p', { class: 'doc-msg bad' }, ['문서를 읽지 못했어요 — ' + ((err && err.message) || err) + ' ',
-          el('button', { type: 'button', class: 'btn sm', onclick: () => { clear(panel).appendChild(el('p', { class: 'doc-msg', text: '문서를 읽는 중…' })); go() } }, '다시 읽기')]))
-      })
-    }
-    go()
-    return box
+    if (!d.body.trim()) { panel.appendChild(el('p', { class: 'doc-msg', text: '빈 문서예요.' })); return }
+    docMd(panel, d.body)
+    if (d.base === 'spec') RULES.spec(panel, d.body, c, d.cap) // (v1.35) Spec Kit 꼴 · (v1.36) 요구사항이 온 곳
+  }
+  /* 보고서의 결론 첫머리 — 약속한 꼴만 읽는다(CONTRACT 「자세히 보기의 탭」): 첫 「## 」 앞의 「결론:」 · 「**결론**」 줄, 없으면 「## 결론」 절.
+     둘 다 없으면 첫 「## 」 앞의 글이고, 그 글이 짧으면 첫 절까지. 적힌 글을 그대로 옮긴다. */
+  const RE_LEAD_LINE = /^[\s>-]*(?:\*\*)?결론(?:\*\*|\s*[:：])/, RE_LEAD_HEAD = /^##\s+(?:\d+[.)]\s*)?결론(?![가-힣])/
+  function leadOf(body) {
+    const L = String(body || '').replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '').split('\n')
+    let fence = false
+    const heads = [] // 울타리(```) 밖의 「## 」 줄
+    L.forEach((l, i) => { if (RE_FENCE.test(l)) fence = !fence; else if (!fence && /^##\s/.test(l)) heads.push(i) })
+    const from = Math.max(0, L.findIndex((l) => /^#\s/.test(l)) + 1), at = (a, b) => L.slice(a, b).join('\n').trim()
+    const top = L.slice(from, heads.length ? heads[0] : L.length).findIndex((l) => RE_LEAD_LINE.test(l))
+    if (top >= 0) return at(from + top, heads[0])
+    const own = heads.findIndex((i) => RE_LEAD_HEAD.test(L[i]))
+    if (own >= 0) return at(heads[own] + 1, heads[own + 1])
+    const lead = at(from, heads[0])
+    return lead.length >= 160 || !heads.length ? lead : at(from, heads[1])
+  }
+  // 결과 탭의 두 자리를 문서로 채운다 — 보고서 결론 · 검수를 요청한 때
+  function fillLead(host, c, docs, again) {
+    host.querySelectorAll('[data-lead]').forEach((n) => {
+      const id = n.getAttribute('data-lead'), d = docs && (id ? docs.find((x) => x.id === id) : docs.find((x) => x.base === 'research' && x.report))
+      const text = d && leadOf(d.body)
+      n.hidden = !id && !d
+      if (n.hidden) return
+      add(clear(n), [text ? mdBox(text, 'md res-lead-t') : el('p', { class: 'faint small', text: docs ? '보고서 글이 아직 보드에 올라오지 않았어요.' : '보고서를 읽지 못했어요.' }),
+        d ? el('button', { type: 'button', class: 'btn sm', 'data-lead-open': d.id, onclick: () => toTab(n.closest('.detail'), d.id) }, '전체 보고서 보기')
+          : docs ? null : el('button', { type: 'button', class: 'btn sm', 'data-lead-again': '1', onclick: again }, '다시 읽기')])
+    })
+    const rec = docs && docs.find((x) => x.id === 'record'), m = rec && [...mdSection(rec.body, '검수 요청').matchAll(/^\s*-\s*검수 요청 · (.+?)\s*$/gm)].pop()
+    host.querySelectorAll('[data-res-asked]').forEach((n) => { n.hidden = !m; if (m) n.textContent = '검수 요청 ' + m[1] })
   }
 
   /* ── 마크다운(글은 모두 이스케이프 — 원 HTML 은 그대로 글자로 보인다) · Mermaid ── */
@@ -2464,6 +2710,12 @@
     const box = el('div', { class: 'appr-box', 'data-appr-box': c.key })
     fillAppr(box, c)
     return box
+  }
+  // 접힌 줄 — 문서마다 승인 · 거절 · 승인 전
+  function apprBrief(c) {
+    const by = (label, f) => { const l = APPR_DOCS.filter(f); return l.length ? label + ' ' + l.join(' · ') : '' }
+    const rej = (d) => !c.approvals[d] && !!(c.rejections && c.rejections[d])
+    return [by('승인', (d) => c.approvals[d]), by('거절', rej), by('승인 전', (d) => !c.approvals[d] && !rej(d) && hasDoc(c, d))].filter(Boolean).join(' · ') || '아직 문서 없음'
   }
   function apprLead(c) {
     const all = APPR_DOCS.every((d) => c.approvals[d])
@@ -3576,7 +3828,7 @@
     S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, findChange, titleOf, openDetail: (key) => openDetail(key, S.opener) })
   // (v1.38) 영향 수준 — 화면은 impact.js(도우미만 넘긴다). 그 파일을 아직 내주지 않는 곳(음성 앞단의 옛 판)에서는 보이지 않을 뿐 나머지는 그대로 된다
   const none = () => null
-  const IMPACT = (window.CB_IMPACT || (() => ({ DOC: 'impact-level', SORT: ['impact', '영향 큰 순'], parse: none, signal: none, ok: () => true, rank: () => 0, fill: () => { if (S.lvSort === 'impact') S.lvSort = 'changed' }, box: none, reason: none, confirmLine: none })))({
+  const IMPACT = (window.CB_IMPACT || (() => ({ DOC: 'impact-level', SORT: ['impact', '영향 큰 순'], parse: none, signal: none, mark: none, ok: () => true, rank: () => 0, fill: () => { if (S.lvSort === 'impact') S.lvSort = 'changed' }, box: none, reason: none, confirmLine: none })))({
     ROLES, eventsOf, evStatus, send, confirmBox, contractAtLeast, sendWhy, ended: (c) => stageOf(c.stage).end,
     S, $, el, clear, svgIcon, mdBox, feedback: feedbackAbout, fbWhy: (c) => (!canSend() || LOCAL && S.write === false ? '-' : sendWhy(ROLES, 'feedback')),
     findChange, openDetail: (key) => openDetail(key, S.opener), titleOf, loadDocs, waitsOf, waitersOf, pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n),
@@ -3588,9 +3840,16 @@
   const PROMPTS = window.CB_PROMPTS ? window.CB_PROMPTS({ el, add, clear, loadDocs }) : { parse: () => null, pill: () => null, box: () => null, owns: (d) => /^prompt/.test(d.id) }
   // (v1.43) 예상 시간 · 모델과 생각 깊이 · 화면 시안 — 화면은 effort.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
   const EFFORT = window.CB_EFFORT ? window.CB_EFFORT({ S, $, el, add, clear, parseTime, fmtFull, rel, svgEl, eventsOf, evStatus, sendWhy, send, contractAtLeast, findChange, openDetail, picRow, ended: (c) => stageOf(c.stage).end })
-    : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none, tick: none }
+    : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, brief: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none, tick: none }
   // (2026-12-29 image-carousel) 그림 크게 보기 — 화면은 pics.js. 그 파일을 아직 내주지 않는 곳에서는 그림이 예전처럼 새 탭으로 열린다
   const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pic: SRC && SRC.pic, me: () => (SRC && SRC.me ? SRC.me() : null), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
+  // (2026-12-30 dashboard-journal-panel) 저널 — 화면은 journal.js. 그 파일을 아직 내주지 않는 곳에서는 패널이 없을 뿐 나머지는 그대로 된다
+  // (v1.47 journal-votes-opinions) 반응 · 의견 · 누가 공식 피드백을 보내는지 — 화면은 talk.js. 그 파일을 아직 내주지 않는 곳에서는 예전처럼 역할이 있으면 피드백을 보낸다
+  const TALK = window.CB_TALK ? window.CB_TALK({ S, el, add, clear, svgIcon, str, parseTime, rel, fmtFull, SRC, local: LOCAL, myRoles, whoName, findChange, ended: (c) => stageOf(c.stage).end, eventsOf, evStatus, showAsk: (id) => showAsk(id), sendWhy,
+    canFeedback: () => canSend() && S.write !== false && can(ROLES), confirmBox, send, sendQ, contractAtLeast }) : null
+  const JOURNAL = window.CB_JOURNAL ? window.CB_JOURNAL({ foot: TALK && TALK.foot, footOn: () => !!(S.talk && S.talk.on), S, el, add, clear, svgIcon, str, cut, firstLine: (t) => firstLine(t), parseTime, rel, fmtFull, fileId: pgFileId, picSrc, pgView, ytThumb, resOpener, findChange, local: LOCAL, ASK_WAIT,
+    askKeys: (a) => askKeys(a), askOpen: (a) => askOpen(a), answerSum: (a) => answerSum(a), mockPics: (a) => EFFORT.mockPics ? EFFORT.mockPics(a) : [],
+    visible, filterOn: () => !!(S.only || S.repo || S.q || S.requester || S.type || S.level), busy: () => !!S.open || NR.open, openDetail, showAsk, showQa: (id) => showQa(id), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -3608,7 +3867,7 @@
     if (!/^A-\d{4}-\d{2,3}$/.test(id)) return null
     return { id, at: parseTime(g['올린 때']), from: str(g['올린 쪽']), change: str(g.change), kind: str(g['종류']) || '기타', title: str(g['제목']) || id,
       body: multi(g['내용']), answer: str(g['답']) || ASK_WAIT, answeredAt: parseTime(g['답한 때']), by: str(g['답한 사람']), text: multi(g['답 글']),
-      handled: str(g['처리']), result: multi(g['처리 결과']), handledAt: parseTime(g['처리한 때']), role: ROLE_BY_KO[str(g['답할 역할'])] || 'po', q: parseAskData(g['물음 자료']) }
+      handled: str(g['처리']), result: multi(g['처리 결과']), handledAt: parseTime(g['처리한 때']), role: ROLE_BY_KO[str(g['답할 역할'])] || 'po', q: parseAskData(g['물음 자료']), secret: /"private":true/.test(str(g['물음 자료'])) } // secret = 저널에 싣지 않는 물음(ask.py new --private)
   }
   function normQa(g) {
     const id = str(g['번호'])
@@ -3642,6 +3901,7 @@
     S.qSig = sig
     renderQueues()
     notifyQueues()
+    if (JOURNAL) JOURNAL.refresh()
   }
   function pollQueues() {
     if (S.preview || !SRC || !SRC.readQueues || !S.readOk || !S.queuesOn || S.loading || S.qLoading) return
@@ -3721,6 +3981,7 @@
     renderAsks()
     renderQa()
     document.querySelectorAll('.ask-box[data-ask-box]').forEach(fillAskBox)
+    refreshBriefs()
     document.querySelectorAll('.cq-box[data-cq-box]').forEach(fillCq) // (v1.25) change 카드의 질문 · 답
     refreshAskBells() // (2026-12-20) 카드 · 목록 행의 종 표시
     syncTasks() // 단순 작업 카드(보드 · 목록 · 열어 둔 자세히)
@@ -3854,11 +4115,14 @@
   const HARD_KIND_KO = ['push', '병합', '배포', '운영 SQL', '지우기'] // 수집기 questions.HARD_KINDS 와 같은 종류
   const AUTO_NO = { hard: '되돌리기 어려운 일이라 저절로 진행하지 않아요 — 답을 기다려요.', kind: '이 종류의 물음은 저절로 진행하지 않아요 — 답을 기다려요.', none: '추천안이 없어 저절로 진행하지 않아요 — 답을 기다려요.',
     unmarked: '되돌릴 수 있다는 표시가 없어 저절로 진행하지 않아요 — 답을 기다려요.', off: '저절로 진행하기가 꺼져 있어요 — 답을 기다려요.', paused: '작업이 멈춰 있는 동안에는(검토 단계 · 보류 · 앞 작업을 기다림) 저절로 진행하는 시계도 멈춰요.',
+    opinion: '승인하기 전에는 아무것도 바뀌지 않아요 — 답이 없으면 그대로 기다려요.',
     old: '손으로 올린 요청이라 저절로 진행하지 않아요 — 답을 기다려요.' }
   function parseAskData(v) {
     let d = null
     try { d = v ? JSON.parse(v) : null } catch (e) { return null }
-    if (!d || typeof d !== 'object') return null
+    const said = d && typeof d === 'object' && TALK ? TALK.askData(d) : null // (v1.47) 의견에서 온 승인 요청 — 저절로 진행하지 않는다
+    if (said && said.length) return { choices: [], rec: null, picks: null, effect: '', hard: false, touches: [], doc: null, due: NaN, autoNo: 'opinion', wait: null, auto: null, changed: [], opinions: said }
+    if (!d || typeof d !== 'object' || !('choices' in d || d.v !== 1 || !d.private)) return null
     const choices = (Array.isArray(d.choices) ? d.choices : []).map((c) => ({ q: str(c && c.q), options: (Array.isArray(c && c.options) ? c.options : []).map((o) => ({ name: str(o.name), pros: str(o.pros), cons: str(o.cons), rec: !!o.recommended })) }))
     if (choices.some((c) => c.options.length < 2 || c.options.some((o) => !o.name))) return null
     const picks = (p) => (Array.isArray(p) && p.length === choices.length ? p.map((x) => int(x) || 0) : null)
@@ -3918,7 +4182,7 @@
       a.change && !inDetail ? el('p', { class: 'q-change' }, ['걸린 change',
         c ? el('button', { type: 'button', class: 'pill key on ttl', 'data-ask-change': a.change, title: a.change + ' — 눌러서 자세히 보기', onclick: (e) => openDetail(a.change, e.currentTarget) }, c.title || a.change)
           : el('span', { class: 'pill key', 'data-ask-change': a.change, title: '지금 보드에 없는 change', text: a.change })]) : null,
-      a.body ? askBody(a) : null,
+      a.q && a.q.opinions ? TALK.askBox(a.q.opinions) : a.body ? askBody(a) : null,
       EFFORT.askPics(a), // (v1.43) 화면 시안
       a.q && a.q.doc ? askDoc(a, c) : null,
       waiting ? null : auto ? autoBox(a, pend) : askAnswerBox(a),
@@ -3930,7 +4194,7 @@
     if (!a.q || !a.q.choices.length || a.body.length <= 200) return mdBox(a.body, 'md q-body')
     return el('details', { class: 'q-more', 'data-ask-body': '1' }, [el('summary', { text: '까닭 — ' + cut(firstLine(a.body).replace(/[*#`]/g, ''), 60) }), mdBox(a.body, 'md q-body')])
   }
-  // 설계 문서의 그 절 — 여기서 펼쳐 읽고, 전체 문서는 자세히의 「문서」로
+  // 설계 문서의 그 절 — 여기서 펼쳐 읽고, 전체 문서는 자세히의 그 문서 탭으로
   function askDoc(a, c) {
     const d = a.q.doc, m = /^specs\/([^/]+)\/spec\.md$/.exec(d.path)
     const id = m ? 'spec:' + m[1] : /^(proposal|design|tasks|record)\.md$/.test(d.path) ? d.path.slice(0, -3) : ''
@@ -3941,16 +4205,8 @@
     ])
   }
   function openDoc(c, id, opener) {
-    S.docTab[c.key] = id
-    if (S.open !== c.key || $('drawer').hidden) openDetail(c.key, opener)
-    let n = 0
-    const go = () => {
-      const t = document.querySelector('#drawer [data-doc="' + CSS.escape(id) + '"]')
-      if (!t) { if (++n < 40) setTimeout(go, 100); return }
-      t.click()
-      try { t.scrollIntoView({ block: 'start' }) } catch (e) { /* 없음 */ }
-    }
-    go()
+    if (S.open !== c.key || $('drawer').hidden) openDetail(c.key, opener, id)
+    toTab(document.querySelector('#drawer .detail'), id)
   }
   // 고른 것 — 정할 것마다 한 줄
   function pickList(a, picks) {
@@ -4086,6 +4342,9 @@
         box.appendChild(bar)
         box.appendChild(pickForm(a, null, bar))
       }
+    } else if (q && q.opinions) { // (v1.47) 의견 — 승인 아니면 거절
+      if (why) box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why }))
+      else box.appendChild(el('div', { class: 'q-acts' }, [b('approve', 'primary', '승인'), b('reject', 'danger-line', '거절')]))
     } else if (q && !isHardAsk(a)) { // 안 없이 온 물음 — 글로 답한다
       if (due) box.appendChild(due)
       if (why) box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why }))
@@ -4113,23 +4372,26 @@
   }
   function answerAct(a, dec) {
     if (askWhy(a)) return
+    const said = !!(a.q && a.q.opinions)
     const T = {
       approve: ['승인 — ', '승인 보내기', '덧붙일 말(선택)', '작업자가 이 일을 해도 된다고 답해요.'],
       reject: ['거절 — ', '거절 보내기', '까닭(선택 — 작업자에게 그대로 전해져요)', '작업자에게 하지 말라고 답해요.'],
+      ...(a.q && a.q.opinions ? { approve: ['승인 — ', '승인하고 보내기', '덧붙일 말(선택) — 의견 앞에 붙여 작업자에게 전해요', '의견 ' + a.q.opinions.length + '개를 공식 피드백으로 작업자에게 보내요.'],
+        reject: ['거절 — ', '거절 보내기', '까닭(필수) — 의견을 남긴 사람과 대시보드를 보는 사람에게 보여요', '작업은 바뀌지 않아요.'] } : null),
       comment: ['의견 — ', '의견 보내기', '의견', '승인 · 거절 대신 의견을 보내요 — 작업자가 읽고 고쳐서 다시 물어요.'],
     }[dec]
     // (v1.31) 되돌리기 어려운 일의 승인 — 누르기 전에 무엇이 일어나는지(적힌 효과, 없으면 요청 글)를 다시 보인다
     const hard = dec === 'approve' && isHardAsk(a), effect = hard && a.q ? a.q.effect : ''
-    confirmBox({ title: T[0] + a.title, ok: T[1], danger: dec === 'reject', input: T[2], required: dec === 'comment', need: '의견을 적어야 보낼 수 있어요.',
+    confirmBox({ title: T[0] + a.title, ok: T[1], danger: dec === 'reject', input: T[2], required: dec === 'comment' || said && dec === 'reject', need: said ? '까닭을 적어야 거절할 수 있어요.' : '의견을 적어야 보낼 수 있어요.',
       warn: effect ? '승인하면 — ' + effect : '', extra: hard && !effect && a.body ? el('div', { class: 'cf-effect', 'data-cf-effect': '1' }, [el('b', { class: 'small', text: '승인하면 일어나는 일' }), mdBox(a.body, 'md q-body')]) : null,
       body: [el('b', { text: a.id }), ' — ' + T[3] + ' ' + SHEET_ROW + '에 한 줄로 남고, 수집기가 1분 안에 작업자에게 전해요. 먼저 온 답 하나만 받아요.'] })
       .then((r) => {
         if (!r) return
         S.sendingDec[a.id] = dec
-        sendQ(a.id, 'answer', 'decision=' + dec + (r.text ? '\n' + r.text : ''), DEC_TOKEN[dec], hard)
+        sendQ(a.id, 'answer', 'decision=' + dec + (said && (dec === 'approve' || dec === 'reject') ? '\nseen=' + a.q.opinions.map((o) => o.id).join(',') : '') + (r.text ? '\n' + r.text : ''), DEC_TOKEN[dec], hard)
       })
   }
-  // (v1.31) 카드 · 목록 행 바로 아래 「답하기」 한 줄 — 누르면 자세히 맨 위의 답하기로
+  // (v1.31) 카드 · 목록 행 바로 아래 「답하기」 한 줄 — 누르면 자세히의 「답할 것」으로 곧바로
   function ansSlot(c) { const n = el('span', { class: 'ans-slot', 'data-ans-key': c.key }); fillAnsSlot(n, c); return n }
   function fillAnsSlot(n, c) {
     clear(n)
@@ -4141,9 +4403,10 @@
       el('span', { class: 'ans-in' }, [el('b', { text: '답하기' }), due ? ' · ' + (due <= Date.now() ? '곧' : hhmm(due) + ' 에') + ' 추천안으로' : null,
         ' — ' + (list.length > 1 ? '물음 ' + list.length + '개' : (k > 1 ? '정할 것 ' + k + '개 · ' : '') + a.title)])))
   }
-  function openAnswer(c, opener) {
-    openDetail(c.key, opener)
-    $('drawerBody').scrollTop = 0
+  const openAnswer = (c, opener) => openAt(c.key, opener, 'ask')
+  function openAt(key, opener, part) {
+    openDetail(key, opener)
+    toPart($('drawerBody').querySelector('.detail'), part, true)
   }
   // 계획 줄의 물음 — 답을 기다리면 「물을 것」, 답했으면 「답함 — … 이어서 진행」(승인 요청 번호로 잇는다)
   function askPlanAnswer(id) {
@@ -4260,10 +4523,10 @@
       n.classList.add('flash')
     }, 30)
   }
-  // 자세히 보기 안 — 그 change 에 걸린 승인 요청. (v1.31) 답 기다림은 맨 위(which=wait), 답한 것 · 저절로 정한 것은 아래(done)
+  // 자세히 보기 안 — 그 change 에 걸린 승인 요청. (v1.31) 답 기다림은 위쪽(which=wait — 단계 아래 띠가 가리킨다), 답한 것 · 저절로 정한 것은 접어서(done)
   function askBox(c, which) {
     const box = el('div', { class: 'ask-box ' + which, 'data-ask-box': c.key, 'data-ask-which': which, hidden: true }, [
-      secTitle(which === 'wait' ? '답할 것' : '승인 요청 · 정한 것'), el('ul', { class: 'q-list' })])
+      which === 'wait' ? secTitle('답할 것') : null, el('ul', { class: 'q-list' })])
     fillAskBox(box)
     return box
   }
@@ -4272,7 +4535,7 @@
     const mine = S.asks.filter(asksOf(key)).sort(newest)
     const list = mine.filter((a) => (wait ? askOpen(a) : a.answer !== ASK_WAIT)), hid = wait ? mine.filter(askHidden) : []
     box.hidden = !list.length && !hid.length
-    box.querySelector('.sec-title').hidden = !list.length
+    if (wait) box.querySelector('.sec-title').hidden = !list.length
     syncAsks(box.querySelector('.q-list'), list, true)
     const old = box.querySelector('.ask-held')
     if (old) old.remove()
@@ -4558,7 +4821,7 @@
       box.appendChild(el('div', { class: 'mk-req', 'data-mk-req': q.id }, [mdBox(q.text, 'md')]))
       if (s.st === 'preview' && s.ask) {
         box.appendChild(el('p', { class: 'mk-sub' }, ['미리 보기 승인 요청 ',
-          el('button', { type: 'button', class: 'pill key on', 'data-mk-ask': s.ask.id, onclick: () => { const n = document.querySelector('#drawer .q-card[data-ask="' + CSS.escape(s.ask.id) + '"]'); if (n) { try { n.scrollIntoView({ block: 'center' }) } catch (e) { /* 없음 */ } n.classList.add('flash') } else setSpace('asks', { focus: true }) } }, s.ask.id),
+          el('button', { type: 'button', class: 'pill key on', 'data-mk-ask': s.ask.id, onclick: () => { const n = document.querySelector('#drawer .q-card[data-ask="' + CSS.escape(s.ask.id) + '"]'); if (n) { reveal(n); try { n.scrollIntoView({ block: 'center' }) } catch (e) { /* 없음 */ } n.classList.add('flash') } else setSpace('asks', { focus: true }) } }, s.ask.id),
           ' — ' + s.ask.title]))
       }
       if ((s.st === 'done' || s.st === 'fail' || s.st === 'skip') && q.answer) {
@@ -4647,9 +4910,11 @@
 
   /* ── 서랍 ── */
   function findChange(key) { return S.changes.find((c) => c.key === key) || null }
-  function openDetail(key, opener) {
+  function openDetail(key, opener, tab) { // tab = 처음 열 탭(없으면 「결과」)
     const was = S.open
     S.open = key
+    S.docTab[key] = tab || ''
+    delete S.pop[key]
     S.opener = opener || null
     $('drawer').hidden = false
     document.body.style.overflow = 'hidden'
@@ -4678,7 +4943,9 @@
       if (m && findTask(m[2])) { S.open = m[2]; setUrl() }
     }
     const c = findChange(S.open)
-    const top = keep ? $('drawerBody').scrollTop : 0
+    const top = keep ? $('drawerBody').scrollTop : 0, kept = keep ? openDetails($('drawerBody')) : null
+    if (keep && c) $('drawerBody').querySelectorAll('.d-fold').forEach((n) => { if (n.open !== foldOpen(c, n.getAttribute('data-fold'))) setFold(n, n.open) }) // 찾기 · AI CTO 의 짚기가 편 칸도
+    else delete foldNow[S.open] // 새로 열면 기억한 대로
     const t = clear($('drawerTitle')), b = clear($('drawerBody'))
     document.querySelector('#drawer .drawer').setAttribute('data-flow-key', S.open)
     drawerFresh(null)
@@ -4710,10 +4977,21 @@
     }
     add(t, [c.title || c.name, el('span', { class: 'sub mono', text: c.key })])
     b.appendChild(detail(c))
+    reopen(b, kept)
     refreshFlow()
     holdScroll(b, top)
     S.drawerSig = sigOf(c)
   }
+  // 칸 안의 작은 접기(이전 버전 · 점수 이력 …)도 1분 읽기에 도로 접히지 않게 — 어느 칸의 몇째 접기인지로 잇는다
+  function detailsOf(root) {
+    const n = {}, out = {}
+    root.querySelectorAll('details:not(.d-fold)').forEach((d) => { const p = d.closest('[data-part]'), k = (p ? p.getAttribute('data-part') : '') + '/' + d.className; n[k] = (n[k] || 0) + 1; out[k + n[k]] = d })
+    return out
+  }
+  const openDetails = (root) => Object.fromEntries(Object.entries(detailsOf(root)).filter((x) => x[1].open))
+  const reopen = (root, kept) => { if (kept) Object.entries(detailsOf(root)).forEach(([k, n]) => { if (kept[k] && !n.open) n.open = true }) }
+  // 글을 쓰는 중이면 그 자리를 다시 그리지 않는다(커서가 사라진다 — 쓰던 글은 따로 남는다) — 서랍은 띠로만 알린다
+  const typing = (root) => { const a = document.activeElement; return !!a && root.contains(a) && a.matches('textarea, select, input:not([type=radio]):not([type=checkbox])') } // 고른 안은 다시 그려도 남는다
   // 다시 그린 뒤 문서 · 그림이 늦게 차면서 높이가 바뀌어도 읽던 자리로 — 사람이 스스로 움직이면 그만둔다(3초까지)
   function holdScroll(b, top) {
     b.scrollTop = top
@@ -6970,7 +7248,7 @@
     S.loading = true
     document.body.classList.add('is-loading')
     const done = () => { S.loading = false; document.body.classList.remove('is-loading') }
-    Promise.resolve().then(() => SRC.read()).then((raw) => { done(); onData(raw) }, (err) => { done(); onFail(err) })
+    Promise.resolve().then(() => SRC.read()).then((raw) => { done(); S.byData = true; try { onData(raw) } finally { S.byData = false } }, (err) => { done(); onFail(err) })
   }
   function onData(raw) {
     let m
@@ -6985,6 +7263,7 @@
     S.throughput = m.throughput || null // (v1.21) 처리 현황
     VALUES.apply(m.values) // (v1.32) 비즈니스 가치
     EFFORT.apply(m.effort, m.effortFit) // (v1.43)
+    const talkTurned = !!TALK && TALK.apply(m.talk) // (v1.47)
     S.lastRead = Date.now(); S.readOk = true
     showNoAccess(null) // (2026-12-19 V-1219-03) 권한을 받아 다시 읽혔으면 안내를 걷는다
     // 받은 사건: 시트에 보이게 된 내 줄은 지역 사본에서 뺀다(같은 key · 종류 · 누가 · 시각). 3분이 지나도 안 보이면 버린다
@@ -7013,15 +7292,16 @@
         else if (sigOf(c) === S.drawerSig) { /* 그대로 */ }
         // 방금 이 화면에서 누른 change(Accept 걸음 · 승인 결과를 지켜봄)이거나 맨 위를 보고 있으면 그 자리 그대로 다시 그림,
         // 아래를 읽는 중이면 다시 그리지 않고 띠로만(사용자 12-07 「읽고 있는 중에 리프레시가 벌어지면 스크롤이 자꾸 위로」)
-        else if (top < 24 || recentlyActed(c.key)) renderDrawer(true)
+        else if (!typing($('drawerBody')) && (top < 24 || recentlyActed(c.key))) renderDrawer(true)
         else drawerFresh('새 내용이 있어요(' + (colOf(c) || '') + ')')
       }
       S.evSig = evSig
       refreshEvents()
     } else {
-      renderFoot(); tick()
+      if (S.lvLate && S.view === 'list') render(); else { renderFoot(); tick() } // 글을 쓰느라 미룬 목록
       if (evSig !== S.evSig) { S.evSig = evSig; refreshEvents() }
     }
+    if (talkTurned && JOURNAL) JOURNAL.redraw()
     if (SRC.onData) SRC.onData(S)
     if (first && canSend() && SRC.access) {
       S.me = SRC.me && SRC.me()
@@ -7278,9 +7558,9 @@
   }
 
   // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
-  const VIEW = { render, applyView, colOf, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
+  const VIEW = { render, applyView, colOf, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reveal, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { ui: VIEW, pics: PICS, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { ui: VIEW, pics: PICS, journal: JOURNAL, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)
