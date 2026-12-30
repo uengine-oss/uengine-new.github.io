@@ -145,7 +145,7 @@
     const tableShort = (how, f) => (how ? '이어진 코드에 이름' : /\/e2e\/README\.md$/.test(f) ? '시험 안내에 적힘' : '스펙에 적힘')
     const tablesOf = (R, s) => ((R && R.tables[s.p]) || []).map(([t, how, f, l]) => ({ id: 't:' + t, lv: 'fact', w: how ? 0 : 1, why: [tableWhy(how, f, l)], short: tableShort(how, f) }))
 
-    /* 바뀐 범위 — 시작점은 change 나 파일 목록, 돌릴 시험은 고르는 도구(code-graph affected)의 결과만 쓴다. 여기서 범위를 셈하지 않는다 */
+    /* 바뀐 범위 — 시작점은 change 나 파일 목록, 돌릴 시험은 고르는 도구(affected-tests)의 결과만 쓴다. 여기서 범위를 셈하지 않는다 */
     M.scopeOf = async function (name, report) {
       let fail = null
       const c = x.changes.findIndex((y) => y[0] === name), [C, R] = await Promise.all([core(), rel().catch((e) => { fail = e; return null })])
@@ -165,8 +165,9 @@
     M.reqOf = reqOf
     return M
   }
-  /* 고른 시험의 파일 자리 — 도구는 자바 클래스 이름과 모듈로 말한다. 경로로 말하면 그대로 */
+  /* 고른 시험의 파일 자리 — 적혀 있으면 그대로. 없으면 자바 클래스 이름과 모듈로 찾고, 이름이 경로면 그것 */
   function testFile(t, changed) {
+    if (t.file) return t.file
     const p = (t.path || [])[0]
     if (p && (t.why === '바뀐 시험' || !changed.has(p))) return p
     return t.test.includes('/') ? t.test : (t.module ? t.module + '/' : '') + 'src/test/java/' + t.test.replace(/\./g, '/') + '.java'
@@ -178,11 +179,17 @@
     if (t[0] !== '{') return { changed: [...new Set(t.split('\n').map((l) => l.trim().replace(/^\.\//, '')).filter(Boolean))] }
     let j
     try { j = JSON.parse(t) } catch (e) { throw new Error('붙여 넣은 결과를 읽지 못했어요. 돌릴 시험을 고른 결과를 처음부터 끝까지 다시 붙여 넣어 주세요.') }
-    const str = (v) => typeof v === 'string'
-    if (!Array.isArray(j.changed) || !j.changed.every(str) || !Array.isArray(j.tests) || !j.tests.every((y) => y && str(y.test) && str(y.why))) throw new Error('돌릴 시험을 고른 결과가 아니에요. 바뀐 파일 목록과 고른 시험 목록이 모두 들어 있는 결과를 붙여 넣어 주세요.')
-    return tidy(j)
+    if (j.ok === false) throw new Error('붙여 넣은 결과에 돌릴 시험을 고르지 못했다고 나와 있어요.' + (j.error ? ' ' + j.error : ''))
+    if (j.format && j.format !== 'affected-tests/1') throw new Error('붙여 넣은 결과는 이 화면에서 읽을 수 없는 형식이에요. 바뀐 파일 경로를 한 줄에 하나씩 적으면 이어진 스펙을 볼 수 있어요.')
+    const str = (v) => typeof v === 'string', r = Array.isArray(j.changed) && Array.isArray(j.tests) && j.tests.every((y) => y && str(y.test) && str(y.why)) ? tidy(j) : null
+    if (!r || !r.changed.every(str)) throw new Error('돌릴 시험을 고른 결과가 아니에요. 바뀐 파일 목록과 고른 시험 목록이 모두 들어 있는 결과를 붙여 넣어 주세요.')
+    return r
   }
-  const tidy = (j) => { const l = (v) => (Array.isArray(v) ? v.filter((y) => y && typeof y === 'object') : []); return { changed: j.changed, tests: j.tests, all: +j.all || 0, selected: +j.selected || j.tests.length, widened: l(j.widened), unmatched: l(j.unmatched) } }
+  /* 도구의 답에서 그림이 쓰는 것만. 바뀐 파일은 { file } 이거나 경로, 다른 까닭은 { why } 이거나 글이다 */
+  const tidy = (j) => {
+    const l = (v) => (Array.isArray(v) ? v.filter((y) => y && typeof y === 'object') : []), at = (k) => (y) => (y && typeof y === 'object' ? y[k] : y)
+    return { changed: j.changed.map(at('file')), tests: j.tests.map((t) => ({ ...t, also: (Array.isArray(t.also) ? t.also : []).map(at('why')).filter(Boolean) })), all: +j.all || 0, selected: +j.selected || j.tests.length, widened: l(j.widened), unmatched: l(j.unmatched) }
+  }
 
   /* ───────── 그림 ───────── */
   window.CB_SPECGRAPH = function (h) {
