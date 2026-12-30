@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>펠리컨 자전거 — 로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code 튜토리얼</title>
+<meta name="description" content="펠리컨이 자전거를 타고 마른 길과 빙판을 달립니다. 조건을 하나씩만 바꿔 누가 버티는지 견주고, 설정 한 줄이 빠지면 빙판이 이름만 빙판이 되는 것을 확인합니다. 마지막으로 옆에서 미는 힘을 키워 어디서 넘어지는지 찾습니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/robotics-plugin/pelican.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="펠리컨 자전거 — 로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code 튜토리얼">
+<meta property="og:description" content="펠리컨이 자전거를 타고 마른 길과 빙판을 달립니다. 조건을 하나씩만 바꿔 누가 버티는지 견주고, 설정 한 줄이 빠지면 빙판이 이름만 빙판이 되는 것을 확인합니다. 마지막으로 옆에서 미는 힘을 키워 어디서 넘어지는지 찾습니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/robotics-plugin/pelican.html">
+<meta property="og:image" content="https://www.uengine.org/docs/robotics-plugin/img/pelican-after-push.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: MuJoCo, 제어기, 빙판, 충돌, 공 트랙, 스킬)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비: 플러그인과 실습 폴더</a></li>
+</ul>
+<div class="nav-part">실습 · 제어</div><ul>
+<li><a href="pole.html"><span class="n">02</span>막대 세우기</a></li>
+<li><a href="pelican.html" class="on" aria-current="page"><span class="n">03</span>펠리컨 자전거</a></li>
+</ul>
+<div class="nav-part">실습 · 로봇 팔</div><ul>
+<li><a href="soap.html"><span class="n">04</span>두 팔로 비누 담기</a></li>
+</ul>
+<div class="nav-part">실습 · 부품 설계</div><ul>
+<li><a href="ball-track.html"><span class="n">05</span>공 트랙</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">06</span>마무리: 결과를 믿기 전에</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">실습 · 제어<span class="chap">3</span></div>
+    <h1>펠리컨 자전거</h1>
+    <article>
+<blockquote>
+<p>펠리컨이 자전거를 타고 마른 길과 빙판을 달립니다. 조건을 하나씩만 바꿔 누가 버티는지 견주고, 설정 한 줄이 빠지면 빙판이 이름만 빙판이 되는 것을 확인합니다. 마지막으로 옆에서 미는 힘을 키워 어디서 넘어지는지 찾습니다.</p>
+</blockquote>
+<div class="video"><iframe src="https://www.youtube.com/embed/xAN4BkCWGmU" title="펠리컨 자전거 — 영상 2:07" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>results/03_pelican/</code>(영상 · 그림 · 숫자) · <code>my/pelican/compare.py</code>(빙판 설정 비교) · <code>my/pelican/push_limit.py</code>(버티는 한계 찾기)</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>「자전거를 타는 펠리컨」은 AI의 그림 실력을 재는 문제로 유명합니다. 여기서는 그림이 아니라 <strong>물리</strong>를 봅니다. 이 자전거에는 모터가 없습니다. 펠리컨이 다리로 페달을 밟아 나아가고, 날개로 손잡이를 돌려 균형을 잡습니다.</p>
+<p>세 마리가 나란히 3 m/s로 달리고, 3초가 되면 0.2초 동안 옆에서 20 N으로 밉니다. 2 kg짜리 물건을 드는 정도의 힘입니다. 세 마리는 <strong>한 가지씩만</strong> 다릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>경우</th>
+<th>바닥 마찰</th>
+<th>균형 제어</th>
+<th>무엇을 알 수 있나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>마른 길 · 제어 켬</td>
+<td>1.0</td>
+<td>켬</td>
+<td>견줄 기준</td>
+</tr>
+<tr>
+<td>빙판 · 제어 켬</td>
+<td><strong>0.05</strong></td>
+<td>켬</td>
+<td>바닥이 미끄러우면 같은 제어기가 통하는가</td>
+</tr>
+<tr>
+<td>마른 길 · 제어 끔</td>
+<td>1.0</td>
+<td><strong>끔</strong></td>
+<td>버틴 것이 정말 제어기 덕분인가</td>
+</tr>
+</tbody>
+</table>
+<p>세 번째 경우가 없으면 자전거가 저절로 버틴 것인지, 제어기가 세운 것인지 알 수 없습니다.</p>
+<h2 id="따라-하기-①-세-마리-견주기">따라 하기 ① 세 마리 견주기<a class="anchor" href="#따라-하기-①-세-마리-견주기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>시작 파일의 코드를 돌리고, 영상까지 확인하게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>labs/03_pelican/run.py 를 돌려 줘. 마른 길, 빙판, 균형 제어를 끈 마른 길 가운데 누가 10초를 버티는지 표로 보여 줘. 그리고 영상에서 옆으로 민 직후와 5초 장면을 그림으로 뽑아 직접 보고, 숫자와 맞는지 확인해 줘.
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>경우</th>
+<th>10초</th>
+<th>넘어진 시각</th>
+<th>간 거리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>마른 길 · 제어 켬</td>
+<td>버팀</td>
+<td>–</td>
+<td>29.5 m</td>
+</tr>
+<tr>
+<td>빙판 · 제어 켬</td>
+<td>넘어짐</td>
+<td>3.64초</td>
+<td>20.4 m</td>
+</tr>
+<tr>
+<td>마른 길 · 제어 끔</td>
+<td>넘어짐</td>
+<td>4.80초</td>
+<td>11.7 m</td>
+</tr>
+</tbody>
+</table>
+<figure><a href="img/pelican-after-push.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="4.6초 장면. 빙판의 펠리컨은 이미 넘어졌고, 제어를 끈 펠리컨은 39도 기울었습니다. 「달리는 중」이라는 글자는 아직 45도를 넘지 않았다는 뜻일 뿐입니다" src="img/pelican-after-push.webp" loading="lazy" decoding="async"></a><figcaption>4.6초 장면. 빙판의 펠리컨은 이미 넘어졌고, 제어를 끈 펠리컨은 39도 기울었습니다. 「달리는 중」이라는 글자는 아직 45도를 넘지 않았다는 뜻일 뿐입니다</figcaption></figure>
+</li>
+<li>
+<p><strong>Claude가 덧붙인 말을 읽습니다.</strong> 표만 보면 두 마리 모두 「밀려서 넘어졌다」고 쓰기 쉽습니다. Claude는 기록을 더 살펴보고 원인이 서로 다르다고 알려 주었습니다.</p>
+<ul>
+<li><strong>빙판</strong> — 밀지 않으면 10초를 버팁니다. 10 N의 힘으로만 밀어도 넘어집니다. 미는 힘 때문에 넘어진 것이 맞습니다.</li>
+<li><strong>제어 끔</strong> — 밀기 전인 3.0초에 이미 11도 기울었고 옆으로 1.36 m 벗어나 있었습니다. 밀지 않아도 4.04초에 넘어집니다. <strong>밀려서 넘어진 것이 아닙니다.</strong></li>
+</ul>
+</li>
+</ol>
+<p>프롬프트에서 장면을 그림으로 뽑아 직접 보라고 한 까닭도 있습니다. 이 예제를 처음 만들 때는 제어를 끈 펠리컨이 옆의 빙판까지 밀려가 다른 펠리컨과 겹쳐 보였고, 화면 위쪽 이름표의 순서가 자전거의 순서와 반대였습니다. 숫자는 모두 맞았으므로 숫자만 봐서는 이런 문제를 찾을 수 없었습니다.</p>
+<h2 id="따라-하기-②-이름만-빙판">따라 하기 ② 이름만 빙판<a class="anchor" href="#따라-하기-②-이름만-빙판" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>빙판을 만드는 설정을 하나 빼 봅니다.</strong></p>
+<div class="hl"><pre><span></span><code>빙판은 코드에서 어떻게 만들었어? priority 설정을 빼면 어떻게 되는지 궁금해. 원래 코드는 고치지 말고 my/pelican 에 사본을 만들어서, 빙판 줄만 priority 를 뺀 것과 그대로 둔 것을 견줘 줘.
+</code></pre></div>
+
+<p>빙판을 만드는 코드는 이 부분입니다.</p>
+<div class="hl"><pre><span></span><code><span class="n">friction</span><span class="o">=</span><span class="p">[</span><span class="n">mu</span><span class="p">,</span> <span class="mf">.005</span><span class="p">,</span> <span class="mf">.0001</span><span class="p">],</span> <span class="n">priority</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+<span class="n">contype</span><span class="o">=</span><span class="n">bit</span><span class="p">,</span> <span class="n">conaffinity</span><span class="o">=</span><span class="n">bit</span><span class="p">,</span> <span class="n">material</span><span class="o">=</span><span class="s2">&quot;ice&quot;</span> <span class="k">if</span> <span class="n">mu</span> <span class="o">&lt;</span> <span class="mf">.3</span> <span class="k">else</span> <span class="s2">&quot;road&quot;</span>
+</code></pre></div>
+
+<p><code>mu</code>가 미끄럼 마찰입니다. 빙판은 0.05, 마른 길은 1.0입니다. <code>material</code>은 파랗게 보이게 할 뿐 미끄러움과는 상관없습니다. 함정은 <code>priority</code>입니다. MuJoCo는 맞닿은 두 물체의 <code>priority</code>가 같으면 <strong>두 마찰 가운데 큰 값</strong>을 씁니다. 바퀴의 마찰이 1.0이므로 바닥만 0.05로 낮춰서는 아무 일도 일어나지 않습니다. 바닥의 <code>priority</code>를 높여야 바닥의 마찰 값이 쓰입니다.</p>
+</li>
+<li>
+<p><strong>결과를 봅니다.</strong></p>
+<table>
+<thead>
+<tr>
+<th>미는 힘</th>
+<th><code>priority</code> 있음(실제 마찰 0.05)</th>
+<th><code>priority</code> 뺌(실제 마찰 1.0)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 N</td>
+<td>버팀</td>
+<td>버팀</td>
+</tr>
+<tr>
+<td>10 N</td>
+<td>4.48초에 넘어짐</td>
+<td>버팀</td>
+</tr>
+<tr>
+<td>20 N</td>
+<td>3.64초에 넘어짐</td>
+<td>버팀</td>
+</tr>
+<tr>
+<td>30 N</td>
+<td>3.54초에 넘어짐</td>
+<td>버팀</td>
+</tr>
+<tr>
+<td>40 N</td>
+<td>3.49초에 넘어짐</td>
+<td>버팀</td>
+</tr>
+<tr>
+<td>60 N</td>
+<td>3.44초에 넘어짐</td>
+<td>버팀</td>
+</tr>
+</tbody>
+</table>
+<p><code>priority</code>를 뺀 빙판은 기울기, 옆으로 벗어난 거리, 속력의 기록이 <strong>마른 길과 똑같았습니다</strong>. 그런데 화면은 여전히 파란 빙판이고 이름표도 「빙판」입니다. 오류도 경고도 나오지 않습니다. 이 상태로 시험했다면 「빙판에서 60 N으로 밀어도 버틴다」고 보고했을 것입니다.</p>
+</li>
+</ol>
+<p>Claude는 코드에 적힌 값이 아니라 <strong>바퀴와 바닥이 닿았을 때 실제로 쓰인 마찰</strong>을 읽어 0.05와 1.0을 확인했습니다. 조건을 바꾸는 시험에서는 설정한 값보다 실제로 적용된 값을 봐야 합니다. 이 함정은 1장에서 연결한 <code>printable-cad-to-mujoco</code> 스킬의 설명서에도 적혀 있습니다. 플러그인의 쓸모는 이런 데 있습니다.</p>
+<h2 id="따라-하기-③-어디까지-버틸까">따라 하기 ③ 어디까지 버틸까<a class="anchor" href="#따라-하기-③-어디까지-버틸까" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>힘을 키워 어느 정도에서 처음 넘어지는지 찾습니다.</strong></p>
+<div class="hl"><pre><span></span><code>마른 길에서 균형 제어를 켠 펠리컨은 어디까지 버틸까? my/pelican 사본으로 옆에서 미는 힘을 60 N 부터 200 N 까지 20 N 씩 올려 보고, 처음 넘어지는 힘을 찾아 줘.
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>미는 힘</th>
+<th>결과</th>
+<th>최대 기울기</th>
+<th>옆으로 가장 많이 벗어난 거리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>60 N</td>
+<td>버팀</td>
+<td>11.2도</td>
+<td>1.48 m</td>
+</tr>
+<tr>
+<td>100 N</td>
+<td>버팀</td>
+<td>12.3도</td>
+<td>3.39 m</td>
+</tr>
+<tr>
+<td>140 N</td>
+<td>버팀</td>
+<td>21.2도</td>
+<td>7.28 m</td>
+</tr>
+<tr>
+<td>160 N</td>
+<td>버팀</td>
+<td>25.3도</td>
+<td><strong>9.62 m</strong></td>
+</tr>
+<tr>
+<td>180 N</td>
+<td>3.91초에 넘어짐</td>
+<td>84.9도</td>
+<td>2.57 m</td>
+</tr>
+<tr>
+<td>200 N</td>
+<td>3.44초에 넘어짐</td>
+<td>81.7도</td>
+<td>2.05 m</td>
+</tr>
+</tbody>
+</table>
+<p>답은 180 N입니다. 그러나 Claude는 160 N에서 옆으로 9.62 m나 밀려난 것을 보고 두 가지를 더 확인했습니다.</p>
+</li>
+<li>
+<p><strong>「버팀」의 뜻을 다시 봅니다.</strong></p>
+<ul>
+<li><strong>경계가 깔끔하지 않습니다.</strong> 간격을 2 N으로 좁히니 172, 174, 176 N에서 넘어지고, 178 N에서는 다시 버티고, 180 N에서 넘어졌습니다. 넘어지는 경계를 숫자 하나로 말하기 어렵습니다.</li>
+<li><strong>넘어지지 않았을 뿐 길에서 벗어났습니다.</strong> 그려진 길은 가운데에서 0.85 m까지입니다. 가장 약하게 민 60 N에서도 1.48 m 벗어났습니다. 시뮬레이션의 바닥은 끝없이 이어져 풀밭에서도 같은 마찰로 달립니다. 길 폭을 조건에 넣으면 이 표에 나온 모든 힘에서 실패한 셈입니다.</li>
+</ul>
+</li>
+</ol>
+<p>2장에서는 시간을 늘리자 실패가 드러났습니다. 여기서는 <strong>무엇을 실패로 볼지</strong>를 바꾸자 실패가 드러났습니다.</p>
+<div class="admonition note">
+<p class="admonition-title">버티기만 하고 휘청거린 첫 제어기</p>
+<p>이 예제를 처음 만들었을 때 제어기는 넘어지지 않았지만 계속 휘청거렸습니다. 15~20초 구간의 최대 기울기가 17.6도였습니다. 게인을 고치자 0.2도로 줄었습니다. 두 값을 비교한 결과는 <code>results/03_pelican/result.json</code>에 함께 남습니다.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">원래 예시와 다른 점</p>
+<p>플러그인 README의 예시에는 한 날개로 조종하기, 바람, 길의 요철이 더 있습니다. 이 교재에서는 뺐습니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong><code>priority</code>를 빼도 빙판에서 넘어짐</strong> — 마른 길 줄을 바꿨거나 바퀴의 마찰까지 낮춘 것입니다. 「접촉에서 실제로 쓰인 마찰을 읽어서 보여 줘」라고 말합니다.</li>
+<li><strong>영상에서 누가 누구인지 헷갈림</strong> — 카메라가 비스듬히 봅니다. 파란 길이 빙판이고, 멀리 있는 어두운 길이 제어를 끈 쪽입니다.</li>
+<li>더 많은 항목은 <a href="troubleshooting.html">문제 해결</a>에 있습니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>마찰을 0.05로 적었는데도 빙판이 미끄럽지 않았던 까닭은 무엇인가요?</summary>
+<p>MuJoCo가 맞닿은 두 물체의 마찰 가운데 큰 값을 쓰기 때문입니다. 바퀴의 마찰이 1.0이어서 바닥의 마찰을 아무리 낮춰도 1.0이 쓰입니다. 바닥의 <code>priority</code>를 높이면 바닥의 마찰 값이 쓰입니다.</p>
+</details>
+<details class="answer">
+<summary>제어를 끈 펠리컨을 두고 「옆에서 밀어 넘어졌다」고 쓰면 왜 틀리나요?</summary>
+<p>밀지 않아도 4.04초에 넘어지기 때문입니다. 밀지 않은 경우도 함께 돌려 봐야 원인을 구분할 수 있습니다.</p>
+</details>
+<details class="answer">
+<summary>160 N에서 버틴 것을 성공으로 볼 수 있나요?</summary>
+<p>무엇을 성공으로 볼지에 달렸습니다. 넘어지지 않는 것이 기준이면 성공이고, 길 안에 머무는 것이 기준이면 실패입니다. 기준은 시험을 돌리기 전에 정해 프롬프트에 적는 편이 좋습니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="pole.html"><span>이전</span>막대 세우기</a><a class="next" href="soap.html"><span>다음</span>두 팔로 비누 담기</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 30일 Claude Code 2.1.358(Sonnet 5.6)에 말로만 요청해 맥(Apple Silicon)에서 Python 3.12, MuJoCo 4.2.0과 구글 딥마인드 로봇 플러그인(커밋 d4a1de7)으로 실제로 실행해 얻은 결과입니다. 모두 시뮬레이션 결과이며 실제 로봇의 성능이나 안전을 뜻하지 않습니다. 모델이 쓰는 문장과 새로 만드는 코드는 실행할 때마다 달라질 수 있습니다. 유엔진의 독립 교육 자료로, 구글과 제휴하거나 구글의 승인을 받은 자료가 아닙니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-세-마리-견주기">따라 하기 ① 세 마리 견주기</a></li><li><a href="#따라-하기-②-이름만-빙판">따라 하기 ② 이름만 빙판</a></li><li><a href="#따라-하기-③-어디까지-버틸까">따라 하기 ③ 어디까지 버틸까</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
