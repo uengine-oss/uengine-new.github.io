@@ -3842,7 +3842,7 @@
   const EFFORT = window.CB_EFFORT ? window.CB_EFFORT({ S, $, el, add, clear, parseTime, fmtFull, rel, svgEl, eventsOf, evStatus, sendWhy, send, contractAtLeast, findChange, openDetail, picRow, ended: (c) => stageOf(c.stage).end })
     : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, brief: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none, tick: none }
   // (2026-12-29 image-carousel) 그림 크게 보기 — 화면은 pics.js. 그 파일을 아직 내주지 않는 곳에서는 그림이 예전처럼 새 탭으로 열린다
-  const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pic: SRC && SRC.pic, me: () => (SRC && SRC.me ? SRC.me() : null), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
+  const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pic: SRC && SRC.pic, shown: SRC && SRC.onPicture, me: () => (SRC && SRC.me ? SRC.me() : null), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
   // (2026-12-30 dashboard-journal-panel) 저널 — 화면은 journal.js. 그 파일을 아직 내주지 않는 곳에서는 패널이 없을 뿐 나머지는 그대로 된다
   // (v1.47 journal-votes-opinions) 반응 · 의견 · 누가 공식 피드백을 보내는지 — 화면은 talk.js. 그 파일을 아직 내주지 않는 곳에서는 예전처럼 역할이 있으면 피드백을 보낸다
   const TALK = window.CB_TALK ? window.CB_TALK({ S, el, add, clear, svgIcon, str, parseTime, rel, fmtFull, SRC, local: LOCAL, myRoles, whoName, findChange, ended: (c) => stageOf(c.stage).end, eventsOf, evStatus, showAsk: (id) => showAsk(id), sendWhy,

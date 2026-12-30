@@ -7,6 +7,9 @@
 //
 // 드라이브가 그림을 주지 않으면(이 브라우저의 구글 로그인이 실려 가지 않음) 대시보드 로그인으로 받은 작은 미리보기로 바꾼다. 화면의 어느 <img> 든
 // 주소가 드라이브의 작은 그림이면 된다 — 부르는 쪽이 할 일은 없고, 그것도 없을 때만 그 <img> 의 onerror 가 불린다.
+//
+// (aicto-sees-open-picture) AI CTO 안에서는 무엇을 띄우고 · 넘기고 · 닫았는지 h.shown 으로 알리고, 받은 답(AI CTO 가 이 그림을 보는지)을 머리 아래 한 줄(see)로 보인다.
+// 앞단은 화면에 표시된 그림이 없어도 목록으로 열고(openList) 넘길(go) 수 있다.
 window.CB_PICS = function (h) {
   'use strict'
   const { el, clear, svgIcon } = h
@@ -50,7 +53,7 @@ window.CB_PICS = function (h) {
     img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => done('ok')) // 다 푼 뒤에 바꿔 깜빡이지 않게
     img.onerror = () => {
       const id = !x.blob && h.pic && navigator.onLine && driveId(url)
-      if (!id) { done('bad'); return }
+      if (!id || (h.local && !at)) { done('bad'); return } // AI CTO 는 창을 연 뒤에만 원본을 찾는다 — 화면에 보이기만 한 그림마다 받아 오지 않게
       h.pic(id, true).then((r) => { if (r.blob) img.src = x.blob = URL.createObjectURL(r.blob); else { whys.set(id, r.why); done('bad') } }) // 이미 허락한 드라이브 권한이 있으면 원본
     }
     img.src = url
@@ -79,6 +82,7 @@ window.CB_PICS = function (h) {
   function ensure() {
     if (dlg) return
     const nav = (d, label, path) => el('button', { type: 'button', class: 'pv-nav pv-' + d, 'data-pv': d, 'aria-label': label, title: label, onclick: () => step(d === 'next' ? 1 : -1) }, [svgIcon(path)])
+    N.see = el('p', { class: 'pv-see', role: 'status', hidden: true })
     N.count = el('b', { class: 'pv-count num' }); N.name = el('span', { class: 'pv-name' })
     N.live = el('p', { class: 'pv-live', role: 'status' })
     N.src = el('a', { class: 'pv-btn', target: '_blank', rel: 'noopener noreferrer', 'data-pv': 'source' })
@@ -89,7 +93,7 @@ window.CB_PICS = function (h) {
     N.stage = el('div', { class: 'pv-stage' }, [N.pic, N.prev, N.next, N.note])
     N.strip = el('div', { class: 'pv-strip', role: 'group', 'aria-label': '그림 고르기' })
     dlg = el('dialog', { id: 'picView', class: 'pv', 'aria-label': '그림 크게 보기' }, [
-      el('div', { class: 'pv-head' }, [el('p', { class: 'pv-title' }, [N.count, N.name]), el('div', { class: 'pv-acts' }, [N.folder, N.src]), N.close]), N.stage, N.strip, N.live])
+      el('div', { class: 'pv-head' }, [el('p', { class: 'pv-title' }, [N.count, N.name]), el('div', { class: 'pv-acts' }, [N.folder, N.src]), N.close, N.see]), N.stage, N.strip, N.live])
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); close() })
     dlg.addEventListener('close', () => { if (!dlg.open) closed(false) }) // 브라우저가 스스로 닫은 때 — 이 알림은 늦게 오므로, 그새 다시 연 보기는 건드리지 않는다
     dlg.addEventListener('wheel', (e) => { if (!e.ctrlKey && !N.strip.contains(e.target)) e.preventDefault() }, { passive: false }) // 뒤 화면이 굴러가지 않게
@@ -107,9 +111,17 @@ window.CB_PICS = function (h) {
     e.stopPropagation()
   }
   function open(a) {
-    ensure()
     const items = groupOf(a), key = itemOf(a).key, box = a.closest('[data-pics]')
-    at = { items, i: 0, opener: a, key, box: box ? box.getAttribute('data-pics') : null }
+    begin(items, Math.max(0, items.findIndex((i) => i.key === key)), a, key, box ? box.getAttribute('data-pics') : null)
+  }
+  // 말로 띄운 그림 — 화면에 그 그림 줄이 없어도 연다. rows = [{ id, name }] (드라이브 파일)
+  function openList(rows, i, req) {
+    const items = rows.map((r) => ({ key: r.id, name: r.name || '그림', big: h.picSrc(r.id, FULL), small: saved.get(r.id) || '', view: 'https://drive.google.com/file/d/' + encodeURIComponent(r.id) + '/view', drive: true, folder: '' }))
+    if (items[i]) begin(items, i, document.activeElement || document.body, items[i].key, null, req)
+  }
+  function begin(items, first, a, key, box, req) {
+    ensure()
+    at = { items, i: 0, opener: a, key, box }
     const one = items.length < 2
     dlg.classList.toggle('is-one', one)
     clear(N.strip)
@@ -119,7 +131,7 @@ window.CB_PICS = function (h) {
       N.strip.appendChild(it.tab)
     })
     if (!dlg.open) { h.pushLayer('pics', () => close(true)); dlg.showModal(); document.addEventListener('keydown', keys, true) }
-    show(Math.max(0, items.findIndex((i) => i.key === key)))
+    show(first, req)
     ;(one ? N.close : N.next).focus({ preventScroll: true })
   }
   function close(fromBack) { if (dlg && dlg.open) { dlg.close(); closed(fromBack === true) } }
@@ -127,19 +139,21 @@ window.CB_PICS = function (h) {
     if (!at) return
     const { opener, key, box } = at
     at = null
+    if (h.shown) h.shown(null)
     document.removeEventListener('keydown', keys, true)
     clear(N.pic); clear(N.strip)
     if (!back) h.popLayer('pics')
     // 보는 동안 뒤 화면이 1분 읽기로 다시 그려졌으면 같은 묶음의 같은 그림으로
-    const again = opener.isConnected ? opener : [...document.querySelectorAll(PIC)].find((n) => n.getClientRects().length && itemOf(n).key === key && (box === null || (n.closest('[data-pics]') || { getAttribute() {} }).getAttribute('data-pics') === box))
+    const again = opener.isConnected && opener !== document.body ? opener : [...document.querySelectorAll(PIC)].find((n) => n.getClientRects().length && itemOf(n).key === key && (box === null || (n.closest('[data-pics]') || { getAttribute() {} }).getAttribute('data-pics') === box))
     if (again) again.focus({ preventScroll: true })
   }
   const step = (d) => { const n = at.items.length; if (n > 1) show((at.i + d + n) % n) } // 끝에서 다음은 처음으로 — 위 칸(탭)을 ← → 로 옮길 때와 같게
   function face(it, src) { if (!it.tab.querySelector('img')) it.tab.appendChild(el('img', { src, alt: '', draggable: 'false', referrerpolicy: 'no-referrer' })) }
 
-  function show(i) {
+  function show(i, req) {
     const { items } = at, it = items[i]
     at.i = i
+    see(null)
     N.count.textContent = items.length > 1 ? (i + 1) + ' / ' + items.length : ''
     N.name.textContent = N.name.title = it.name
     N.live.textContent = (items.length > 1 ? items.length + '장 중 ' + (i + 1) + '번째, ' : '') + it.name
@@ -153,8 +167,16 @@ window.CB_PICS = function (h) {
     const t = it.tab, s = N.strip
     s.scrollLeft = t.offsetLeft - (s.clientWidth - t.offsetWidth) / 2
     draw(it, load(it.big))
+    if (h.shown) h.shown({ id: it.drive ? it.key : '', name: it.name, i, n: items.length, req: req || '' })
     warm(near(items, i))
-    items.forEach((x) => { const g = held.get(x.big); if (!x.tab.querySelector('img')) { if (g && g.state === 'ok') face(x, x.big); else if (g) g.subs.add((y) => { if (y.state === 'ok') face(x, x.big) }) } })
+    items.forEach((x) => { const g = held.get(x.big); if (!x.tab.querySelector('img')) { if (g && g.state === 'ok') face(x, g.blob || x.big); else if (g) g.subs.add((y) => { if (y.state === 'ok') face(x, y.blob || x.big) }) } })
+  }
+  // AI CTO 가 이 그림을 보는지 — 앞단이 알려 준 말만 그대로 보인다(st = { state, text })
+  function see(st) {
+    if (!N.see) return
+    N.see.hidden = !(st && st.text)
+    N.see.textContent = (st && st.text) || ''
+    N.see.setAttribute('data-see', (st && st.state) || 'none')
   }
   function draw(it, x) {
     const put = (state, img) => {
@@ -252,5 +274,5 @@ window.CB_PICS = function (h) {
   for (const ev of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(ev, (e) => { if (!at) ready(picOf(e)) }, { passive: true })
   // 그림 줄(data-warm)이 화면에 나와 작은 그림이 다 오면 큰 그림을 이어 받는다 — 누를 때는 이미 와 있게
   document.addEventListener('load', (e) => { const a = e.target.tagName === 'IMG' && e.target.closest('[data-warm]') && picOf(e); if (a && !saving()) { const u = itemOf(a).big; warm(queue.concat(u)) } }, true)
-  return { open, kept: (id) => saved.get(id) || '', state: () => (at ? { i: at.i, n: at.items.length, key: at.items[at.i].key, show: dlg.getAttribute('data-state') } : null) }
+  return { open, openList, see, close: () => close(), go: (i, req) => { if (at && at.items[i]) show(i, req) }, kept: (id) => saved.get(id) || '', state: () => (at ? { i: at.i, n: at.items.length, key: at.items[at.i].key, show: dlg.getAttribute('data-state') } : null) }
 }

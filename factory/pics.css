@@ -2,12 +2,20 @@
 .pv { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0d0e11; color: #f2f3f5; overflow: hidden; overscroll-behavior: contain; }
 .pv[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
 .pv::backdrop { background: #0d0e11; }
-.pv-head { display: flex; align-items: center; gap: 8px 12px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px 18px; }
+.pv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px 18px; }
 .pv-title { display: flex; align-items: baseline; gap: 10px; flex: 1 1 0; min-width: 0; margin: 0; font-size: 14px; }
 .pv-count { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
 .pv-count:empty { display: none; }
 .pv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c9cdd4; }
 .pv-acts { display: flex; gap: 8px; flex: none; }
+.pv-see { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; order: 4; margin: 0; font-size: 13px; line-height: 1.45; color: #c9cdd4; }
+.pv-see[hidden] { display: none; }
+.cb-embed .pv-see[hidden] { display: flex; visibility: hidden; min-height: 1.45em; } /* AI CTO 에서는 자리를 비워 둔다 — 알림이 올 때 그림이 움직이지 않게 */
+.pv-see::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #8a919d; }
+.pv-see[data-see='seen'] { color: #d9f5e3; }
+.pv-see[data-see='seen']::before { background: #4ccb82; }
+.pv-see[data-see='no'] { color: #ffe3b3; }
+.pv-see[data-see='no']::before { background: #f0a93b; }
 .pv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 1px solid #4a4f59; border-radius: 10px; background: #1c1e23; color: #f2f3f5; font: inherit; font-size: 13.5px; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .pv-btn[hidden] { display: none; }
 .pv-btn:hover, .pv-nav:hover span, .pv-nav:hover svg { background: #33373f; }
