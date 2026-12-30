@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시작하기 — 로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code 튜토리얼</title>
+<meta name="description" content="구글 딥마인드가 공개한 로봇 플러그인을 Claude Code에서 써 보며, 로봇 없이 내 컴퓨터에서 로봇을 시험하는 법을 배웁니다. 막대 세우기, 자전거 타는 펠리컨, 비누를 담는 로봇 팔 두 대, 공 트랙을 시뮬레이션으로 돌리고, 성공처럼 보이는 실패를 숫자와 영상으로 가려냅니다. 모든 단계는 Claude Code에 말로 요청합니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/robotics-plugin/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="시작하기 — 로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code 튜토리얼">
+<meta property="og:description" content="구글 딥마인드가 공개한 로봇 플러그인을 Claude Code에서 써 보며, 로봇 없이 내 컴퓨터에서 로봇을 시험하는 법을 배웁니다. 막대 세우기, 자전거 타는 펠리컨, 비누를 담는 로봇 팔 두 대, 공 트랙을 시뮬레이션으로 돌리고, 성공처럼 보이는 실패를 숫자와 영상으로 가려냅니다. 모든 단계는 Claude Code에 말로 요청합니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/robotics-plugin/">
+<meta property="og:image" content="https://www.uengine.org/docs/robotics-plugin/img/pelican-after-push.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: MuJoCo, 제어기, 빙판, 충돌, 공 트랙, 스킬)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html" class="on" aria-current="page"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비: 플러그인과 실습 폴더</a></li>
+</ul>
+<div class="nav-part">실습 · 제어</div><ul>
+<li><a href="pole.html"><span class="n">02</span>막대 세우기</a></li>
+<li><a href="pelican.html"><span class="n">03</span>펠리컨 자전거</a></li>
+</ul>
+<div class="nav-part">실습 · 로봇 팔</div><ul>
+<li><a href="soap.html"><span class="n">04</span>두 팔로 비누 담기</a></li>
+</ul>
+<div class="nav-part">실습 · 부품 설계</div><ul>
+<li><a href="ball-track.html"><span class="n">05</span>공 트랙</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">06</span>마무리: 결과를 믿기 전에</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">시작하기<span class="chap"></span></div>
+    <h1>시작하기</h1>
+    <article>
+<blockquote>
+<p>구글 딥마인드가 공개한 로봇 플러그인을 Claude Code에서 써 보며, 로봇 없이 내 컴퓨터에서 로봇을 시험하는 법을 배웁니다. 막대 세우기, 자전거 타는 펠리컨, 비누를 담는 로봇 팔 두 대, 공 트랙을 시뮬레이션으로 돌리고, 성공처럼 보이는 실패를 숫자와 영상으로 가려냅니다. 모든 단계는 Claude Code에 말로 요청합니다.</p>
+</blockquote>
+<div class="admonition tip">
+<p class="admonition-title">실습 시작 파일</p>
+<p><a href="robotics-plugin-lab.zip">실습 시작 파일 내려받기</a>에는 예제 네 개의 코드(<code>labs/</code>), 플러그인과 로봇 팔 모델을 받는 스크립트(<code>scripts/</code>), 파이썬 패키지 목록이 들어 있습니다. 플러그인과 로봇 팔 모델은 파일에 넣지 않았습니다. 1장에서 Claude Code가 원래 저장소에서 받아 옵니다.</p>
+</div>
+<figure><a href="img/pelican-three.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="세 가지 조건에서 달리는 펠리컨. 옆에서 밀자 빙판과 제어를 끈 쪽이 넘어지고, 마른 길에서 균형 제어를 켠 쪽만 끝까지 달립니다(3장)" src="img/pelican-three.webp" loading="lazy" decoding="async"></a><figcaption>세 가지 조건에서 달리는 펠리컨. 옆에서 밀자 빙판과 제어를 끈 쪽이 넘어지고, 마른 길에서 균형 제어를 켠 쪽만 끝까지 달립니다(3장)</figcaption></figure>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>로봇이 잘못 움직이면 사람이 다치고 장비가 부서집니다. 그래서 먼저 시뮬레이션에서 시험합니다. 구글 딥마인드의 <a href="https://github.com/google-deepmind/robotics-antigravity-plugin">Robotics for Google Antigravity</a>는 AI 코딩 에이전트가 이 일을 할 수 있도록 작업 설명서(스킬)와 파이썬 스크립트를 묶은 공개 플러그인입니다. 물리 시뮬레이터로는 같은 회사의 <a href="https://mujoco.org">MuJoCo</a>를 씁니다.</p>
+<p>이 교재가 다루는 것은 로봇 제어 이론이 아니라 <strong>AI에게 시험을 시키고 그 결과를 믿어도 되는지 확인하는 방법</strong>입니다. 네 예제 모두 처음 보면 성공한 것 같습니다. 무엇을, 얼마 동안, 몇 번 볼지 정해야 실패가 드러납니다.</p>
+<table>
+<thead>
+<tr>
+<th>장</th>
+<th>겉으로 보이는 성공</th>
+<th>다시 보니</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 막대 세우기</td>
+<td>5초까지는 막대가 서 있음</td>
+<td>수레가 계속 밀려나 레일 끝에서 넘어짐</td>
+</tr>
+<tr>
+<td>3 펠리컨 자전거</td>
+<td>빙판에서도 넘어지지 않고 달림</td>
+<td>설정 하나가 빠져 화면만 빙판이고 마찰은 마른 길 그대로였음</td>
+</tr>
+<tr>
+<td>4 두 팔로 비누 담기</td>
+<td>20판 모두 비누를 담음</td>
+<td>8판에서 두 팔이 부딪침</td>
+</tr>
+<tr>
+<td>5 공 트랙</td>
+<td>공이 멈춘 까닭을 바닥의 턱에서 찾음</td>
+<td>턱만으로는 멈추지 않음. 시험용 마찰 설정이 겹친 탓이었음</td>
+</tr>
+</tbody>
+</table>
+<h2 id="준비물">준비물<a class="anchor" href="#준비물" title="Permanent link">#</a></h2>
+<ol>
+<li><strong>Claude Code</strong>와 계정(터미널 또는 VS Code).</li>
+<li><strong><a href="https://docs.astral.sh/uv/">uv</a>와 ffmpeg.</strong> uv는 Python 3.12와 패키지를 맞추고, ffmpeg은 결과 영상을 만듭니다. 없으면 1장에서 Claude Code에 설치해 달라고 하면 됩니다.</li>
+<li><strong>Git과 인터넷 연결.</strong> 플러그인과 로봇 팔 모델(약 14MB), 파이썬 패키지를 처음 한 번 받습니다.</li>
+</ol>
+<p>로봇, 3D 프린터, 그래픽 카드, API 키는 필요하지 않습니다. 실습은 맥(Apple Silicon)에서 확인했습니다. 윈도우와 리눅스에서는 확인하지 않았습니다.</p>
+<h2 id="이-교재의-진행-방식">이 교재의 진행 방식<a class="anchor" href="#이-교재의-진행-방식" title="Permanent link">#</a></h2>
+<ul>
+<li>장마다 <strong>Claude Code에 그대로 붙여 넣을 프롬프트</strong>를 먼저 보여 줍니다. 이어서 실행 결과를 보고, 마지막으로 Claude가 읽거나 만든 코드의 핵심을 살펴봅니다. 명령어를 직접 입력하거나 파일을 직접 고칠 필요는 없습니다.</li>
+<li>프롬프트는 녹화할 때 실제로 입력한 문장 그대로입니다. 숫자와 표도 그 실행에서 얻은 값입니다. 모델이 쓰는 문장과 새로 만드는 코드는 실행할 때마다 달라질 수 있습니다.</li>
+<li>2장은 빈 폴더에서 새로 만듭니다. 3~5장은 시작 파일에 든 코드를 돌리고, 조건을 바꿔 가며 확인합니다. 그래서 <code>labs/</code>의 결과는 누가 돌려도 거의 같습니다.</li>
+<li>2~5장은 모두 1장을 마친 폴더에서 시작하므로 순서를 바꿔도 됩니다.</li>
+</ul>
+<h2 id="차례">차례<a class="anchor" href="#차례" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>장</th>
+<th>제목</th>
+<th>배우는 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="setup.html">준비: 플러그인과 실습 폴더</a></td>
+<td>플러그인 다섯 개의 쓰임, 스킬을 Claude Code에 연결하기</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="pole.html">막대 세우기</a></td>
+<td>제어기, 무엇을 얼마 동안 볼지 정하기</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="pelican.html">펠리컨 자전거</a></td>
+<td>조건 하나만 바꿔 견주기, 마찰의 함정</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="soap.html">두 팔로 비누 담기</a></td>
+<td>카메라로 물건 찾기, 길 찾기, 팔끼리의 충돌</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="ball-track.html">공 트랙</a></td>
+<td>3D 프린터용 부품 검사, 설계와 시험 장치 가려내기</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="wrap-up.html">마무리: 결과를 믿기 전에</a></td>
+<td>확인 목록, 하지 않은 것</td>
+</tr>
+<tr>
+<td>부록</td>
+<td><a href="troubleshooting.html">문제 해결</a></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="플러그인과-이-교재">플러그인과 이 교재<a class="anchor" href="#플러그인과-이-교재" title="Permanent link">#</a></h2>
+<ul>
+<li>플러그인은 원래 구글의 개발 도구 <strong>Antigravity</strong>용입니다. 이 교재에서는 <strong>Claude Code</strong>로 썼고, Antigravity 화면에서는 확인하지 않았습니다. 스킬은 마크다운 설명서와 파이썬 스크립트로 되어 있어 Claude Code도 그대로 읽고 실행합니다.</li>
+<li>3~5장의 예제는 플러그인 README에 실린 세 가지 예시를 줄여서 옮긴 것입니다. 2장은 입문용으로 더했습니다. 원래 예시와 다른 점은 장마다 밝혔습니다.</li>
+<li>유엔진의 독립 교육 자료입니다. 구글 또는 구글 딥마인드와 제휴하거나 이들의 승인을 받아 만든 자료가 아닙니다.</li>
+</ul>
+<h2 id="출처와-라이선스">출처와 라이선스<a class="anchor" href="#출처와-라이선스" title="Permanent link">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>자료</th>
+<th>만든 곳</th>
+<th>라이선스</th>
+<th>이 교재에서</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/google-deepmind/robotics-antigravity-plugin">robotics-antigravity-plugin</a> (커밋 <code>d4a1de7</code>)</td>
+<td>Google DeepMind</td>
+<td>Apache License 2.0</td>
+<td>원래 저장소에서 받아 고치지 않고 사용. 그림과 영상은 싣지 않음</td>
+</tr>
+<tr>
+<td><a href="https://github.com/google-deepmind/mujoco">MuJoCo</a></td>
+<td>Google DeepMind</td>
+<td>Apache License 2.0</td>
+<td>파이썬 패키지로 설치</td>
+</tr>
+<tr>
+<td>YAM 로봇 팔 모델(<a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/i2rt_yam">MuJoCo Menagerie</a>)</td>
+<td>I2RT Robotics, Google DeepMind</td>
+<td>MIT License</td>
+<td>원래 저장소에서 받아 사용. 4장 그림에 보이는 팔</td>
+</tr>
+</tbody>
+</table>
+<p>펠리컨, 자전거, 공 트랙의 모양과 화면은 모두 실습 코드가 직접 그린 것입니다.</p>
+    </article>
+    <nav class="pager"><span></span><a class="next" href="setup.html"><span>다음</span>준비: 플러그인과 실습 폴더</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 30일 Claude Code 2.1.358(Sonnet 5.6)에 말로만 요청해 맥(Apple Silicon)에서 Python 3.12, MuJoCo 4.2.0과 구글 딥마인드 로봇 플러그인(커밋 d4a1de7)으로 실제로 실행해 얻은 결과입니다. 모두 시뮬레이션 결과이며 실제 로봇의 성능이나 안전을 뜻하지 않습니다. 모델이 쓰는 문장과 새로 만드는 코드는 실행할 때마다 달라질 수 있습니다. 유엔진의 독립 교육 자료로, 구글과 제휴하거나 구글의 승인을 받은 자료가 아닙니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#준비물">준비물</a></li><li><a href="#이-교재의-진행-방식">이 교재의 진행 방식</a></li><li><a href="#차례">차례</a></li><li><a href="#플러그인과-이-교재">플러그인과 이 교재</a></li><li><a href="#출처와-라이선스">출처와 라이선스</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>

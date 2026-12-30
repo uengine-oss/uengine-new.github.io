@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>막대 세우기 — 로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code 튜토리얼</title>
+<meta name="description" content="수레 위에 막대를 세우는 장면을 빈 폴더에서 새로 만듭니다. 기울기만 보는 제어기는 10초를 버티고도 14.95초에 넘어졌습니다. 짧게 보고 성공으로 판단하면 무엇을 놓치는지 확인하고, 제어기에 수레 위치를 더해 고칩니다.">
+<link rel="canonical" href="https://www.uengine.org/docs/robotics-plugin/pole.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="막대 세우기 — 로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code 튜토리얼">
+<meta property="og:description" content="수레 위에 막대를 세우는 장면을 빈 폴더에서 새로 만듭니다. 기울기만 보는 제어기는 10초를 버티고도 14.95초에 넘어졌습니다. 짧게 보고 성공으로 판단하면 무엇을 놓치는지 확인하고, 제어기에 수레 위치를 더해 고칩니다.">
+<meta property="og:url" content="https://www.uengine.org/docs/robotics-plugin/pole.html">
+<meta property="og:image" content="https://www.uengine.org/docs/robotics-plugin/img/pelican-after-push.webp">
+<link rel="icon" href="../../images/favicon.png" type="image/png" sizes="any">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/docs.css">
+<link rel="stylesheet" href="assets/code.css">
+<script>try{var t=localStorage.getItem('inddocs-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0DTYBRCZDQ"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0DTYBRCZDQ');</script>
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1869530160891593');if(window.top===window.self)fbq('track','PageView');</script>
+</head>
+<body>
+<header class="top">
+  <button class="menu-btn" type="button" aria-label="목차 열기" aria-controls="side" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><span>로봇 없이 배우는 로봇 시뮬레이션 · 딥마인드 로봇 플러그인 × Claude Code <em>튜토리얼</em></span></a>
+  <div class="search">
+    <input id="q" type="search" placeholder="검색 (예: MuJoCo, 제어기, 빙판, 충돌, 공 트랙, 스킬)" autocomplete="off" aria-label="튜토리얼 검색">
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="links">
+    <a class="up" href="../../contents/axschool.html">AX School</a>
+    <a href="../../index.html">uEngine</a>
+    <button id="theme" type="button" aria-label="낮/밤 테마 바꾸기">◐</button>
+  </nav>
+</header>
+<div class="wrap">
+  <aside id="side" class="side"><div class="nav-part">시작하기</div><ul>
+<li><a href="index.html"><span class="n">·</span>시작하기</a></li>
+<li><a href="setup.html"><span class="n">01</span>준비: 플러그인과 실습 폴더</a></li>
+</ul>
+<div class="nav-part">실습 · 제어</div><ul>
+<li><a href="pole.html" class="on" aria-current="page"><span class="n">02</span>막대 세우기</a></li>
+<li><a href="pelican.html"><span class="n">03</span>펠리컨 자전거</a></li>
+</ul>
+<div class="nav-part">실습 · 로봇 팔</div><ul>
+<li><a href="soap.html"><span class="n">04</span>두 팔로 비누 담기</a></li>
+</ul>
+<div class="nav-part">실습 · 부품 설계</div><ul>
+<li><a href="ball-track.html"><span class="n">05</span>공 트랙</a></li>
+</ul>
+<div class="nav-part">마무리</div><ul>
+<li><a href="wrap-up.html"><span class="n">06</span>마무리: 결과를 믿기 전에</a></li>
+</ul>
+<div class="nav-part">부록</div><ul>
+<li><a href="troubleshooting.html"><span class="n">·</span>문제 해결</a></li>
+</ul><a class="side-up" href="../../contents/axschool.html"><span>돌아가기</span>AX School</a></aside>
+  <main class="doc">
+    <div class="crumb">실습 · 제어<span class="chap">2</span></div>
+    <h1>막대 세우기</h1>
+    <article>
+<!-- video:pole pending () -->
+<blockquote>
+<p>수레 위에 막대를 세우는 장면을 빈 폴더에서 새로 만듭니다. 기울기만 보는 제어기는 10초를 버티고도 14.95초에 넘어졌습니다. 짧게 보고 성공으로 판단하면 무엇을 놓치는지 확인하고, 제어기에 수레 위치를 더해 고칩니다.</p>
+</blockquote>
+<div class="admonition tip">
+<p class="admonition-title">이 장의 산출물</p>
+<p><code>my/pole/scene.xml</code>(장면) · <code>my/pole/run.py</code>(제어기와 비교) · <code>my/pole/results/</code>(영상 · 그래프 · 숫자)</p>
+</div>
+<h2 id="무엇을-왜">무엇을 · 왜<a class="anchor" href="#무엇을-왜" title="Permanent link">#</a></h2>
+<p>막대를 손바닥에 세워 본 적이 있다면 이 문제를 이미 아는 셈입니다. 막대가 기우는 쪽으로 손을 옮겨야 막대가 섭니다. 여기서는 손 대신 레일 위의 수레가 움직입니다. 수레를 얼마나 세게 밀지 정하는 계산이 <strong>제어기</strong>입니다.</p>
+<table>
+<thead>
+<tr>
+<th>말</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>제어기</td>
+<td>지금 상태를 보고 모터에 줄 힘을 정하는 계산. 이 실습에서는 1초에 수백 번 되풀이합니다</td>
+</tr>
+<tr>
+<td>게인</td>
+<td>각도나 속도에 곱하는 값. 크면 더 세게 반응합니다</td>
+</tr>
+<tr>
+<td>상태</td>
+<td>제어기가 볼 수 있는 값. 여기서는 막대의 기울기와 수레의 위치, 그리고 각각의 속도입니다</td>
+</tr>
+</tbody>
+</table>
+<p>이 장의 물음은 두 가지입니다. <strong>제어기가 무엇을 봐야 하는가</strong>, 그리고 <strong>우리는 얼마 동안 봐야 하는가</strong>입니다.</p>
+<h2 id="따라-하기-①-새로-만들기">따라 하기 ① 새로 만들기<a class="anchor" href="#따라-하기-①-새로-만들기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>1장을 마친 <code>robot-lab</code> 폴더에서 Claude Code를 열고 요청합니다.</strong></p>
+<div class="hl"><pre><span></span><code>labs 폴더는 보지 말고 새로 만들어 줘. my/pole 에 수레 위에 막대를 세우는 MuJoCo 장면을 만들고, 제어기가 없을 때와 막대의 기울기(각도와 각속도)만 보고 수레를 미는 제어기를 견줘 줘. 막대는 5도 기울여 놓고 시작해서 10초 동안 지켜보고, 45도를 넘으면 넘어진 것으로 봐. 레일은 가운데에서 좌우 1.4 m 야. 넘어진 시각과 수레가 가장 멀리 간 거리를 표로 보여 주고, 영상도 mp4 로 남겨 줘.
+</code></pre></div>
+
+<p>프롬프트에는 만들 것뿐 아니라 <strong>판정 기준</strong>(45도), <strong>지켜볼 시간</strong>(10초), <strong>같은 시작 조건</strong>(5도), <strong>넘어짐 말고도 볼 값</strong>(수레가 간 거리)이 들어 있습니다. 이 네 가지가 없으면 AI가 알아서 정합니다.</p>
+</li>
+<li>
+<p><strong>결과를 봅니다.</strong> 59초 만에 장면과 코드, 영상, 표가 나왔습니다.</p>
+<table>
+<thead>
+<tr>
+<th>조건</th>
+<th>넘어진 시각</th>
+<th>수레가 가장 멀리 간 거리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>제어 없음</td>
+<td>0.74초</td>
+<td>0.05 m</td>
+</tr>
+<tr>
+<td>기울기만 보는 제어기</td>
+<td>10초 동안 넘어지지 않음</td>
+<td><strong>1.02 m</strong></td>
+</tr>
+</tbody>
+</table>
+<p>10초 시험만 보면 성공입니다. 그런데 Claude는 수레가 1.02 m나 밀려간 것을 이상하게 여겨, 요청하지 않은 60초 시험도 돌렸습니다. 수레는 13.96초에 레일 끝에 닿았고, 막대는 <strong>14.95초에 넘어졌습니다</strong>.</p>
+</li>
+</ol>
+<h2 id="따라-하기-②-더-오래-다른-값으로-보기">따라 하기 ② 더 오래, 다른 값으로 보기<a class="anchor" href="#따라-하기-②-더-오래-다른-값으로-보기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>시간에 따라 무슨 일이 있었는지 묻고, 제어기를 고치게 합니다.</strong></p>
+<div class="hl"><pre><span></span><code>기울기만 보는 제어기는 5초까지만 봤다면 성공으로 보였을까? 시간에 따라 수레가 어디 있었는지 보여 줘. 그리고 수레 위치까지 보는 제어기를 더해서 세 가지를 다시 견줘 줘.
+</code></pre></div>
+
+<figure><a href="img/pole-cart-position.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="시간에 따른 수레 위치. 기울기만 보는 제어기(주황)는 거의 일정한 속도로 밀려가 14초 무렵 레일 끝에 닿고, 위치까지 보는 제어기(파랑)는 가운데에 머뭅니다. Claude가 그린 그래프입니다" src="img/pole-cart-position.webp" loading="lazy" decoding="async"></a><figcaption>시간에 따른 수레 위치. 기울기만 보는 제어기(주황)는 거의 일정한 속도로 밀려가 14초 무렵 레일 끝에 닿고, 위치까지 보는 제어기(파랑)는 가운데에 머뭅니다. Claude가 그린 그래프입니다</figcaption></figure>
+<p>막대는 똑바로 서 있는데 수레는 1초에 약 10 cm씩 계속 밀려갑니다. 제어기가 수레의 위치를 모르니 멈출 까닭이 없습니다. 5초든 10초든 「넘어졌는가」만 물으면 이 문제는 보이지 않습니다.</p>
+</li>
+<li>
+<p><strong>세 제어기를 견줍니다.</strong> Claude는 기울기 쪽 게인을 그대로 두고 수레 위치와 속도 항만 더했습니다. 그래야 무엇 때문에 나아졌는지 알 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>제어기</th>
+<th>5초</th>
+<th>10초</th>
+<th>60초</th>
+<th>수레가 가장 멀리 간 거리(60초)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>없음</td>
+<td>넘어짐(0.74초)</td>
+<td>넘어짐</td>
+<td>넘어짐</td>
+<td>0.05 m</td>
+</tr>
+<tr>
+<td>기울기만</td>
+<td>버팀</td>
+<td>버팀</td>
+<td><strong>넘어짐(14.95초)</strong></td>
+<td>1.40 m(레일 끝)</td>
+</tr>
+<tr>
+<td>기울기 + 수레 위치 · 속도</td>
+<td>버팀</td>
+<td>버팀</td>
+<td>버팀</td>
+<td>0.11 m</td>
+</tr>
+</tbody>
+</table>
+<figure><a href="img/pole-my.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="9.8초의 세 장면. 가운데 줄의 막대는 똑바로 서 있지만 수레는 1 m나 밀려나 있습니다. 넘어짐만 세면 가운데 줄과 아래 줄은 같은 성공입니다" src="img/pole-my.webp" loading="lazy" decoding="async"></a><figcaption>9.8초의 세 장면. 가운데 줄의 막대는 똑바로 서 있지만 수레는 1 m나 밀려나 있습니다. 넘어짐만 세면 가운데 줄과 아래 줄은 같은 성공입니다</figcaption></figure>
+<p>제어가 없을 때 수레가 0.05 m만 움직인 것은 잘 버텨서가 아닙니다. 아무도 밀지 않았기 때문입니다. 숫자 하나만 떼어 보면 이렇게 반대로 해석할 수 있습니다.</p>
+</li>
+</ol>
+<p>제어기의 핵심은 코드 한 줄입니다.</p>
+<div class="hl"><pre><span></span><code><span class="n">force</span> <span class="o">=</span> <span class="n">kp</span> <span class="o">*</span> <span class="n">angle</span> <span class="o">+</span> <span class="n">kd</span> <span class="o">*</span> <span class="n">rate</span> <span class="o">+</span> <span class="n">kx</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="n">kv</span> <span class="o">*</span> <span class="n">v</span>    <span class="c1"># 100, 10, 10, 8</span>
+</code></pre></div>
+
+<p>앞의 두 항은 막대의 기울기와 기우는 속도, 뒤의 두 항은 수레의 위치와 속도입니다. 기울기만 보는 제어기는 <code>kx</code>와 <code>kv</code>가 0입니다. 수레가 오른쪽에 있으면 왼쪽으로 밀 것 같지만, 뒤의 두 항도 <strong>부호가 같습니다</strong>. 가운데로 돌아오려면 먼저 바깥쪽으로 살짝 밀어 막대를 가운데 쪽으로 기울여야 하기 때문입니다.</p>
+<h2 id="따라-하기-③-시작-파일의-코드와-견주기">따라 하기 ③ 시작 파일의 코드와 견주기<a class="anchor" href="#따라-하기-③-시작-파일의-코드와-견주기" title="Permanent link">#</a></h2>
+<ol class="steps">
+<li>
+<p><strong>같은 문제를 푼 다른 코드와 비교합니다.</strong></p>
+<div class="hl"><pre><span></span><code>이제 labs/02_pole/run.py 를 돌려서 네가 만든 것과 견줘 줘. 결론이 같은지, 숫자가 다르면 무엇 때문인지 짧게 설명해 줘.
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>제어기</th>
+<th>새로 만든 코드</th>
+<th>시작 파일의 코드</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>없음</td>
+<td>0.74초에 넘어짐</td>
+<td>0.61초에 넘어짐</td>
+</tr>
+<tr>
+<td>기울기만</td>
+<td>10초 버팀, <strong>14.95초</strong>에 넘어짐</td>
+<td><strong>9.28초</strong>에 넘어짐</td>
+</tr>
+<tr>
+<td>기울기 + 수레 위치</td>
+<td>버팀</td>
+<td>버팀</td>
+</tr>
+</tbody>
+</table>
+<p>같은 제어기인데 10초 판정이 갈렸습니다. Claude는 짐작으로 답하지 않고 <strong>게인과 장면을 서로 바꿔 끼워</strong> 원인을 확인했습니다.</p>
+<ul>
+<li><strong>게인</strong> — 새 장면에 시작 파일의 게인(60, 8)을 넣으면 10.59초에 넘어지고, 거꾸로 하면 13.33초까지 버팁니다. 차이의 대부분이 여기서 나왔습니다.</li>
+<li><strong>막대 길이</strong> — 시작 파일의 막대는 0.7 m로 새로 만든 것(1.0 m)보다 짧아, 제어가 없을 때 더 빨리 넘어집니다.</li>
+<li><strong>감쇠</strong> — 시작 파일에는 움직임을 늦추는 약한 저항이 있습니다. 이 저항을 빼면 넘어지는 시각이 9.28초에서 10.31초로 늦춰져 <strong>10초 판정이 뒤집힙니다</strong>.</li>
+</ul>
+</li>
+</ol>
+<figure><a href="img/pole-three.webp" target="_blank" rel="noopener" title="크게 보기"><img alt="시작 파일의 코드로 돌린 세 제어기를 차례로 이어 붙인 영상(2배속). 두 번째 제어기에서는 수레가 레일 끝에 닿은 뒤 막대가 넘어집니다" src="img/pole-three.webp" loading="lazy" decoding="async"></a><figcaption>시작 파일의 코드로 돌린 세 제어기를 차례로 이어 붙인 영상(2배속). 두 번째 제어기에서는 수레가 레일 끝에 닿은 뒤 막대가 넘어집니다</figcaption></figure>
+<p>「10초를 버티는가」라는 물음의 답은 게인과 모델을 조금만 바꿔도 달라졌습니다. 반대로 「수레가 계속 밀려가는가」는 두 코드에서 답이 같았습니다. 경계 근처에서 갈리는 판정보다 <strong>왜 그렇게 되는지</strong>를 보여 주는 값이 더 믿을 만합니다.</p>
+<div class="admonition note">
+<p class="admonition-title">내 숫자가 교재와 다를 때</p>
+<p>2장에서는 Claude가 코드를 새로 만들기 때문에 막대 길이와 게인이 실행할 때마다 달라집니다. 숫자가 같은지 보지 말고, 기울기만 보는 제어기에서 수레가 한쪽으로 밀려가는지를 확인합니다. 시작 파일의 코드(<code>labs/02_pole</code>)는 표와 같은 숫자가 나와야 합니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">막히면</p>
+<ul>
+<li><strong>기울기만 보는 제어기가 곧바로 넘어짐</strong> — 게인이 맞지 않습니다. 녹화에서도 게인 12가지 가운데 6가지는 10초 안에 넘어졌습니다. 「게인을 바꿔 가며 표로 보여 줘」라고 말합니다.</li>
+<li><strong><code>mjd_transitionFD: RK4 integrator is not supported</code></strong> — 게인을 계산으로 찾을 때 쓰는 기능이 이 장면의 적분 방식을 지원하지 않습니다. 녹화에서는 Claude가 방식을 바꿔 스스로 해결했습니다.</li>
+<li>더 많은 항목은 <a href="troubleshooting.html">문제 해결</a>에 있습니다.</li>
+</ul>
+</div>
+<h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
+<details class="answer">
+<summary>기울기만 보는 제어기는 막대를 똑바로 세웠습니다. 왜 실패인가요?</summary>
+<p>수레가 멈추지 않기 때문입니다. 막대를 세우는 동안 생긴 수레의 속도를 없앨 이유가 제어기에는 없어, 수레는 거의 일정한 속도로 밀려가다가 레일 끝에 닿습니다. 더 밀 수 없게 되면 막대가 넘어집니다.</p>
+</details>
+<details class="answer">
+<summary>시험 시간을 60초로 늘리기만 하면 충분한가요?</summary>
+<p>이 경우에는 실패가 드러났지만, 시간을 늘리는 것만으로 언제나 충분하지는 않습니다. 레일이 더 길거나 밀려가는 속도가 느리면 60초도 버팁니다. 시간을 늘리는 것과 함께, 밀려가는지를 직접 보여 주는 값(수레 위치)을 봐야 합니다.</p>
+</details>
+<details class="answer">
+<summary>제어기를 고칠 때 기울기 쪽 게인을 그대로 둔 까닭은 무엇인가요?</summary>
+<p>한 번에 하나만 바꿔야 무엇 때문에 결과가 달라졌는지 알 수 있습니다. 실제로 시작 파일의 코드는 위치 항을 더하면서 각속도 게인도 8에서 12로 바꿨습니다. Claude는 그래서 시작 파일의 비교만으로는 위치 항의 효과를 따로 말할 수 없다고 짚었습니다.</p>
+</details>
+    </article>
+    <nav class="pager"><a class="prev" href="setup.html"><span>이전</span>준비: 플러그인과 실습 폴더</a><a class="next" href="pelican.html"><span>다음</span>펠리컨 자전거</a></nav>
+    <footer class="foot">© uEngine Solutions · <a href="../../contents/contactus.html">문의하기</a> · 이 교재의 화면과 수치는 2026년 12월 30일 Claude Code 2.1.358(Sonnet 5.6)에 말로만 요청해 맥(Apple Silicon)에서 Python 3.12, MuJoCo 4.2.0과 구글 딥마인드 로봇 플러그인(커밋 d4a1de7)으로 실제로 실행해 얻은 결과입니다. 모두 시뮬레이션 결과이며 실제 로봇의 성능이나 안전을 뜻하지 않습니다. 모델이 쓰는 문장과 새로 만드는 코드는 실행할 때마다 달라질 수 있습니다. 유엔진의 독립 교육 자료로, 구글과 제휴하거나 구글의 승인을 받은 자료가 아닙니다. 영상 나레이션은 AI 음성입니다.</footer>
+  </main>
+  <aside class="toc"><div class="toc-head">이 장에서</div><ul><li><a href="#무엇을-왜">무엇을 · 왜</a></li><li><a href="#따라-하기-①-새로-만들기">따라 하기 ① 새로 만들기</a></li><li><a href="#따라-하기-②-더-오래-다른-값으로-보기">따라 하기 ② 더 오래, 다른 값으로 보기</a></li><li><a href="#따라-하기-③-시작-파일의-코드와-견주기">따라 하기 ③ 시작 파일의 코드와 견주기</a></li><li><a href="#확인-문제">확인 문제</a></li></ul></aside>
+</div>
+<script src="assets/docs.js"></script>
+</body>
+</html>
