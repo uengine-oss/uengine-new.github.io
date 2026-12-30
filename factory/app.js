@@ -3823,9 +3823,9 @@
     sameOf: (c) => { const e = issuesOn() ? statOf(c.key) : null; return e && e.same ? issueDetail(e) : null },
     canSpec: (repo) => SPECS.has(repo), openSpec: (repo, cap) => SPECS.open(repo, { t: 'e', id: 'openspec/specs/' + cap + '/spec.md' }) })
   // (v1.42) 「스펙」 칸 — 업무 묶음 → 스펙 → 요구 → 코드 · 시험. 화면은 specs.js. 그 파일을 아직 내주지 않는 곳에서는 칸이 보이지 않을 뿐 나머지는 그대로 된다
-  const SPECS = (window.CB_SPECS || (() => ({ on: () => false, has: () => false, apply() {}, render() {}, status() {}, leave() {}, open() {}, isOld: () => false, ruleBox: () => null, codeBox: async () => null })))({
+  const SPECS = (window.CB_SPECS || (() => ({ on: () => false, has: () => false, apply() {}, render() {}, status() {}, leave() {}, open() {}, tab() {}, isOld: () => false, ruleBox: () => null, codeBox: async () => null })))({
     putTab, show: showSpace, atlas: () => ATLAS, specLook: (box, body, repo) => RULES.spec(box, body, { repoShort: repo }), ruleOf: RULES.ruleOf, toRule: RULES.go, toAtlas: ATLAS.open, toSpec: (...a) => SPECS.open(...a),
-    S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, findChange, titleOf, openDetail: (key) => openDetail(key, S.opener) })
+    local: LOCAL, S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, findChange, titleOf, openDetail: (key) => openDetail(key, S.opener) })
   // (v1.38) 영향 수준 — 화면은 impact.js(도우미만 넘긴다). 그 파일을 아직 내주지 않는 곳(음성 앞단의 옛 판)에서는 보이지 않을 뿐 나머지는 그대로 된다
   const none = () => null
   const IMPACT = (window.CB_IMPACT || (() => ({ DOC: 'impact-level', SORT: ['impact', '영향 큰 순'], parse: none, signal: none, mark: none, ok: () => true, rank: () => 0, fill: () => { if (S.lvSort === 'impact') S.lvSort = 'changed' }, box: none, reason: none, confirmLine: none })))({
@@ -3946,10 +3946,13 @@
     if (sp === 'cs' && changed) { renderCs(); if (!S.cs.data) csLoad(); else if (S.cs.view === 'wiki') csWikiLoad() }
     SPACES.forEach((x) => { const t = $('spTab-' + x); if (!t) return; t.setAttribute('aria-selected', String(x === sp)); t.tabIndex = x === sp ? 0 : -1 })
     setUrl()
+    if (changed && sp === 'changes' && S.view === 'stats' && S.readOk) render() // 숨은 동안 그린 그래프는 폭을 모른다 — 보이는 폭으로 다시
     if (changed) { renderQueues(); if (sp === 'atlas') ATLAS.render(); else ATLAS.leave(); if (sp === 'rules') RULES.render(); else RULES.leave(); if (sp === 'specs') SPECS.render(); else SPECS.leave() }
     if (changed) { const t = $('spTab-' + sp), bar = t && t.closest('.sp-tabs'); if (bar && bar.scrollWidth > bar.clientWidth) { const a = t.getBoundingClientRect(), b = bar.getBoundingClientRect(); bar.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2 } } // (v1.42) 좁은 화면에서 지금 탭이 가려지지 않게
     if (opt && opt.focus) { const t = $('spTab-' + sp); if (t) { t.focus(); try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }) } catch (e) { /* 없음 */ } } }
   }
+  // 사람이 칸 단추를 누름 — 「스펙」은 관계도가 먼저(spec-map-first). 주소나 다른 화면에서 건너온 것은 가리킨 자리 그대로
+  function tabSpace(sp) { if (sp === 'specs' && SPECS.tab) SPECS.tab(S.space === 'specs'); setSpace(sp) }
   function showQa(id) {
     setSpace('qa')
     setTimeout(() => {
@@ -7490,14 +7493,14 @@
   })
   $('refreshBtn').addEventListener('click', () => load())
   // (v1.8) 칸 · 종 · 알림 켜기 · 새 요청 종류
-  $('spaces').addEventListener('click', (e) => { const b = e.target.closest('button[data-space]'); if (b) setSpace(b.getAttribute('data-space')) })
+  $('spaces').addEventListener('click', (e) => { const b = e.target.closest('button[data-space]'); if (b) tabSpace(b.getAttribute('data-space')) })
   $('spaces').addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
     const b = e.target.closest('button[data-space]')
     if (!b) return
     const vis = SPACES.filter((x) => $('spTab-' + x) && !$('spTab-' + x).hidden) // (v1.14) 숨은 칸(조사)은 건너뜀
     const i = vis.indexOf(b.getAttribute('data-space')), j = (i + (e.key === 'ArrowRight' ? 1 : vis.length - 1)) % vis.length
-    setSpace(vis[j]); $('spTab-' + vis[j]).focus()
+    tabSpace(vis[j]); $('spTab-' + vis[j]).focus()
   })
   $('bellBtn').addEventListener('click', () => { const w = S.asks.some(askOpen); setSpace(w || !unreadQa().length ? 'asks' : 'qa', { focus: true }) })
   $('notifyBtn').addEventListener('click', toggleNotify)
