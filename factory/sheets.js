@@ -338,12 +338,11 @@
   }
 
   // ---------- Sheets API(values) ----------
-  function api(path, quiet) { // quiet — 로그인이 끝났어도 로그인 창을 띄우지 않고 code 'login' 으로 끝낸다(그림 읽기)
-    var over = function () { var e = new Error('로그인이 끝났어요'); e.code = 'login'; return Promise.reject(e) }
-    return (quiet && !valid(auth) ? over() : ready()).then(function (a) {
+  function api(path) {
+    return ready().then(function (a) {
       return fetch(API + encodeURIComponent(CFG.sheetId) + path, { headers: { Authorization: 'Bearer ' + a.access_token } })
     }).then(function (r) {
-      if (r.status === 401) { if (quiet) return over(); dropToken(); return api(path) }
+      if (r.status === 401) { dropToken(); return api(path) }
       // (2026-12-19 V-1219-03) 권한 없음 — 화면이 빈 보드 대신 안내 · 「권한 요청」(Google 시트의 공식 「액세스 요청」 화면)을 보이도록
       // 까닭 낱말(code)과 HTTP 상태를 붙인다. Sheets API 는 공유받지 않은 사람에게 403, 없는 시트(지워짐 · 주소가 바뀜)에 404 를 준다
       if (r.status === 403 || r.status === 404) {
@@ -357,15 +356,15 @@
     })
   }
   var q = function (t) { return encodeURIComponent("'" + t + "'") }
-  function batch(ranges, quiet) {
+  function batch(ranges) {
     return api('/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING'
-      + ranges.map(function (r) { return '&ranges=' + r }).join(''), quiet).then(function (j) { return (j.valueRanges || []).map(function (v) { return v.values || [] }) })
+      + ranges.map(function (r) { return '&ranges=' + r }).join('')).then(function (j) { return (j.valueRanges || []).map(function (v) { return v.values || [] }) })
   }
   // 시트 이름 · 「받은 사건」 탭 보호(이 사람이 고칠 수 있는지) — 한 번만 읽는다(실패하면 다음 읽기 때 다시)
   var metaP = null, metaAt = 0
   function meta() {
     // (v1.8) 「승인 요청」 · 「질문」 · (v1.13) 「통계」 · 「검수자 평가」 · (v1.14) 「조사」 · (v1.20) 「요청」 · (v1.21) 「처리 현황」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
-    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas || !m.hasValues || !m.hasRules || !m.hasEffort || !m.hasPreviews) && Date.now() - metaAt > 600000) metaP = null }, function () {})
+    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas || !m.hasValues || !m.hasRules || !m.hasEffort) && Date.now() - metaAt > 600000) metaP = null }, function () {})
     if (!metaP) {
       metaAt = Date.now()
       metaP = api('?fields=' + encodeURIComponent('properties.title,sheets(properties.title,protectedRanges(requestingUserCanEdit,unprotectedRanges))')).then(function (j) {
@@ -380,7 +379,7 @@
         }
         var has = function (t) { return (j.sheets || []).some(function (x) { return x.properties && x.properties.title === t }) }
         return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA),
-          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES), hasRules: has(RULES), hasEffort: has('예상 시간') && has('예상 식'), hasPreviews: has(PREVIEWS) }
+          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES), hasRules: has(RULES), hasEffort: has('예상 시간') && has('예상 식') }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -491,10 +490,10 @@
       rows.forEach(function (x, i) { if (x[0] === name && (ver === null || x[1] === ver)) { ver = x[1]; at.push({ row: i + 2, part: String(x[2] || '') }) } })
       var n = at.length ? +at[0].part.split('/')[1] : 0
       var retry = function () {
-        if ((again || 0) >= 3) throw new Error(at.length ? '자료를 다시 싣는 중이에요 — 잠시 뒤 다시 읽어 주세요.' : '이 자료가 아직 시트에 없어요.')
+        if ((again || 0) >= 3) throw Object.assign(new Error(at.length ? '자료를 다시 싣는 중이에요 — 잠시 뒤 다시 읽어 주세요.' : '이 자료가 아직 시트에 없어요.'), at.length ? {} : { code: 'absent' }) // 아직 만들지 않은 것과 읽지 못한 것을 가른다
         return new Promise(function (ok) { setTimeout(ok, 1500) }).then(function () { return atlasDoc(repo, name, (again || 0) + 1) })
       }
-      if (!at.length && name === 'notes') return null // (설명은 없을 수 있다)
+      if (!at.length && /^(notes|rel|scopes)$/.test(name)) return null // (설명 · (v1.45) 스펙끼리의 이음 · 고른 시험은 없을 수 있다 — 기다리지 않는다)
       if (at.length !== n || !n) return retry()
       return batch([tab + '!A' + at[0].row + ':D' + at[n - 1].row]).then(function (r) {
         var got = r[0], ok = got.length === n && got.every(function (x, i) { return x[0] === name && x[1] === ver && x[2] === (i + 1) + '/' + n })
@@ -504,54 +503,6 @@
         return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
       })
     })
-  }
-  // 그림 — 드라이브가 이 브라우저에 그림을 주지 않을 때(구글 로그인이 실려 가지 않음 · 다른 계정) 이 로그인으로 보인다. 새 권한은 묻지 않는다.
-  //  작은 그림: 숨긴 탭 「미리보기」의 그 한 칸(수집기 previews.py). 화면에 함께 나온 것을 모아 자리(A 열)와 그 줄들만, 두 번에 읽는다. 1분 읽기에는 넣지 않는다.
-  //  원본: 이미 허락한 드라이브 권한이 있는 사람만 — 「현장 · CS」의 읽기 권한이면 모든 그림, 첨부 권한(drive.file)이면 이 앱으로 올린 자기 그림.
-  // → { blob } 또는 { why: login(로그인이 끝남) · denied(볼 권한이 없거나 지워짐) · none(모름) }
-  var PREVIEWS = '미리보기', pvDir = null, pvWait = null
-  function pvIndex(again) {
-    if (!pvDir || again || Date.now() - pvDir.at > 60000) {
-      var d = pvDir = { at: Date.now(), rows: batch([q(PREVIEWS) + '!A2:A'], true).then(function (r) { var at = {}; r[0].forEach(function (x, i) { if (x[0]) at[x[0]] = i + 2 }); return at }) }
-      d.rows.catch(function () { if (pvDir === d) pvDir = null })
-    }
-    return pvDir.rows
-  }
-  function pvRead(ids, again) {
-    return pvIndex(again).then(function (at) {
-      var hit = ids.filter(function (i) { return at[i] })
-      if (!hit.length) return {}
-      return batch(hit.map(function (i) { return q(PREVIEWS) + '!A' + at[i] + ':C' + at[i] }), true).then(function (r) {
-        var out = {}, moved = []
-        hit.forEach(function (i, k) { var x = (r[k] || [])[0] || []; if (x[0] === i && x[2]) out[i] = x[2]; else moved.push(i) }) // 그 사이 줄이 바뀜 — 자리부터 한 번 더
-        return moved.length && !again ? pvRead(moved, true).then(function (m) { return Object.assign(out, m) }) : out
-      })
-    })
-  }
-  function preview(id) {
-    if (!pvWait) {
-      var w = pvWait = { ids: [] }
-      w.done = new Promise(function (ok) { setTimeout(ok, 80) }).then(function () { pvWait = null; return metaP || {} }).then(function (m) { return m.hasPreviews ? pvRead(w.ids) : {} })
-    }
-    if (pvWait.ids.indexOf(id) < 0) pvWait.ids.push(id)
-    return pvWait.done.then(function (got) {
-      if (!got[id]) return null
-      var bin = atob(got[id]), u = new Uint8Array(bin.length)
-      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i)
-      return new Blob([u], { type: 'image/jpeg' })
-    })
-  }
-  function original(id) {
-    var all = hasScope(auth.scope, DRIVE_READ_SCOPE)
-    if (!all && !hasScope(auth.scope, DRIVE_SCOPE)) return Promise.resolve({ why: 'none' })
-    return fetch(DRIVE_API + '/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true', { headers: { Authorization: 'Bearer ' + auth.access_token } }).then(function (r) {
-      if (r.ok) return r.blob().then(function (b) { return /^image\//.test(b.type) ? { blob: b } : { why: 'none' } })
-      return { why: r.status === 401 ? 'login' : all && (r.status === 403 || r.status === 404) ? 'denied' : 'none' }
-    })
-  }
-  function pic(id, big) {
-    if (!valid(auth)) return Promise.resolve({ why: 'login' }) // 그림 때문에 로그인 창을 띄우지 않는다
-    return (big ? Promise.resolve(null) : preview(id).catch(function (e) { if (e && e.code === 'login') throw e; return null })).then(function (b) { return b ? { blob: b } : !valid(auth) ? { why: 'login' } : original(id) }).catch(function (e) { return { why: e && e.code === 'login' ? 'login' : 'none' } })
   }
   // 「문서」: 먼저 key · 문서 두 칸만 읽어 그 key 의 행을 찾고, 그 행들만 본문까지 읽는다(수집기가 그 사이 탭을 다시 쓰면 행이 어긋난다 —
   // key · 문서가 같은지 확인하고, 다르면 한 번 더)
@@ -1132,7 +1083,7 @@
   var CS_API = { enabled: !!CS_SHEET, wikiEnabled: !!CS_WIKI, read: csRead, append: csAppend, hasDriveRead: hasDriveRead, wikiGrant: wikiGrant, wikiList: wikiList, wikiRead: wikiRead,
     maintenanceUpload: maintenanceUpload, wikiPut: wikiPut, accessUrl: csAccessUrl }
 
-  window.CB_SOURCE = { cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, pic: pic, access: access, send: send, me: function () { return auth && auth.me },
+  window.CB_SOURCE = { cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, access: access, send: send, me: function () { return auth && auth.me },
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
     pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f) { return upKey(f) }, // (2026-12-19 이어 올리기)
     accessUrl: accessUrl, signOut: signOut }

@@ -300,8 +300,7 @@
   const pgTestKind = (t) => (t.ok ? 'ok' : /^(배경|중단|끝 코드 모름)/.test(t.state) ? 'wait' : 'bad')
   const PG_PILL = { ok: 'good', wait: 'pg-unk', bad: 'bad' }   // 결과를 모르는 시험은 회색(파랑 .wait 는 「기다림」 뜻이라 쓰지 않음)
   const pgFileId = (id) => (/^[A-Za-z0-9_-]{10,}$/.test(str(id)) ? str(id) : '')
-  // 한 번 드라이브에서 못 받아 미리보기로 바꾼 그림은 다시 그릴 때도 그것으로(드라이브에 또 묻지 않음)
-  const picSrc = (id, w) => (w <= 800 && PICS && PICS.kept(id)) || 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w
+  const picSrc = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w
   const pgThumb = (id) => picSrc(id, 640)
   const pgView = (id) => 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'
   /* (2026-12-29 image-carousel) 그림 — 링크에 표시(data-pic …)만 하면 pics.js 가 화면 안에서 크게 연다. 그 파일이 없으면 예전처럼 새 탭.
@@ -3529,7 +3528,7 @@
   const EFFORT = window.CB_EFFORT ? window.CB_EFFORT({ S, $, el, add, clear, parseTime, fmtFull, rel, svgEl, eventsOf, evStatus, sendWhy, send, contractAtLeast, findChange, openDetail, picRow, ended: (c) => stageOf(c.stage).end })
     : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none, tick: none }
   // (2026-12-29 image-carousel) 그림 크게 보기 — 화면은 pics.js. 그 파일을 아직 내주지 않는 곳에서는 그림이 예전처럼 새 탭으로 열린다
-  const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pic: SRC && SRC.pic, me: () => (SRC && SRC.me ? SRC.me() : null), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
+  const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
