@@ -49,6 +49,7 @@ python3 .claude/skills/seo-optimize/apply_seo.py --only contents/blog/foo.html
 | `description` | 페이지 고유 요약 (`descMinLen`~`descMaxLen` 검사) |
 | `robots` | 기본 `index, follow, max-image-preview:large`, `noindex: true` 면 `noindex, follow` |
 | `canonical` | 절대 URL. `canonicalTo` 지정 시 대표 페이지를 가리킴 (중복 콘텐츠 처리) |
+| `hreflang` | `"hreflang": true` 인 페이지에만 `ko`·`en`·`x-default` 를 넣는다. 영문판(`en/<페이지>`)이 있어야 하고, 영문 쪽 짝은 영문 빌드가 넣는다 |
 | Open Graph | `og:type/site_name/locale/title/description/url/image/image:alt` + article 은 발행·수정일 |
 | Twitter Card | `summary_large_image` + title/description/image |
 | JSON-LD | 아래 표 참고 + `BreadcrumbList` |
