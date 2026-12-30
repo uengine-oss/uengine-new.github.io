@@ -250,6 +250,46 @@ body.settled #say,body.podium #say,body.flying #say,body.cinema #say{display:non
 @keyframes breakBar{from{transform:scaleX(0)}}
 @media(max-height:540px){#break{gap:10px;padding:10px}#break div{width:min(560px,100%);padding:16px 20px 10px}#break strong{font-size:25px}#break p{margin:6px 0 10px;font-size:15px}#break b{padding:7px 12px}#break svg{width:36px;height:36px;padding:7px;border-radius:11px}#break a{margin:9px 0 6px;padding:7px 14px}}
 @media(prefers-reduced-motion:reduce){#break.fresh,#break.fresh strong{animation:none}#break{transition:none}}
+/* The score card after a hole and at the end. */
+#card{width:min(430px,94vw);padding:18px 16px 14px;line-height:1.5;z-index:15}
+#card #verdict{font-size:28px;margin:2px 0 8px;word-break:keep-all}
+#card.over #verdict{font-size:34px;color:#ffe15d}
+#card #rows div{display:flex;align-items:center;gap:10px;padding:7px 8px;text-align:left}
+#card #rows .mine{background:#3f7fd444;border-radius:12px}
+#card #rows img{width:42px;height:42px;flex:none}
+#card #rows span{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+#card #rows small{display:block;letter-spacing:0;font-weight:500;font-size:12px;color:#c7dcea}
+#card:not(.friend) #rows b{min-width:52px;text-align:right;font-size:18px;line-height:1.15;color:#fff}
+#card:not(.friend) #rows b small{font-size:13px;font-weight:700;color:#ffe15d}
+#card #net{margin:8px 0 2px;font-size:13px}#card #summary{margin:4px 0}#card #stake{letter-spacing:0;font-weight:500;color:#a9c5cc}
+#card :is(#net,#stake,#summary,#others):empty{display:none}
+.mark{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;font:800 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;font-style:normal!important;color:#dff1ee;padding:0!important;margin:0!important;border-radius:4px!important;background:none!important}
+.mark:is(.birdie,.eagle,.ace){color:#fff;padding-bottom:2px!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff4f7b' d='M12 22.2C5.300 17 .8 13 .8 7.900A6.200 6.200 0 0 1 12 4.200 6.200 6.200 0 0 1 23.200 7.900C23.200 13 18.700 17 12 22.200Z'/%3E%3C/svg%3E") center/100% no-repeat!important}
+.mark:is(.eagle,.ace){color:#4a2500;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffd23f' stroke='%23ff4f7b' stroke-width='1.600' d='M12 22.2C5.300 17 .8 13 .8 7.900A6.200 6.200 0 0 1 12 4.200 6.200 6.200 0 0 1 23.200 7.900C23.200 13 18.700 17 12 22.200Z'/%3E%3C/svg%3E")!important}
+.mark.bogey{box-shadow:inset 0 0 0 1.5px #8fc3e8;color:#bfe2fb}
+.mark.double{background:#46637a!important;color:#fff}
+.mark.par,.mark.none{color:#9fbfc0;font-weight:600}
+#rows .mark{width:44px;height:44px;font-size:19px}#rows .mark.par{width:34px}
+#board{margin:10px 0 6px;display:grid;gap:7px}
+#board[hidden]{display:none}
+#card #board table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;background:#ffffff0f;border-radius:10px;overflow:hidden}
+#board :is(th,td){padding:3px 0;text-align:center;font-weight:500}
+#board th:first-child{width:46px;padding-left:6px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
+#board .holes{background:#ffffff17;color:#c9e7e4}#board .pars{color:#94b4b6}
+#board .sum{width:40px;background:#ffffff12;font-weight:700}
+#board .sum b{display:block;font-size:14px;line-height:1.1}#board .sum small{letter-spacing:0;font-size:10px;color:#ffe15d}
+#board .mine{background:#3f7fd433}#board .now{background:#ffe15d26}
+#cardButtons{margin:8px 0 0;position:sticky;bottom:-14px;padding:6px 0 14px;margin-bottom:-14px;background:linear-gradient(transparent,#092936 12px)}
+#card #next{font-size:17px;padding:13px 26px}
+#company{display:block;padding:13px 10px;margin:0 0 7px;border-radius:14px;background:#d7ff79;color:#12333a;font-weight:800;font-size:16px;text-decoration:none}
+#company[hidden]{display:none}
+#card.over #clubhouse{display:block;width:100%;margin:0 0 4px;padding:13px 10px;font-size:16px;font-weight:800;background:#fff;color:#12333a;border-radius:14px}
+.heartUp{position:fixed;z-index:60;color:#ff5c86;pointer-events:none;text-shadow:0 2px 6px #0006}
+#reset:disabled{opacity:.42}
+#card.over #cardButtons{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}#card.over :is(#company,#clubhouse){flex:1 1 0;min-width:0;width:auto;margin:0;padding:12px 6px;display:grid;place-items:center;font-size:15px;line-height:1.25;word-break:keep-all}#card.over #company[hidden]{display:none}#card.over #again{flex:1 0 100%;margin:0;background:#ffffff1c;color:#fff}
+#card #tip{padding:8px 16px;font-size:14px}
+body.solo #actions{top:200px}body.solo.green #actions{top:236px}
+@media(max-height:540px){#card{width:min(600px,94vw)}#card #cheer{display:none}#card.over #verdict,#card #verdict{font-size:21px;margin:0 0 4px}#card #rows img{width:34px;height:34px}#card #rows{display:grid;grid-auto-flow:column;gap:8px}#card.friend #rows{display:block}#card #rows div{border:0}}
 #friends #shop,#actions #shop{background:#dcfc8c;color:#143634;font-weight:800}
 #popup.store{box-sizing:border-box;width:min(680px,96vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;padding:18px;color:#f3fff8;background:linear-gradient(150deg,#144744,#071f29 75%);border:1px solid #7ba69a;border-radius:20px;box-shadow:0 16px 48px #00131977;touch-action:pan-y}
 #popup.store::backdrop{background:#00141999}
@@ -335,4 +375,4 @@ window.GOLF_FIREBASE = {
 <div id="roomLobby" hidden><b id="inviteCode"></b><div id="venueRoom"></div><p id="roster" style="white-space:pre-line"></p>
 <input readonly id="inviteLink" aria-label="초대 링크"><button id="copyRoom">링크 복사</button><button id="kakao">카카오톡 초대</button>
 <button id="beginMatch" class="on" hidden>라운드 시작</button></div>
-<output id="roomNote"></output><button id="byeRoom">나가기</button></dialog><dialog id="popup"><button id="dismiss">닫기</button><strong id="panelTitle"></strong><div id="cash"></div><div id="choices"></div></dialog><script src="lounge-app.js?v=d18a252e5db1"></script></html>
+<output id="roomNote"></output><button id="byeRoom">나가기</button></dialog><dialog id="popup"><button id="dismiss">닫기</button><strong id="panelTitle"></strong><div id="cash"></div><div id="choices"></div></dialog><script src="lounge-app.js?v=e0c66a10c1ab"></script></html>
