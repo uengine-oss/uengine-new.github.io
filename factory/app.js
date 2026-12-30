@@ -75,7 +75,8 @@
     '구현 전 확인', // (약속 v1.35 — 가정 · 모르는 것 · 찾은 것: 수집기 preflight.cell)
     '기존 설계', // (약속 v1.36 — 앞선 change 의 그때 설계와 이번 판단: 수집기 prior.cell)
     '영향 수준', // (약속 v1.38 — 자료 · API · 더하기 · 코드 · 화면 가운데 무엇이 바뀌나)
-    '프롬프트'] // (약속 v1.39 — 모델 호출 수와 바뀐 수: 수집기 prompts.cell. 맨 끝)
+    '프롬프트', // (약속 v1.39 — 모델 호출 수와 바뀐 수: 수집기 prompts.cell)
+    '결과물'] // (2026-12-30 — 검수 결과물: 첫 줄은 사람이 읽는 글, 둘째 줄은 JSON. 수집기 results.cell. 맨 끝)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
@@ -258,6 +259,20 @@
     }
     return out
   }
+  /* (2026-12-30 review-results-visible) 검수 결과물 — 수집기 results.py 가 record.md 「## 영상」 · 「## 결과물」에서 읽은 것. 스냅숏 results · 시트 「결과물」 칸(첫 줄 글 + JSON).
+     칸이 없는 옛 수집기면 유튜브 영상만으로 만들고 known 을 거짓으로 둔다(「결과물 없음」이라 말하지 않는다). key 가 다르면 옛 수집기로 되돌린 시트에 남은 남의 줄이라 버린다. */
+  const RES_KO = { video: '영상', image: '사진', doc: '문서', folder: '폴더', file: '파일' }
+  const RES_APPS = { document: 1, presentation: 1, spreadsheets: 1 }
+  const resUrl = (x) => (x.src === 'yt' ? ytWatch(x.id) : x.src === 'drive' ? pgView(x.id) : x.src === 'folder' ? 'https://drive.google.com/drive/folders/' + x.id : RES_APPS[x.src] ? 'https://docs.google.com/' + x.src + '/d/' + x.id + '/edit' : '')
+  function parseResults(v, key, videos) {
+    let r = null
+    if (v && typeof v === 'object') r = v
+    else if (str(v)) { try { r = JSON.parse(String(v).slice(String(v).indexOf('\n') + 1)) } catch (e) { r = null } if (r && r.key !== key) r = null }
+    if (!r || !Array.isArray(r.items)) return { known: false, now: videos.map((x) => ({ kind: 'video', src: 'yt', id: x.id, name: x.label || '영상' })), old: [], fixed: [], none: '' }
+    const items = r.items.map((x) => ({ kind: RES_KO[x && x.kind] ? x.kind : 'file', src: str(x && x.src), id: str(x && x.id), name: str(x && x.name) || RES_KO[x && x.kind] || '파일', old: !!(x && x.old) }))
+      .filter((x) => (x.src === 'report' ? /^[^/\s]+\.md$/.test(x.id) : /^[A-Za-z0-9_-]{10,}$/.test(x.id) && resUrl(x)))
+    return { known: true, now: items.filter((x) => !x.old), old: items.filter((x) => x.old), fixed: (Array.isArray(r.fixed) ? r.fixed : []).map(str).filter(Boolean), none: str(r.none) }
+  }
   function normChange(c) {
     const key = str(c.key)
     const repo = str(c.repo)
@@ -272,7 +287,7 @@
       request: String(c.request == null ? '' : c.request).replace(/\r\n?/g, '\n').trim(),
       worktree: str(c.worktree), branch: str(c.branch), dirty: int(c.dirty), dirtyAll: int(c.dirtyAll), ahead: int(c.ahead),
       sources: Array.isArray(c.sources) ? c.sources.map(str).filter(Boolean) : [],
-      pr: c.pr, tasks, videos: parseVideos(c.videos),
+      pr: c.pr, tasks, videos: parseVideos(c.videos), results: parseResults(c.results, key, parseVideos(c.videos)),
       docsText: str(c.docsText), docsFlags: c.docsFlags || null,
       archivedAt: parseTime(c.archivedAt),
       held: c.held == null ? null : !!c.held, heldAt: parseTime(c.heldAt),
@@ -469,7 +484,7 @@
       const d = c.docs || null
       return normChange({ key: c.key, repo: c.repo, repoShort: c.repoShort, name: c.name, title: c.title, stage: c.stage, createdAt: c.createdAt,
         updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
-        pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
+        pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, results: c.results, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, returned: c.returned, action: c.returned ? null : c.action || null, planReview: c.planReview, approvals: c.approvals,
         rejections: c.rejections, prompts: c.prompts, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
         type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits, check: c.preflight, prior: c.prior, impactLevel: c.impactLevel })
@@ -503,7 +518,7 @@
       if (pr) { const h = str(g('PR head')); if (/^[0-9a-f]{7,40}$/i.test(h)) pr.head = h.toLowerCase() }
       changes.push(normChange({ key: g('key'), repo, name: g('이름'), title: g('제목'), stage: g('단계'), createdAt: g('만든 때'), updatedAt: g('바뀐 때'),
         worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
-        docsText: g('문서'), tasks: g('진행'), videos: g('영상'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
+        docsText: g('문서'), tasks: g('진행'), videos: g('영상'), results: g('결과물'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: back ? null : act, returned: back ? { at: act.result.split(' · ').pop() } : null,
         planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'), prompts: g('프롬프트'),
         type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림'), check: g('구현 전 확인'), prior: g('기존 설계'), impactLevel: g('영향 수준') }))
@@ -687,7 +702,8 @@
       [el('span', { class: 'bar' }, [el('i', { style: 'width:' + pct + '%' })]), el('b', { class: 'num', text: t[0] + '/' + t[1] })])
   }
   function vidPill(c) {
-    if (c.videos.length) return el('span', { class: 'pill', title: '영상 ' + c.videos.length + '편', 'data-videos': c.videos.length }, ['▶ ', String(c.videos.length)])
+    const n = resVideos(c).length
+    if (n) return el('span', { class: 'pill', title: '영상 ' + n + '편', 'data-videos': n }, ['▶ ', String(n)])
     // (v1.10) 영상이 없고 만들기를 요청했으면 그 상태
     const r = c.videoReq
     return r ? el('span', { class: 'pill vr', 'data-video-req': r.state, title: '영상 만들기 — ' + r.state + (r.at ? ' · ' + r.at : '') + (r.note ? ' · ' + r.note : ''), text: '▶ ' + r.state }) : null
@@ -824,8 +840,8 @@
       shown.forEach((c) => {
         if (c.rq) { ul.appendChild(el('li', { class: 'kb-li', 'data-flow-key': c.key }, [rqCard(c, st)])); return } // (v1.40) change 가 되기 전의 새 요청
         if (c.tk) { ul.appendChild(el('li', { class: 'kb-li', 'data-flow-key': c.key }, [tkCard(c, st), tkActs(c), askSlot(c)])); return } // 단순 작업(Q-)
-        // (v1.9) 종료 카드 아래 홍보 단추 · (2026-12-25) 영상이 있으면 카드 위에 대표 영상 썸네일
-        const vt = kcThumb(c, st) || kcProgThumb(c, st) // (v1.26) 영상이 없으면 진행 사진(가장 최근 올린 한 장)
+        // (v1.9) 종료 카드 아래 홍보 단추 · 결과물이 있으면 카드 위에 대표 하나
+        const vt = kcThumb(c, st) || kcProgThumb(c, st) // (v1.26) 결과물이 없으면 진행 사진(가장 최근 올린 한 장)
         ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : ''), 'data-flow-key': c.key }, [vt, kcCard(c, st), HOLD_FROM.includes(c.stage) ? rvRow(c) : null, askSlot(c), ansSlot(c), waitLines(c), c.stage === '종료' ? mkRow(c) : null]))
       })
       if (shown.length < items.length) {
@@ -839,30 +855,81 @@
       ]))
     }
   }
-  /* (2026-12-25 kanban-card-video-thumbnail) 영상이 있는 칸반 카드 — 카드 위쪽에 대표 영상 썸네일, 누르면 그 영상을 유튜브 새 탭에
-     (자세히 보기 썸네일과 같은 동작 — 자세히를 열지 않는다). 원천은 카드의 c.videos 하나뿐: 수집기(find_videos) · 시트 「영상」 칸이
-     record.md · proposal.md 의 지금 판만 기록 순서대로 담는다(다시 찍어 밀려난 「이전 버전」은 이미 빠져 있다).
-     대표 = 그중 첫 「데모」(이름은 수집기가 링크 앞 말로 정한 「데모」 · 「설명」 — 다시 찍으면 그 줄의 링크를 새 판으로 바꾸는 약속이라
-     첫 데모가 최신판), 데모가 없으면 첫 영상. 카드는 단추라 그 안에 링크를 넣지 않고 곁에(li 안 · 카드 바로 위) 둔다. */
-  function cardVideo(c) {
-    const list = c.videos || []
-    if (!list.length) return null
-    return { v: list.find((v) => v.label === '데모') || list[0], n: list.length }
+  /* 카드 바로 위의 대표 결과물(2026-12-25 kanban-card-video-thumbnail · 2026-12-30 review-results-visible) — 카드는 단추라 그 안에 링크를 넣지 않고 곁에(li 안) 둔다.
+     c.results.now 는 수집기가 새것부터 담는다(이전 버전은 old). 대표 = 첫 데모 > 첫 영상 > 첫 사진 > 그 밖의 첫째. 드라이브 것은 회사 계정으로 로그인한 브라우저에서만 보인다. */
+  const resVideos = (c) => c.results.now.filter((x) => x.kind === 'video')
+  const resDrive = (list) => list.some((x) => x.src !== 'yt' && x.src !== 'report')
+  const resCount = (list) => Object.keys(RES_KO).map((k) => [k, list.filter((x) => x.kind === k).length]).filter((x) => x[1]).map((x) => RES_KO[x[0]] + ' ' + x[1]).join(' · ')
+  // 검수할 차례인데 볼 것이 없음 — 까닭이 적혔으면 까닭을, 아니면 적힌 것이 없다고 말한다
+  const resMissing = (c) => c.results.known && !c.results.now.length && ['검수 대기', '병합 실패'].includes(c.stage)
+  const RES_NOLOGIN = '회사 구글 계정으로 로그인하면 보여요'
+  function cardResult(c) {
+    const list = c.results.now
+    return list.find((x) => x.kind === 'video' && x.name.includes('데모')) || list.find((x) => x.kind === 'video') || list.find((x) => x.kind === 'image') || list[0] || null
   }
+  // 결과물 하나를 여는 요소 — 사진은 화면 안에서 크게, 보고서는 이 카드의 「문서」에서, 나머지는 새 탭
+  function resOpener(c, x, attrs, kids) {
+    if (x.src === 'report') return el('button', { type: 'button', ...attrs, onclick: (e) => openReport(c, x, e.currentTarget) }, kids)
+    const pic = x.kind === 'image' && x.src === 'drive' ? { 'data-pic': x.id, 'data-pic-name': x.name, 'aria-haspopup': 'dialog' } : {}
+    return el('a', { href: resUrl(x), target: '_blank', rel: 'noopener noreferrer', ...pic, ...attrs }, kids)
+  }
+  function openReport(c, x, from) {
+    const id = S.docTab[c.key] = 'research:' + x.id.replace(/\.md$/, ''), box = from.closest('.detail')
+    if (!box) openDetail(c.key, from)
+    const host = box || document.querySelector('#drawer .detail')
+    if (!host) return
+    const tab = [...host.querySelectorAll('.docs .tab')].find((n) => n.getAttribute('data-doc') === id)
+    if (tab) tab.click()
+    requestAnimationFrame(() => host.querySelector('.docs').scrollIntoView({ block: 'start' }))
+  }
+  const resImg = (x, onbad) => el('img', { src: x.src === 'yt' ? ytThumb(x.id) : pgThumb(x.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', referrerpolicy: x.src === 'yt' ? null : 'no-referrer', onerror: onbad })
   function kcThumb(c, st) {
-    const pick = cardVideo(c)
-    if (!pick) return null
-    const { v, n } = pick
-    const label = v.label || '영상'
-    const tip = label + ' 영상 — 유튜브 새 탭에서 바로 보기' + (n > 1 ? ' · 영상 ' + n + '편(나머지는 카드를 눌러 자세히 보기에서)' : '')
-    return el('a', { class: 'kc-vt' + (st && st.end ? ' compact' : ''), href: ytWatch(v.id), target: '_blank', rel: 'noopener noreferrer',
-      'data-kc-video': v.id, 'data-kc-videos': String(n), title: tip, 'aria-label': c.key + ' — ' + tip }, [
-      // 그림을 못 받으면(연결 끊김) 브라우저의 깨진 그림 표 대신 어두운 바탕만 — 재생 표시 · 이름 · +N · 링크는 그대로
-      el('img', { src: ytThumb(v.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false', onerror: (e) => e.currentTarget.classList.add('vt-broken') }),
-      el('span', { class: 'vplay', 'aria-hidden': 'true' }),
-      el('span', { class: 'kc-vt-label', text: label }),
-      n > 1 ? el('span', { class: 'kc-vt-more', 'aria-hidden': 'true', text: '+' + (n - 1) }) : null,
-    ])
+    const x = cardResult(c)
+    if (!x) return null
+    const n = c.results.now.length, drive = resDrive([x]), look = x.kind === 'video' || x.kind === 'image'
+    const tip = x.name + (x.kind === 'video' && !x.name.includes('영상') ? ' 영상' : '') + ' — ' + (x.src === 'yt' ? '유튜브 새 탭에서 바로 보기' : x.src === 'report' ? '자세히 보기의 「문서」에서 보기' : x.kind === 'image' ? '크게 보기' : '구글 드라이브 새 탭에서 열기') +
+      (drive ? '(회사 구글 계정으로 로그인한 브라우저에서만 열려요)' : '') + (n > 1 ? ' · ' + (resVideos(c).length === n ? '영상' : '결과물') + ' 총 ' + n + (resVideos(c).length === n ? '편' : '개') + ' · 나머지는 카드를 눌러 자세히 보기에서 확인하세요' : '')
+    const label = el('span', { class: 'kc-vt-label' }, [look ? null : el('b', { text: RES_KO[x.kind] + ' ' }), x.name + (drive ? ' · 회사 계정' : '')])
+    const more = n > 1 ? el('span', { class: 'kc-vt-more', 'aria-hidden': 'true', text: '+' + (n - 1) }) : null
+    const attrs = { class: 'kc-vt' + (look ? '' : ' kc-doc') + (st && st.end ? ' compact' : ''), 'data-kc-result': x.kind, 'data-kc-video': x.kind === 'video' ? x.id : null, 'data-kc-videos': x.kind === 'video' ? String(resVideos(c).length) : null, title: tip, 'aria-label': c.key + ' — ' + tip }
+    // 그림을 못 받으면 깨진 그림 표 대신 어두운 바탕만 — 재생 표시 · 이름 · +N · 링크는 그대로. 드라이브면 로그인하라는 말을 보인다
+    return resOpener(c, x, attrs, look ? [
+      resImg(x, (e) => { e.currentTarget.classList.add('vt-broken'); if (drive) e.currentTarget.parentNode.classList.add('kc-pt', 'pt-broken') }),
+      drive ? el('span', { class: 'kc-pt-fallback', 'aria-hidden': 'true', text: RES_NOLOGIN }) : null,
+      x.kind === 'video' ? el('span', { class: 'vplay', 'aria-hidden': 'true' }) : null, label, more] : [label, more])
+  }
+  // 카드의 한 줄 — 재작업이면 고친 것, 볼 것이 없으면 까닭
+  function resLine(c) {
+    const r = c.results
+    if (resMissing(c)) return el('span', { class: 'kc-now kc-res', 'data-kc-res': 'none', title: '결과물 없음' + (r.none ? ' — ' + r.none : '') }, [el('b', { text: '결과물 없음' }), ' ', r.none || '왜 없는지는 적혀 있지 않아요'])
+    if (!r.fixed.length || !['검수 대기', '병합 실패'].includes(c.stage)) return null
+    return el('span', { class: 'kc-now kc-res', 'data-kc-res': 'fixed', title: '이번에 고친 내용\n' + r.fixed.join('\n') }, [el('b', { text: '고친 내용' }), ' ', r.fixed.join(' / ')])
+  }
+  // 자세히 맨 앞의 「결과물」 — 고친 것 → 새것 → 이전 버전(접어 둠)
+  function resGrid(c, list, group) {
+    const look = list.filter((x) => x.kind === 'video' || x.kind === 'image'), rest = list.filter((x) => !look.includes(x))
+    return [look.length ? el('div', { class: 'vthumbs', 'data-pics': group + ':' + c.key }, look.map((x) => resOpener(c, x, { class: 'vcard', 'data-res': x.kind, 'data-video': x.kind === 'video' ? x.id : null, title: x.name + ' — ' + (x.src === 'yt' ? '유튜브에서 열기' : x.kind === 'image' ? '크게 보기' : '드라이브에서 열기') }, [
+      resImg(x, (e) => { if (x.src !== 'yt') e.currentTarget.parentNode.classList.add('res-broken') }),
+      x.src === 'yt' ? null : el('span', { class: 'res-bad', text: RES_NOLOGIN }),
+      x.kind === 'video' ? el('span', { class: 'vplay', 'aria-hidden': 'true' }) : null,
+      el('span', { class: 'vcap', text: x.name + ' · ' + (x.src === 'yt' ? '유튜브' : x.kind === 'video' ? '드라이브' : '사진') })]))) : null,
+    rest.length ? el('div', { class: 'res-docs' }, rest.map((x) => resOpener(c, x, { class: 'prov-link', 'data-res': x.kind, 'data-prov': x.kind === 'folder' ? 'folder' : 'file', title: x.src === 'report' ? '아래 「문서」에서 보기' : resUrl(x) }, [
+      el('span', { class: 'prov-kind', text: RES_KO[x.kind] }), el('span', { class: 'prov-label', text: x.name }), el('span', { class: 'prov-sub', text: x.src === 'report' ? '「문서」의 보고서' : '구글 드라이브' })]))) : null]
+  }
+  function resBox(c) {
+    const r = c.results
+    if (!r.now.length && !r.old.length && !r.fixed.length && !resMissing(c)) return null
+    const box = el('div', { class: 'res-box', 'data-res-box': c.key })
+    if (reworking(c)) box.appendChild(el('p', { class: 'res-note', 'data-res-back': '1', text: '피드백을 받아 고치는 중이에요. 아래에는 고치기 전 결과물이 보일 수 있어요.' }))
+    if (r.fixed.length) box.appendChild(el('div', { class: 'res-fixed' }, [el('b', { text: '이번에 고친 내용' }), el('ul', null, r.fixed.map((x) => el('li', { text: x })))]))
+    if (r.now.length) add(box, resGrid(c, r.now, 'res'))
+    else if (resMissing(c)) box.appendChild(el('p', { class: 'res-none', 'data-res-none': r.none ? 'why' : 'empty' }, r.none ? [el('b', { text: '결과물 없음' }), ' — ' + r.none] : [el('b', { text: '결과물 없음' }), ' — 왜 없는지는 적혀 있지 않아요. 아래 「문서」의 record 탭에서 작업 기록을 확인해 보세요.']))
+    if (r.old.length) {
+      const old = el('details', { class: 'res-old', 'data-res-old': r.old.length }, el('summary', { text: '이전 버전 ' + r.old.length + '개 보기 — ' + resCount(r.old) }))
+      old.addEventListener('toggle', () => { if (old.open && old.children.length === 1) add(old, resGrid(c, r.old, 'res-old')) }) // 펼칠 때 그림을 받는다
+      box.appendChild(old)
+    }
+    return [secTitle('결과물' + (r.now.length ? ' · ' + resCount(r.now) : ''), resDrive(r.now.concat(r.old)) ? el('span', { class: 'sec-note', text: '구글 드라이브 파일은 회사 구글 계정으로 로그인하면 열려요' }) : null), box]
   }
   // (v1.26) 영상이 없는 카드 — 진행 사진 썸네일(드라이브 · uengine.org 로그인한 브라우저에서만 보임). 누르면 크게 보기
   // (image-carousel). 다른 화면 사진이 든 첨부 폴더(Q-1229-05)는 그 안의 「첨부 폴더 열기」로 — 시트에는 대표 사진 한 장만 있다
@@ -981,6 +1048,7 @@
       IMPACT.reason(c), // (v1.38) 그 수준인 까닭 한 줄
       failLine(c),
       backLine(c, 'kc-now'),
+      resLine(c),
       planLines(c, 'kc-plan'), // (v1.28) 지금 계획 · 마지막으로 바뀐 것
       nowLine(c, 'kc-now'), // (v1.27) 지금 하는 일(두 줄까지)
       progLine(c, st), // (v1.26)
@@ -1179,7 +1247,7 @@
           c.tasks ? el('span', null, ['진행 ', meter(c.tasks)]) : null,
           c.progress && isFinite(c.progress.lastAt) && !st.end ? el('span', { class: stale ? 'lv-prog stale' : 'lv-prog', title: fmtFull(c.progress.lastAt), 'data-t': c.progress.lastAt, 'data-pre': stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ' },
             (stale ? '멈춘 듯 · 마지막 움직임 ' : '마지막 움직임 ') + rel(c.progress.lastAt)) : null, // (v1.26)
-          c.videos.length ? el('span', null, ['영상 ', el('b', { class: 'num', text: String(c.videos.length) })]) : null,
+          c.results.now.length ? el('span', { 'data-lv-res': c.results.now.length }, resCount(c.results.now)) : resMissing(c) ? el('span', { 'data-lv-res': '0', text: '결과물 없음' }) : null,
           c.branch ? el('span', { class: 'mono' }, c.branch) : null,
         ]),
       ]),
@@ -1218,6 +1286,7 @@
       askBox(c, 'wait'), // (v1.31) 답을 기다리는 물음 — 맨 위에서 바로 답한다
       el('div', { class: 'd-stage', 'data-stage-of': c.key }, stageHead(c)),
       waitBox(c), // (v1.30) 기다림 · 이 작업을 기다리는 것
+      resBox(c), // 검수자가 먼저 볼 것
       IMPACT.box(c), // (v1.38) 영향 수준 — 승인 · Accept 전에 먼저 볼 것
       RULES.box(c), // (v1.35) 가정 · 모르는 것 · 찾은 것 — PO 가 먼저 읽는 자리
       RULES.priorBox(c), // (v1.36) 앞선 설계 · 같은 이슈 · 영향받는 요구사항 · 이 설계를 이어 간 작업
@@ -1231,7 +1300,7 @@
       c.progress ? [secTitle('작업 진행', el('span', { class: 'sec-note', text: '훅과 에이전트 보고 · 1분마다' })), progBox(c)] : null, // (v1.26) 작업 진행(「정보」의 「진행」은 tasks 체크 수라 이름을 나눔)
       secTitle('출처 · 산출물'),
       provBox(c),
-      c.videos.length ? [secTitle('영상 · ' + c.videos.length + '편'), videoThumbs(c)] : videoVisible(c) ? [secTitle('영상'), videoBox(c)] : null, // (v1.10) 없으면 「영상 만들기」
+      !resVideos(c).length && videoVisible(c) ? [secTitle('영상'), videoBox(c)] : null, // (v1.10) 없으면 「영상 만들기」 — 있는 것은 맨 앞의 「결과물」에
       PROMPTS.box(c), // (v1.39) 프롬프트와 호출 흐름
       secTitle('문서'),
       docsBox(c),
@@ -1451,14 +1520,6 @@
     } else if (c.docsText) put('문서', c.docsText.split(/\s+·\s+/).filter(Boolean).map((n) => el('span', { class: 'pill', text: n })))
     if (isFinite(c.archivedAt)) put('archive', fmtFull(c.archivedAt))
     return dl
-  }
-  function videoThumbs(c) {
-    return el('div', { class: 'vthumbs' }, c.videos.map((v) => el('a', { class: 'vcard', href: ytWatch(v.id), target: '_blank', rel: 'noopener noreferrer',
-      'data-video': v.id, title: (v.label || '영상') + ' — 유튜브에서 열기' }, [
-      el('img', { src: ytThumb(v.id), alt: '', loading: 'lazy' }),
-      el('span', { class: 'vplay', 'aria-hidden': 'true' }),
-      el('span', { class: 'vcap', text: (v.label || '영상') + ' · 유튜브' }),
-    ])))
   }
   /* ── 출처 · 산출물 링크: 요청의 첨부(드라이브 파일 · 첨부 폴더) · record.md 의 PR · 영상 · (종료) 본 스펙 ──
      요청 글(「변경」의 요청 칸)로 먼저 그리고, 문서(proposal · record — 「문서」 탭)를 읽으면 채운다. 링크는 http(s) 만. */
