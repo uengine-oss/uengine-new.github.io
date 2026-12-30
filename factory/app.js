@@ -88,6 +88,7 @@
     unwait: '기다림 풀기', // (v1.30)
     'request-drop': '요청 버리기', // (v1.40)
     'impact-report': '영향 보고서', // (v1.38)
+    'opinion-send': '의견을 피드백으로', 'opinion-lane': '의견 갈래 바꾸기', // (v1.47)
     value: '가치 점수' } // (v1.32)
   // 처리 결과 글(약속 v1.2 표): 「진행 중 — …」은 accept 가 걸음마다 고쳐 쓰는 중, 실패 · 거절 · 멈춤 꼴은 빨강, 나머지는 끝남.
   // (v1.5) 「거절 — spec(비즈니스) · …」(문서를 거절함 — 받아들여진 거절 사건)은 주황 'rej', 「거절: …」(사건을 받지 않음)은 그대로 빨강
@@ -503,6 +504,7 @@
       constitutions: Array.isArray(snap.constitutions) ? snap.constitutions.map(RULES.norm).filter(Boolean) : null, // (v1.35) 컨스티튜션
       atlas: Array.isArray(snap.atlas) ? snap.atlas.map(ATLAS.norm).filter(Boolean) : null, // (v1.29) 아키텍처 현황
       requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null, // (v1.20) 요청 장부
+      talk: Array.isArray(snap.talk) ? snap.talk : null, // (v1.47) 저널의 반응 · 의견
       throughput: tpFromSnap(snap.throughput) } // (v1.21) 처리 현황
   }
   function fromSheet(raw) {
@@ -535,6 +537,7 @@
       constitutions: parseQueue(raw.constitutions, RULES.COLS, RULES.norm), // (v1.35) 컨스티튜션
       atlas: parseQueue(raw.atlas, ATLAS.COLS, ATLAS.norm), // (v1.29) 아키텍처 현황
       requests: parseQueue(raw.requests, REQ_COLS, normReq), // (v1.20) 요청 장부
+      talk: raw.talk && TALK ? tabRows(raw.talk, TALK.COLS) : null, // (v1.47) 저널의 반응 · 의견
       throughput: raw.throughput ? tpFromSheet(raw.throughput) : null } // (v1.21) 처리 현황
   }
   // 「받은 사건」: 머리 이름으로 칸을 찾는다(없으면 약속 순서). 처리 결과는 수집기가 쓴 글 그대로 — 「실패: …」로 시작하면 실패
@@ -1720,7 +1723,7 @@
         : why ? el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'why', title: why, text: 'Accept 할 수 없어요 — ' + why })
         : held ? el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'held' }, ['판단을 미뤄 뒀어요', heldAgo(c)])
         : el('span', { class: 'kc-mk-lead', 'data-rv-lead': 'ask', text: '검수를 마쳤나요?' }),
-      el('div', { class: 'mk-acts' }, [po ? b('accept', 'primary', 'Accept', !!why) : null, b('feedback', '', '반려', false), po ? moreBtn(c, !!busy) : null]),
+      el('div', { class: 'mk-acts' }, [po ? b('accept', 'primary', 'Accept', !!why) : null, b('feedback', '', fbNever() ? '의견' : '반려', false), po ? moreBtn(c, !!busy) : null]),
     ])
   }
   /* 카드의 「…」 — 보류(판단 보류면 보류 풀기) · 버림. 자세히의 단추와 같은 길(act). PO 에게만 보인다.
@@ -1777,11 +1780,23 @@
     c = findChange(c.key) || c
     if (kindWhy('feedback') || !can(ROLES) || S.sending[c.key]) return
     const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
-    confirmBox({ title: '반려 — 다시 작업', ok: '반려 보내기', input: FB_INPUT, required: true, need: '무엇을 고칠지 적어야 보낼 수 있어요.', draft: fb, max: 4000,
-      body: [el('b', { text: c.title || c.key }), ' — 고칠 내용을 작업자에게 보내요. change 를 버리지는 않아요.' + (!isHeld(c) ? '' : heldAccept() && can(PO_KINDS_ROLE) ? ' 보류도 함께 풀려요.' : ' 보류는 그대로 남아요.')] })
-      .then((r) => { if (r && r.text) send(c, 'feedback', r.text) })
+    const slot = el('div'), word = () => (fbOfficial(fb) ? '반려 보내기' : '의견 보내기')
+    fillLane(slot, fb, () => { const b = document.querySelector('.cf-wrap [data-confirm="ok"]'); if (b) b.textContent = word() })
+    confirmBox({ title: fbNever() ? '의견 보내기' : '반려 — 다시 작업', ok: word(), extra: slot.firstChild ? slot : null, input: FB_INPUT, required: true, need: '무엇을 고칠지 적어야 보낼 수 있어요.', draft: fb, max: 4000,
+      body: [el('b', { text: c.title || c.key }), fbNever() ? ' — 의견을 보내도 이 작업은 검수 대기 상태로 남아요.' : ' — 고칠 내용을 작업자에게 보내요. change 를 버리지는 않아요.' + (!isHeld(c) ? '' : heldAccept() && can(PO_KINDS_ROLE) ? ' 보류도 함께 풀려요.' : ' 보류는 그대로 남아요.')] })
+      .then((r) => { if (r && r.text) send(c, 'feedback', TALK ? TALK.feedbackText(fb, r.text) : r.text, fbOfficial(fb) ? '' : '의견') })
   }
-  const FB_SEND = (c) => (c.stage === REVIEW ? '반려 보내기' : '피드백 보내기')
+  // (v1.47) 이 사람이 고른 갈래로 보내면 공식 피드백인지 — 아니면 의견으로 간다(정하는 것은 수집기)
+  const fbOfficial = (fb) => !TALK || TALK.route(fb && fb.lane || '').official
+  const fbNever = () => !!TALK && !['spec', 'arch'].some((x) => TALK.route(x).official) // 어느 갈래도 정하지 못하는 역할(UI/UX)
+  const FB_SEND = (c, fb) => (!fbOfficial(fb) ? '의견 보내기' : c.stage === REVIEW ? '반려 보내기' : '피드백 보내기')
+  // 갈래 고르는 칸을 자리에 채운다 — 쓰던 글을 건드리지 않게, 바뀌었을 때만
+  function fillLane(slot, fb, onPick) {
+    const sig = JSON.stringify([myRoles(), S.info.contract, TALK && TALK.needOf('arch')])
+    if (!TALK || slot._fb === fb && slot._sig === sig) return
+    slot._fb = fb; slot._sig = sig
+    add(clear(slot), TALK.feedbackLane(fb, onPick))
+  }
   function actsBox(c) {
     const root = el('div', { class: 'acts', 'data-acts': c.key })
     const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
@@ -1791,13 +1806,14 @@
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && ta.value.trim()) { e.preventDefault(); sendFeedback(c, ta) } })
     const fbBox = el('div', { class: 'fb-box', 'data-fb': c.key, hidden: true }, [
       ta,
+      el('div', { class: 'fb-lane' }), // (v1.47)
       el('div', { class: 'fb-foot' }, [
         el('span', { class: 'faint', text: SHEET_ROW + '에 한 줄로 남아요(⌘/Ctrl + Enter 로 보내기).' }),
         el('button', { type: 'button', class: 'btn sm', onclick: () => { fb.open = false; fillActs(root, findChange(c.key) || c) } }, '접기'),
-        el('button', { type: 'button', class: 'btn sm primary', 'data-fb-send': '1', onclick: () => sendFeedback(c, ta) }, FB_SEND(c)),
+        el('button', { type: 'button', class: 'btn sm primary', 'data-fb-send': '1', onclick: () => sendFeedback(c, ta) }, FB_SEND(c, fb)),
       ]),
     ])
-    add(root, [el('div', { class: 'acts-top' }), fbBox, cqBox(c), el('p', { class: 'act-msg', role: 'status', 'aria-live': 'polite' }), el('ol', { class: 'ev-list', 'aria-label': '이 change 에 보낸 사건' })])
+    add(root, [el('div', { class: 'acts-top' }), fbBox, TALK ? TALK.cardBox(c) : null, cqBox(c), el('p', { class: 'act-msg', role: 'status', 'aria-live': 'polite' }), el('ol', { class: 'ev-list', 'aria-label': '이 change 에 보낸 사건' })])
     fillActs(root, c)
     return root
   }
@@ -1828,12 +1844,12 @@
       top.appendChild(el('p', { class: 'act-note', 'data-write': 'no' }, [el('b', { text: '소유자만' }), ' — Accept · 피드백 · 보류 · 버림은 시트 「받은 사건」에 쓸 수 있는 사람(지금은 시트 소유자)만 보낼 수 있어요. 보는 것은 그대로 됩니다.']))
     } else if ((!st.end || endFb) && !can(ROLES)) {
       // (v1.3) 「역할」 탭에 없는 사람 — 보기만
-      top.appendChild(el('p', { class: 'act-note', 'data-role': 'none' }, [el('b', { text: '역할 없음' }), ' — 검수 · 피드백 · 승인은 시트 「역할」 탭에 있는 사람(PO · UI/UX · 아키텍트)만 보낼 수 있어요. 역할은 시트 주인이 넣어요. 보는 것은 그대로 됩니다.']))
+      top.appendChild(el('p', { class: 'act-note', 'data-role': 'none' }, [el('b', { text: '역할 없음' }), S.talk && S.talk.on ? ' — 검수 · 승인은 시트 「역할」 탭에 있는 사람만 할 수 있어요. 의견은 아래에 누구나 남길 수 있어요.' : ' — 검수 · 피드백 · 승인은 시트 「역할」 탭에 있는 사람(PO · UI/UX · 아키텍트)만 보낼 수 있어요. 역할은 시트 주인이 넣어요. 보는 것은 그대로 됩니다.']))
     } else if (endFb) {
       // (v1.19) 끝난 change — Accept · 보류 · 버림은 없고 피드백만. 수집기는 이 change 를 다시 열지 않고 오케스트레이터가 후속 change 를 만든다
       top.appendChild(el('p', { class: 'act-note', 'data-ended': c.stage }, [el('b', { text: '끝난 change(' + c.stage + ')' }),
         ' — 피드백을 보내면 이 change 를 고치는 후속 change(재작업)로 이어 가요. 이 change 를 다시 열지는 않아요.']))
-      top.appendChild(el('div', { class: 'act-row' }, [btn('feedback', fb.open ? 'on' : '', '피드백 보내기', '후속 change(재작업)로', false)]))
+      top.appendChild(el('div', { class: 'act-row' }, [btn('feedback', fb.open ? 'on' : '', fbNever() ? '의견 보내기' : '피드백 보내기', fbNever() ? '승인되면 후속 change 생성' : '후속 change(재작업)로', false)]))
       top.appendChild(whoLine())
       open = fb.open
     } else if (!st.end) {
@@ -1845,11 +1861,11 @@
       const poTitle = 'PO 만 보낼 수 있어요'
       top.appendChild(el('div', { class: 'act-row' }, [
         stopped ? null : btn('accept', 'primary', 'Accept', c.deploy && c.deploy.items.length ? '검수 통과 → 병합 · 운영 반영 ' + c.deploy.items.length + '가지' : '검수 통과 → 병합 · archive', !!why || !po, !po ? poTitle : why || (acceptPr(c) ? 'PR #' + c.pr.number + ' 의 지금 커밋 ' + c.pr.head.slice(0, 7) + ' 을 승인' : 'PR 없는 change — 수집기가 archive 하고 main 에 합쳐요')),
-        btn('feedback', fb.open ? 'on' : '', rv ? '반려' : '피드백 보내기', rv ? '고칠 것을 작업자에게 글로' : '작업자에게 글로', false),
+        btn('feedback', fb.open ? 'on' : '', fbNever() ? '의견 보내기' : rv ? '반려' : '피드백 보내기', fbNever() ? 'AI가 답하고 승인을 요청해요' : rv ? '고칠 것을 작업자에게 글로' : '작업자에게 글로', false),
         held ? btn('unhold', stopped ? 'primary' : 'on', kindName(c, 'unhold'), rv ? '검수 대기로 되돌림' : impl ? HOLD_SUB.unhold : '다시 병합할 수 있게', pendingOf(c, 'unhold') || !po, po ? null : poTitle) : btn('hold', '', kindName(c, 'hold'), rv ? '판단 보류로 옮겨 둠' : impl ? HOLD_SUB.hold : '병합을 멈춰 둠', pendingOf(c, 'hold') || !po, po ? null : poTitle),
         btn('drop', 'danger', '버림', dropWipes() ? '병합 안 함 · PR 닫고 지움' : '병합 안 함 · PR 닫기', pendingOf(c, 'drop') || !po, po ? null : poTitle),
       ]))
-      if (!po) top.appendChild(el('p', { class: 'act-why', 'data-why': 'role', text: 'Accept · 보류 · 버림은 PO 만 보낼 수 있어요(내 역할: ' + (myRoles() || []).map((x) => ROLE_KO[x]).join(' · ') + '). 피드백 · 문서 승인은 그대로 됩니다.' }))
+      if (!po) top.appendChild(el('p', { class: 'act-why', 'data-why': 'role', text: 'Accept · 보류 · 버림은 PO 만 보낼 수 있어요(내 역할: ' + (myRoles() || []).map((x) => ROLE_KO[x]).join(' · ') + '). ' + (fbNever() ? '의견 · 문서 승인은 할 수 있어요.' : '피드백 · 문서 승인은 그대로 됩니다.') }))
       else if (stopped) top.appendChild(el('p', { class: 'act-why', 'data-why': 'stopped', text: '구현 중이던 작업이라 Accept할 수 없어요. 재생하면 이어서 해요.' }))
       else if (why) top.appendChild(el('p', { class: 'act-why', 'data-why': 'accept', text: 'Accept — ' + why + '.' }))
       top.appendChild(whoLine())
@@ -1857,7 +1873,8 @@
     }
     fbBox.hidden = !open
     const sendB = fbBox.querySelector('[data-fb-send]')
-    if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : FB_SEND(c) }
+    if (sendB) { sendB.disabled = !fb.text.trim() || !!busy; sendB.textContent = busy === 'feedback' ? '보내는 중…' : FB_SEND(c, fb) }
+    fillLane(fbBox.querySelector('.fb-lane'), fb, () => { if (sendB) sendB.textContent = FB_SEND(c, fb) })
     const m = S.actMsg[key] && S.actMsg[key].kind !== 'approve' && S.actMsg[key].kind !== 'reject' && S.actMsg[key].kind !== 'unwait' && S.actMsg[key].kind !== 'value' && S.actMsg[key].kind !== 'effort' ? S.actMsg[key] : null // (승인 · 거절 알림은 「문서 승인」 칸에 · (v1.32) 점수는 「비즈니스 가치」 칸에 · (v1.30) 풀기는 「기다림」 칸에)
     const msg = root.querySelector('.act-msg')
     msg.textContent = m ? m.text : ''
@@ -1869,7 +1886,7 @@
       const stt = evStatus(e)
       const hm = e.kind === 'accept' ? /(?:^|\s)head=([0-9a-f]{7,40})(?=\s|$)/i.exec(e.text) : null
       const text = hm ? '커밋 ' + hm[1].slice(0, 7) : e.kind === 'accept' ? '' : e.kind === 'approve' ? approveDoc(e) + ' 승인'
-        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.kind === 'value' ? VALUES.say(e.text) : e.kind === 'effort' ? EFFORT.say(e.text) : e.text
+        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.kind === 'value' ? VALUES.say(e.text) : e.kind === 'effort' ? EFFORT.say(e.text) : e.kind === 'feedback' && TALK ? TALK.plain(e.text) : e.kind === 'opinion-send' ? e.text.split('\n').slice(1).join('\n') : e.text
       ol.appendChild(el('li', { 'data-ev-kind': e.kind, 'data-ev': stt }, [
         el('span', { class: 'ev-when', title: fmtFull(e.at), 'data-t': isFinite(e.at) ? e.at : null }, rel(e.at)),
         el('span', { class: 'ev-what', title: e.who }, [el('b', { text: KIND_KO[e.kind] || e.kind }), ' · ' + whoName(e.who)]),
@@ -1928,7 +1945,8 @@
   function sendFeedback(c, ta) {
     const text = ta.value.trim()
     if (!text || S.sending[c.key]) return
-    send(c, 'feedback', text)
+    const fb = S.fb[c.key] || {}
+    send(c, 'feedback', TALK ? TALK.feedbackText(fb, text) : text, fbOfficial(fb) ? '' : '의견')
   }
   function send(c, kind, text, note) {
     const key = c.key, name = kindName(findChange(key), kind)
@@ -1943,7 +1961,7 @@
       S.me = S.me || (SRC.me && SRC.me())
       if (kind === 'feedback') S.fb[key] = { open: false, text: '' }
       const doc = kind === 'approve' || kind === 'reject' ? String(text).split('\n')[0].slice(4) : ''
-      S.actMsg[key] = { kind, text: '「' + name + (doc ? ' — ' + doc : '') + (note ? ' · ' + note : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
+      S.actMsg[key] = kind === 'feedback' && note === '의견' ? { kind, text: '의견으로 보냈어요. 작업은 아직 바뀌지 않았어요. AI 답과 승인 요청은 1~3분 뒤 아래 ' + (S.talk && S.talk.on ? '「의견」' : '보낸 기록의 처리 결과') + '에서 볼 수 있어요.' } : { kind, text: '「' + name + (doc ? ' — ' + doc : '') + (note ? ' · ' + note : '') + '」 보냈어요 — 수집기가 1분 안에 처리하고 결과를 여기에 보여 줘요.' }
     }, (err) => {
       if (err && err.code === 'forbidden') S.write = false
       S.actMsg[key] = { kind, text: '보내지 못했어요 — ' + ((err && err.message) || err), bad: true }
@@ -2003,6 +2021,7 @@
     document.querySelectorAll('.d-stage[data-stage-of]').forEach((n) => { const c = findChange(n.getAttribute('data-stage-of')); if (c) add(clear(n), stageHead(c)) })
     VALUES.refresh() // (v1.32)
     EFFORT.refresh() // (v1.43)
+    if (TALK) TALK.refresh() // (v1.47)
     if (S.readOk && S.holdSig !== holdSig()) render() // (v1.41) 보류 · 보류 풀기를 누르면 곧바로 열을 옮긴다
     syncReqs() // (v1.40) 「접수」 · 「버림」 열의 요청 카드
     updateNewBtn()
@@ -3595,7 +3614,10 @@
   // (2026-12-29 image-carousel) 그림 크게 보기 — 화면은 pics.js. 그 파일을 아직 내주지 않는 곳에서는 그림이 예전처럼 새 탭으로 열린다
   const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pic: SRC && SRC.pic, me: () => (SRC && SRC.me ? SRC.me() : null), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
   // (2026-12-30 dashboard-journal-panel) 저널 — 화면은 journal.js. 그 파일을 아직 내주지 않는 곳에서는 패널이 없을 뿐 나머지는 그대로 된다
-  const JOURNAL = window.CB_JOURNAL ? window.CB_JOURNAL({ S, el, add, clear, svgIcon, str, cut, firstLine: (t) => firstLine(t), parseTime, rel, fmtFull, fileId: pgFileId, picSrc, pgView, ytThumb, resOpener, findChange, local: LOCAL, ASK_WAIT,
+  // (v1.47 journal-votes-opinions) 반응 · 의견 · 누가 공식 피드백을 보내는지 — 화면은 talk.js. 그 파일을 아직 내주지 않는 곳에서는 예전처럼 역할이 있으면 피드백을 보낸다
+  const TALK = window.CB_TALK ? window.CB_TALK({ S, el, add, clear, svgIcon, str, parseTime, rel, fmtFull, SRC, local: LOCAL, myRoles, whoName, findChange, ended: (c) => stageOf(c.stage).end, eventsOf, evStatus, showAsk: (id) => showAsk(id), sendWhy,
+    canFeedback: () => canSend() && S.write !== false && can(ROLES), confirmBox, send, sendQ, contractAtLeast }) : null
+  const JOURNAL = window.CB_JOURNAL ? window.CB_JOURNAL({ foot: TALK && TALK.foot, footOn: () => !!(S.talk && S.talk.on), S, el, add, clear, svgIcon, str, cut, firstLine: (t) => firstLine(t), parseTime, rel, fmtFull, fileId: pgFileId, picSrc, pgView, ytThumb, resOpener, findChange, local: LOCAL, ASK_WAIT,
     askKeys: (a) => askKeys(a), askOpen: (a) => askOpen(a), answerSum: (a) => answerSum(a), mockPics: (a) => EFFORT.mockPics ? EFFORT.mockPics(a) : [],
     visible, filterOn: () => !!(S.only || S.repo || S.q || S.requester || S.type || S.level), busy: () => !!S.open || NR.open, openDetail, showAsk, showQa: (id) => showQa(id), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
   const BASE_TITLE = document.title
@@ -3862,10 +3884,13 @@
   const HARD_KIND_KO = ['push', '병합', '배포', '운영 SQL', '지우기'] // 수집기 questions.HARD_KINDS 와 같은 종류
   const AUTO_NO = { hard: '되돌리기 어려운 일이라 저절로 진행하지 않아요 — 답을 기다려요.', kind: '이 종류의 물음은 저절로 진행하지 않아요 — 답을 기다려요.', none: '추천안이 없어 저절로 진행하지 않아요 — 답을 기다려요.',
     unmarked: '되돌릴 수 있다는 표시가 없어 저절로 진행하지 않아요 — 답을 기다려요.', off: '저절로 진행하기가 꺼져 있어요 — 답을 기다려요.', paused: '작업이 멈춰 있는 동안에는(검토 단계 · 보류 · 앞 작업을 기다림) 저절로 진행하는 시계도 멈춰요.',
+    opinion: '승인하기 전에는 아무것도 바뀌지 않아요 — 답이 없으면 그대로 기다려요.',
     old: '손으로 올린 요청이라 저절로 진행하지 않아요 — 답을 기다려요.' }
   function parseAskData(v) {
     let d = null
     try { d = v ? JSON.parse(v) : null } catch (e) { return null }
+    const said = d && typeof d === 'object' && TALK ? TALK.askData(d) : null // (v1.47) 의견에서 온 승인 요청 — 저절로 진행하지 않는다
+    if (said && said.length) return { choices: [], rec: null, picks: null, effect: '', hard: false, touches: [], doc: null, due: NaN, autoNo: 'opinion', wait: null, auto: null, changed: [], opinions: said }
     if (!d || typeof d !== 'object' || !('choices' in d || d.v !== 1 || !d.private)) return null
     const choices = (Array.isArray(d.choices) ? d.choices : []).map((c) => ({ q: str(c && c.q), options: (Array.isArray(c && c.options) ? c.options : []).map((o) => ({ name: str(o.name), pros: str(o.pros), cons: str(o.cons), rec: !!o.recommended })) }))
     if (choices.some((c) => c.options.length < 2 || c.options.some((o) => !o.name))) return null
@@ -3926,7 +3951,7 @@
       a.change && !inDetail ? el('p', { class: 'q-change' }, ['걸린 change',
         c ? el('button', { type: 'button', class: 'pill key on ttl', 'data-ask-change': a.change, title: a.change + ' — 눌러서 자세히 보기', onclick: (e) => openDetail(a.change, e.currentTarget) }, c.title || a.change)
           : el('span', { class: 'pill key', 'data-ask-change': a.change, title: '지금 보드에 없는 change', text: a.change })]) : null,
-      a.body ? askBody(a) : null,
+      a.q && a.q.opinions ? TALK.askBox(a.q.opinions) : a.body ? askBody(a) : null,
       EFFORT.askPics(a), // (v1.43) 화면 시안
       a.q && a.q.doc ? askDoc(a, c) : null,
       waiting ? null : auto ? autoBox(a, pend) : askAnswerBox(a),
@@ -4094,6 +4119,9 @@
         box.appendChild(bar)
         box.appendChild(pickForm(a, null, bar))
       }
+    } else if (q && q.opinions) { // (v1.47) 의견 — 승인 아니면 거절
+      if (why) box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why }))
+      else box.appendChild(el('div', { class: 'q-acts' }, [b('approve', 'primary', '승인'), b('reject', 'danger-line', '거절')]))
     } else if (q && !isHardAsk(a)) { // 안 없이 온 물음 — 글로 답한다
       if (due) box.appendChild(due)
       if (why) box.appendChild(el('p', { class: 'act-note', 'data-ask-why': whyTag(), text: why }))
@@ -4121,20 +4149,23 @@
   }
   function answerAct(a, dec) {
     if (askWhy(a)) return
+    const said = !!(a.q && a.q.opinions)
     const T = {
       approve: ['승인 — ', '승인 보내기', '덧붙일 말(선택)', '작업자가 이 일을 해도 된다고 답해요.'],
       reject: ['거절 — ', '거절 보내기', '까닭(선택 — 작업자에게 그대로 전해져요)', '작업자에게 하지 말라고 답해요.'],
+      ...(a.q && a.q.opinions ? { approve: ['승인 — ', '승인하고 보내기', '덧붙일 말(선택) — 의견 앞에 붙여 작업자에게 전해요', '의견 ' + a.q.opinions.length + '개를 공식 피드백으로 작업자에게 보내요.'],
+        reject: ['거절 — ', '거절 보내기', '까닭(필수) — 의견을 남긴 사람과 대시보드를 보는 사람에게 보여요', '작업은 바뀌지 않아요.'] } : null),
       comment: ['의견 — ', '의견 보내기', '의견', '승인 · 거절 대신 의견을 보내요 — 작업자가 읽고 고쳐서 다시 물어요.'],
     }[dec]
     // (v1.31) 되돌리기 어려운 일의 승인 — 누르기 전에 무엇이 일어나는지(적힌 효과, 없으면 요청 글)를 다시 보인다
     const hard = dec === 'approve' && isHardAsk(a), effect = hard && a.q ? a.q.effect : ''
-    confirmBox({ title: T[0] + a.title, ok: T[1], danger: dec === 'reject', input: T[2], required: dec === 'comment', need: '의견을 적어야 보낼 수 있어요.',
+    confirmBox({ title: T[0] + a.title, ok: T[1], danger: dec === 'reject', input: T[2], required: dec === 'comment' || said && dec === 'reject', need: said ? '까닭을 적어야 거절할 수 있어요.' : '의견을 적어야 보낼 수 있어요.',
       warn: effect ? '승인하면 — ' + effect : '', extra: hard && !effect && a.body ? el('div', { class: 'cf-effect', 'data-cf-effect': '1' }, [el('b', { class: 'small', text: '승인하면 일어나는 일' }), mdBox(a.body, 'md q-body')]) : null,
       body: [el('b', { text: a.id }), ' — ' + T[3] + ' ' + SHEET_ROW + '에 한 줄로 남고, 수집기가 1분 안에 작업자에게 전해요. 먼저 온 답 하나만 받아요.'] })
       .then((r) => {
         if (!r) return
         S.sendingDec[a.id] = dec
-        sendQ(a.id, 'answer', 'decision=' + dec + (r.text ? '\n' + r.text : ''), DEC_TOKEN[dec], hard)
+        sendQ(a.id, 'answer', 'decision=' + dec + (said && (dec === 'approve' || dec === 'reject') ? '\nseen=' + a.q.opinions.map((o) => o.id).join(',') : '') + (r.text ? '\n' + r.text : ''), DEC_TOKEN[dec], hard)
       })
   }
   // (v1.31) 카드 · 목록 행 바로 아래 「답하기」 한 줄 — 누르면 자세히 맨 위의 답하기로
@@ -6993,6 +7024,7 @@
     S.throughput = m.throughput || null // (v1.21) 처리 현황
     VALUES.apply(m.values) // (v1.32) 비즈니스 가치
     EFFORT.apply(m.effort, m.effortFit) // (v1.43)
+    const talkTurned = !!TALK && TALK.apply(m.talk) // (v1.47)
     S.lastRead = Date.now(); S.readOk = true
     showNoAccess(null) // (2026-12-19 V-1219-03) 권한을 받아 다시 읽혔으면 안내를 걷는다
     // 받은 사건: 시트에 보이게 된 내 줄은 지역 사본에서 뺀다(같은 key · 종류 · 누가 · 시각). 3분이 지나도 안 보이면 버린다
@@ -7030,6 +7062,7 @@
       renderFoot(); tick()
       if (evSig !== S.evSig) { S.evSig = evSig; refreshEvents() }
     }
+    if (talkTurned && JOURNAL) JOURNAL.redraw()
     if (SRC.onData) SRC.onData(S)
     if (first && canSend() && SRC.access) {
       S.me = SRC.me && SRC.me()

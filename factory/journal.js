@@ -228,7 +228,7 @@ window.CB_JOURNAL = function (h) {
   function draw() {
     const list = shown.slice(0, limit), old = new Map([...N.ol.children].map((n) => [n._id, n]))
     const nodes = list.map((p) => {
-      const sig = JSON.stringify([p, fresh.has(p.id)]), o = old.get(p.id)
+      const sig = JSON.stringify([p, fresh.has(p.id), !!h.foot && h.footOn()]), o = old.get(p.id)
       if (o && o._sig === sig) return o
       const n = card(p); n._id = p.id; n._sig = sig
       return n
@@ -249,6 +249,7 @@ window.CB_JOURNAL = function (h) {
       p.text ? el('p', { class: 'jr-text', text: cut(p.text, 160) }) : null,
       p.result ? resultLink(p) : null,
       p.pics && p.pics.length ? pics(p) : null,
+      h.foot ? h.foot(p) : null, // 반응 · 의견(talk.js)
     ])
   }
   // 못 받은 그림은 자리를 줄이고 까닭 대신 짧게 — 누르면 크게 보기가 다시 받아 본다
@@ -276,5 +277,5 @@ window.CB_JOURNAL = function (h) {
     if (slid) { slide(false); place(); badge() }
     if (p.ask) h.showAsk(p.ask); else h.showQa(p.qa)
   }
-  return { parse, refresh, on, posts, state: () => ({ open: open(), ids: shown.map((p) => p.id), waiting: waiting.length, unseen: all.filter((p) => !seen.has(p.mark)).length }) }
+  return { parse, refresh, redraw: () => { if (N && N.ol) draw() }, on, posts, state: () => ({ open: open(), ids: shown.map((p) => p.id), waiting: waiting.length, unseen: all.filter((p) => !seen.has(p.mark)).length }) }
 }
