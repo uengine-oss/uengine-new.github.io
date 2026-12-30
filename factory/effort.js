@@ -198,7 +198,8 @@ window.CB_EFFORT = function (h) {
   }
 
   /* ── 화면 시안 사진 — 승인 요청 카드와 자세히 ── */
-  function askPics(a) { const v = a.change && get(a.change); return v && v.mock && v.mock.ask === a.id && v.mock.pics.length ? h.picRow(v.mock.pics, 'ask:' + a.id) : null }
+  const mockPics = (a) => { const v = a.change && get(a.change); return v && v.mock && v.mock.ask === a.id ? v.mock.pics : [] }
+  function askPics(a) { const l = mockPics(a); return l.length ? h.picRow(l, 'ask:' + a.id) : null }
 
   /* ── 통계: 예상이 얼마나 맞나 ── */
   function fitOf() {
@@ -283,5 +284,5 @@ window.CB_EFFORT = function (h) {
       }))]))
   }
   S.efEdit = {}; S.effort = null; S.effortFit = null; S.effortOf = {}
-  return { COLS, FIT_COLS, norm, normFit, apply, on, get, fitOf, pill, box, refresh, render, words, isToken, reset, draft, say, askPics, dur, form, tick }
+  return { COLS, FIT_COLS, norm, normFit, apply, on, get, fitOf, pill, box, refresh, render, words, isToken, reset, draft, say, askPics, mockPics, dur, form, tick }
 }

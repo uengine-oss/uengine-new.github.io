@@ -76,7 +76,8 @@
     '기존 설계', // (약속 v1.36 — 앞선 change 의 그때 설계와 이번 판단: 수집기 prior.cell)
     '영향 수준', // (약속 v1.38 — 자료 · API · 더하기 · 코드 · 화면 가운데 무엇이 바뀌나)
     '프롬프트', // (약속 v1.39 — 모델 호출 수와 바뀐 수: 수집기 prompts.cell)
-    '결과물'] // (2026-12-30 — 검수 결과물: 첫 줄은 사람이 읽는 글, 둘째 줄은 JSON. 수집기 results.cell. 맨 끝)
+    '결과물', // (2026-12-30 — 검수 결과물: 첫 줄은 사람이 읽는 글, 둘째 줄은 JSON. 수집기 results.cell.)
+    '소식'] // (저널 — 사진 · 결과물 · 단계가 바뀐 때: 수집기 journal.cell. 맨 끝)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
@@ -305,6 +306,7 @@
       check: RULES.parseCheck(c.check), // (v1.35) 구현 전 확인 · 가정 | null
       level: IMPACT.parse(c.impactLevel), // (v1.38) 영향 수준 | null(칸 없음 · 빈칸)
       prior: RULES.parsePrior(c.prior), // (v1.36) 앞선 change 의 그때 설계 · 이번 판단 | null
+      news: JOURNAL ? JOURNAL.parse(c.news, key) : null, // 저널 { hidden, items } | null(칸 없음)
       progress: parseProgress(c.progress), // (v1.26) { lastAt, stale, staleMin, test, media, thumb, recent, uploadError } | null
     }
   }
@@ -488,7 +490,7 @@
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, results: c.results, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, returned: c.returned, action: c.returned ? null : c.action || null, planReview: c.planReview, approvals: c.approvals,
         rejections: c.rejections, prompts: c.prompts, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
-        type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits, check: c.preflight, prior: c.prior, impactLevel: c.impactLevel })
+        type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits, check: c.preflight, prior: c.prior, impactLevel: c.impactLevel, news: c.news })
     }).filter((c) => c.key)
     return { changes, events: parseEvents((raw && raw.events) || []), roles: (raw && raw.roles) || null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
       // (v1.8) 스냅숏의 asks · qa = 시트 줄과 같은 칸(머리 이름 → 값)
@@ -522,7 +524,7 @@
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), results: g('결과물'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: back ? null : act, returned: back ? { at: act.result.split(' · ').pop() } : null,
         planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'), prompts: g('프롬프트'),
-        type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림'), check: g('구현 전 확인'), prior: g('기존 설계'), impactLevel: g('영향 수준') }))
+        type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림'), check: g('구현 전 확인'), prior: g('기존 설계'), impactLevel: g('영향 수준'), news: idx['소식'] >= 0 ? g('소식') : null }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), domainRoles: parseDomainRoles(raw.roles), title: str(raw.title),
       asks: parseQueue(raw.asks, ASK_COLS, normAsk), qa: parseQueue(raw.qa, QA_COLS, normQa),
@@ -600,6 +602,7 @@
     renderFoot()
     updateNewBtn()
     refreshFlow()
+    if (JOURNAL) JOURNAL.refresh()
   }
   function renderKpis(list) {
     const box = clear($('kpis'))
@@ -3591,6 +3594,10 @@
     : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none, tick: none }
   // (2026-12-29 image-carousel) 그림 크게 보기 — 화면은 pics.js. 그 파일을 아직 내주지 않는 곳에서는 그림이 예전처럼 새 탭으로 열린다
   const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pic: SRC && SRC.pic, me: () => (SRC && SRC.me ? SRC.me() : null), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
+  // (2026-12-30 dashboard-journal-panel) 저널 — 화면은 journal.js. 그 파일을 아직 내주지 않는 곳에서는 패널이 없을 뿐 나머지는 그대로 된다
+  const JOURNAL = window.CB_JOURNAL ? window.CB_JOURNAL({ S, el, add, clear, svgIcon, str, cut, firstLine: (t) => firstLine(t), parseTime, rel, fmtFull, fileId: pgFileId, picSrc, pgView, ytThumb, resOpener, findChange, local: LOCAL, ASK_WAIT,
+    askKeys: (a) => askKeys(a), askOpen: (a) => askOpen(a), answerSum: (a) => answerSum(a), mockPics: (a) => EFFORT.mockPics ? EFFORT.mockPics(a) : [],
+    visible, filterOn: () => !!(S.only || S.repo || S.q || S.requester || S.type || S.level), busy: () => !!S.open || NR.open, openDetail, showAsk, showQa: (id) => showQa(id), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -3608,7 +3615,7 @@
     if (!/^A-\d{4}-\d{2,3}$/.test(id)) return null
     return { id, at: parseTime(g['올린 때']), from: str(g['올린 쪽']), change: str(g.change), kind: str(g['종류']) || '기타', title: str(g['제목']) || id,
       body: multi(g['내용']), answer: str(g['답']) || ASK_WAIT, answeredAt: parseTime(g['답한 때']), by: str(g['답한 사람']), text: multi(g['답 글']),
-      handled: str(g['처리']), result: multi(g['처리 결과']), handledAt: parseTime(g['처리한 때']), role: ROLE_BY_KO[str(g['답할 역할'])] || 'po', q: parseAskData(g['물음 자료']) }
+      handled: str(g['처리']), result: multi(g['처리 결과']), handledAt: parseTime(g['처리한 때']), role: ROLE_BY_KO[str(g['답할 역할'])] || 'po', q: parseAskData(g['물음 자료']), secret: /"private":true/.test(str(g['물음 자료'])) } // secret = 저널에 싣지 않는 물음(ask.py new --private)
   }
   function normQa(g) {
     const id = str(g['번호'])
@@ -3642,6 +3649,7 @@
     S.qSig = sig
     renderQueues()
     notifyQueues()
+    if (JOURNAL) JOURNAL.refresh()
   }
   function pollQueues() {
     if (S.preview || !SRC || !SRC.readQueues || !S.readOk || !S.queuesOn || S.loading || S.qLoading) return
@@ -3858,7 +3866,7 @@
   function parseAskData(v) {
     let d = null
     try { d = v ? JSON.parse(v) : null } catch (e) { return null }
-    if (!d || typeof d !== 'object') return null
+    if (!d || typeof d !== 'object' || !('choices' in d || d.v !== 1 || !d.private)) return null
     const choices = (Array.isArray(d.choices) ? d.choices : []).map((c) => ({ q: str(c && c.q), options: (Array.isArray(c && c.options) ? c.options : []).map((o) => ({ name: str(o.name), pros: str(o.pros), cons: str(o.cons), rec: !!o.recommended })) }))
     if (choices.some((c) => c.options.length < 2 || c.options.some((o) => !o.name))) return null
     const picks = (p) => (Array.isArray(p) && p.length === choices.length ? p.map((x) => int(x) || 0) : null)
@@ -7280,7 +7288,7 @@
   // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
   const VIEW = { render, applyView, colOf, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { ui: VIEW, pics: PICS, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { ui: VIEW, pics: PICS, journal: JOURNAL, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)
