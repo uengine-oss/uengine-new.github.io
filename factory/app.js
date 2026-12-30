@@ -3849,7 +3849,19 @@
     canFeedback: () => canSend() && S.write !== false && can(ROLES), confirmBox, send, sendQ, contractAtLeast }) : null
   const JOURNAL = window.CB_JOURNAL ? window.CB_JOURNAL({ foot: TALK && TALK.foot, footOn: () => !!(S.talk && S.talk.on), S, el, add, clear, svgIcon, str, cut, firstLine: (t) => firstLine(t), parseTime, rel, fmtFull, fileId: pgFileId, picSrc, pgView, ytThumb, resOpener, findChange, local: LOCAL, ASK_WAIT,
     askKeys: (a) => askKeys(a), askOpen: (a) => askOpen(a), answerSum: (a) => answerSum(a), mockPics: (a) => EFFORT.mockPics ? EFFORT.mockPics(a) : [],
-    visible, filterOn: () => !!(S.only || S.repo || S.q || S.requester || S.type || S.level), busy: () => !!S.open || NR.open, openDetail, showAsk, showQa: (id) => showQa(id), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
+    visible, filterOn: () => !!(S.only || S.repo || S.q || S.requester || S.type || S.level), busy: () => !!S.open || NR.open, openDetail, showAsk, showQa: (id) => showQa(id), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n), tv: window.CB_TV ? () => TV.open() : null }) : null
+  // (2026-12-30 journal-tv-mode) TV 모드 — 화면은 tv.js. 글은 저널 패널의 것 그대로. 묻기 · 말로 묻기 · 틀 넓히기는 AI CTO 에 끼운 화면에서만 온다(SRC.tv)
+  const TV = JOURNAL && window.CB_TV ? window.CB_TV({ el, clear, svgIcon, kinds: JOURNAL.kinds, posts: JOURNAL.posts, now: () => Date.now(), bv: (key) => ((S.valueOf || {})[key] || {}).bv || 0,
+    pic: picSrc, poster: (v) => (v.src === 'yt' ? ['https://i.ytimg.com/vi/' + v.id + '/maxresdefault.jpg', ytThumb(v.id)] : [picSrc(v.id, 1600)]),
+    clip: (v, o) => (v.src !== 'yt' || !navigator.onLine ? null : el('iframe', { class: 'tv-film', title: v.name, allow: 'autoplay; encrypted-media', referrerpolicy: 'strict-origin-when-cross-origin', tabindex: '-1',
+      src: 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + (o.controls ? '' : '&controls=0&disablekb=1&loop=1&playlist=' + encodeURIComponent(v.id)) })),
+    health: tvHealth, signIn: () => SRC.signIn(), newBuild: () => reloadBuild(), layer: (on, close) => (on ? pushLayer('tv', close) : popLayer('tv')), ...((SRC && SRC.tv) || {}) }) : null
+  function tvHealth() {
+    if (SRC && SRC.signedOut && SRC.signedOut()) return { state: 'signin' }
+    if (S.noAccess) return { state: 'denied' }
+    const t = S.info.collectedAt, now = Date.now(), old = !S.preview && (now - S.goodRead > REFRESH_MS * 3 || now - t > STALE_MIN * 60000)
+    return { state: old ? 'stale' : 'ok', at: isFinite(t) ? Math.min(t, S.goodRead) : S.goodRead }
+  }
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -3902,6 +3914,7 @@
     renderQueues()
     notifyQueues()
     if (JOURNAL) JOURNAL.refresh()
+    if (TV) TV.refresh()
   }
   function pollQueues() {
     if (S.preview || !SRC || !SRC.readQueues || !S.readOk || !S.queuesOn || S.loading || S.qLoading) return
@@ -7264,7 +7277,7 @@
     VALUES.apply(m.values) // (v1.32) 비즈니스 가치
     EFFORT.apply(m.effort, m.effortFit) // (v1.43)
     const talkTurned = !!TALK && TALK.apply(m.talk) // (v1.47)
-    S.lastRead = Date.now(); S.readOk = true
+    S.lastRead = S.goodRead = Date.now(); S.readOk = true
     showNoAccess(null) // (2026-12-19 V-1219-03) 권한을 받아 다시 읽혔으면 안내를 걷는다
     // 받은 사건: 시트에 보이게 된 내 줄은 지역 사본에서 뺀다(같은 key · 종류 · 누가 · 시각). 3분이 지나도 안 보이면 버린다
     S.events = m.events || []
@@ -7303,6 +7316,7 @@
     }
     if (talkTurned && JOURNAL) JOURNAL.redraw()
     if (SRC.onData) SRC.onData(S)
+    if (TV) { TV.refresh(); if (first) TV.again() }
     if (first && canSend() && SRC.access) {
       S.me = SRC.me && SRC.me()
       Promise.resolve().then(() => SRC.access()).then((a) => { if (S.write !== true) S.write = a ? a.write : null; refreshEvents() }, () => {})
@@ -7317,10 +7331,11 @@
   }
   function onFail(err) {
     S.lastRead = Date.now()
-    if (err && err.code === 'no-access') { errBanner(''); showNoAccess(err); renderHeader(); return } // (2026-12-19 V-1219-03) 빈 보드 대신 안내 · 권한 요청
+    if (err && err.code === 'no-access') { errBanner(''); showNoAccess(err); renderHeader(); if (TV) TV.refresh(); return } // (2026-12-19 V-1219-03) 빈 보드 대신 안내 · 권한 요청
     errBanner((LOCAL ? '보드 자료를' : '시트를') + ' 읽지 못했어요 — ' + ((err && err.message) || err || '알 수 없는 오류') + ' 1분 뒤 다시 읽습니다.')
     renderHeader()
     if (!S.readOk) render()
+    if (TV) TV.refresh()
   }
 
   /* ── (2026-12-19 V-1219-03) 시트 권한 없음 — 빈 보드 대신 안내와 「권한 요청」 ──
@@ -7534,17 +7549,22 @@
   let newBuild = ''
   const editing = () => !!(S.open || NR.open || NR.sending || NR.voice || NR.files.length || (VO.rec && VO.rec.recorder) || document.querySelector('dialog[open]') || S.touched)
   // 연 뒤로 무엇이든 적거나 붙였거나 요청 서랍을 연 탭은 스스로 새로 고치지 않는다(닫아 둔 서랍의 글 · 첨부는 메모리에만 있을 수 있음) — 띠만
-  for (const ev of ['input', 'change', 'drop', 'paste']) document.addEventListener(ev, () => { S.touched = true }, true)
+  for (const ev of ['input', 'change', 'drop', 'paste']) document.addEventListener(ev, (e) => { if (!(e.target.closest && e.target.closest('.tv'))) S.touched = true }, true)
   function applyBuild() {
     if (!newBuild) return
     $('updateBar').hidden = false
-    if (!document.hidden || editing()) return
+    if (document.hidden) reloadBuild()
+  }
+  // 새 판으로 스스로 다시 연다(같은 판으로는 10분에 한 번) → 열었으면 true. 틀어 둔 TV 모드는 한 바퀴가 끝날 때 부른다 — 누를 사람이 없다
+  function reloadBuild() {
+    if (!newBuild || editing()) return false
     try {
       const k = 'cb-build-tried', p = (sessionStorage.getItem(k) || '').split(' ')
-      if (p[0] === newBuild && Date.now() - +p[1] < 600000) return
+      if (p[0] === newBuild && Date.now() - +p[1] < 600000) return false
       sessionStorage.setItem(k, newBuild + ' ' + Date.now())
-    } catch (e) { return }
+    } catch (e) { return false }
     location.reload()
+    return true
   }
   function checkBuild() {
     if (!BUILD || newBuild) { applyBuild(); return }
@@ -7560,7 +7580,7 @@
   // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
   const VIEW = { render, applyView, colOf, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reveal, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { ui: VIEW, pics: PICS, journal: JOURNAL, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { ui: VIEW, pics: PICS, journal: JOURNAL, tv: TV, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)

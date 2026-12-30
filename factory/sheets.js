@@ -322,6 +322,8 @@
     b.hidden = !show
   }
   function hideGate() { if (gateEl) gateEl.hidden = true }
+  // 로그인이 끝나 사람이 눌러야 이어지는가(조용히 받는 중이면 아직 아님) — 틀어 둔 TV 모드가 소식을 가리고 알린다
+  function signedOut() { return !!(gateEl && !gateEl.hidden && silent !== 'trying') }
   function gateMsg(t, bad) { gate(); var m = gateEl.querySelector('.cb-msg[role=status]'); m.textContent = t; m.className = 'cb-msg' + (bad ? ' bad' : '') }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
   function whoBar() {
@@ -1188,7 +1190,7 @@
   window.CB_SOURCE = { talk: { put: seatPut }, cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, pic: pic, access: access, send: send, me: function () { return auth && auth.me },
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
     pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f) { return upKey(f) }, // (2026-12-19 이어 올리기)
-    accessUrl: accessUrl, signOut: signOut }
+    accessUrl: accessUrl, signOut: signOut, signIn: signIn, signedOut: signedOut }
 
   // ---------- 설치한 앱: 서비스 워커(앱 껍데기만 — sw.js) ----------
   function registerSW() {
