@@ -481,6 +481,29 @@ body.layout-rows .kb-cards > li.has-vt > .kc-vt { flex: none; margin-bottom: -6p
 .vcard .vplay { top: calc((100% - 30px) / 2); }
 .vcard .vplay::after, .kc-vt .vplay::after { content: ""; border-left: 12px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; margin-left: 3px; }
 .vcard .vcap { font-size: 12px; padding: 0 9px 8px; line-height: 1.4; overflow-wrap: anywhere; }
+/* 검수 결과물(review-results-visible) — 자세히 맨 앞 · 카드 */
+.res-box { display: grid; gap: 10px; min-width: 0; }
+.res-box p { margin: 0; }
+.res-fixed { padding: 9px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface-2); font-size: 13px; line-height: 1.5; }
+.res-fixed ul { margin: 4px 0 0; padding-left: 18px; }
+.res-fixed li, .res-none, .res-note { overflow-wrap: anywhere; }
+.res-note { font-size: 12.5px; color: var(--warn-ink); }
+.res-none { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.res-docs { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.res-docs .prov-link { min-height: 34px; font-family: inherit; cursor: pointer; }
+.res-old > summary { width: fit-content; min-height: 32px; line-height: 32px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.res-old[open] > summary { margin-bottom: 6px; }
+.res-old > div + div { margin-top: 8px; }
+.vcard[data-pic] { cursor: zoom-in; }
+.vcard .res-bad { display: none; }
+.vcard.res-broken img { visibility: hidden; }
+.vcard.res-broken { background: linear-gradient(#101114, #101114) no-repeat top / 100% calc(100% - 30px) var(--surface); }
+.vcard.res-broken .res-bad { position: absolute; left: 0; right: 0; bottom: 38px; display: block; padding: 0 8px; text-align: center; font-size: 11.5px; line-height: 1.35; color: #cfd3da; }
+.kc-vt.kc-doc { aspect-ratio: auto; height: 34px; padding: 0; background: var(--surface-2); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.kc-doc .kc-vt-label, .kc-doc .kc-vt-more { bottom: 7px; background: none; padding: 0 4px; }
+.kc-doc .kc-vt-label b { color: var(--blue-ink); }
+.kc-pt.pt-broken .vplay ~ .kc-vt-label, .kc-pt.pt-broken .kc-vt-label { z-index: 1; }
+.kc-res b { font-weight: 650; color: var(--ink); }
 /* 출처 · 산출물 링크 */
 .prov-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; padding: 3px 9px 3px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 12.5px; line-height: 1.35; }
 .prov-link:hover { border-color: var(--blue); }
@@ -1375,14 +1398,14 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=571063907cc0">
-<link rel="stylesheet" href="values.css?v=571063907cc0">
-<link rel="stylesheet" href="effort.css?v=571063907cc0">
-<link rel="stylesheet" href="pics.css?v=571063907cc0">
-<link rel="stylesheet" href="prompts.css?v=571063907cc0">
-<link rel="stylesheet" href="constitution.css?v=571063907cc0">
-<link rel="stylesheet" href="impact.css?v=571063907cc0">
-<link rel="stylesheet" href="specs.css?v=571063907cc0">
+<link rel="stylesheet" href="atlas.css?v=187060bdfa22">
+<link rel="stylesheet" href="values.css?v=187060bdfa22">
+<link rel="stylesheet" href="effort.css?v=187060bdfa22">
+<link rel="stylesheet" href="pics.css?v=187060bdfa22">
+<link rel="stylesheet" href="prompts.css?v=187060bdfa22">
+<link rel="stylesheet" href="constitution.css?v=187060bdfa22">
+<link rel="stylesheet" href="impact.css?v=187060bdfa22">
+<link rel="stylesheet" href="specs.css?v=187060bdfa22">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1407,7 +1430,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"571063907cc0","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"187060bdfa22","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1746,15 +1769,15 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=571063907cc0"></script>
-<script src="atlas.js?v=571063907cc0"></script>
-<script src="values.js?v=571063907cc0"></script>
-<script src="effort.js?v=571063907cc0"></script>
-<script src="pics.js?v=571063907cc0"></script>
-<script src="prompts.js?v=571063907cc0"></script>
-<script src="constitution.js?v=571063907cc0"></script>
-<script src="impact.js?v=571063907cc0"></script>
-<script src="specs.js?v=571063907cc0"></script>
-<script src="app.js?v=571063907cc0"></script>
+<script src="sheets.js?v=187060bdfa22"></script>
+<script src="atlas.js?v=187060bdfa22"></script>
+<script src="values.js?v=187060bdfa22"></script>
+<script src="effort.js?v=187060bdfa22"></script>
+<script src="pics.js?v=187060bdfa22"></script>
+<script src="prompts.js?v=187060bdfa22"></script>
+<script src="constitution.js?v=187060bdfa22"></script>
+<script src="impact.js?v=187060bdfa22"></script>
+<script src="specs.js?v=187060bdfa22"></script>
+<script src="app.js?v=187060bdfa22"></script>
 </body>
 </html>
