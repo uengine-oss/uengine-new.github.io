@@ -3,9 +3,16 @@
 .sg-filter { display: flex; flex-wrap: wrap; gap: 6px 18px; } .sg-filter .lv-chips { margin: 0; } .sg-c { display: inline-flex; align-items: center; gap: 6px; } .sg-c[aria-pressed="false"] { text-decoration: line-through; color: var(--ink-2); }
 .sg-key { display: inline-block; flex: none; width: 22px; height: 0; border-top: 2px solid var(--axis); } .sg-key.fact { border-top: 2.5px solid var(--green); } .sg-key.change { border-top: 2px dashed var(--blue); } .sg-key.ai { border-top: 3px dotted var(--orange); }
 .sg-two { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 12px; align-items: start; }
-.sg-view { position: relative; overflow: auto; height: min(72vh, 680px); border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sg-stage { position: relative; min-width: 0; }
+.sg-view { position: relative; overflow: auto; cursor: grab; touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; height: min(72vh, 680px); border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .sg-view[aria-busy="true"]::after { content: '읽는 중…'; position: sticky; left: 12px; bottom: 12px; display: inline-block; padding: 4px 10px; border-radius: 99px; background: var(--ink); color: var(--surface); font-size: 12px; }
-.sg-size { min-width: 100%; min-height: 100%; } .sg-world { position: relative; transform-origin: 0 0; } .sg-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.sg-view.drag, .sg-view.drag .sg-n { cursor: grabbing; }
+.sg-hint { position: absolute; white-space: nowrap; width: max-content; box-shadow: 0 2px 10px rgb(0 0 0 / .18); } .sg-hint.left { left: 10px; } .sg-hint.right { right: 22px; } .sg-hint[hidden] { display: none; } .sg-hint.mid { transform: translateX(-50%); }
+/* 전체 화면 — 도구 줄 · 거르기 · 그림 · 설명이 창을 채운다. 자세히 보기(50)와 알림보다는 아래 */
+html.sg-lock, html.sg-lock body { overflow: hidden; }
+.sg.full { position: fixed; inset: 0; z-index: 40; margin: 0; display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: var(--page); }
+.sg.full > * { flex: none; } .sg.full .sg-two { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); } .sg.full .sg-stage, .sg.full .sg-view { height: 100%; min-height: 0; } .sg.full .sg-side { max-height: 100%; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; }
+.sg-size { min-width: 100%; min-height: 100%; } .sg-world { position: relative; width: 0; height: 0; transform-origin: 0 0; } .sg-lines { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
 .sg-l { fill: none; stroke: var(--axis); stroke-width: 1.5; } .sg-l.fact { stroke: var(--green); stroke-width: 2; } .sg-l.change { stroke: var(--blue); stroke-dasharray: 9 5; } .sg-l.ai { stroke: var(--orange); stroke-width: 2.5; stroke-dasharray: .1 6; stroke-linecap: round; } .sg-l.none { stroke-dasharray: 3 4; }
 .sg-l.cross { opacity: .4; } .sg-l.cross.on { opacity: 1; }
 .sg-n { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; gap: 1px; justify-content: center; padding: 6px 24px 6px 10px; border: 1px solid var(--axis); border-left: 4px solid var(--axis); border-radius: 9px; background: var(--surface); color: var(--ink); cursor: pointer; overflow: hidden; font-size: 12.5px; line-height: 1.3; }
@@ -30,7 +37,8 @@
 .sg-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 300px; overflow: auto; } .sg-side li { display: grid; gap: 2px; line-height: 1.5; overflow-wrap: anywhere; } .sg-who { display: flex; gap: 7px; align-items: center; font-size: 12.5px; font-weight: 600; } .sg-to { display: flex; flex-wrap: wrap; gap: 6px; }
 .sg-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); } .sg-pick > div { display: grid; gap: 6px; align-content: start; justify-items: start; min-width: 0; } .sg-pick label { font-size: 13px; font-weight: 600; } .sg-pick select, .sg-pick textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; } .sg-pick .at-note { flex: none; }
 .sg-pick[hidden], .sg-err[hidden], .sg-filter[hidden] { display: none; }
-@media (max-width: 900px) { .sg-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .sg-two { grid-template-columns: minmax(0, 1fr); } .sg.full .sg-two { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } .sg.full .sg-side { max-height: 26vh; } }
 /* 휴대폰 — 그림이 먼저 보이게 단추와 보일 종류는 그림 아래로 */
 @media (max-width: 640px) { .sg-two { display: contents; } .sg-err { order: -1; } .sg-bar, .sg-pick, .sg-filter { order: 1; } .sg-side { order: 2; } .sg-view { height: 58vh; } .sg-zoom { margin-left: 0; } .sg-n { font-size: 13px; } .sg-n.k-g { padding: 0 21px 0 9px; } }
+@media (max-width: 640px) { .sg.full .sg-stage { flex: 1; } }
 @media (pointer: coarse) { .sg-bar .btn, .sg-to .btn { min-height: 40px; } }
