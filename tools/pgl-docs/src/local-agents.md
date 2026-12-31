@@ -26,7 +26,7 @@ Claude Code·Codex 같은 CLI의 구독 계정은 사람마다 따로 쓰는 것
 
 | 항목 | 내용 |
 |---|---|
-| 데스크톱 앱 | Process GPT Lite 데스크톱 앱 0.2.0 — macOS(Apple Silicon·Intel), Windows 10·11 64비트 |
+| 데스크톱 앱 | Process GPT Lite 데스크톱 앱 0.2.15 — macOS(Apple Silicon·Intel), Windows 10·11 64비트 |
 | CLI | Claude Code 2.1.331 이상 또는 Codex가 해당 PC에 설치되어 로그인된 상태 |
 | git | macOS는 처음 사용할 때 설치 여부를 묻습니다. Windows는 [Git for Windows](https://git-scm.com/download/win)를 설치합니다 |
 | 회사 프로세스 지도 | 「견적 요청 처리」: 견적 요청 확인(영업 지원) → 견적서 작성(견적 담당) → 견적 검토(영업 지원) → 견적서 발송(견적 담당). 「견적서 작성」 일에는 회사 스킬 「견적-규칙」이 지정되어 있습니다 |
@@ -34,15 +34,15 @@ Claude Code·Codex 같은 CLI의 구독 계정은 사람마다 따로 쓰는 것
 
 ## 따라 하기 1 — 데스크톱 앱을 설치하고 회사에 연결하기
 
-내려받을 파일은 세 가지입니다(버전 0.2.0).
+내려받을 파일은 세 가지입니다(버전 0.2.15).
 
 | 컴퓨터 | 파일 |
 |---|---|
-| Mac(Apple Silicon: M1 이후) | [Process-GPT-Lite-0.2.0-mac-arm64.dmg](https://github.com/uengine-oss/process-gpt-lite/releases/download/desktop-v0.2.0/Process-GPT-Lite-0.2.0-mac-arm64.dmg) |
-| Mac(Intel) | [Process-GPT-Lite-0.2.0-mac-x64.dmg](https://github.com/uengine-oss/process-gpt-lite/releases/download/desktop-v0.2.0/Process-GPT-Lite-0.2.0-mac-x64.dmg) |
-| Windows 10·11(64비트) | [Process-GPT-Lite-0.2.0-win-x64-setup.exe](https://github.com/uengine-oss/process-gpt-lite/releases/download/desktop-v0.2.0/Process-GPT-Lite-0.2.0-win-x64-setup.exe) |
+| Mac(Apple Silicon: M1 이후) | [Process-GPT-Lite-0.2.15-mac-arm64.dmg](https://github.com/uengine-oss/process-gpt-lite-desktop/releases/download/v0.2.15/Process-GPT-Lite-0.2.15-mac-arm64.dmg) |
+| Mac(Intel) | [Process-GPT-Lite-0.2.15-mac-x64.dmg](https://github.com/uengine-oss/process-gpt-lite-desktop/releases/download/v0.2.15/Process-GPT-Lite-0.2.15-mac-x64.dmg) |
+| Windows 10·11(64비트) | [Process-GPT-Lite-0.2.15-win-x64-setup.exe](https://github.com/uengine-oss/process-gpt-lite-desktop/releases/download/v0.2.15/Process-GPT-Lite-0.2.15-win-x64-setup.exe) |
 
-zip 파일과 릴리스 노트는 [릴리스 페이지](https://github.com/uengine-oss/process-gpt-lite/releases/tag/desktop-v0.2.0)에 있습니다.
+zip 파일과 릴리스 노트는 [릴리스 페이지](https://github.com/uengine-oss/process-gpt-lite-desktop/releases/tag/v0.2.15)에 있습니다.
 
 <ol class="steps" markdown="1">
 <li markdown="1">위 표에서 내 PC에 맞는 파일을 내려받습니다. Mac의 종류는 Apple(사과) 메뉴 › 이 Mac에 관하여의 「칩」(Apple M…이면 Apple Silicon) 또는 「프로세서」(Intel)에서 확인합니다.</li>
