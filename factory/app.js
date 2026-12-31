@@ -3176,7 +3176,9 @@
     const k = $('nrKind').value
     $('nrReview').disabled = !!k
     if (k) $('nrReview').checked = false
-    $('nrReviewHint').textContent = k ? '질문 · 작업은 OpenSpec 없이 답하거나 바로 해요 — 계획 검토는 change 에만 있어요.'
+    const po = can(['po']) // PO 가 아닌 사람의 요청은 PO 가 proposal 을 승인해야 시작한다
+    $('nrReviewHint').textContent = k ? (po || k === 'question' ? '질문 · 작업은 OpenSpec 없이 답하거나 바로 해요 — 계획 검토는 change 에만 있어요.' : '작업은 PO가 승인한 뒤에 시작해요.')
+      : !po ? '요청을 보내면 PO가 proposal을 먼저 승인해요. 승인되면 구현을 시작해요. 켜면 spec(비즈니스) · design(아키텍트) 승인도 받은 다음에 구현해요.'
       : '켜면 change 를 만든 뒤 proposal(PO) · spec(비즈니스) · design(아키텍트) 승인을 받은 다음에 구현해요. 끄면 바로 구현해요.'
   }
   function saveDraft() {
