@@ -129,6 +129,13 @@ window.CB_EFFORT = function (h) {
     return n
   }
 
+  // 접힌 줄 — 걸린 · 남은 시간(시계가 함께 간다) · 끝났으면 실제와 예상 · 모델
+  function brief(c) {
+    const v = get(c.key), e = v && v.est, r = v && v.real, m = v && (v.used ? FAMILY(v.used.model) : ko('model', v.pick.model || v.advice.model || ''))
+    const time = pill(c) || (r ? dur(r.min) + ' 걸림' + (e ? SEP + '처음 예상 약 ' + dur(e.mid) : '') : v && v.lost ? '걸린 시간 기록 없음' : e ? '예상 약 ' + dur(e.mid) : '아직 예상하지 않음')
+    return [time, m ? el('span', { text: m }) : null]
+  }
+
   /* ── 자세히 ── */
   function box(key) { const n = el('div', { class: 'ef-box', 'data-ef-box': key }); fill(n, key); return n }
   const link = (key, title) => (h.findChange(key) ? el('button', { type: 'button', class: 'wt-link', 'data-ef-ref': key, title: key, onclick: () => h.openDetail(key, S.opener) }, title) : el('span', { 'data-ef-ref': key, title: key, text: title }))
@@ -198,7 +205,8 @@ window.CB_EFFORT = function (h) {
   }
 
   /* ── 화면 시안 사진 — 승인 요청 카드와 자세히 ── */
-  function askPics(a) { const v = a.change && get(a.change); return v && v.mock && v.mock.ask === a.id && v.mock.pics.length ? h.picRow(v.mock.pics, 'ask:' + a.id) : null }
+  const mockPics = (a) => { const v = a.change && get(a.change); return v && v.mock && v.mock.ask === a.id ? v.mock.pics : [] }
+  function askPics(a) { const l = mockPics(a); return l.length ? h.picRow(l, 'ask:' + a.id) : null }
 
   /* ── 통계: 예상이 얼마나 맞나 ── */
   function fitOf() {
@@ -283,5 +291,5 @@ window.CB_EFFORT = function (h) {
       }))]))
   }
   S.efEdit = {}; S.effort = null; S.effortFit = null; S.effortOf = {}
-  return { COLS, FIT_COLS, norm, normFit, apply, on, get, fitOf, pill, box, refresh, render, words, isToken, reset, draft, say, askPics, dur, form, tick }
+  return { COLS, FIT_COLS, norm, normFit, apply, on, get, fitOf, pill, brief, box, refresh, render, words, isToken, reset, draft, say, askPics, mockPics, dur, form, tick }
 }

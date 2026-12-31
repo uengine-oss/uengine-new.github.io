@@ -214,7 +214,15 @@ window.CB_CONSTITUTION = function (h) {
       if (key && by[key]) (n.tagName === 'H3' ? n : n.parentNode).appendChild(fromTag(by[key], repo))
     })
   }
-  // 자세히 맨 위쪽 — PO 가 먼저 읽는 것: 가정 → 모르는 것 → 찾은 것
+  // 접힌 「앞선 설계와 이어진 작업」 줄의 짧은 값
+  function priorBrief(c) {
+    const p = c.prior, n = p ? related(p).length + p.more : 0, next = nextOf(c.key).length, same = h.sameOf(c)
+    if (!p && !next && !same) return null
+    const words = [n ? '앞선 설계 ' + n : '', next ? '이은 작업 ' + next : ''].filter(Boolean).join(' · ')
+    const flag = p && p.again ? '다시 생긴 문제' : same ? '같은 이슈' : ''
+    return [flag ? el('span', { class: 'pill dirty', text: flag }) : null, words || (flag ? null : '조사 결과 있음')]
+  }
+  // spec 탭의 맨 앞 — 가정 → 모르는 것 → 찾은 것
   function box(c) {
     const k = c.check
     if (!k) return null
@@ -239,8 +247,8 @@ window.CB_CONSTITUTION = function (h) {
   }
 
   /* ── 3. Spec Kit 꼴 스펙 ── */
-  const KO = { 'user scenarios & testing': '사용자 이야기와 확인', 'edge cases': '예외 상황', requirements: '요구사항', 'functional requirements': '기능 요구', 'key entities': '다루는 자료', 'success criteria': '성공 기준', 'measurable outcomes': '재는 결과', assumptions: '가정',
-    'why this priority': '왜 먼저인가', 'independent test': '이것만 확인하는 방법', 'acceptance scenarios': '받아들이는 조건' }
+  const KO = { 'user scenarios & testing': '유저 스토리와 테스트', 'edge cases': '예외 상황', requirements: '요구사항', 'functional requirements': '기능 요구사항', 'key entities': '다루는 자료', 'success criteria': '성공 기준', 'measurable outcomes': '재는 결과', assumptions: '가정',
+    'why this priority': '왜 먼저인가', 'independent test': '이것만 확인하는 방법', 'acceptance scenarios': 'Acceptance Criteria' }
   const gloss = (t) => KO[t.replace(/\*\(.*?\)\*|\(mandatory\)/g, '').replace(/[:：]\s*$/, '').trim().toLowerCase()]
   const isStory = (body) => /^##\s+User Scenarios & Testing/m.test(body)
   function spec(panel, body, c, cap) {
@@ -254,7 +262,7 @@ window.CB_CONSTITUTION = function (h) {
       const t = n.textContent.trim(), ko = gloss(t), st = /^User Story (\d+)\s*[-–—]\s*(.*?)\s*(?:\(Priority:\s*(P\d)\))?\s*(\[(?:ADDED|MODIFIED|REMOVED)\])?$/.exec(t)
       if (st) {
         clear(n); n.classList.add('sk-story')
-        ;[el('span', { class: 'sk-n', text: '이야기 ' + st[1] }), ' ' + st[2] + ' ', st[3] ? el('span', { class: 'pill sk-p ' + st[3].toLowerCase(), title: '우선순위 ' + st[3], text: st[3] }) : null, st[4] ? el('span', { class: 'pill wait', text: st[4].slice(1, -1) }) : null].forEach((x) => x && n.append(x))
+        ;[el('span', { class: 'sk-n', text: '유저 스토리 ' + st[1] }), ' ' + st[2] + ' ', st[3] ? el('span', { class: 'pill sk-p ' + st[3].toLowerCase(), title: '우선순위 ' + st[3], text: st[3] }) : null, st[4] ? el('span', { class: 'pill wait', text: st[4].slice(1, -1) }) : null].forEach((x) => x && n.append(x))
       } else if (ko) n.appendChild(el('span', { class: 'sk-ko', text: ko }))
       else if (n.tagName === 'H1') n.textContent = t.replace(/^Feature Specification:\s*/, '')
     })
@@ -270,5 +278,5 @@ window.CB_CONSTITUTION = function (h) {
       panel.prepend(el('button', { type: 'button', class: 'btn sm sk-first', 'data-sk-first': '1', onclick: () => mark.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, '먼저 볼 것: 가정 ' + n + '개' + (open ? ' · 모르는 것 ' + open + '개' : '')))
     }
   }
-  return { COLS, norm, on, apply, render, go, ruleOf: (repo, id) => rulesFor(repo).find((p) => p.id === id), leave: () => { A.ret = null; toUrl() }, parseCheck, pill, box, parsePrior, priorPill, priorBox, spec, state: A }
+  return { COLS, norm, on, apply, render, go, ruleOf: (repo, id) => rulesFor(repo).find((p) => p.id === id), leave: () => { A.ret = null; toUrl() }, parseCheck, pill, priorBrief, box, parsePrior, priorPill, priorBox, spec, state: A }
 }

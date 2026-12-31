@@ -349,8 +349,6 @@ body.layout-rows .kb-cards > li > .ans-slot > .wt-line { margin-top: 0; }
 .q-more[open] > .md { margin-top: 6px; padding: 2px 12px; border-left: 2px solid var(--line); max-height: 340px; overflow: auto; }
 .q-more > .btn { margin-top: 8px; }
 .cf-effect { margin: 0 0 12px; padding: 8px 10px; border-radius: 9px; background: var(--crit-soft); max-height: 220px; overflow: auto; font-size: 13px; }
-.ask-box.wait { margin: 0 0 14px; }
-.ask-box.wait > .sec-title { margin-top: 10px; }
 .wt-item { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--hair); background: var(--surface-2, var(--surface)); }
 .wt-item + .wt-item { margin-top: 8px; }
 .wt-item.wait { border-left: 3px solid var(--plan); }
@@ -462,6 +460,60 @@ body.layout-rows .kb-cards > li.has-vt > .kc-vt { flex: none; margin-bottom: -6p
 
 /* 자세히 보기 */
 .detail { min-width: 0; }
+/* (2026-12-30 card-detail-outputs-first) 자세히의 탭 — 머리의 작은 표시 · 사람이 할 일 띠 · 탭 줄 · 탭 안의 칸 */
+.d-part, .d-pop { min-width: 0; scroll-margin-top: 8px; }
+.drawer .d-panel > .d-part { scroll-margin-top: 48px; } /* 붙어 있는 탭 줄에 가리지 않게 */
+.d-marks { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.d-mark { display: inline-flex; align-items: center; min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.d-mark .il-sig { height: 18px; padding: 0 6px 0 4px; font-weight: 600; }
+.d-mark .il-sig.il-code, .d-mark .il-sig.il-ui, .d-mark .il-sig.il-none { height: auto; padding: 0; border: 0; } /* 바탕색이 없는 표시는 단추 테두리만 */
+.d-mark:hover, .d-mark[aria-expanded="true"] { background: var(--surface-2); border-color: var(--axis); }
+.d-mark:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.d-pop { margin: 8px 0 4px; padding: 0 14px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.d-pop[hidden], .d-panel[hidden] { display: none; }
+.d-pop > .sec-title { margin-top: 12px; }
+.d-pop > .il-box { padding: 0; margin: 0; border: 0; }
+.d-part[data-part="result"] > .sec-title { flex-wrap: wrap; gap: 0 8px; }
+.docs { min-width: 0; }
+.d-tabs { margin-top: 10px; }
+.drawer .d-tabs { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.d-tabs .tab { height: 40px; }
+.d-tabs .tab:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.d-tabs .tab[data-tab="result"], .d-tabs .tab[data-tab="mid"] { font-size: 13.5px; }
+.d-panel > .d-part:first-child > .sec-title:first-child { margin-top: 14px; }
+.d-panel > .d-part[data-part="result"]:first-child > .res-box:first-child { margin-top: 14px; }
+.d-subs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 2px; }
+.d-sub { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 12.5px; cursor: pointer; }
+.d-sub[aria-pressed="true"] { border-color: var(--blue); color: var(--ink); font-weight: 650; }
+.res-lead { min-width: 0; padding: 2px 14px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.res-lead-t > :last-child { margin-bottom: 8px; }
+.res-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; color: var(--ink-2); }
+.pg-log { margin-top: 12px; border-top: 1px solid var(--hair); }
+.pg-log > summary { min-height: 40px; line-height: 40px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.d-hangs { display: grid; gap: 6px; }
+.d-hangs:not(:empty) { margin-top: 8px; }
+.d-hang { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; width: 100%; padding: 7px 12px; border: 1px solid transparent; border-radius: 9px; background: var(--warn-soft); color: var(--warn-ink); font: inherit; font-size: 13px; line-height: 1.5; text-align: left; cursor: pointer; }
+.d-hang.review { background: var(--blue-soft, var(--plan-soft)); color: var(--blue-ink); }
+.d-hang.wait { background: var(--plan-soft); color: var(--plan-ink); }
+.d-hang:hover { border-color: currentColor; }
+.d-hang:focus-visible, .d-sum:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.rc-box { display: grid; gap: 4px; font-size: 13.5px; line-height: 1.55; }
+.rc-box p { margin: 0; overflow-wrap: anywhere; }
+.rc-box b { margin-right: 4px; font-size: 12.5px; color: var(--ink-2); }
+.rc-when { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.d-fold { margin-top: 16px; border-top: 1px solid var(--hair); }
+.d-part:first-child > .d-fold { margin-top: 4px; border-top: 0; }
+.d-part:has(> .d-fold) + .d-part > .d-fold { margin-top: 0; }
+.sec-title.d-sum { min-height: 44px; margin: 0; padding: 6px 0; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; cursor: pointer; list-style: none; border-radius: 6px; }
+.d-sum::-webkit-details-marker { display: none; }
+.d-sum-t { display: inline-flex; align-items: center; gap: 8px; }
+.d-sum-t::before { content: ""; width: 6px; height: 6px; margin: 0 2px; border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .12s; }
+.d-fold[open] > .d-sum .d-sum-t::before { transform: rotate(45deg); }
+.d-sum:hover .d-sum-t { color: var(--ink); }
+.d-brief { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; min-width: 0; margin-left: auto; font-weight: 400; color: var(--ink-2); text-align: right; overflow-wrap: anywhere; }
+.d-fold-body { padding: 2px 0 14px; }
+.d-fold-note { margin: 0 0 8px; }
+.d-fold .ask-box { margin: 0; }
 .d-stage { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 2px; font-size: 13px; color: var(--ink-2); }
 .sec-title { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin: 18px 0 8px; }
 .req-body { font-size: 13.5px; line-height: 1.6; color: var(--ink); padding: 10px 14px; border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; }
@@ -481,6 +533,37 @@ body.layout-rows .kb-cards > li.has-vt > .kc-vt { flex: none; margin-bottom: -6p
 .vcard .vplay { top: calc((100% - 30px) / 2); }
 .vcard .vplay::after, .kc-vt .vplay::after { content: ""; border-left: 12px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; margin-left: 3px; }
 .vcard .vcap { font-size: 12px; padding: 0 9px 8px; line-height: 1.4; overflow-wrap: anywhere; }
+/* 검수 결과물(review-results-visible) — 자세히 맨 앞 · 카드 */
+.res-box { display: grid; gap: 10px; min-width: 0; }
+.res-box p { margin: 0; }
+.res-fixed { padding: 9px 12px; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface-2); font-size: 13px; line-height: 1.5; }
+.res-fixed ul { margin: 4px 0 0; padding-left: 18px; }
+.res-fixed li, .res-none, .res-note { overflow-wrap: anywhere; }
+.res-note { font-size: 12.5px; color: var(--warn-ink); }
+.res-none { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.res-docs { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.res-docs .prov-link { min-height: 34px; font-family: inherit; cursor: pointer; }
+.res-old > summary { width: fit-content; min-height: 32px; line-height: 32px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.res-old[open] > summary { margin-bottom: 6px; }
+.res-old > div + div { margin-top: 8px; }
+.vcard[data-pic] { cursor: zoom-in; }
+.vcard .res-bad { display: none; }
+.vcard.res-broken img { visibility: hidden; }
+.vcard.res-broken { background: linear-gradient(#101114, #101114) no-repeat top / 100% calc(100% - 30px) var(--surface); }
+.vcard.res-broken .res-bad { position: absolute; left: 0; right: 0; bottom: 38px; display: block; padding: 0 8px; text-align: center; font-size: 11.5px; line-height: 1.35; color: #cfd3da; }
+/* 질문 · 단순 작업의 답에 있는 그림 · 영상(qa-answer-media-preview) */
+.look-row { display: grid; gap: 6px; margin: 10px 0; min-width: 0; }
+.look-row .vthumbs { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+.look-row .vcard img { object-position: top; }
+.look-row .vcard .vcap { margin-top: auto; }
+.look-row .vcard[data-res="file"].res-broken { display: none; } /* 무엇인지 모르고 그림도 없으면 답의 링크로 충분하다 */
+.look-note { margin: 0; overflow-wrap: anywhere; }
+.pill.look { white-space: normal; height: auto; min-height: 20px; background: var(--surface-3); color: var(--ink-2); }
+.kc-vt.kc-doc { aspect-ratio: auto; height: 34px; padding: 0; background: var(--surface-2); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.kc-doc .kc-vt-label, .kc-doc .kc-vt-more { bottom: 7px; background: none; padding: 0 4px; }
+.kc-doc .kc-vt-label b { color: var(--blue-ink); }
+.kc-pt.pt-broken .vplay ~ .kc-vt-label, .kc-pt.pt-broken .kc-vt-label { z-index: 1; }
+.kc-res b { font-weight: 650; color: var(--ink); }
 /* 출처 · 산출물 링크 */
 .prov-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; padding: 3px 9px 3px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 12.5px; line-height: 1.35; }
 .prov-link:hover { border-color: var(--blue); }
@@ -605,7 +688,8 @@ body.layout-rows .kb-cards > li.has-vt > .kc-vt { flex: none; margin-bottom: -6p
 .sp-n:empty { display: none; }
 .sp-n.hot { background: var(--crit); color: #fff; }
 #notifyBtn[aria-pressed="true"] { color: var(--good-ink); }
-body.space-other .filters, body.space-other #kpis, body.space-other #boardView, body.space-other #listView { display: none !important; }
+/* 변경 칸이 아니면 그 칸의 것만 — 변경 칸의 보기는 이름을 하나씩 적지 않고 「칸(.qv)이 아닌 것」으로 가린다. 보기를 더해도 다른 칸에 새지 않는다(통계가 스펙 아래에 이어 나온 까닭) */
+body.space-other .filters, body.space-other #kpis, body.space-other #main > section:not(.qv):not(.access-view) { display: none !important; }
 /* (CS) 현장 · CS 메뉴 — 칸반은 보드의 열 · 카드(.kb · .kc)를 그대로 쓴다 */
 .cs-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
 .cs-bar .search { flex: 1 1 200px; }
@@ -958,6 +1042,10 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
 .drawer-head h3 { margin: 0; font-size: 16.5px; line-height: 1.4; flex: 1; min-width: 0; }
 .drawer-head .sub { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); margin-top: 2px; }
 .drawer-head .close { flex: none; border: 0; background: transparent; width: 34px; height: 34px; border-radius: 8px; font-size: 22px; line-height: 1; color: var(--ink-2); }
+.drawer-head .share { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.drawer-head .share[hidden] { display: none; }
+.drawer-head .share svg { width: 15px; height: 15px; }
+.drawer-head .share:hover { background: var(--surface-3); }
 .drawer-head .close:hover { background: var(--surface-3); }
 .drawer-body { overflow: auto; padding: 0 20px 32px; flex: 1; overscroll-behavior: contain; }
 /* 띄워 둔 서랍은 1분 다시 읽기로 다시 그리지 않는다(읽던 자리가 튀지 않게) — 바뀌었으면 이 띠로 알리고, 누르면 그 자리 그대로 다시 그림 */
@@ -1193,6 +1281,7 @@ button.rw-item:hover { background: var(--surface-2); }
   .lv-body { padding: 4px 12px 12px; }
   .drawer { width: 100vw; }
   .drawer-body { padding: 0 14px 28px; }
+  .d-tabs { gap: 0; margin-right: -14px; padding-right: 18px; } .d-tabs .tab { height: 44px; padding: 0 10px; }
   .kv { grid-template-columns: 86px minmax(0, 1fr); }
   .vthumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .act-row .btn { flex: 1 1 calc(50% - 4px); }
@@ -1375,14 +1464,17 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=ea9f85a2891a">
-<link rel="stylesheet" href="values.css?v=ea9f85a2891a">
-<link rel="stylesheet" href="effort.css?v=ea9f85a2891a">
-<link rel="stylesheet" href="pics.css?v=ea9f85a2891a">
-<link rel="stylesheet" href="prompts.css?v=ea9f85a2891a">
-<link rel="stylesheet" href="constitution.css?v=ea9f85a2891a">
-<link rel="stylesheet" href="impact.css?v=ea9f85a2891a">
-<link rel="stylesheet" href="specs.css?v=ea9f85a2891a">
+<link rel="stylesheet" href="atlas.css?v=b563eb339d9f">
+<link rel="stylesheet" href="values.css?v=b563eb339d9f">
+<link rel="stylesheet" href="effort.css?v=b563eb339d9f">
+<link rel="stylesheet" href="pics.css?v=b563eb339d9f">
+<link rel="stylesheet" href="prompts.css?v=b563eb339d9f">
+<link rel="stylesheet" href="constitution.css?v=b563eb339d9f">
+<link rel="stylesheet" href="impact.css?v=b563eb339d9f">
+<link rel="stylesheet" href="specs.css?v=b563eb339d9f">
+<link rel="stylesheet" href="journal.css?v=b563eb339d9f">
+<link rel="stylesheet" href="talk.css?v=b563eb339d9f">
+<link rel="stylesheet" href="tv.css?v=b563eb339d9f">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1407,7 +1499,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"ea9f85a2891a","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"b563eb339d9f","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1642,6 +1734,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
   <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
     <header class="drawer-head">
       <h3 id="drawerTitle"></h3>
+      <button class="share" id="drawerShare" type="button" title="이 건이 바로 열리는 주소를 공유해요" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span id="drawerShareText" role="status">공유</span></button>
       <button class="close" type="button" data-close aria-label="닫기">×</button>
     </header>
     <div class="drawer-fresh" id="drawerFresh" role="status" hidden><span id="drawerFreshText">새 내용이 있어요</span><button type="button" class="btn-chip" id="drawerFreshBtn">다시 보기</button></div>
@@ -1746,15 +1839,18 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=ea9f85a2891a"></script>
-<script src="atlas.js?v=ea9f85a2891a"></script>
-<script src="values.js?v=ea9f85a2891a"></script>
-<script src="effort.js?v=ea9f85a2891a"></script>
-<script src="pics.js?v=ea9f85a2891a"></script>
-<script src="prompts.js?v=ea9f85a2891a"></script>
-<script src="constitution.js?v=ea9f85a2891a"></script>
-<script src="impact.js?v=ea9f85a2891a"></script>
-<script src="specs.js?v=ea9f85a2891a"></script>
-<script src="app.js?v=ea9f85a2891a"></script>
+<script src="sheets.js?v=b563eb339d9f"></script>
+<script src="atlas.js?v=b563eb339d9f"></script>
+<script src="values.js?v=b563eb339d9f"></script>
+<script src="effort.js?v=b563eb339d9f"></script>
+<script src="pics.js?v=b563eb339d9f"></script>
+<script src="prompts.js?v=b563eb339d9f"></script>
+<script src="constitution.js?v=b563eb339d9f"></script>
+<script src="impact.js?v=b563eb339d9f"></script>
+<script src="specs.js?v=b563eb339d9f"></script>
+<script src="talk.js?v=b563eb339d9f"></script>
+<script src="journal.js?v=b563eb339d9f"></script>
+<script src="tv.js?v=b563eb339d9f"></script>
+<script src="app.js?v=b563eb339d9f"></script>
 </body>
 </html>
