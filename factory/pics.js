@@ -71,8 +71,9 @@ window.CB_PICS = function (h) {
   }
   const boxOf = (a) => a.closest('[data-pics]') || a.closest('.md')
   function groupOf(a) {
-    const box = boxOf(a), seen = new Set()
-    return (box ? [...box.querySelectorAll(PIC)] : [a]).map(itemOf).filter((i) => !seen.has(i.key) && seen.add(i.key))
+    const box = boxOf(a), seen = new Map()
+    for (const i of (box ? [...box.querySelectorAll(PIC)] : [a]).map(itemOf)) { const x = seen.get(i.key); if (!x) seen.set(i.key, i); else x.small = x.small || i.small } // 같은 그림이 글의 링크와 그림 줄에 모두 있으면 받아 둔 작은 그림을 쓴다
+    return [...seen.values()]
   }
   const near = (items, k) => items.map((_, i) => i).sort((a, b) => Math.abs(a - k) - Math.abs(b - k) || b - a).map((i) => items[i].big) // 지금 것 · 다음 · 이전 · …
 

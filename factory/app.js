@@ -325,7 +325,7 @@
   /* (2026-12-29 image-carousel) 그림 — 링크에 표시(data-pic …)만 하면 pics.js 가 화면 안에서 크게 연다. 그 파일이 없으면 예전처럼 새 탭.
      그림인지는 형식(mime)이나 파일 이름의 끝으로만 안다. 모르면 지금처럼 드라이브에서 연다 */
   const PIC_EXT = /\.(png|jpe?g|gif|webp|avif|bmp|svg|heic|heif|tiff?)$/i
-  const picId = (url) => (/^https:\/\/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:[^#\s]*&)?id=)([A-Za-z0-9_-]{10,})/.exec(str(url)) || [])[1] || ''
+  const picId = (url) => (/^https:\/\/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d\/|(?:open|uc|thumbnail)\?(?:[^#\s]*&)?id=)([A-Za-z0-9_-]{10,})/.exec(str(url)) || [])[1] || ''
   const isPic = (name, mime) => (mime ? /^image\//.test(mime) : PIC_EXT.test(str(name)))
   function picAttrs(url, name, mime) {
     const id = isPic(name, mime) ? picId(url) : ''
@@ -908,14 +908,18 @@
     if (!r.fixed.length || !['검수 대기', '병합 실패'].includes(c.stage)) return null
     return el('span', { class: 'kc-now kc-res', 'data-kc-res': 'fixed', title: '이번에 고친 내용\n' + r.fixed.join('\n') }, [el('b', { text: '고친 내용' }), ' ', r.fixed.join(' / ')])
   }
+  // 결과물 그림 한 칸 — change 카드의 자세히와 질문 · 단순 작업의 답이 함께 쓴다. bad = 그림을 못 받았을 때 보일 글과 할 일
+  function resCard(c, x, bad) {
+    return resOpener(c, x, { class: 'vcard', 'data-res': x.kind, 'data-video': x.kind === 'video' ? x.id : null, title: x.name + ' — ' + (x.src === 'yt' ? '유튜브에서 열기' : x.kind === 'image' ? '크게 보기' : '드라이브에서 열기') }, [
+      resImg(x, (e) => { const n = e.currentTarget.parentNode; if (x.src !== 'yt' || bad) n.classList.add('res-broken'); if (bad) bad.on(n) }),
+      x.src === 'yt' && !bad ? null : el('span', { class: 'res-bad', text: bad ? bad.text : RES_NOLOGIN }),
+      x.kind === 'video' ? el('span', { class: 'vplay', 'aria-hidden': 'true' }) : null,
+      el('span', { class: 'vcap', text: x.name + ' · ' + (x.src === 'yt' ? '유튜브' : x.kind === 'image' ? '사진' : '드라이브') })])
+  }
   // 자세히 맨 앞의 「결과물」 — 고친 것 → 새것 → 이전 버전(접어 둠)
   function resGrid(c, list, group) {
     const look = list.filter((x) => x.kind === 'video' || x.kind === 'image'), rest = list.filter((x) => !look.includes(x))
-    return [look.length ? el('div', { class: 'vthumbs', 'data-pics': group + ':' + c.key }, look.map((x) => resOpener(c, x, { class: 'vcard', 'data-res': x.kind, 'data-video': x.kind === 'video' ? x.id : null, title: x.name + ' — ' + (x.src === 'yt' ? '유튜브에서 열기' : x.kind === 'image' ? '크게 보기' : '드라이브에서 열기') }, [
-      resImg(x, (e) => { if (x.src !== 'yt') e.currentTarget.parentNode.classList.add('res-broken') }),
-      x.src === 'yt' ? null : el('span', { class: 'res-bad', text: RES_NOLOGIN }),
-      x.kind === 'video' ? el('span', { class: 'vplay', 'aria-hidden': 'true' }) : null,
-      el('span', { class: 'vcap', text: x.name + ' · ' + (x.src === 'yt' ? '유튜브' : x.kind === 'video' ? '드라이브' : '사진') })]))) : null,
+    return [look.length ? el('div', { class: 'vthumbs', 'data-pics': group + ':' + c.key }, look.map((x) => resCard(c, x))) : null,
     rest.length ? el('div', { class: 'res-docs' }, rest.map((x) => resOpener(c, x, { class: 'prov-link', 'data-res': x.kind, 'data-prov': x.kind === 'folder' ? 'folder' : 'file', title: x.src === 'report' ? '전체 보고서 보기' : resUrl(x) }, [
       el('span', { class: 'prov-kind', text: RES_KO[x.kind] }), el('span', { class: 'prov-label', text: x.name }), el('span', { class: 'prov-sub', text: x.src === 'report' ? '전체 보고서' : '구글 드라이브' })]))) : null]
   }
@@ -3065,7 +3069,7 @@
       el('span', { class: 'kc-top' }, [el('span', { class: 'mono kc-key', text: c.key })]),
       el('span', { class: 'kc-title', text: tkTitle(c) }),
       el('span', { class: 'rq-sub', text: tkSub(c) }),
-      el('span', { class: 'kc-meta' }, [tkWhen(c, 'kc-when'), tkPills(c)]),
+      el('span', { class: 'kc-meta' }, [tkWhen(c, 'kc-when'), tkPills(c), lookMark(c.tk)]),
     ])
   }
   // 「검수 대기」 카드 아래 줄 — 확인함 · 다시 요청(자세히의 단추와 같은 길). 처리되는 동안은 거둔다(테두리가 흐름)
@@ -3083,7 +3087,7 @@
     const open = !!S.lvOpen[c.key], id = 'lv-' + c.key, st = stageOf(c.stage)
     const toggle = el('button', { type: 'button', class: 'lv-toggle', 'aria-expanded': String(open), 'aria-controls': id, onclick: () => { if (open) delete S.lvOpen[c.key]; else S.lvOpen[c.key] = 1; li.replaceWith(tkListRow(findTask(c.key) || c)); refreshFlow(); const n = document.querySelector('.lv-card[data-tk-id="' + c.key + '"] .lv-toggle'); if (n) n.focus() } }, [
       el('span', { class: 'lv-main' }, [
-        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), tkPills(c)]),
+        el('span', { class: 'lv-top' }, [el('span', { class: 'mono lv-key', text: c.key }), stageChip(c), tkPills(c), lookMark(c.tk)]),
         el('span', { class: 'lv-title', text: tkTitle(c) }),
         el('span', { class: 'lv-meta' }, [tkWhen(c, ''), el('span', { text: tkSub(c) })]),
       ]),
@@ -3102,13 +3106,13 @@
     if (q.follow) put('앞 작업', go(q.follow))
     if (c.next) put('이어서 요청', go(c.next))
     if (q.change) put('관련 change', findChange(q.change) ? el('button', { type: 'button', class: 'pill key on', onclick: (e) => openDetail(q.change, e.currentTarget) }, q.change) : q.change)
-    if (links.length) put('관련', links.map((l, i) => [i ? ' · ' : '', safeHref(l.url) ? el('a', { class: 'lnk', ...picAttrs(l.url, l.text || l.ctx), href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.text || l.ctx || l.url }) : l.url]))
-    return el('div', { class: 'detail tk-detail', 'data-tk-detail': c.key }, [
+    if (links.length) put('관련', links.map((l, i) => [i ? ' · ' : '', safeHref(l.url) ? el('a', { class: 'lnk', ...lookAttrs(q, l.url, l.text || l.ctx), href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.text || l.ctx || l.url }) : l.url]))
+    return el('div', { class: 'detail tk-detail', 'data-tk-detail': c.key, 'data-pics': 'qa:' + c.key }, [
       askBox(c, 'wait'),
       el('div', { class: 'd-stage' }, [stageChip(c), tkPills(c)]),
       secTitle('요청'), el('p', { class: 'req-body rq-full', text: tkTitle(c) }),
       q.interpret && q.text ? [secTitle('작업자가 이해한 내용'), el('p', { class: 'req-body rq-full', text: q.interpret })] : null,
-      q.answer ? [secTitle(q.status === '못 함' ? '못 한 이유' : '결과'), mdBox(q.answer, 'req-body md')] : null,
+      q.answer ? [secTitle(q.status === '못 함' ? '못 한 이유' : '결과'), lookText(q, 'req-body md'), lookRow(q)] : null,
       secTitle(c.stage === REVIEW ? '확인' : '할 수 있는 것'), qaActs(q, qaPend(q)),
       askBox(c, 'done'),
       secTitle('정보'), dl,
@@ -4616,6 +4620,87 @@
       .then((r) => { if (r) send(c, 'qa-ask', r.text) })
   }
 
+  /* (2026-12-31 qa-answer-media-preview) 답과 관련 링크에 적힌 그림 · 영상 — 답 아래에 작은 그림으로 보인다. 사진은 화면 안에서 크게, 영상은 change 카드처럼 새 탭.
+     저장하는 것은 없다: 이미 읽은 답에서 끌어낸다. 종류는 수집기 results.py 와 같은 차례(이름의 확장자 → 줄 머리 → 링크에 가장 가까운 앞말)로 가리고 드라이브에 묻지 않는다.
+     모르면 file — 사진이나 영상이라 말하지 않고, 작은 그림이 오면 보이고 안 오면 거둔다. 폴더 · 문서는 글 속 링크 그대로. */
+  const LOOK_EXT = { mp4: 'video', mov: 'video', webm: 'video', m4v: 'video', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', avif: 'image', bmp: 'image', svg: 'image', heic: 'image',
+    pdf: 'doc', pptx: 'doc', docx: 'doc', xlsx: 'doc', hwp: 'doc', hwpx: 'doc', md: 'doc', csv: 'doc', html: 'doc' }
+  const LOOK_HEAD = { 데모: 'video', '구현 설명': 'video', 설명: 'video', 영상: 'video', 사진: 'image', 문서: 'doc' }
+  const LOOK_WORDS = { video: ['영상', '데모', '설명', '녹화'], image: ['사진', '그림', '캡처', '스크린샷', '이미지'], doc: ['문서', '보고서', 'PDF', '슬라이드', '소개서', '제안서', '교재', '튜토리얼'] }
+  const LOOK_KO = { video: '영상', image: '사진', file: '드라이브 파일' }
+  const lookPlain = (t) => t.replace(/[*`_~#>[\]]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s:：·|,.→–—-]+|[\s:：·|,.→–—-]+$/g, '')
+  function lookKind(name, before) {
+    const ext = (name.match(/\.[A-Za-z0-9]{2,4}(?![A-Za-z0-9])/g) || []).map((e) => LOOK_EXT[e.slice(1).toLowerCase()]).filter(Boolean).pop()
+    if (ext) return ext
+    const head = before.split(/https?:\/\/\S+|\s·\s|[.。]\s+|\s[—–]\s|\|/).map(lookPlain).reverse().find((p) => LOOK_HEAD[p])
+    if (head) return LOOK_HEAD[head]
+    let at = -1, kind = 'file'
+    for (const k in LOOK_WORDS) for (const w of LOOK_WORDS[k]) { const i = before.lastIndexOf(w); if (i >= 0 && i + w.length > at) { at = i + w.length; kind = k } }
+    return kind
+  }
+  const lookRelated = (q) => q.related.replace(/^change \S+(\s+·\s+)?/, '')
+  const lookKept = new Map() // 답 글 → 읽은 것(1분마다 다시 그려도 같은 글은 한 번만 읽는다)
+  function lookItems(q) { // [{ kind: video · image · file, src: yt · drive, id, name, inline }]
+    const key = q.answer + '\n\n' + lookRelated(q)
+    if (lookKept.has(key)) return lookKept.get(key)
+    const got = new Map()
+    let fence = false, last = ''
+    for (const line of key.split('\n')) {
+      if (/^\s*(```|~~~)/.test(line)) { fence = !fence; continue }
+      if (fence || !line.trim()) continue
+      const bare = /^\s*(?:[-*+]\s+)?<?https?:\/\/\S+\s*$/.test(line) && /[:：]\s*\**\s*$/.test(last) ? last + ' ' : '' // 「약도:」 다음 줄에 주소만 적은 것
+      let from = 0
+      lineLinks(line).forEach((l) => {
+        const at = Math.max(from, line.indexOf(l.url, from)), yt = YT.exec(l.url), id = yt ? yt[1] : picId(l.url)
+        const inline = /!\[[^\]]*\]\(\s*<?$/.test(line.slice(0, at))
+        from = at + l.url.length
+        if (!id) return
+        const text = /^https?:/.test(l.text) ? '' : lookPlain(l.text)
+        let name = text || lookPlain((l.ctx || bare).split(/[.。]\s+/).pop())
+        const kind = yt ? 'video' : inline ? 'image' : lookKind(text || l.ctx, bare + line.slice(0, at))
+        if (name.length > 40) name = name.slice(0, 39) + '…'
+        const k = (yt ? 'yt:' : 'drive:') + id, x = got.get(k)
+        if (!x) got.set(k, { kind, src: yt ? 'yt' : 'drive', id, name, inline })
+        else { if (x.kind === 'file') x.kind = kind; x.name = x.name || name; x.inline = x.inline || inline } // 같은 파일은 한 번만 — 더 잘 아는 쪽으로
+      })
+      last = line
+    }
+    const out = [...got.values()].filter((x) => x.kind !== 'doc')
+    out.forEach((x) => { x.name = x.name || (x.kind === 'file' ? '파일' : LOOK_KO[x.kind]) })
+    if (lookKept.size > 400) lookKept.clear()
+    lookKept.set(key, out)
+    return out
+  }
+  // 목록 · 카드의 표시 — 「영상 2 · 사진 1」
+  function lookMark(q) {
+    const list = q.answer ? lookItems(q) : [], say = Object.keys(LOOK_KO).map((k) => [LOOK_KO[k], list.filter((x) => x.kind === k).length]).filter((x) => x[1]).map((x) => x.join(' ')).join(' · ')
+    return say ? el('span', { class: 'pill look', 'data-look': list.length, title: '답에 있는 것: ' + say }, [svgIcon('M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4'), say]) : null
+  }
+  const lookAttrs = (q, url, name) => { const x = lookItems(q).find((p) => p.kind === 'image' && p.id === picId(url)); return x ? { 'data-pic': x.id, 'data-pic-name': x.name, 'aria-haspopup': 'dialog' } : picAttrs(url, name) }
+  // 답의 글 — 사진인 링크는 이름에 확장자가 없어도 아래 그림과 같은 보기로 열고, 넘기는 차례도 글의 차례를 따른다
+  function lookText(q, cls) {
+    const box = mdBox(q.answer, cls)
+    box.querySelectorAll('a[href]:not([data-pic])').forEach((a) => Object.entries(lookAttrs(q, a.getAttribute('href'), '')).forEach(([k, v]) => a.setAttribute(k, v)))
+    return box
+  }
+  const LOOK_MAX = 24 // 답 하나에 보일 수 — 결과물(results.py MAX_ITEMS)과 같다. 넘는 것은 글 속 링크로
+  const lookBad = new Set() // 그림을 못 받은 파일 — 다시 그릴 때 떴다 사라지지 않게
+  function lookRow(q) {
+    const list = lookItems(q).filter((x) => !x.inline).slice(0, LOOK_MAX) // 글 속에 이미 그림으로 보이는 것은 되풀이하지 않는다
+    if (!list.length) return null
+    const row = el('div', { class: 'vthumbs' }), note = el('p', { class: 'look-note faint small', role: 'note' }), lost = new Set()
+    const tell = () => { note.hidden = !lost.size; note.textContent = navigator.onLine === false ? '인터넷 연결이 끊겨 그림을 불러오지 못했으니 연결을 확인해 주세요.' : '그림을 못 불러온 파일이 있어요. 회사 구글 계정으로 로그인하지 않았거나 볼 권한이 없을 수 있으니 답에 있는 링크로 열어 보세요.' }
+    list.forEach((x) => {
+      const bad = (n) => { lookBad.add(x.id); lost.add(x.id); n.classList.add('res-broken'); tell() }
+      const n = resCard({ key: q.id }, x, { text: '못 불러왔어요. 눌러 보세요', on: bad }), img = n.querySelector('img')
+      if (lookBad.has(x.id)) { bad(n); setTimeout(() => { if (n.isConnected && !n.closest('details:not([open])')) img.loading = 'eager' }, 0) } // 거둔 칸은 보이지 않아 lazy 로는 다시 받지 않는다. 접힌 답은 두고
+      img.addEventListener('load', () => { if (!n.classList.contains('res-broken')) return; n.classList.remove('res-broken'); lookBad.delete(x.id); lost.delete(x.id); tell() })
+      row.appendChild(n)
+    })
+    tell()
+    return el('div', { class: 'look-row', 'data-look-row': q.id }, [row, note])
+  }
+
   /* 질문 카드 */
   const qaStCls = (s) => (s === '답함' ? 'good' : s === '확인함' || s === '안 함' ? '' : s === 'change 로 옮김' ? 'moved' : s === '못 함' ? 'bad' : 'wait')
   const QA_CLS_PILL = { 질문: 'cls-q', '단순 작업': 'cls-t', 마케팅: 'cls-m' } // (v1.9 마케팅)
@@ -4631,6 +4716,7 @@
         el('span', { class: 'pill ' + (QA_CLS_PILL[q.cls] || 'cls-q'), 'data-cls': q.cls, title: q.cls === '마케팅' ? '분류 — 종료 change 의 「마케팅 · 홍보 진행」에서 왔어요' : '분류 — 작업자가 접수할 때 정해요', text: q.cls }),
         el('span', { class: 'pill ' + qaStCls(q.status), 'data-qa-status': q.status, text: qaStName(q) }),
         unread ? el('span', { class: 'pill new', 'data-new': '1', text: '새 답' }) : null,
+        lookMark(q),
         el('span', { class: 'q-when', title: '받은 때 ' + fmtFull(q.at), 'data-t': isFinite(q.at) ? q.at : null }, rel(q.at)),
         q.source ? el('span', { class: 'q-from', text: '· ' + q.source }) : null,
         q.follow ? el('button', { type: 'button', class: 'pill key on', 'data-follow': q.follow, title: '앞 질문 ' + q.follow + ' 에 이어서 물은 것 — 눌러서 앞 질문 보기', onclick: () => showQa(q.follow) }, '← ' + q.follow) : null,
@@ -4647,13 +4733,14 @@
     ])
   }
   function qaAnswerBox(q, unread) {
-    const related = q.related.replace(/^change \S+(\s+·\s+)?/, '')
+    const related = lookRelated(q)
     const links = related ? lineLinks(related) : []
-    const d = el('details', { class: 'q-ans', 'data-qa-ans': q.id }, [
+    const d = el('details', { class: 'q-ans', 'data-qa-ans': q.id, 'data-pics': 'qa:' + q.id }, [
       el('summary', { text: '답' + (isFinite(q.answeredAt) ? ' · ' + fmtFull(q.answeredAt) : '') }),
-      mdBox(q.answer, 'md'),
+      lookText(q, 'md'),
+      lookRow(q),
       related ? el('p', { class: 'q-line faint small', 'data-related': '1' }, ['관련: ', links.length ? links.map((l, i) => [i ? ' · ' : '',
-        safeHref(l.url) ? el('a', { href: l.url, target: '_blank', rel: 'noopener', text: l.text || l.ctx || l.url }) : l.url]) : related]) : null,
+        safeHref(l.url) ? el('a', { ...lookAttrs(q, l.url, l.text || l.ctx), href: l.url, target: '_blank', rel: 'noopener', text: l.text || l.ctx || l.url }) : l.url]) : related]) : null,
     ])
     d.open = q.id in S.qaOpen ? S.qaOpen[q.id] : !!unread
     d.addEventListener('toggle', () => { S.qaOpen[q.id] = d.open })
@@ -4843,11 +4930,12 @@
       if ((s.st === 'done' || s.st === 'fail' || s.st === 'skip') && q.answer) {
         const related = q.related.replace(/^change \S+(\s+·\s+)?/, '')
         const links = related ? lineLinks(related) : []
-        box.appendChild(el('div', { class: 'mk-ans' + (s.st === 'fail' ? ' bad' : ''), 'data-mk-ans': s.st }, [
+        box.appendChild(el('div', { class: 'mk-ans' + (s.st === 'fail' ? ' bad' : ''), 'data-mk-ans': s.st, 'data-pics': 'qa:' + q.id }, [
           el('b', { text: s.st === 'done' ? '작업자 답' + (isFinite(q.answeredAt) ? ' · ' + fmtFull(q.answeredAt) : '') : s.st === 'fail' ? '못 한 까닭' : '안 하는 까닭' }),
-          mdBox(q.answer, 'md'),
+          lookText(q, 'md'),
+          lookRow(q),
           links.length ? el('p', { class: 'mk-links', 'data-mk-links': links.length }, links.map((l, i) => [i ? ' · ' : '',
-            safeHref(l.url) ? el('a', { href: l.url, target: '_blank', rel: 'noopener', text: l.text || l.ctx || l.url }) : l.url])) : null,
+            safeHref(l.url) ? el('a', { ...lookAttrs(q, l.url, l.text || l.ctx), href: l.url, target: '_blank', rel: 'noopener', text: l.text || l.ctx || l.url }) : l.url])) : null,
         ]))
       }
     }
