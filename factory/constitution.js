@@ -247,8 +247,8 @@ window.CB_CONSTITUTION = function (h) {
   }
 
   /* ── 3. Spec Kit 꼴 스펙 ── */
-  const KO = { 'user scenarios & testing': '사용자 이야기와 확인', 'edge cases': '예외 상황', requirements: '요구사항', 'functional requirements': '기능 요구', 'key entities': '다루는 자료', 'success criteria': '성공 기준', 'measurable outcomes': '재는 결과', assumptions: '가정',
-    'why this priority': '왜 먼저인가', 'independent test': '이것만 확인하는 방법', 'acceptance scenarios': '받아들이는 조건' }
+  const KO = { 'user scenarios & testing': '유저 스토리와 테스트', 'edge cases': '예외 상황', requirements: '요구사항', 'functional requirements': '기능 요구사항', 'key entities': '다루는 자료', 'success criteria': '성공 기준', 'measurable outcomes': '재는 결과', assumptions: '가정',
+    'why this priority': '왜 먼저인가', 'independent test': '이것만 확인하는 방법', 'acceptance scenarios': 'Acceptance Criteria' }
   const gloss = (t) => KO[t.replace(/\*\(.*?\)\*|\(mandatory\)/g, '').replace(/[:：]\s*$/, '').trim().toLowerCase()]
   const isStory = (body) => /^##\s+User Scenarios & Testing/m.test(body)
   function spec(panel, body, c, cap) {
@@ -262,7 +262,7 @@ window.CB_CONSTITUTION = function (h) {
       const t = n.textContent.trim(), ko = gloss(t), st = /^User Story (\d+)\s*[-–—]\s*(.*?)\s*(?:\(Priority:\s*(P\d)\))?\s*(\[(?:ADDED|MODIFIED|REMOVED)\])?$/.exec(t)
       if (st) {
         clear(n); n.classList.add('sk-story')
-        ;[el('span', { class: 'sk-n', text: '이야기 ' + st[1] }), ' ' + st[2] + ' ', st[3] ? el('span', { class: 'pill sk-p ' + st[3].toLowerCase(), title: '우선순위 ' + st[3], text: st[3] }) : null, st[4] ? el('span', { class: 'pill wait', text: st[4].slice(1, -1) }) : null].forEach((x) => x && n.append(x))
+        ;[el('span', { class: 'sk-n', text: '유저 스토리 ' + st[1] }), ' ' + st[2] + ' ', st[3] ? el('span', { class: 'pill sk-p ' + st[3].toLowerCase(), title: '우선순위 ' + st[3], text: st[3] }) : null, st[4] ? el('span', { class: 'pill wait', text: st[4].slice(1, -1) }) : null].forEach((x) => x && n.append(x))
       } else if (ko) n.appendChild(el('span', { class: 'sk-ko', text: ko }))
       else if (n.tagName === 'H1') n.textContent = t.replace(/^Feature Specification:\s*/, '')
     })
