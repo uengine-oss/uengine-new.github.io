@@ -1042,6 +1042,10 @@ body.dragging::after { content: "여기에 놓으면 새 요청에 첨부돼요"
 .drawer-head h3 { margin: 0; font-size: 16.5px; line-height: 1.4; flex: 1; min-width: 0; }
 .drawer-head .sub { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); margin-top: 2px; }
 .drawer-head .close { flex: none; border: 0; background: transparent; width: 34px; height: 34px; border-radius: 8px; font-size: 22px; line-height: 1; color: var(--ink-2); }
+.drawer-head .share { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.drawer-head .share[hidden] { display: none; }
+.drawer-head .share svg { width: 15px; height: 15px; }
+.drawer-head .share:hover { background: var(--surface-3); }
 .drawer-head .close:hover { background: var(--surface-3); }
 .drawer-body { overflow: auto; padding: 0 20px 32px; flex: 1; overscroll-behavior: contain; }
 /* 띄워 둔 서랍은 1분 다시 읽기로 다시 그리지 않는다(읽던 자리가 튀지 않게) — 바뀌었으면 이 띠로 알리고, 누르면 그 자리 그대로 다시 그림 */
@@ -1460,17 +1464,17 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=2083150681bb">
-<link rel="stylesheet" href="values.css?v=2083150681bb">
-<link rel="stylesheet" href="effort.css?v=2083150681bb">
-<link rel="stylesheet" href="pics.css?v=2083150681bb">
-<link rel="stylesheet" href="prompts.css?v=2083150681bb">
-<link rel="stylesheet" href="constitution.css?v=2083150681bb">
-<link rel="stylesheet" href="impact.css?v=2083150681bb">
-<link rel="stylesheet" href="specs.css?v=2083150681bb">
-<link rel="stylesheet" href="journal.css?v=2083150681bb">
-<link rel="stylesheet" href="talk.css?v=2083150681bb">
-<link rel="stylesheet" href="tv.css?v=2083150681bb">
+<link rel="stylesheet" href="atlas.css?v=b563eb339d9f">
+<link rel="stylesheet" href="values.css?v=b563eb339d9f">
+<link rel="stylesheet" href="effort.css?v=b563eb339d9f">
+<link rel="stylesheet" href="pics.css?v=b563eb339d9f">
+<link rel="stylesheet" href="prompts.css?v=b563eb339d9f">
+<link rel="stylesheet" href="constitution.css?v=b563eb339d9f">
+<link rel="stylesheet" href="impact.css?v=b563eb339d9f">
+<link rel="stylesheet" href="specs.css?v=b563eb339d9f">
+<link rel="stylesheet" href="journal.css?v=b563eb339d9f">
+<link rel="stylesheet" href="talk.css?v=b563eb339d9f">
+<link rel="stylesheet" href="tv.css?v=b563eb339d9f">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1495,7 +1499,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"2083150681bb","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"b563eb339d9f","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1730,6 +1734,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
   <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
     <header class="drawer-head">
       <h3 id="drawerTitle"></h3>
+      <button class="share" id="drawerShare" type="button" title="이 건이 바로 열리는 주소를 공유해요" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span id="drawerShareText" role="status">공유</span></button>
       <button class="close" type="button" data-close aria-label="닫기">×</button>
     </header>
     <div class="drawer-fresh" id="drawerFresh" role="status" hidden><span id="drawerFreshText">새 내용이 있어요</span><button type="button" class="btn-chip" id="drawerFreshBtn">다시 보기</button></div>
@@ -1834,18 +1839,18 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=2083150681bb"></script>
-<script src="atlas.js?v=2083150681bb"></script>
-<script src="values.js?v=2083150681bb"></script>
-<script src="effort.js?v=2083150681bb"></script>
-<script src="pics.js?v=2083150681bb"></script>
-<script src="prompts.js?v=2083150681bb"></script>
-<script src="constitution.js?v=2083150681bb"></script>
-<script src="impact.js?v=2083150681bb"></script>
-<script src="specs.js?v=2083150681bb"></script>
-<script src="talk.js?v=2083150681bb"></script>
-<script src="journal.js?v=2083150681bb"></script>
-<script src="tv.js?v=2083150681bb"></script>
-<script src="app.js?v=2083150681bb"></script>
+<script src="sheets.js?v=b563eb339d9f"></script>
+<script src="atlas.js?v=b563eb339d9f"></script>
+<script src="values.js?v=b563eb339d9f"></script>
+<script src="effort.js?v=b563eb339d9f"></script>
+<script src="pics.js?v=b563eb339d9f"></script>
+<script src="prompts.js?v=b563eb339d9f"></script>
+<script src="constitution.js?v=b563eb339d9f"></script>
+<script src="impact.js?v=b563eb339d9f"></script>
+<script src="specs.js?v=b563eb339d9f"></script>
+<script src="talk.js?v=b563eb339d9f"></script>
+<script src="journal.js?v=b563eb339d9f"></script>
+<script src="tv.js?v=b563eb339d9f"></script>
+<script src="app.js?v=b563eb339d9f"></script>
 </body>
 </html>
