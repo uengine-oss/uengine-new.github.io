@@ -3049,7 +3049,7 @@
   function syncTasks() {
     if (!S.readOk || S.tkSig === undefined) return
     if (S.tkSig !== taskSig()) render()
-    if (isReqKey(S.open) && !findReq(S.open)) renderDrawer(true)
+    if (S.open && ((isReqKey(S.open) && !findReq(S.open)) || follow(S.open) !== S.open)) renderDrawer(true)
     if (isTaskKey(S.open)) { const c = findTask(S.open); if (S.drawerTk !== (c ? tkState(c) : '')) renderDrawer(true) }
   }
   const tkTitle = (c) => c.tk.text || c.tk.interpret || '(글 없음)'
@@ -5016,6 +5016,36 @@
 
   /* ── 서랍 ── */
   function findChange(key) { return S.changes.find((c) => c.key === key) || null }
+  // 공유한 주소는 그 건이 요청 → 단순 작업 → change 로 바뀌어도 같은 건을 연다 — 지금 카드가 없으면 이어받은 key 로 옮긴다
+  function follow(key) {
+    if (!S.readOk) return key
+    for (let n = 0; n < 4 && !findChange(key); n++) {
+      let to = ''
+      if (isReqKey(key) && !findReq(key)) {
+        const e = S.events.find((x) => 'row:' + x.row === key && x.kind === 'propose'), m = e && QA_MADE.exec(str(e.result))
+        to = m ? (S.qa.some((q) => q.id === m[2]) ? m[2] : '') : ((e && madeKeys(e.result)) || [])[0] || ''
+      } else if (isTaskKey(key)) {
+        const q = S.qa.find((x) => x.id === key)
+        to = q && q.status === 'change 로 옮김' ? q.change : ''
+      }
+      if (!to) break
+      key = to
+    }
+    return key
+  }
+  // 보기 · 거르기 없이 그 건만 가리키는 주소
+  const shareUrl = (key) => location.origin + location.pathname + '?open=' + encodeURIComponent(key).replace(/%2F/g, '/')
+  function shareSay(t) {
+    $('drawerShareText').textContent = t
+    clearTimeout(S.shareT)
+    S.shareT = setTimeout(() => { $('drawerShareText').textContent = '공유' }, 2500)
+  }
+  function shareOpen() {
+    const url = shareUrl(S.open), title = ($('drawerTitle').firstChild || {}).textContent || ''
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { navigator.share({ title, url }).catch(() => {}); return } // 휴대폰은 카카오톡 · 메일을 고르는 창(닫은 것은 오류가 아니다)
+    const bad = () => shareSay('복사하지 못했어요')
+    try { navigator.clipboard.writeText(url).then(() => shareSay('주소를 복사했어요'), bad) } catch (e) { bad() }
+  }
   function openDetail(key, opener, tab) { // tab = 처음 열 탭(없으면 「결과」)
     const was = S.open
     S.open = key
@@ -5044,10 +5074,9 @@
   }
   // keep = 같은 change 를 다시 그릴 때 읽던 자리를 지킨다(「다시 보기」). 처음 열 때만 맨 위.
   function renderDrawer(keep) {
-    if (isReqKey(S.open) && S.readOk && !findReq(S.open)) { // 보고 있던 요청이 단순 작업이 됐으면 그 카드로 잇는다
-      const e = S.events.find((x) => 'row:' + x.row === S.open), m = e && QA_MADE.exec(str(e.result))
-      if (m && findTask(m[2])) { S.open = m[2]; setUrl() }
-    }
+    const now = follow(S.open)
+    if (now !== S.open) { S.docTab[now] = S.docTab[S.open]; S.open = now; setUrl() }
+    $('drawerShare').hidden = LOCAL || /^new:/.test(S.open) // 이 맥 화면의 주소는 남이 열 수 없고, 방금 보낸 요청은 아직 번호가 없다
     const c = findChange(S.open)
     const top = keep ? $('drawerBody').scrollTop : 0, kept = keep ? openDetails($('drawerBody')) : null
     if (keep && c) $('drawerBody').querySelectorAll('.d-fold').forEach((n) => { if (n.open !== foldOpen(c, n.getAttribute('data-fold'))) setFold(n, n.open) }) // 찾기 · AI CTO 의 짚기가 편 칸도
@@ -5067,7 +5096,9 @@
     if (isTaskKey(S.open)) {
       const k = findTask(S.open)
       add(t, k ? [cut(tkTitle(k), 80), el('span', { class: 'sub', text: TASK_CLS + ' · ' + k.key })] : [S.open])
-      b.appendChild(k ? tkDetail(k) : el('p', { class: 'state-msg', text: S.readOk ? '이 단순 작업은 보드에서 빠졌어요. 「질문 · 단순 작업」 칸에서 볼 수 있어요.' : '시트를 읽는 중…' }))
+      b.appendChild(k ? tkDetail(k) : el('p', { class: 'state-msg', text: S.readOk ? '이 건은 「질문 · 단순 작업」에서 볼 수 있어요.' : '시트를 읽는 중…' }))
+      const old = !k && S.qa.some((q) => q.id === S.open) ? S.open : ''
+      if (old) b.appendChild(el('button', { type: 'button', class: 'btn', 'data-open-qa': old, onclick: () => { closeDetail(); showQa(old) } }, '열어 보기'))
       S.drawerTk = k ? tkState(k) : ''
       if (k && k.tk.status === '답함' && S.seen.r[k.key] !== k.tk.answeredText) { S.seen.r[k.key] = k.tk.answeredText; S.justRead[k.key] = k.tk.answeredText; seenSave(); spN('qa', S.qa.filter((q) => !qaEnded(q)).length, unreadQa().length > 0); renderBell() } // 자세히에서 봤으면 읽은 것
       refreshFlow()
@@ -7595,6 +7626,7 @@
   $('bellBtn').addEventListener('click', () => { const w = S.asks.some(askOpen); setSpace(w || !unreadQa().length ? 'asks' : 'qa', { focus: true }) })
   $('notifyBtn').addEventListener('click', toggleNotify)
   $('nrKind').addEventListener('change', () => { syncKind(); saveDraft() })
+  $('drawerShare').addEventListener('click', shareOpen)
   $('drawerFreshBtn').addEventListener('click', () => { if (S.open) renderDrawer(true) })
   document.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', closeDetail))
   // (v1.3) 새 요청 서랍 · 첨부(서랍이 열려 있는 동안 화면 어디에든 끌어다 놓기)
