@@ -3831,7 +3831,8 @@
   // (v1.42) 「스펙」 칸 — 업무 묶음 → 스펙 → 요구 → 코드 · 시험. 화면은 specs.js. 그 파일을 아직 내주지 않는 곳에서는 칸이 보이지 않을 뿐 나머지는 그대로 된다
   const SPECS = (window.CB_SPECS || (() => ({ on: () => false, has: () => false, apply() {}, render() {}, status() {}, leave() {}, open() {}, tab() {}, isOld: () => false, ruleBox: () => null, codeBox: async () => null })))({
     putTab, show: showSpace, atlas: () => ATLAS, specLook: (box, body, repo) => RULES.spec(box, body, { repoShort: repo }), ruleOf: RULES.ruleOf, toRule: RULES.go, toAtlas: ATLAS.open, toSpec: (...a) => SPECS.open(...a),
-    local: LOCAL, S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, findChange, titleOf, openDetail: (key) => openDetail(key, S.opener) })
+    local: LOCAL, S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, findChange, titleOf, openDetail: (key) => openDetail(key, S.opener),
+    layer: (on, close) => (on ? pushLayer('specmap', close) : popLayer('specmap')), frame: (on) => (SRC && SRC.wide ? SRC.wide(on) : null) }) // 관계도의 전체 화면
   // (v1.38) 영향 수준 — 화면은 impact.js(도우미만 넘긴다). 그 파일을 아직 내주지 않는 곳(음성 앞단의 옛 판)에서는 보이지 않을 뿐 나머지는 그대로 된다
   const none = () => null
   const IMPACT = (window.CB_IMPACT || (() => ({ DOC: 'impact-level', SORT: ['impact', '영향 큰 순'], parse: none, signal: none, mark: none, ok: () => true, rank: () => 0, fill: () => { if (S.lvSort === 'impact') S.lvSort = 'changed' }, box: none, reason: none, confirmLine: none })))({

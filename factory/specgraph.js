@@ -3,7 +3,8 @@
 // (spec-map-first) 스펙 칸의 첫 화면이다: 저장소를 가운데 두고 업무 → 스펙으로 먼저 펼친다. 이 앞쪽 단계(G.lead)에는 갈래 이름표 없이 바로 딸린다.
 // specs.js 가 그림을 처음 열 때만 이 파일을 받는다. 외부 그림 라이브러리는 쓰지 않는다(까닭: change spec-relation-mindmap 의 design.md D1).
 // 읽는 것도 그때그때: 스펙끼리 · 테이블 이음은 rel, 파일 · 테이블을 펼치면 core, 함수를 펼치면 symbols, 테이블끼리는 erd.
-// 자리: 놓은 것은 옮기지 않는다. 새로 펼친 것은 그 깊이의 세로줄에서 부모와 가장 가까운 빈 곳에 놓는다.
+// (spec-map-branch-spread) 자리: 펼친 것은 누른 것의 바로 옆에 차례대로 놓이고, 누른 것은 펼친 것들의 세로 가운데에 온다. 화면에서 누른 것은 제자리에 있고, 위의 갈래는 위로 아래의 갈래는 아래로 비켜난다.
+// 보는 자리: 끌면 옮겨지고, 휠과 두 손가락으로 확대 · 축소한다. 그림의 자리(world)는 그대로 두고 상자의 왼쪽 위(eye)만 옮긴다.
 (function () {
   'use strict'
   /* 종류: 이름, 폭 넓은 때 한 갈래에 보이는 차례 */
@@ -204,20 +205,40 @@
     return { changed: j.changed.map(at('file')), tests: j.tests.map((t) => ({ ...t, also: (Array.isArray(t.also) ? t.also : []).map(at('why')).filter(Boolean) })), all: +j.all || 0, selected: +j.selected || j.tests.length, widened: l(j.widened), unmatched: l(j.unmatched) }
   }
 
+  /* ───────── 전체 화면 ─────────
+     한 번에 하나만. 브라우저가 전체 화면을 내주지 않으면(아이폰 · 끼운 화면) 창을 가득 채운 채로 둔다 */
+  let live = null          // { root, doc: 브라우저의 전체 화면을 맡는 문서(끼운 화면이면 바깥 문서), close(뒤로 가기로 닫았나), did: 브라우저의 전체 화면이 됐나 }
+  const leave = () => (live ? live.close() : null)          // 다른 화면으로 넘어가기 전에 — 켜져 있으면 끝난 뒤를 기다릴 약속, 아니면 null
+  const covered = () => [...document.querySelectorAll('.drawer-wrap, .cf-wrap, dialog[open]')].some((n) => n.getClientRects().length)          // 위에 다른 창이 떠 있으면 글쇠는 그 창의 것
+  const left = () => { if (live && live.did && !live.doc.fullscreenElement) live.close() }          // 전체 화면의 Esc 는 브라우저가 먼저 가져간다
+  window.addEventListener('keydown', (e) => {
+    if (!live || e.isComposing || covered()) return
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); live.close(); return }
+    if (e.key !== 'Tab') return          // 뒤에 가려진 화면으로 초점이 새지 않게
+    const f = [...live.root.querySelectorAll('button:not([disabled]), a[href], select, textarea, [tabindex="0"]')].filter((n) => n.getClientRects().length), a = document.activeElement, i = f.indexOf(a), at = live.root.contains(a)
+    if (f.length && (!at || (e.shiftKey ? i === 0 : i === f.length - 1))) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus() }
+  }, true)
+
+  /* 페이지가 스크롤되고 있나 — 페이지를 굴리다가 그림이 커서 밑으로 들어와도 갑자기 확대되지 않게 */
+  const page = { y: window.scrollY, t: -1e9 }
+  let onPage = null          // 지금 그림이 페이지의 스크롤을 따라 할 일
+  window.addEventListener('scroll', () => { page.y = window.scrollY; page.t = performance.now(); if (onPage) onPage() }, { passive: true })
+  const rolling = () => window.scrollY !== page.y || performance.now() - page.t < 180
+
   /* ───────── 그림 ───────── */
   window.CB_SPECGRAPH = function (h) {
     const { el, clear, add } = h
     const SVG = 'http://www.w3.org/2000/svg'
     const svg = (t, a) => { const n = document.createElementNS(SVG, t); Object.entries(a).forEach(([k, v]) => n.setAttribute(k, v)); return n }
 
-    /* o: { x, doc, spec: 처음 스펙 경로(비면 저장소에서 시작), state: 주소의 상태, look: 보던 자리, title(s), go(at), toAtlas(kind, at), gh(p, l), about(id): 고른 것의 요약, toList(), onState(글) } */
+    /* o: { x, doc, spec: 처음 스펙 경로(비면 저장소에서 시작), state: 주소의 상태, look: 보던 자리, title(s), go(at), toAtlas(kind, at), gh(p, l), about(id): 고른 것의 요약, toList(), onState(글), layer(켬, 닫기): 뒤로 가기로 닫히게, frame(켬): 끼운 화면의 틀을 넓힘 } */
     function mount(box, o) {
       const x = o.x, M = model(x, o.doc)
       const narrow = () => box.clientWidth < 620
-      let G, seq = 0, thin = narrow(), hide = new Set(), hist = [], zoom = 1, off = [0, 0], busy = false
+      let G, thin = narrow(), hide = new Set(), hist = [], zoom = 1, busy = false
       const HOME = o.spec ? 'e:' + o.spec : 'p:'
       const dims = () => (thin ? { page: 4, specs: 6, first: 4, next: 4, W: 188, gw: 132, root: 300, pad: 6 } : { page: 6, specs: 10, first: 9, next: 8, W: 212, gw: 142, root: 190, pad: 20 })
-      const H = 64, GH = 32, MH = 30, GAP = 8, RH = 78
+      const H = 64, GH = 32, MH = 30, GAP = 8, APART = 20, RH = 78, ZMIN = 0.35, ZMAX = 1.6
 
       /* 앞쪽 단계 — 저장소에서 시작하면 업무 · 스펙 두 줄, 업무에서 시작하면 스펙 한 줄이 상자로 바로 딸린다. 그 뒤는 갈래 이름표와 상자가 번갈아 놓인다 */
       const slim = (d) => d > G.lead && (d - G.lead) % 2 === 1
@@ -242,7 +263,7 @@
       const kindOf = (N) => (N.g ? (N.g === 'b' ? 'c' : N.g === 'h' ? 'v' : N.g) : N.k === 'f' ? 'c' : N.k === 'n' ? 'v' : N.k === 'q' ? unitOf(N) : N.k)
       const hidden = (N) => { for (let y = N; y && y.id !== G.root; y = G.n[y.up]) if (hide.has(kindOf(y)) || hide.has(y.lv)) return true; return false }
 
-      /* 자리 — 세로줄(쪽 · 깊이)마다 비어 있는 곳 */
+      /* 자리 — 가로는 쪽과 깊이로 정해지고, 세로는 펼쳐진 것 모두에서 셈한다(layout) */
       const colX = (side, d) => {
         const D = dims()
         if (thin) { let X = 18; for (let i = 1; i < d; i++) X += colW(i) + (i <= G.lead ? 14 : 18); return X }
@@ -250,42 +271,59 @@
         for (let i = 1; i < d; i++) X += colW(i) + 26
         return side > 0 ? X : -X - colW(d)
       }
-      const inCol = (side, d) => Object.values(G.n).filter((N) => N.d === d && N.side === side)
-      function free(side, d, need, want) {
-        const min = thin ? RH + 14 : -1e9, list = inCol(side, d), ok = (y) => y >= min && list.every((N) => y + need + GAP <= N.y || y >= N.y + N.h + GAP)
-        const c = [Math.max(want, min), min].concat(list.flatMap((N) => [N.y + N.h + GAP, N.y - GAP - need])).filter((y) => y > -1e8 && ok(y))
-        return c.sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0]
+      /* 마인드맵처럼 — 부모는 바로 딸린 것들의 세로 가운데에 온다(하나뿐이거나 접혀 있으면 나란하다). 갈래마다 자기에게 딸린 모두를 덮는 띠를 갖고 띠끼리 차례대로 쌓으므로,
+         겹치지 않고 다른 갈래의 것이 사이에 끼지 않는다. 자리는 펼쳐진 것만 보고 셈한다: 같은 것을 펼쳤으면 언제나 같은 그림이다.
+         누른 것도 그림에서는 옮겨 가지만 화면에서는 hold 가 붙든다 — 그래서 위의 것은 위로, 아래 것은 아래로 비켜난다. 감춘 것도 자리를 차지한다(다시 보이면 있던 자리에) */
+      function layout() {
+        const kids = {}
+        Object.values(G.n).forEach((N) => { if (N.id !== G.root) (kids[N.up] = kids[N.up] || []).push(N) })
+        Object.keys(kids).forEach((id) => { const at = new Map((G.groups[id] || []).map((it, i) => [it.id, i])), rank = (N) => (N.k === '+' ? 1e9 : at.has(N.id) ? at.get(N.id) : -1); kids[id].sort((a, b) => rank(a) - rank(b)) })
+        const shift = (N, by) => { N.y += by; (kids[N.id] || []).forEach((K) => shift(K, by)) }
+        const mid = (l) => (l[0].y + l[l.length - 1].y + l[l.length - 1].h) / 2
+        const place = (N) => {          // N 에 딸린 모두의 [위, 아래]
+          const l = kids[N.id]
+          if (!l) { N.y = 0; return [0, N.h] }
+          const b = stack(l); N.y = Math.round(mid(l) - N.h / 2)
+          return [Math.min(N.y, b[0]), Math.max(N.y + N.h, b[1])]
+        }
+        const stack = (l) => {
+          let low = 0
+          l.forEach((N, i) => { const b = place(N), by = i ? low + (kids[N.id] || kids[l[i - 1].id] ? APART : GAP) - b[0] : -b[0]; shift(N, by); low = b[1] + by })
+          return [0, low]
+        }
+        const R = G.n[G.root]
+        for (const side of [1, -1]) {          // 넓으면 양쪽의 가운데가 처음 상자와 맞고, 좁으면 그 아래에서 시작한다
+          const l = (kids[G.root] || []).filter((N) => N.side === side)
+          if (l.length) { stack(l); const by = thin ? R.y + R.h + 16 : Math.round(R.y + R.h / 2 - mid(l)); l.forEach((N) => shift(N, by)) }
+        }
       }
-      const mk = (id, up, side, d, y, extra) => { const D = dims(), g = !!extra.g; return (G.n[id] = Object.assign({ id, up, side, d, x: colX(side, d), y, w: g ? D.gw : colW(d), h: g ? GH : H, open: false }, extra)) }
+      const mk = (id, up, side, d, extra) => { const D = dims(), g = !!extra.g; return (G.n[id] = Object.assign({ id, up, side, d, x: colX(side, d), y: 0, w: g ? D.gw : colW(d), h: g ? GH : H, open: false }, extra)) }
       const itemsOf = (N) => G.groups[N.id]                                         // 갈래에 딸린 것 모두(자료에서 다시 찾을 수 있는 값)
-      const heightOf = (n, more) => n * (H + GAP) - GAP + (more ? GAP + MH : 0)
 
       /* 갈래 하나를 연다: 앞에서 page 개를 놓고, 이미 그림에 있는 것은 선만 잇는다 */
-      function openGroup(N, count, at, want) {
-        const all = itemsOf(N), S = N.side || 1, from = N.shown || 0, to = Math.min(all.length, from + count), fresh = [], D = N.d + 1
-        for (const it of all.slice(from, to)) { if (G.n[it.id]) G.cross.push({ from: N.id, to: it.id, lv: it.lv, why: it.why, short: it.short || it.why[0] || '' }); else fresh.push(it) }
+      function openGroup(N, count) {
+        const all = itemsOf(N), S = N.side || 1, from = N.shown || 0, to = Math.min(all.length, from + count), D = N.d + 1, put = []
+        for (const it of all.slice(from, to)) {
+          if (G.n[it.id]) G.cross.push({ from: N.id, to: it.id, lv: it.lv, why: it.why, short: it.short || it.why[0] || '' })
+          else put.push(mk(it.id, N.id, S, D, { k: it.id[0], lv: it.lv, why: it.why, short: it.short || it.why[0] || '', end: !!it.end }))
+        }
         N.shown = to; N.open = true
-        const rest = all.length - to, need = fresh.length || rest ? heightOf(fresh.length, rest) - (fresh.length ? 0 : GAP) : 0
-        let y = at != null ? at : need ? free(S, D, need, want != null ? want : N.y + N.h / 2 - need / 2) : 0
-        const put = []
-        fresh.forEach((it) => { put.push(mk(it.id, N.id, S, D, y, { k: it.id[0], lv: it.lv, why: it.why, short: it.short || it.why[0] || '', end: !!it.end })); y += H + GAP })
-        if (rest) put.push(Object.assign(mk(N.id + '|+', N.id, S, D, y, { k: '+', rest }), { h: MH }))
+        if (to < all.length) put.push(Object.assign(mk(N.id + '|+', N.id, S, D, { k: '+', rest: all.length - to }), { h: MH }))
         return put
       }
       const RIGHT = ['q', 'ec', 'fr', 'v', 'b']
       const own = (id) => Object.values(G.n).filter((N) => N.up === id)
       function drop(id) {      // 아래에 딸린 것을 모두 거둔다
-        const gone = [], was = new Map([[id, G.n[id]]])
-        const walk = (y) => own(y).forEach((N) => { walk(N.id); gone.push(N.id); was.set(N.id, N); delete G.n[N.id]; delete G.groups[N.id] })
+        const gone = [], was = new Set([id])
+        const walk = (y) => own(y).forEach((N) => { walk(N.id); gone.push(N.id); was.add(N.id); delete G.n[N.id]; delete G.groups[N.id] })
         walk(id)
         const orphan = G.cross.filter((c) => !was.has(c.from) && gone.includes(c.to))
         G.cross = G.cross.filter((c) => !was.has(c.from) && !gone.includes(c.to))
-        orphan.forEach((c) => {  // 다른 갈래도 가리키던 것은 그 자리에 두고 그 갈래에 딸리게 한다 — 접었다고 이음까지 사라지거나 자리가 튀지 않게
+        orphan.forEach((c) => {  // 다른 갈래도 가리키던 것은 그 갈래에 딸리게 하고 그 옆으로 옮긴다 — 접었다고 이음까지 사라지지 않게
           const N = G.n[c.from]
           if (!N) return
           if (G.n[c.to]) { G.cross.push(c); return }
-          const o = was.get(c.to)
-          Object.assign(mk(c.to, N.id, o.side, o.d, o.y, { k: c.to[0], lv: c.lv, why: c.why, short: c.short }), { x: o.x })
+          mk(c.to, N.id, N.side || 1, N.d + 1, { k: c.to[0], lv: c.lv, why: c.why, short: c.short })
         })
       }
       async function branches(id, how) { return (await M[how || 'near'](id)).map((g) => ({ ...g, items: g.items.filter((it) => it.id !== id) })).filter((g) => g.items.length) }
@@ -294,11 +332,10 @@
         if (N.k === 'w' && N.d < G.lead) { const g = (await branches(N.id))[0]; if (!g || G.n[N.id] !== N || N.open) return []; G.groups[N.id] = g.items; return openGroup(N, few(g.items.length)) }
         const back = upOf(N), gs = (await branches(N.id)).map((g) => ({ ...g, items: g.items.filter((it) => it.id !== back) })).filter((g) => g.items.length)   // 펼쳐 온 곳으로 되돌아가는 이음은 이미 그려져 있다
         if (!G.n[N.id] || N.open) return []
-        const need = gs.length * (GH + GAP) - GAP, put = []
+        const put = []
         N.open = true; N.kids = gs.length
         if (!gs.length) return []
-        let y = free(N.side || 1, N.d + 1, need, N.y + N.h / 2 - need / 2)
-        const made = gs.map((g) => { const id = N.id + '|' + g.g; G.groups[id] = g.items; const y0 = y; y += GH + GAP; return mk(id, N.id, N.side || 1, N.d + 1, y0, { g: g.g, t: g.t, n: g.items.length }) })
+        const made = gs.map((g) => { const id = N.id + '|' + g.g; G.groups[id] = g.items; return mk(id, N.id, N.side || 1, N.d + 1, { g: g.g, t: g.t, n: g.items.length }) })
         put.push(...made)
         let left = dims().next
         for (const g of made) { const c = Math.min(g.n, dims().page); if (c > left) break; left -= c; put.push(...openGroup(g, c)) }
@@ -319,27 +356,25 @@
         if (!thin && (!sides[0].length || !sides[1].length)) { const all = gs, half = Math.ceil(all.length / 2); sides[0] = all.slice(0, half).map((g) => [g, 1]); sides[1] = all.slice(half).map((g) => [g, -1]) }
         for (const list of sides) {
           let left = D.first
-          const plan = list.map(([g, side]) => { const c = Math.min(g.items.length, D.page), on = c <= left; if (on) left -= c; const items = on ? g.items.slice(0, c) : []; return { g, side, c: on ? c : 0, h: Math.max(GH, on ? heightOf(items.length, g.items.length > c) : 0) } })
-          let y = thin ? RH + 16 : -(plan.reduce((n, p) => n + p.h + 16, -16)) / 2
-          plan.forEach((p) => {
-            const id = root + '|' + p.g.g
-            G.groups[id] = p.g.items
-            const N = mk(id, root, p.side, 1, thin && p.c ? y : y + p.h / 2 - GH / 2, { g: p.g.g, t: p.g.t, n: p.g.items.length })
-            if (p.c) openGroup(N, p.c, y)
-            y += p.h + 16
+          list.forEach(([g, side]) => {
+            const c = Math.min(g.items.length, D.page), id = root + '|' + g.g, on = c <= left
+            G.groups[id] = g.items
+            const N = mk(id, root, side, 1, { g: g.g, t: g.t, n: g.items.length })
+            if (on) { left -= c; openGroup(N, c) }
           })
         }
+        layout()
       }
 
       /* 저장소 · 업무에서 시작 — 딸린 상자를 양쪽에 나눠 놓는다(좁으면 아래로). 업무가 하나뿐이면 그 스펙까지 연다 */
       async function spread(root, items) {
         const R = G.n[root], n = root[0] === 'p' ? items.length : few(items.length), half = thin ? n : Math.ceil(n / 2)
         G.groups[root] = items
-        const put = (from, to, side) => { let y = thin ? RH + 16 : -heightOf(to - from, side > 0 && n < items.length) / 2; items.slice(from, to).forEach((it) => { mk(it.id, root, side, 1, y, { k: it.id[0], lv: it.lv, why: it.why, short: '' }); y += H + GAP }); return y }
-        const y = put(0, half, 1)
-        if (n < items.length) Object.assign(mk(root + '|+', root, 1, 1, y, { k: '+', rest: items.length - n }), { h: MH })
-        put(half, n, -1); R.shown = n
+        items.slice(0, n).forEach((it, i) => mk(it.id, root, i < half ? 1 : -1, 1, { k: it.id[0], lv: it.lv, why: it.why, short: '' }))
+        if (n < items.length) Object.assign(mk(root + '|+', root, 1, 1, { k: '+', rest: items.length - n }), { h: MH })
+        R.shown = n
         if (root[0] === 'p' && items.length === 1) await openNode(G.n[items[0].id])
+        layout()
       }
 
       /* ── 움직임 ── */
@@ -359,13 +394,12 @@
         const N = G.n[id]
         if (!N) return Promise.resolve()
         return run('펼치기', async () => {
-          if (!lost()) { clear($err); $err.hidden = true }      // 일부를 못 읽은 그림이면 그 알림은 펼친 뒤에도 남긴다
           const before = snap(), was = deep()
           let put = []
           if (N.k === '+') {
             const g = G.n[N.up]
             delete G.n[N.id]
-            put = openGroup(g, dims().page * 2, null, N.y)       // 「더 보기」가 있던 자리부터 아래로 이어진다
+            put = openGroup(g, dims().page * 2)       // 「더 보기」가 있던 자리부터 아래로 이어진다
             if (put[0]) G.sel = put[0].id
             G.ops.push('+' + g.id)
           } else if (N.open && N.d) {
@@ -378,22 +412,31 @@
             G.ops.push('>' + id); G.sel = id
             note(put.length ? name(N) + '에서 ' + n0(put.filter((y) => !y.g && y.k !== '+').length || put.length) + '개를 펼쳤어요' : name(N) + '에서 새로 펼칠 것이 없어요. 이어진 것은 이미 모두 그림에 있어요.')
           }
+          layout()
           hist.push(before); if (hist.length > 40) hist.shift()
+          /* 여기까지 화면은 아직 앞의 그림이다. 누른 것이 창의 어디에 있는지 재 두었다가 새 그림을 그 자리에 맞춘다(알림이나 거르기 줄이 생기고 사라져도) */
+          const at = spot(id), pin = N.k !== '+' ? at : at && put[0] ? { ...at, id: put[0].id } : spot(N.up)
+          if (!lost()) { clear($err); $err.hidden = true }      // 일부를 못 읽은 그림이면 그 알림은 펼친 뒤에도 남긴다
           if (quiet) return
-          paint(put.map((y) => y.id)); if (put.length) reveal(put, G.n[id])
-          if (!was && deep()) await told()          // 스펙을 펼쳐 이음을 처음 읽었으면 그 자료가 없거나 앞선 판인지 그때 알린다
+          paint(put.map((y) => y.id), pin)
+          if (!was && deep()) { await told(); hold(pin) }          // 스펙을 펼쳐 이음을 처음 읽었으면 그 자료가 없거나 앞선 판인지 그때 알린다
+          if (put.length) hint(put, N.k === '+' ? N.up : id)
         })
       }
       const lost = () => (x.bad ? String(x.bad.message || x.bad) : (G && G.bad) || '')
       /* 되돌릴 때 쓸 것. 붙여 넣은 범위는 이름이 같아도 저마다 다른 것이라 차례로 가린다 */
       const scopes = []
-      const snap = () => JSON.stringify([G, M.scope ? scopes.indexOf(M.scope) : -1])
+      const snap = () => JSON.stringify([G, M.scope ? scopes.indexOf(M.scope) : -1, [eyeNow(), zoom]])
       function undo() {
         const s = hist.pop()
         if (!s) return
-        const [g, sc] = JSON.parse(s)
+        const [g, sc, [e, z]] = JSON.parse(s), pin = g.root === G.root ? spot(G.sel) : null
         G = g; M.scope = scopes[sc] || null
-        paint(); saveState(); focusSel(); told()
+        paint([], pin)
+        const same = pin && inView(G.n[G.sel])
+        if (!same) { zoom = z; frame(e) }          // 다른 그림이거나 고른 것이 화면 밖이면 그때 보던 자리로
+        const at = same ? pin : spot(G.sel)
+        saveState(); focusSel(); told().then(() => hold(at))
       }
       const open = async (at) => { if (G.n[at] && !G.n[at].open) await act(at, true) }
       const reach = async (at, want) => { await open(at); while (!G.n[want] && G.n[at + '|+']) { const left = G.n[at + '|+'].rest; await act(at + '|+', true); if (G.n[at + '|+'] && G.n[at + '|+'].rest === left) break } }
@@ -450,14 +493,18 @@
       const $world = el('div', { class: 'sg-world', role: 'tree', 'aria-label': '이어진 것을 펼치는 그림' })
       const $size = el('div', { class: 'sg-size' }, [$world])
       const $view = el('div', { class: 'sg-view', 'data-sg-view': '1' }, [$size])
+      const $hints = Object.fromEntries(['side', 'up', 'down'].map((k) => [k, el('button', { type: 'button', class: 'btn sm sg-hint', 'data-sg-do': 'hint', 'data-sg-hint': k, hidden: true })]))
+      const $stage = el('div', { class: 'sg-stage' }, [$view, ...Object.values($hints)])
+      const $full = btn('full', '전체 화면', () => setFull(!live), { 'aria-pressed': 'false' })
       const $side = el('aside', { class: 'sg-side', 'data-sg-side': '1' })
       const $filter = el('div', { class: 'sg-filter' })
       const $pick = el('div', { class: 'sg-pick', hidden: true })
       $world.appendChild($lines)
-      add(box, el('div', { class: 'sg', 'data-sg': '1' }, [
+      const $sg = el('div', { class: 'sg', 'data-sg': '1' }, [
         el('div', { class: 'sg-bar' }, [$undo, btn('first', '처음 그림으로', () => center(HOME, true)), $scope,
-          el('span', { class: 'sg-zoom' }, [btn('out', '−', () => zoomTo(zoom / 1.25), { 'aria-label': '작게' }), $pct, btn('in', '+', () => zoomTo(zoom * 1.25), { 'aria-label': '크게' }), btn('fit', '전체 맞추기', fit)])]),
-        $pick, $filter, $err, el('div', { class: 'sg-two' }, [$view, $side]), $say]))
+          el('span', { class: 'sg-zoom' }, [btn('out', '−', () => zoomTo(zoom / 1.25), { 'aria-label': '작게' }), $pct, btn('in', '+', () => zoomTo(zoom * 1.25), { 'aria-label': '크게' }), btn('fit', '전체 맞추기', fit), $full])]),
+        $pick, $filter, $err, el('div', { class: 'sg-two' }, [$stage, $side]), $say])
+      box.appendChild($sg)
 
       /* 바뀐 범위의 시작점 고르기 */
       async function picker() {
@@ -505,11 +552,9 @@
         return [(unitOf(N) ? kindName(unitOf(N)) + ' ' : '') + (L.key ? L.key + ' ' : '') + L.t, N.d ? N.short : '가운데', N.lv in LV ? LV[N.lv] : N.lv === 'none' ? '찾지 못함' : '', m && m[1], testMark(N), size(N)].filter(Boolean).join(', ')
       }
       const order = () => { const out = [], walk = (id) => own(id).sort((a, b) => a.y - b.y).forEach((N) => { if (!hidden(N)) { out.push(N); walk(N.id) } }); out.push(G.n[G.root]); const top = own(G.root).sort((a, b) => b.side - a.side || a.y - b.y); top.forEach((N) => { if (!hidden(N)) { out.push(N); walk(N.id) } }); return out }
-      function paint(fresh = []) {
+      function paint(fresh = [], pin) {
         const all = Object.values(G.n).filter((N) => !hidden(N)), seen = new Set(), list = order(), pad = dims().pad
-        const x0 = Math.min(...all.map((N) => N.x)) - pad, y0 = Math.min(...all.map((N) => N.y)) - pad, x1 = Math.max(...all.map((N) => N.x + N.w)) + pad, y1 = Math.max(...all.map((N) => N.y + N.h)) + pad
-        const sx = $view.scrollLeft, sy = $view.scrollTop, dx = off[0] - x0, dy = off[1] - y0       // 왼쪽 · 위로 자라면 그만큼 밀어 보던 자리를 지킨다
-        off = [x0, y0]; G.box = [x1 - x0, y1 - y0]
+        tight = [Math.min(...all.map((N) => N.x)) - pad, Math.min(...all.map((N) => N.y)) - pad, Math.max(...all.map((N) => N.x + N.w)) + pad, Math.max(...all.map((N) => N.y + N.h)) + pad]
         list.forEach((N, i) => {
           seen.add(N.id)
           let n = els.get(N.id)
@@ -520,7 +565,7 @@
           }
           const m = markOf(N), can = !N.end && N.k !== '+' && N.d > 0
           n.className = 'sg-n k-' + (N.g ? 'g' : N.k === '+' ? 'more' : N.k) + ' ' + (N.lv || 'own') + (N.d ? '' : ' root') + (N.d && !N.g && N.k !== '+' && !N.short ? ' tall' : '') + (m ? ' m-' + m[0] : '') + (G.sel === N.id ? ' on' : '') + (fresh.includes(N.id) ? ' new' : '')
-          n.style.cssText = `left:${N.x - x0}px;top:${N.y - y0}px;width:${N.w}px;height:${N.h}px`
+          n.style.cssText = `left:${N.x}px;top:${N.y}px;width:${N.w}px;height:${N.h}px`
           n.tabIndex = G.sel === N.id ? 0 : -1
           n.setAttribute('aria-level', N.d + 1); n.setAttribute('aria-selected', String(G.sel === N.id)); n.setAttribute('aria-label', said(N))
           n.setAttribute('aria-posinset', i + 1); n.setAttribute('aria-setsize', list.length)
@@ -529,42 +574,40 @@
           add(clear(n), face(N))
         })
         els.forEach((n, id) => { if (!seen.has(id)) { n.remove(); els.delete(id) } })
-        lines(all, x0, y0)
-        $world.style.width = G.box[0] + 'px'; $world.style.height = G.box[1] + 'px'
-        scale()
-        $view.scrollLeft = sx + dx * zoom; $view.scrollTop = sy + dy * zoom
+        lines(all)
         $undo.disabled = !hist.length
         $view.dataset.sgCount = all.length
+        hinted = []; found()
         filters(); side()
+        hold(pin)
       }
       /* 이미 그림에 있는 것으로 가는 선 — 세로줄 사이의 틈과 상자 사이의 빈 줄로만 지나, 상자 뒤로 숨지 않는다 */
-      function around(all, A, B, x0, y0) {
+      function around(all, A, B) {
         const ac = A.x + A.w / 2, bc = B.x + B.w / 2, r = bc >= ac ? 1 : -1, ax = r > 0 ? A.x + A.w : A.x, bx = r > 0 ? B.x : B.x + B.w, ay = A.y + A.h / 2, by = B.y + B.h / 2
         const step = thin ? 9 : 13, ga = ax + r * step, gb = bx - r * step, lo = Math.min(ga, gb), hi = Math.max(ga, gb), mid = all.filter((N) => N !== A && N !== B && N.x < hi && N.x + N.w > lo)
         const clean = (y) => mid.every((N) => y < N.y - 2 || y > N.y + N.h + 2), way = [by, ay].concat(mid.flatMap((N) => [N.y - 4, N.y + N.h + 4])).filter(clean).sort((a, b) => Math.abs(a - ay) + Math.abs(a - by) - Math.abs(b - ay) - Math.abs(b - by))[0]
-        const pts = [[ax, ay], [ga, ay], [ga, way], [gb, way], [gb, by], [bx, by]].map(([a, b]) => [a - x0, b - y0]).filter((p, i, l) => !i || p[0] !== l[i - 1][0] || p[1] !== l[i - 1][1])
+        const pts = [[ax, ay], [ga, ay], [ga, way], [gb, way], [gb, by], [bx, by]].filter((p, i, l) => !i || p[0] !== l[i - 1][0] || p[1] !== l[i - 1][1])
         return pts.map((p, i) => {
           if (!i || i === pts.length - 1) return (i ? 'L' : 'M') + p[0] + ' ' + p[1]
           const q = (o) => { const d = Math.hypot(o[0] - p[0], o[1] - p[1]), k = Math.min(7, d / 2) / d; return (p[0] + (o[0] - p[0]) * k) + ' ' + (p[1] + (o[1] - p[1]) * k) }
           return 'L' + q(pts[i - 1]) + 'Q' + p[0] + ' ' + p[1] + ' ' + q(pts[i + 1])
         }).join('')
       }
-      function lines(all, x0, y0) {
+      function lines(all) {
         clear($lines)
         const has = new Set(all.map((N) => N.id)), P = (a, b, r) => { const m = Math.max(24, Math.abs(b[0] - a[0]) / 2) * r; return `M${a[0]} ${a[1]}C${a[0] + m} ${a[1]} ${b[0] - m} ${b[1]} ${b[0]} ${b[1]}` }
         const draw = (d, cls, data) => $lines.appendChild(svg('path', { d, class: 'sg-l ' + cls, ...data }))
         all.forEach((N) => {
           const U = G.n[N.up]
           if (!U || !has.has(U.id)) return
-          const r = N.side || 1, b = [(r > 0 ? N.x : N.x + N.w) - x0, N.y + N.h / 2 - y0]
-          if (thin && !U.d) { const X = 8 - x0; draw(`M${X} ${U.y + U.h - y0}V${b[1]}H${b[0]}`, 'own', { 'data-sg-l': N.id }); return }
-          if (N.d !== U.d + 1 || N.side !== (U.side || N.side)) { draw(around(all, U, N, x0, y0), N.lv, { 'data-sg-l': N.id }); return }
-          draw(P([(r > 0 ? U.x + U.w : U.x) - x0, U.y + U.h / 2 - y0], b, r), N.g || N.k === '+' ? 'own' : N.lv, { 'data-sg-l': N.id })
+          const r = N.side || 1, b = [r > 0 ? N.x : N.x + N.w, N.y + N.h / 2]
+          if (thin && !U.d) { const X = 8; draw(`M${X} ${U.y + U.h}V${b[1]}H${b[0]}`, 'own', { 'data-sg-l': N.id }); return }
+          draw(P([r > 0 ? U.x + U.w : U.x, U.y + U.h / 2], b, r), N.g || N.k === '+' ? 'own' : N.lv, { 'data-sg-l': N.id })
         })
         G.cross.forEach((c) => {
           const A = G.n[c.from], B = G.n[c.to]
           if (!A || !B || !has.has(A.id) || !has.has(B.id) || hide.has(c.lv)) return
-          draw(around(all, A, B, x0, y0), c.lv + ' cross' + (G.sel === B.id || G.sel === A.id || G.sel === A.up ? ' on' : ''), { 'data-sg-cross': c.from + ' ' + c.to })
+          draw(around(all, A, B), c.lv + ' cross' + (G.sel === B.id || G.sel === A.id || G.sel === A.up ? ' on' : ''), { 'data-sg-cross': c.from + ' ' + c.to })
         })
       }
       /* 감추기 — 종류와 근거. 자리는 그대로 두어 다시 보이면 제자리에 나온다 */
@@ -572,7 +615,7 @@
         const all = Object.values(G.n), up = all.some((N) => N.k === 'w' && N.d > G.lead) || hide.has('w'), has = new Set(U.split(x.specs.flatMap((s) => s.reqs)).map((y) => y[0]))          // 줄기가 되는 에픽은 감추면 그림이 다 사라지므로, 곁에 이어진 에픽이 있을 때만 고르게 한다
         const show = SHOW.filter(([k]) => (k === 'w' ? up : k === 'ec' || k === 'fr' ? has.has(k) : true))
         $filter.hidden = !deep() && !hide.size          // 에픽과 피처만 보일 때는 감출 종류도 선의 구분도 없다
-        const chip = (k, t, cls) => el('button', { type: 'button', class: 'lv-chip sg-c ' + (cls || ''), 'aria-pressed': String(!hide.has(k)), 'data-sg-show': k, onclick: () => { if (hide.has(k)) hide.delete(k); else hide.add(k); if (hidden(G.n[G.sel] || {})) G.sel = G.root; paint(); saveState(); const y = $filter.querySelector(`[data-sg-show="${k}"]`); if (y) y.focus() } }, [cls ? el('i', { class: 'sg-key ' + cls, 'aria-hidden': 'true' }) : null, t])
+        const chip = (k, t, cls) => el('button', { type: 'button', class: 'lv-chip sg-c ' + (cls || ''), 'aria-pressed': String(!hide.has(k)), 'data-sg-show': k, onclick: () => { if (hide.has(k)) hide.delete(k); else hide.add(k); if (hidden(G.n[G.sel] || {})) G.sel = G.root; paint(); if (!Object.values(G.n).some((N) => !hidden(N) && inView(N))) reveal([G.n[G.sel]]); saveState(); const y = $filter.querySelector(`[data-sg-show="${k}"]`); if (y) y.focus() } }, [cls ? el('i', { class: 'sg-key ' + cls, 'aria-hidden': 'true' }) : null, t])
         add(clear($filter), [el('div', { class: 'lv-chips', role: 'group', 'aria-label': '보일 종류' }, show.map(([k, t]) => chip(k, t))), el('div', { class: 'lv-chips', role: 'group', 'aria-label': '선의 뜻과 보일 근거' }, Object.keys(LV).map((k) => chip(k, LV[k], k)))])
       }
       /* 고른 것 — 왜 이어졌는지 · 갈 곳 */
@@ -619,10 +662,159 @@
       }
 
       /* ── 보는 자리 ── */
-      function scale() { $world.style.transform = 'scale(' + zoom + ')'; $size.style.width = G.box[0] * zoom + 'px'; $size.style.height = G.box[1] * zoom + 'px'; $pct.textContent = Math.round(zoom * 100) + '%' }
-      function zoomTo(z) { const cx = ($view.scrollLeft + $view.clientWidth / 2) / zoom, cy = ($view.scrollTop + $view.clientHeight / 2) / zoom; zoom = Math.min(1.6, Math.max(0.35, z)); scale(); $view.scrollLeft = cx * zoom - $view.clientWidth / 2; $view.scrollTop = cy * zoom - $view.clientHeight / 2 }
-      function fit() { zoomTo(Math.min(1, $view.clientWidth / G.box[0], $view.clientHeight / G.box[1])) }
-      function middle() { const R = G.n[G.root]; if (thin) { $view.scrollLeft = 0; $view.scrollTop = 0; return } if (G.box[0] > $view.clientWidth && zoom === 1) { zoom = Math.max(0.8, $view.clientWidth / G.box[0]); scale() } $view.scrollLeft = (R.x + R.w / 2 - off[0]) * zoom - $view.clientWidth / 2; $view.scrollTop = (R.y + R.h / 2 - off[1]) * zoom - $view.clientHeight / 2 }
+      /* 그림의 자리(world)는 그대로 두고, 그림 상자의 왼쪽 위에 올 자리(eye)만 바꾼다. 스크롤할 수 있는 넓이는 그림과 지금 보는 자리를 함께 덮게 잡아,
+         그림의 맨 위나 맨 왼쪽이라 스크롤할 여유가 없어도 보던 자리를 지킨다 */
+      let off = [0, 0], tight = [0, 0, 0, 0], last = [0, 0, 0, 0]          // off: 스크롤 0 에 놓인 자리 · tight: 보이는 것을 모두 덮는 네모 · last: 마지막 [eye, 상자의 크기]
+      const vw = () => $view.clientWidth, vh = () => $view.clientHeight
+      const eyeNow = () => [off[0] + $view.scrollLeft / zoom, off[1] + $view.scrollTop / zoom]
+      /* 창의 한 점 → 그림 상자 안의 점. 끼운 화면이 글자 크기를 키웠으면(body 의 zoom) 창의 값과 상자의 값이 다르다 */
+      const inside = (x, y) => { const r = $view.getBoundingClientRect(), k = r.width / $view.offsetWidth || 1; return [(x - r.left) / k - $view.clientLeft, (y - r.top) / k - $view.clientTop] }
+      const move = () => { $world.style.transform = `translate(${-off[0] * zoom}px, ${-off[1] * zoom}px) scale(${zoom})` }
+      function frame(at) {
+        off = [Math.min(tight[0], at[0]), Math.min(tight[1], at[1])]
+        const w = Math.max(tight[2], at[0] + vw() / zoom) - off[0], h = Math.max(tight[3], at[1] + vh() / zoom) - off[1]
+        $size.style.width = Math.ceil(w * zoom - 0.01) + 'px'; $size.style.height = Math.ceil(h * zoom - 0.01) + 'px'; $pct.textContent = Math.round(zoom * 100) + '%'
+        move()
+        $view.scrollLeft = (at[0] - off[0]) * zoom; $view.scrollTop = (at[1] - off[1]) * zoom
+        off = [at[0] - $view.scrollLeft / zoom, at[1] - $view.scrollTop / zoom]; move()          // 브라우저가 스크롤을 1px 단위로 맞춘 나머지까지 없앤다
+        last = [at[0], at[1], $view.offsetWidth, $view.offsetHeight]; found()
+      }
+      const spot = (id) => { const n = els.get(id), r = n && n.getBoundingClientRect(); return r ? { id, x: r.left, y: r.top } : null }          // 지금 창의 어디에 있나
+      function hold(pin) { const N = pin && G.n[pin.id]; if (!N || hidden(N)) { frame(eyeNow()); return } const m = inside(pin.x, pin.y); frame([N.x - m[0] / zoom, N.y - m[1] / zoom]) }
+      const inView = (N) => { if (!N) return false; const e = eyeNow(); return N.x < e[0] + vw() / zoom && N.x + N.w > e[0] && N.y < e[1] + vh() / zoom && N.y + N.h > e[1] }
+      /* 그림이 화면 밖으로 다 나가지 않게 — keep 만큼은 남긴다 */
+      const near = (at, keep) => [0, 1].map((i) => { const size = (i ? vh() : vw()) / zoom, k = Math.min(keep / zoom, tight[i + 2] - tight[i]); return Math.min(tight[i + 2] - k, Math.max(tight[i] - size + k, at[i])) })
+      const spare = (p) => (p[0] >= tight[0] && p[0] <= tight[2] && p[1] >= tight[1] && p[1] <= tight[3] ? 0 : 80)          // 그림 밖의 빈 곳을 가리켜 확대하면 그림이 다 사라질 수 있다
+      /* 한 점(world)을 가운데로. 그림이 한 화면에 들어오면 그림을 가운데로, 아니면 그림의 끝을 넘지 않게 */
+      const centred = (c) => [0, 1].map((i) => { const size = (i ? vh() : vw()) / zoom, w = tight[i + 2] - tight[i]; return w <= size ? tight[i] - (size - w) / 2 : Math.min(tight[i + 2] - size, Math.max(tight[i], c[i] - size / 2)) })
+      const mid = (N) => [N.x + N.w / 2, N.y + N.h / 2]
+      /* m: 그림 상자 안의 점(비면 가운데). 그 점에 있던 것이 그대로 그 점에 남는다 */
+      function zoomTo(z, m) {
+        if (!G) return
+        const c = m || [vw() / 2, vh() / 2], e = eyeNow(), p = [e[0] + c[0] / zoom, e[1] + c[1] / zoom]
+        zoom = Math.min(ZMAX, Math.max(ZMIN, z)); frame(near([p[0] - c[0] / zoom, p[1] - c[1] / zoom], spare(p)))
+      }
+      function fit() { zoom = Math.max(ZMIN, Math.min(1, vw() / (tight[2] - tight[0]), vh() / (tight[3] - tight[1]))); frame(centred(mid(G.n[G.root]))) }
+      function middle() {
+        if (thin) { frame([tight[0], tight[1]]); return }
+        const w = tight[2] - tight[0]
+        if (w > vw() && zoom === 1) zoom = Math.max(0.8, vw() / w)
+        frame(centred(mid(G.n[G.root])))
+      }
+      /* 그림 상자의 크기가 바뀌면(창 크기 · 전체 화면) 가운데 보던 것을 가운데에 둔다 */
+      function resized() { const [x, y, w, h] = last; if (!G || !w || !$view.offsetWidth || (w === $view.offsetWidth && h === $view.offsetHeight)) return; frame([x + (w - $view.offsetWidth) / 2 / zoom, y + (h - $view.offsetHeight) / 2 / zoom]) }
+      if (window.ResizeObserver) new ResizeObserver(resized).observe($view)
+
+      /* ── 끌기 · 휠 · 두 손가락 ── */
+      let grab = null, moved = false
+      $view.addEventListener('pointerdown', (e) => {
+        moved = false
+        if (e.pointerType === 'touch' || e.button !== 0 || !G) return          // 한 손가락으로 미는 것은 브라우저의 스크롤 그대로
+        const m = inside(e.clientX, e.clientY), at = eyeNow()
+        if (m[0] >= vw() || m[1] >= vh()) return          // 스크롤 막대
+        grab = { id: e.pointerId, x: e.clientX, y: e.clientY, p: [at[0] + m[0] / zoom, at[1] + m[1] / zoom], had: $world.contains(document.activeElement) }
+      })
+      $view.addEventListener('pointermove', (e) => {
+        if (!grab || e.pointerId !== grab.id) return
+        if (!e.buttons) { letGo(); return }
+        if (!moved) {
+          if (Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 5) return          // 짧게 누른 것은 펼치기다
+          moved = true; $view.classList.add('drag'); $view.setPointerCapture(e.pointerId)
+        }
+        const m = inside(e.clientX, e.clientY)
+        frame(near([grab.p[0] - m[0] / zoom, grab.p[1] - m[1] / zoom], 80))
+      })
+      function letGo() { if (!grab) return; const g = grab; grab = null; $view.classList.remove('drag'); if (moved && g.had) focusSel() }
+      ;['pointerup', 'pointercancel', 'lostpointercapture'].forEach((k) => $view.addEventListener(k, letGo))
+      $view.addEventListener('click', (e) => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault() } }, true)          // 끈 뒤의 누르기는 펼치기가 아니다
+      /* 휠과 트랙패드 — 위아래는 확대 · 축소, 옆으로 밀기와 Shift+휠은 옮기기. 한 번 미는 동안에는 처음 정한 쪽을 지킨다.
+         한계에 닿아도 페이지가 대신 스크롤되지 않게 가로챈다. 그림 밖에서 시작해 페이지를 굴리던 것은 끝까지 페이지의 것이다 */
+      let glide = { t: -1e9, side: false, page: false }
+      $stage.addEventListener('wheel', (e) => {
+        const first = e.timeStamp - glide.t > 180
+        if (first) glide.page = !live && rolling()
+        glide.t = e.timeStamp
+        if (glide.page) return
+        e.preventDefault()
+        if (!G) return
+        const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? vh() : 1, dx = e.deltaX * u, dy = e.deltaY * u
+        if (first) glide.side = !e.ctrlKey && (e.shiftKey || Math.abs(dx) > Math.abs(dy))
+        if (glide.side && !e.ctrlKey) { const at = eyeNow(); frame(near([at[0] + (dx || dy) / zoom, at[1]], 80)); return }
+        const step = Math.max(-0.2, Math.min(0.2, -dy * (e.ctrlKey ? 0.01 : 0.0015)))          // 벌리기 · 오므리기는 값이 잘다
+        if (step) zoomTo(zoom * Math.exp(step), inside(e.clientX, e.clientY))
+      }, { passive: false })
+      let pinch = null
+      const two = (t) => ({ d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1, m: inside((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2) })
+      $view.addEventListener('touchstart', (e) => { if (e.touches.length !== 2 || !G) { pinch = null; return } const t = two(e.touches), at = eyeNow(); pinch = { d: t.d, z: zoom, p: [at[0] + t.m[0] / zoom, at[1] + t.m[1] / zoom] } }, { passive: true })
+      $view.addEventListener('touchmove', (e) => {
+        if (!pinch || e.touches.length !== 2) return
+        if (e.cancelable) e.preventDefault()
+        const t = two(e.touches); moved = true
+        zoom = Math.min(ZMAX, Math.max(ZMIN, pinch.z * t.d / pinch.d)); frame(near([pinch.p[0] - t.m[0] / zoom, pinch.p[1] - t.m[1] / zoom], spare(pinch.p)))
+      }, { passive: false })
+      ;['touchend', 'touchcancel'].forEach((k) => $view.addEventListener(k, () => { pinch = null }))
+
+      /* 펼친 것이 화면 밖이면 어느 쪽에 몇 개가 있는지 알린다 — 누른 것을 제자리에 두려고 화면을 저절로 옮기지 않으므로.
+         옆으로 다 벗어났으면 누른 것 바로 곁에 하나, 아니면 위와 아래에 아직 보지 못한 것의 수를 따로. 한 번 보인 것은 세지 않는다 */
+      let hinted = [], aside = false, by = ''          // by: 누른 것
+      const cards = (l) => l.filter((y) => !y.g).length || l.length          // 읽어 주는 수와 같게 갈래는 빼고 센다
+      const shown = () => {          // 그림 상자 가운데 창에 보이는 높이 [위, 아래]
+        const q = $view.getBoundingClientRect(), k = q.width / $view.offsetWidth || 1, a = Math.max(0, -q.top / k), b = Math.min(vh(), (window.innerHeight - q.top) / k)
+        return b - a > 120 ? [a, b] : [0, vh()]
+      }
+      function found() {
+        const out = { side: [], up: [], down: [] }
+        if (hinted.length && $view.isConnected) {
+          const e = eyeNow(), [a, b] = shown(), x1 = e[0] + vw() / zoom, y0 = e[1] + a / zoom, y1 = e[1] + b / zoom
+          const wide = (N) => Math.min(N.x + N.w, x1) - Math.max(N.x, e[0]) >= N.w / 2, tall = (N) => Math.min(N.y + N.h, y1) - Math.max(N.y, y0) >= N.h / 2
+          if (aside && hinted.some(wide)) aside = false
+          hinted = hinted.filter((N) => !(wide(N) && tall(N)))
+          if (aside) out.side = hinted
+          else hinted.filter(wide).forEach((N) => out[N.y < y0 ? 'up' : 'down'].push(N))
+          out.up.reverse()          // 가까운 것부터
+          const say = (k, text, top, left) => { const n = $hints[k]; n.textContent = text; n.className = 'btn sm sg-hint ' + (k === 'side' ? left : 'mid'); n.style.top = top + 'px'; n.style.left = k === 'side' ? '' : left + 'px' }
+          const at = (l) => Math.max(70, Math.min(vw() - 70, (l[0].x + l[0].w / 2 - e[0]) * zoom)), U = out.side[0] && G.n[by], text = (l) => '펼친 ' + n0(cards(l)) + '개 보기'
+          const beside = (N) => { const t = (N.y - e[1]) * zoom, low = t + N.h * zoom + 6; return low <= b - 40 || t - 40 < a ? Math.max(a + 6, Math.min(b - 40, low)) : t - 40 }          // 바로 아래, 아래에 자리가 없으면 바로 위
+          if (U) { const l = (out.side[0].side || 1) < 0; say('side', l ? '← ' + text(out.side) : text(out.side) + ' →', beside(U), l ? 'left' : 'right') }
+          if (out.up.length) say('up', '↑ ' + text(out.up), a + 6, at(out.up))
+          if (out.down.length) say('down', '↓ ' + text(out.down), b - 40, at(out.down))
+        }
+        Object.keys(out).forEach((k) => { const n = $hints[k], go = !out[k].length; if (go && !n.hidden && n === document.activeElement) focusSel(); n.hidden = go; n.sgList = out[k] })
+      }
+      function hint(put, id) { by = id; hinted = put.filter((y) => y.k !== '+' && !hidden(y)).sort((m, n) => m.y - n.y); aside = true; found() }
+      Object.values($hints).forEach((n) => n.addEventListener('click', () => { const l = n.sgList; if (l.length) reveal(l, n === $hints.side ? G.n[by] : null); focusSel() }))
+      onPage = found
+      $view.addEventListener('scroll', () => { const e = eyeNow(); last[0] = e[0]; last[1] = e[1]; found() })
+
+      /* ── 전체 화면 ── 도구 줄부터 그림과 설명까지가 창을 채우고, 브라우저가 내주면 모니터까지 채운다. 아래의 화면은 그대로 있다 */
+      function dress(on) {
+        $sg.classList.toggle('full', on); document.documentElement.classList.toggle('sg-lock', on)
+        $full.textContent = on ? '전체 화면 끝내기' : '전체 화면'; $full.setAttribute('aria-pressed', String(on))
+      }
+      function setFull(on) {
+        if (!on) { if (live) live.close(); return }
+        if (live) return
+        box.style.minHeight = box.offsetHeight + 'px'          // 그림이 빠져나간 자리를 지켜 페이지가 줄지 않게
+        const doc = (o.frame && o.frame(true)) || document, D = doc.documentElement          // 끼운 틀만 전체 화면이 되면 바깥 화면의 보안 표시(「외부 열림」)까지 가린다
+        keepFull(window.scrollY, false, doc); doc.addEventListener('fullscreenchange', left)
+        dress(true); resized()
+        if (o.layer) o.layer(true, () => { if (live) live.close(true) })
+        const me = live
+        if (D.requestFullscreen && !doc.fullscreenElement) D.requestFullscreen({ navigationUI: 'hide' }).then(() => { if (live && live.y === me.y) live.did = true; else doc.exitFullscreen().catch(() => {}) }).catch(() => {})
+      }
+      /* y: 돌아갈 페이지의 자리. 자료가 새로 와 그림을 다시 그리면 새 그림이 이어받는다 */
+      function keepFull(y, did, doc) {
+        live = { root: $sg, y, did: !!did, doc, async close(back) {
+          const was = live
+          live = null; doc.removeEventListener('fullscreenchange', left); dress(false); box.style.minHeight = ''; hinted = []; found()
+          if (o.frame) o.frame(false)
+          const home = () => { window.scrollTo(0, y); resized() }
+          home()
+          if (doc.fullscreenElement && was.did) { try { await doc.exitFullscreen() } catch (e) { /* 이미 풀림 */ } home() }
+          if (!$sg.contains(document.activeElement) && $sg.isConnected) $full.focus({ preventScroll: true })
+          if (!back && o.layer) await o.layer(false)
+        } }
+      }
       /* 새로 펼친 것이 보이게 — 이미 다 보이면 움직이지 않는다 */
       function reveal(put, from) {
         const wide = (l) => Math.max(...l.map((N) => N.x + N.w)) - Math.min(...l.map((N) => N.x)), both = from ? [from, ...put] : put
@@ -709,13 +901,15 @@
         await told(true)
       })
       /* 보던 자리 — 글을 보고 돌아오거나 자료가 새로 와 다시 그릴 때 */
-      const look = () => ({ sel: G && G.sel, zoom, x: $view.scrollLeft, y: $view.scrollTop })
-      function see(k) { if (!G) return; if (G.n[k.sel] && !hidden(G.n[k.sel])) { G.sel = k.sel; paint() } zoom = k.zoom; scale(); $view.scrollLeft = k.x; $view.scrollTop = k.y }
-      return { ready, find, look, see, thin, state: () => G, positions: () => Object.fromEntries(Object.values(G.n).map((N) => [N.id, [N.x, N.y]])) }
+      const look = () => ({ sel: G && G.sel, zoom, eye: eyeNow() })
+      function see(k) { if (!G) return; if (G.n[k.sel] && !hidden(G.n[k.sel])) { G.sel = k.sel; paint() } zoom = k.zoom; frame(k.eye) }
+      if (live && !live.root.isConnected) { keepFull(live.y, live.did, live.doc); dress(true) }
+      return { ready, find, look, see, state: () => G, positions: () => Object.fromEntries(Object.values(G.n).map((N) => [N.id, [N.x, N.y]])) }
     }
     return { mount }
   }
   window.CB_SPECGRAPH.model = model
+  window.CB_SPECGRAPH.leave = leave
   window.CB_SPECGRAPH.readScope = readScope
   window.CB_SPECGRAPH.testFile = testFile
 })()
