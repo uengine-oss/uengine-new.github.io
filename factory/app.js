@@ -87,6 +87,7 @@
     'qa-ask': '질문하기', // (v1.25)
     unwait: '기다림 풀기', // (v1.30)
     'request-drop': '요청 버리기', // (v1.40)
+    'request-append': '덧붙이기', // (v1.48)
     'impact-report': '영향 보고서', // (v1.38)
     'opinion-send': '의견을 피드백으로', 'opinion-lane': '의견 갈래 바꾸기', // (v1.47)
     value: '가치 점수' } // (v1.32)
@@ -2109,18 +2110,19 @@
     msg.textContent = m ? m.text : ''
     msg.className = 'act-msg' + (m && m.bad ? ' bad' : '')
     const ol = clear(root.querySelector('.ev-list'))
-    const list = eventsOf(key).slice().reverse()
+    const list = eventsOf(key).concat(APPEND ? APPEND.forChange(key) : []).sort((a, b) => (a.at || 0) - (b.at || 0)).reverse() // (v1.48) 요청일 때 덧붙인 말도
     ol.hidden = !list.length
     list.slice(0, 20).forEach((e) => {
       const stt = evStatus(e)
       const hm = e.kind === 'accept' ? /(?:^|\s)head=([0-9a-f]{7,40})(?=\s|$)/i.exec(e.text) : null
       const text = hm ? '커밋 ' + hm[1].slice(0, 7) : e.kind === 'accept' ? '' : e.kind === 'approve' ? approveDoc(e) + ' 승인'
-        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.kind === 'value' ? VALUES.say(e.text) : e.kind === 'effort' ? EFFORT.say(e.text) : e.kind === 'feedback' && TALK ? TALK.plain(e.text) : e.kind === 'opinion-send' ? e.text.split('\n').slice(1).join('\n') : e.text
+        : e.kind === 'reject' ? approveDoc(e) + ' 거절 — 까닭: ' + rejectReason(e) : e.kind === 'unwait' ? '' : e.kind === 'value' ? VALUES.say(e.text) : e.kind === 'effort' ? EFFORT.say(e.text) : e.kind === 'feedback' && TALK ? TALK.plain(e.text) : e.kind === 'request-append' && APPEND ? APPEND.plain(e.text) : e.kind === 'opinion-send' ? e.text.split('\n').slice(1).join('\n') : e.text
       ol.appendChild(el('li', { 'data-ev-kind': e.kind, 'data-ev': stt }, [
         el('span', { class: 'ev-when', title: fmtFull(e.at), 'data-t': isFinite(e.at) ? e.at : null }, rel(e.at)),
         el('span', { class: 'ev-what', title: e.who }, [el('b', { text: KIND_KO[e.kind] || e.kind }), ' · ' + whoName(e.who)]),
         el('span', { class: 'pill ev ' + pillCls(stt), title: evTitle(e), text: stt === 'pending' ? '처리 중' : e.result || '처리됨' }),
         text ? el('span', { class: 'ev-text', text: text.length > 400 ? text.slice(0, 400) + '…' : text }) : null,
+        APPEND ? APPEND.again(e) : null, // (v1.48) 받지 않은 덧붙임
       ]))
     })
   }
@@ -2901,12 +2903,12 @@
       }
       else if (st === 'pending') put('wait')
       else if (e.result.indexOf('접수') === 0) put('received')
-      else if (st === 'bad' && fresh) put('bad')
+      else if (st === 'bad' && (fresh || (APPEND && APPEND.held(e)))) put('bad', { held: !!(APPEND && APPEND.held(e)) })
     })
     return out
   }
   const findReq = (key) => reqItems().find((c) => c.key === key) || null
-  const reqSig = () => JSON.stringify(reqItems().map((c) => [c.key, c.rq.state, c.rq.e.result]))
+  const reqSig = () => JSON.stringify(reqItems().map((c) => [c.key, c.rq.state, c.rq.e.result, APPEND && APPEND.sig(c.rq.e)]))
   function visibleReqs() {
     if (S.type || S.level) return [] // 유형 · 영향 수준은 change 가 되어야 정해진다
     const words = S.q.toLowerCase().split(/\s+/).filter(Boolean)
@@ -2930,10 +2932,10 @@
       : el('span', { class: 'pill voice', 'data-voice': a.seconds == null ? '' : a.seconds, title: t }, [el('span', { 'aria-hidden': 'true', text: '🎙' }), ' ' + dur])
   }
   const RQ_TEXT = { wait: '접수 기다림', received: '접수됨', made: 'change 만듦', moving: '단순 작업으로', bad: '접수 안 됨', dropped: '버림' }
-  const RQ_SUB = { wait: '1분 안에 접수해요', made: 'change 카드가 곧 보드에 나타나요', moving: '단순 작업 카드가 곧 나타나요', bad: '하루 뒤 이 열에서 사라져요', dropped: '30일 동안 이 열에 남아요' }
+  const RQ_SUB = { wait: '1분 안에 접수해요', made: 'change 카드가 곧 보드에 나타나요', moving: '단순 작업 카드가 곧 나타나요', bad: '하루 뒤 이 열에서 사라져요', held: '덧붙인 말을 보낸 때부터 7일간 남아요. 새 요청으로 옮기세요.', dropped: '30일 동안 이 열에 남아요' }
   function rqSub(c) {
     const x = c.rq, auto = x.e.key === AUTO
-    return x.state === 'bad' ? (x.e.result ? x.e.result + ' · ' : '') + RQ_SUB.bad : x.state === 'received' ? (auto ? '작업자가 저장소를 정하고 있어요' : '작업자가 change 로 만들고 있어요') : RQ_SUB[x.state]
+    return x.state === 'bad' ? (x.e.result ? x.e.result + ' · ' : '') + (x.held ? RQ_SUB.held : RQ_SUB.bad) : x.state === 'received' ? (auto ? '작업자가 저장소를 정하고 있어요' : '작업자가 change 로 만들고 있어요') : RQ_SUB[x.state]
   }
   const rqTitle = (c) => c.rq.p.text || (c.rq.p.att.some((a) => a.kind === 'audio') ? '음성으로 보낸 요청' : c.rq.p.att.length ? '첨부로 보낸 요청' : '내용이 없는 요청')
   function rqPills(c, links) {
@@ -2944,6 +2946,7 @@
       p.hint ? el('span', { class: 'pill ' + (p.hint === 'task' ? 'cls-t' : 'cls-q'), 'data-hint': p.hint, title: '보낸 사람이 고른 종류', text: p.hint === 'task' ? '작업으로' : '질문으로' }) : null,
       links ? null : voices.map((a) => el('span', { class: 'pill voice', 'data-voice': a.seconds == null ? '' : a.seconds, title: '음성 — 자세히에서 열기' }, [el('span', { 'aria-hidden': 'true', text: '🎙' }), ' ' + (a.seconds == null ? '음성' : fmtDur(a.seconds))])),
       others && !links ? el('span', { class: 'pill', 'data-att': others, title: p.att.filter((a) => a.kind !== 'audio').map((a) => a.name).join(', '), text: '첨부 ' + others }) : null,
+      links || !APPEND ? null : APPEND.pill(c), // (v1.48)
     ]
   }
   const rqRepo = (c) => (c.rq.e.key === AUTO ? '저장소 미정' : c.rq.e.key)
@@ -2971,6 +2974,7 @@
     return li
   }
   // 자세히 — 요청 글 · 보낸 사람 · 첨부 · 버리기. change 에만 있는 것(Accept · 피드백 · 승인 · 보류 · 질문하기)은 없다
+  const attItem = (a) => (a.kind === 'audio' ? [voicePill(a), ' ' + a.name] : safeHref(a.url) ? el('a', { class: 'lnk', href: a.url, target: '_blank', rel: 'noopener noreferrer', text: a.name }) : a.name)
   function rqDetail(c) {
     const { e, p, state, keys } = c.rq
     const dl = el('dl', { class: 'kv' })
@@ -2982,11 +2986,12 @@
     if (keys) put('만든 change', keys.map((k) => el('span', { class: 'pill key', 'data-made-key': k, text: k })))
     const [pics, rest] = splitPics(p.att)
     if (pics.length) put('그림', picRow(pics, 'rq:' + c.key, 'is-sm'))
-    if (rest.length) put('첨부', el('ul', { class: 'rq-att' }, rest.map((a) => el('li', null, a.kind === 'audio' ? [voicePill(a), ' ' + a.name] : safeHref(a.url) ? el('a', { class: 'lnk', href: a.url, target: '_blank', rel: 'noopener noreferrer', text: a.name }) : a.name))))
+    if (rest.length) put('첨부', el('ul', { class: 'rq-att' }, rest.map((a) => el('li', null, attItem(a)))))
     return el('div', { class: 'detail rq-detail', 'data-rq-id': c.key }, [
       el('div', { class: 'd-stage' }, [stageChip(c), rqPills(c, true), el('span', { class: 'd-stage-desc', text: rqSub(c) })]),
       secTitle('요청'),
       p.text ? el('p', { class: 'req-body rq-full', text: p.text }) : el('p', { class: 'faint small', text: '글 없이 첨부만 보낸 요청이에요.' }),
+      APPEND ? APPEND.box(c) : null, // (v1.48)
       secTitle('정보'), dl,
       state === 'dropped' || state === 'made' || state === 'moving' ? null : rqActs(c),
     ])
@@ -3122,7 +3127,7 @@
   /* ── (v1.3) 새 요청(서랍) — 「받은 사건」에 propose 한 줄. 파일은 보내는 사람의 드라이브에 올려 첨부 줄로 ──
      (v1.4) 저장소는 기본 「알아서 정하기」(key auto) · 그 자리에서 음성 녹음(보낼 때 드라이브에) · 글 · 음성 · 파일 · 링크 가운데 하나만 있어도 보냄 */
   const NR = { open: false, opener: null, files: [], sending: false, seq: 0, failed: false, voice: null, loaded: false,
-    research: null, stash: null, rsDraft: {} } // (v1.8) research = 연구 요청으로 연 change key · stash = 새 요청 글(돌려놓을 것) · rsDraft = change 마다 쓰던 연구 글
+    research: null, append: null, stash: null, rsDraft: {} } // (v1.8) research = 연구 요청으로 연 change key · stash = 새 요청 글(돌려놓을 것) · rsDraft = change 마다 쓰던 연구 글
   const DRAFT_KEY = 'change-board-new-draft'
   const UP = (SRC && SRC.UPLOAD) || { MAX_FILES: 20, MAX_BYTES: 5 * 1024 * 1024 * 1024, FOLDER: 'change 보드 첨부' }
   const cleanName = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim()
@@ -3182,13 +3187,14 @@
       : '켜면 change 를 만든 뒤 proposal(PO) · spec(비즈니스) · design(아키텍트) 승인을 받은 다음에 구현해요. 끄면 바로 구현해요.'
   }
   function saveDraft() {
+    if (NR.append) { APPEND.save(); return } // (v1.48) 덧붙이던 글은 그 요청의 칸에
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ repo: $('nrRepo').value, text: $('nrText').value, review: $('nrReview').checked, links: $('nrLinks').value, kind: $('nrKind').value })) } catch (e) { /* 없음 */ }
   }
   // (v1.8) 새 요청 서랍을 연구 요청으로 연다 — 저장소 · 종류 · 음성 · 계획 먼저는 숨기고, 글(필수) · 첨부 · 링크만. 쓰던 새 요청은 닫을 때 그대로 돌려놓는다
   const NR_PH = '무엇이 불편한지, 무엇을 바라는지 적어 주세요. 적은 글이 그대로 proposal 의 「요청」이 돼요. 말로 하려면 아래 「녹음」을 누르세요. 화면 캡처는 여기에 붙여 넣으면 바로 첨부돼요.'
   const RS_PH = '무엇이 걱정되는지, 무엇을 확인하고 싶은지 적어 주세요. 예: 이 설계로 동시 편집이 정말 되나요? 다른 제품은 어떻게 하나요? 화면 캡처는 여기에 붙여 넣으면 바로 첨부돼요.'
   function openResearch(c, opener) {
-    if (!c || researchWhy(c) || NR.open) return
+    if (!c || researchWhy(c) || NR.open || APPEND && APPEND.resume(opener)) return
     NR.stash = { text: $('nrText').value, links: $('nrLinks').value, files: NR.files, voice: NR.voice }
     const d = NR.rsDraft[c.key] || {}
     NR.research = c.key
@@ -3227,7 +3233,7 @@
     leaveScoutReq() // (v1.14) 조사 요청으로 열었으면 그 표시도
     renderNrFiles(); renderVoice()
   }
-  const nrWhy = () => (NR.scout ? scoutReqWhy() : NR.research ? researchWhy(findChange(NR.research)) : newWhy()) // (v1.14 조사 요청)
+  const nrWhy = () => (NR.append ? APPEND.whyNow() : NR.scout ? scoutReqWhy() : NR.research ? researchWhy(findChange(NR.research)) : newWhy()) // (v1.14 조사 요청)
   // (v1.35) 쓰던 글이 있으면 지우지 않고 그 아래에 이어 붙인다
   function prefillNew(opt) {
     const t = $('nrText'), cur = t.value.trim()
@@ -3236,7 +3242,7 @@
     setTimeout(() => { t.setSelectionRange(t.value.length, t.value.length) }, 40)
   }
   function openNew(opener, opt) {
-    if (NR.open || (newWhy() && !mcAllowed())) return
+    if (NR.open || (newWhy() && !mcAllowed()) || APPEND && APPEND.resume(opener)) return
     S.touched = NR.open = true
     pushLayer('new', () => closeNew(true)) // (뒤로 가기 = 닫기)
     NR.opener = opener || null
@@ -3244,6 +3250,7 @@
     fillNewRepos()
     loadDraft()
     if (opt && opt.text) prefillNew(opt) // (v1.35) 원칙에 대한 의견
+    if (opt && opt.att) APPEND.attach(opt.att) // (v1.48) 받지 않은 덧붙임의 첨부
     $('mcSwitch').hidden = !mcAllowed()
     if (mcAllowed() && (newWhy() || opt?.maintenance)) mcStart(opt?.maintenance || 'open', opt?.item)
     renderNrFiles()
@@ -3264,36 +3271,41 @@
     Promise.resolve().then(() => SRC.pendingUploads()).then((list) => {
       if (!list || !list.length) return
       const now = Date.now(), resume = []
-      let recent = false, n = 0
+      let recent = false, n = 0, back = null, fresh = false
       list.forEach((p) => {
         const live = now - (p.touchedAt || 0) < RESTORE_RECENT_MS
+        const d = p.to && APPEND ? APPEND.draftById(p.to) : null, host = homeOf(d) // (v1.48) 덧붙이던 첨부는 그 요청의 칸으로(이제 덧붙일 수 없으면 새 요청 칸에)
         const base = { name: p.name, size: p.size || 0, state: p.result ? 'done' : 'ready', sent: p.offset || 0, sending: 0, wait: false, err: '',
-          shareError: (p.result && p.result.shareError) || '', upKey: p.key, file: p.file, restored: true }
+          shareError: (p.result && p.result.shareError) || '', upKey: p.key, file: p.file, restored: true, to: d ? d.id : '' }
         if (p.kind === 'audio') {
-          if (NR.voice) return
+          if (host.voice) return
           const blob = p.file
-          NR.voice = Object.assign(base, { blob, url: blob ? URL.createObjectURL(blob) : '', mime: p.type || 'audio/webm', seconds: p.seconds || 0, driveUrl: (p.result && p.result.url) || '' })
-          if (!p.result && blob && live) resume.push([NR.voice, true])
+          host.voice = Object.assign(base, { blob, url: blob ? URL.createObjectURL(blob) : '', mime: p.type || 'audio/webm', seconds: p.seconds || 0, driveUrl: (p.result && p.result.url) || '' })
+          if (!p.result && blob && live) resume.push([host.voice, true, d])
         } else {
-          if (NR.files.length >= UP.MAX_FILES || NR.files.some((x) => x.upKey === p.key)) return
+          if (host.files.length >= UP.MAX_FILES || host.files.some((x) => x.upKey === p.key)) return
           const it = Object.assign(base, { id: ++NR.seq, name: cleanName(p.name) || '파일', mime: p.type || '', big: false, url: (p.result && p.result.url) || '', pasted: false, fresh: false })
-          NR.files.push(it)
-          if (!p.result && p.file && live) resume.push([it, false])
+          host.files.push(it)
+          if (!p.result && p.file && live) resume.push([it, false, d])
         }
         n++
         if (live) recent = true
+        if (live && d) back = d; else if (live) fresh = true
       })
       if (!n) return
-      if (recent && !NR.open && !S.open && !newWhy()) openNew(null, { noFocus: true }) // (주소로 자세히 보기를 열었으면 서랍은 열지 않고 목록에만)
+      if (recent && back && !fresh && !NR.open && !S.open) APPEND.openDraft(back)
+      else if (recent && !NR.open && !S.open && !newWhy()) openNew(null, { noFocus: true }) // (주소로 자세히 보기를 열었으면 서랍은 열지 않고 목록에만)
       renderNrFiles(); renderVoice(); fillNewFoot()
       if (NR.open) nrMsg(resume.length ? '새로 고침 전에 올리던 첨부 ' + n + '개를 받은 데부터 이어 올려요 — 다 올라가면 「보내기」를 눌러 주세요(누르면 기다렸다 보내요).'
         : '새로 고침 전에 붙인 첨부 ' + n + '개를 되살렸어요 — 「보내기」를 누르면 받은 데부터 이어 올려요.')
       let chain = Promise.resolve()
       // (차례가 오기 전에 뺐거나 「보내기」가 먼저 맡았으면 건너뜀)
-      resume.forEach(([f, v]) => { chain = chain.then(() => (f.state === 'ready' && (v ? NR.voice === f : NR.files.includes(f)) ? upOne(f, v) : null)) })
+      resume.forEach(([f, v, d]) => { chain = chain.then(() => (f.state === 'ready' && (v ? homeOf(d).voice === f : homeOf(d).files.includes(f)) ? upOne(f, v) : null)) })
       chain.then(() => { if (NR.open && !NR.sending) fillNewFoot() })
     }, () => {})
   }
+  // (v1.48) 쓰던 첨부가 지금 있는 곳 — d = 덧붙이던 요청의 칸(null = 새 요청). 열려 있는 칸이면 NR, 아니면 그 칸 · 치워 둔 새 요청
+  const homeOf = (d) => (d ? (NR.append === d ? NR : d) : NR.append || NR.research ? NR.stash : NR)
   function closeNew(fromBack) {
     if (!NR.open) return
     if (NR.mc?.busy) { nrMsg('접수가 끝나면 닫을 수 있습니다.'); return }
@@ -3304,6 +3316,8 @@
     else if (VO.rec) { VO.rec = null; renderVoice() }
     NR.open = false
     const rsBack = NR.research && NR.opener && NR.opener.isConnected ? NR.opener : null
+    const apBack = NR.append && !rsBack ? () => document.querySelector('#drawer [data-rq-append]') : null
+    if (NR.append && !NR.sending) APPEND.leave(false) // (v1.48) 보내는 중이면 다 보낸 뒤에 돌려놓는다
     leaveResearch(false) // (v1.8) 연구 요청이었으면 쓰던 새 요청을 돌려놓는다(연구 글은 그 change 몫으로 남김)
     saveDraft()
     clearTimeout(pasteT); $('nrPasted').textContent = ''
@@ -3312,7 +3326,7 @@
     document.body.style.overflow = S.open ? 'hidden' : ''
     const a = $('nrAudio')
     if (a && !a.paused) { try { a.pause() } catch (e) { /* 없음 */ } }
-    const back = rsBack || (NR.opener && NR.opener.isConnected ? NR.opener : $('newReqBtn'))
+    const back = rsBack || (NR.opener && NR.opener.isConnected ? NR.opener : (apBack && apBack()) || $('newReqBtn'))
     if (back && !back.hidden) back.focus()
   }
   function fmtSize(n) { return n < 1024 ? n + 'B' : n < 1048576 ? Math.round(n / 1024) + 'KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + 'MB' : (n / 1073741824).toFixed(1) + 'GB' }
@@ -3440,7 +3454,7 @@
         'data-pasted': f.pasted ? '1' : null, class: f.fresh ? 'fresh' : null, style: upBar(f) }, [
         nrPic(f) || el('span'),
         el('span', { class: 'nr-fname', text: f.name, title: f.name }),
-        el('span', { class: 'nr-fsize faint', text: fmtSize(f.size) }),
+        el('span', { class: 'nr-fsize faint', text: f.size ? fmtSize(f.size) : '' }),
         el('span', { class: 'nr-fst ' + f.state, text: st, title: upTitle(f, st) }),
         el('button', { type: 'button', class: 'nr-x', 'aria-label': f.name + ' 빼기', title: '빼기', disabled: NR.sending,
           onclick: () => { NR.files = NR.files.filter((x) => x.id !== f.id); forgetUp(f); if (!nrFailed().length) NR.failed = false; renderNrFiles(); fillNewFoot() } }, '×'),
@@ -3454,6 +3468,7 @@
     f.state = 'up'; f.err = ''; f.wait = false
     paint()
     const opt = voice ? { kind: 'audio', seconds: f.seconds } : { kind: 'file' }
+    opt.to = f.to != null ? f.to : NR.append ? NR.append.id : '' // (v1.48) 새로 고침 뒤 그 요청의 칸으로 되살리게
     return Promise.resolve().then(() => SRC.upload(f.file, (n, info) => {
       if (f.state !== 'up') return
       f.sent = n; f.sending = (info && info.sending) || 0; f.wait = !!(info && info.waiting); f.restarted = !!(info && info.restarted)
@@ -3520,7 +3535,7 @@
       const ty = pickVoiceType()
       let recorder
       try { recorder = ty.want ? new MediaRecorder(stream, { mimeType: ty.want }) : new MediaRecorder(stream) } catch (e) { stream.getTracks().forEach((t) => t.stop()); throw e }
-      const r = { recorder, stream, chunks: [], t0: Date.now(), type: ty, timer: null, warned: false }
+      const r = { recorder, stream, chunks: [], t0: Date.now(), type: ty, timer: null, warned: false, to: NR.append }
       VO.rec = r
       recorder.ondataavailable = (e) => { if (e.data && e.data.size) r.chunks.push(e.data) }
       recorder.onstop = () => finishVoice(r)
@@ -3563,21 +3578,22 @@
     const ty = r.type.mime ? r.type : typeOf(r.recorder.mimeType)
     const blob = new Blob(r.chunks, { type: ty.mime })
     if (!blob.size) { voiceMsg('녹음된 소리가 없어요 — 다시 눌러 녹음해 주세요.', true); renderVoice(); fillNewFoot(); return }
-    dropVoice() // (다시 녹음 — 앞 녹음을 이것으로 바꾼다)
+    const host = homeOf(r.to) // (v1.48) 녹음하다 닫으면 멈춘 소리가 닫은 뒤에 온다 — 녹음을 시작한 칸에 남긴다
+    dropVoice(host) // (다시 녹음 — 앞 녹음을 이것으로 바꾼다)
     const seconds = Math.max(1, Math.round(((r.t1 || Date.now()) - r.t0) / 1000))
     const vname = voiceName(r.t0, ty.ext)
     // (2026-12-19) 올릴 File 은 한 번만 만든다(이름 · 크기 · 고친 때가 같아야 다시 보낼 때 · 새로 고침 뒤에 같은 올리기로 이어진다)
     let vfile
     try { vfile = new File([blob], vname, { type: ty.mime, lastModified: r.t0 }) } catch (e) { vfile = blob }
-    NR.voice = { blob, file: vfile, url: URL.createObjectURL(blob), name: vname, mime: ty.mime, seconds, size: blob.size, state: 'ready', sent: 0, driveUrl: '', err: '', shareError: '' }
+    host.voice = { blob, file: vfile, url: URL.createObjectURL(blob), name: vname, mime: ty.mime, seconds, size: blob.size, state: 'ready', sent: 0, driveUrl: '', err: '', shareError: '' }
     if (!nrFailed().length) NR.failed = false
-    voiceMsg(r.capped ? fmtDur(VOICE_MAX_SEC) + '이 되어 녹음을 멈췄어요 — 들어 보고 보내 주세요.' : '녹음했어요 — 들어 보고 보내거나, 다시 녹음할 수 있어요.')
+    if (host === NR) voiceMsg(r.capped ? fmtDur(VOICE_MAX_SEC) + '이 되어 녹음을 멈췄어요 — 들어 보고 보내 주세요.' : '녹음했어요 — 들어 보고 보내거나, 다시 녹음할 수 있어요.')
     renderVoice(); fillNewFoot()
   }
-  function dropVoice() {
-    if (NR.voice && NR.voice.url) { try { URL.revokeObjectURL(NR.voice.url) } catch (e) { /* 없음 */ } }
-    forgetUp(NR.voice) // (2026-12-19) 이 기기에 둔 올리기 기록도
-    NR.voice = null
+  function dropVoice(host = NR) {
+    if (host.voice && host.voice.url) { try { URL.revokeObjectURL(host.voice.url) } catch (e) { /* 없음 */ } }
+    forgetUp(host.voice) // (2026-12-19) 이 기기에 둔 올리기 기록도
+    host.voice = null
   }
   function deleteVoice() {
     if (NR.sending || VO.rec) return
@@ -3617,7 +3633,7 @@
       const up = v.state === 'bad' ? '못 올림' : upState(v)
       clear(info)
       add(info, [el('span', { class: 'nr-fname', text: v.name, title: v.name }),
-        el('span', { class: 'nr-vmeta' }, [el('span', { class: 'faint', text: fmtSize(v.size) }), el('span', { class: 'nr-fst ' + v.state, 'data-vstate': v.state,
+        el('span', { class: 'nr-vmeta' }, [el('span', { class: 'faint', text: v.size ? fmtSize(v.size) : '' }), el('span', { class: 'nr-fst ' + v.state, 'data-vstate': v.state,
           'data-sent': v.state === 'up' || v.sent ? String(Math.min(v.sent || 0, v.size)) : null, 'data-wait': v.state === 'up' && v.wait ? '1' : null,
           text: up, title: v.state === 'bad' ? v.err : upTitle(v, up) })])])
     }
@@ -3682,7 +3698,7 @@
     const send = $('nrSend')
     const why = nrWhy(), empty = !nrHasContent(), rec = !!VO.rec
     send.disabled = NR.sending || !!why || empty || rec
-    send.textContent = NR.sending ? '보내는 중…' : NR.scout ? '조사 요청 보내기' : NR.research ? '연구 요청 보내기' : '보내기' // (v1.14 조사 요청)
+    send.textContent = NR.sending ? '보내는 중…' : NR.append ? '덧붙이기' : NR.scout ? '조사 요청 보내기' : NR.research ? '연구 요청 보내기' : '보내기' // (v1.14 조사 요청)
     send.title = rec ? '녹음을 멈춘 뒤 보낼 수 있어요' : empty ? (NR.scout ? SCOUT_REQ_EMPTY : NR.research ? '우려 · 질문 글을 적어야 보낼 수 있어요' : '글 · 음성 · 파일 · 링크 가운데 하나는 있어야 보낼 수 있어요') : why || ''
     send.setAttribute('data-why', NR.sending ? 'sending' : why ? 'role' : rec ? 'recording' : empty ? 'empty' : '')
     const skip = $('nrSkip')
@@ -3697,10 +3713,11 @@
     if (why) { nrMsg(why, true); return }
     if (VO.rec) { nrMsg('녹음을 멈춘 뒤 보내 주세요.', true); return }
     if (!nrHasContent()) { nrMsg(NR.scout ? SCOUT_REQ_EMPTY + '.' : NR.research ? '우려 · 질문 글을 적어야 보낼 수 있어요.' : '글 · 음성 · 파일 · 링크 가운데 하나는 있어야 보낼 수 있어요.', true); $('nrText').focus(); return }
+    const ap = NR.append // (v1.48) 접수한 요청에 덧붙이기 — key = `row:<행>`, 글은 `at=<그 줄의 시각>` 뒤에
     const rsKey = NR.research // (v1.8) 연구 요청 — key = change, 종류 research, 글은 review= 줄 없이 글 + 첨부
     const scReq = !!NR.scout // (v1.14) 조사 요청 — key new, 종류 scout-request, 글은 연구 요청과 같은 꼴(글 + 첨부)
-    const hint = !rsKey && contractAtLeast('1.8') ? $('nrKind').value : '' // (v1.8) 질문 · 작업 — 분류는 작업자가 하되 사람이 고르면 그대로
-    const repo = rsKey || $('nrRepo').value || AUTO, text = $('nrText').value.trim(), review = !rsKey && !hint && $('nrReview').checked
+    const hint = !rsKey && !ap && contractAtLeast('1.8') ? $('nrKind').value : '' // (v1.8) 질문 · 작업 — 분류는 작업자가 하되 사람이 고르면 그대로
+    const repo = ap ? ap.key : rsKey || $('nrRepo').value || AUTO, text = $('nrText').value.trim(), review = !rsKey && !hint && $('nrReview').checked
     const lk = parseLinks($('nrLinks').value)
     if (lk.bad.length) { nrMsg('링크 줄에 http(s) 주소가 없어요 — 「' + cut(lk.bad[0], 40) + '」', true); $('nrLinks').focus(); return }
     if (opt && opt.skipFiles) {
@@ -3747,12 +3764,12 @@
         throw e
       }
       const att = (NR.voice ? [{ name: NR.voice.name, url: NR.voice.driveUrl, kind: 'audio', mime: NR.voice.mime, seconds: NR.voice.seconds }] : [])
-        .concat(NR.files.map((f) => ({ name: f.name, url: f.url, kind: 'file', mime: f.mime })), lk.links)
-      const body = rsKey ? text + (att.length ? '\n\n첨부:\n' + att.map(attLine).join('\n') : '') : composeText(text, review, att, hint)
-      return Promise.resolve(SRC.send({ key: scReq ? SCOUT_REQ_KEY : repo, kind: scReq ? 'scout-request' : rsKey ? 'research' : 'propose', text: body })).then((r) => ({ r, body }))
+        .concat(NR.files.map((f) => ({ name: f.name, url: f.url, kind: f.kind || 'file', mime: f.mime, seconds: f.seconds })), lk.links)
+      const body = ap ? APPEND.body(ap, text, att) : rsKey ? text + (att.length ? '\n\n첨부:\n' + att.map(attLine).join('\n') : '') : composeText(text, review, att, hint)
+      return Promise.resolve(SRC.send({ key: scReq ? SCOUT_REQ_KEY : repo, kind: ap ? APPEND.KIND : scReq ? 'scout-request' : rsKey ? 'research' : 'propose', text: body })).then((r) => ({ r, body }))
     }).then((done) => {
       const row = (done.r && done.r.row) || []
-      S.localEv.push({ local: true, at: parseTime(row[0]) || Date.now(), atText: str(row[0]), who: str(row[1]) || meEmail(), key: scReq ? SCOUT_REQ_KEY : repo, kind: scReq ? 'scout-request' : rsKey ? 'research' : 'propose', text: done.body, doneAt: NaN, result: '', sentAt: Date.now() })
+      S.localEv.push({ local: true, at: parseTime(row[0]) || Date.now(), atText: str(row[0]), who: str(row[1]) || meEmail(), key: scReq ? SCOUT_REQ_KEY : repo, kind: ap ? APPEND.KIND : scReq ? 'scout-request' : rsKey ? 'research' : 'propose', text: done.body, doneAt: NaN, result: '', sentAt: Date.now() })
       S.write = true
       S.me = S.me || (SRC.me && SRC.me())
       const shareBad = NR.files.filter((f) => f.shareError).length + (NR.voice && NR.voice.shareError ? 1 : 0)
@@ -3763,6 +3780,15 @@
         leaveResearch(true)
         closeNew()
         flash((scReq ? SCOUT_REQ_SENT : '연구 요청을 보냈어요 — 수집기가 1분 안에 작업자에게 전하고, 보고서는 문서 탭 「연구 · …」에 보여요.') + (shareBad ? ' (파일 ' + shareBad + '개는 회사 읽기 권한을 못 줘 나만 열 수 있어요)' : '')) // (v1.14 조사 요청)
+        refreshEvents()
+        setTimeout(load, 300)
+        return
+      }
+      if (ap) { // (v1.48)
+        NR.sending = false
+        dropVoice(); APPEND.leave(true)
+        closeNew()
+        flash('덧붙였어요. 1분 안에 작업자에게 전해요.' + (shareBad ? ' (파일 ' + shareBad + '개는 회사 읽기 권한을 못 줘 나만 열 수 있어요)' : ''))
         refreshEvents()
         setTimeout(load, 300)
         return
@@ -3780,6 +3806,7 @@
       if (err && err.code === 'forbidden') S.write = false
       if (NR.voice && NR.voice.state === 'up') NR.voice.state = 'ready'
       nrMsg((err && err.nr ? '' : '보내지 못했어요 — ') + ((err && err.message) || err), true)
+      if (ap && !NR.open) { APPEND.leave(false); flash('덧붙이지 못했어요. 그 요청 카드에서 「덧붙이기」를 다시 눌러 주세요. 쓰던 글과 첨부가 그대로 있어 다시 보낼 수 있어요.') } // (v1.48) 보내는 동안 서랍을 닫았으면
       renderNrFiles(); renderVoice(); updateNewBtn(); fillNewFoot()
     })
   }
@@ -3850,6 +3877,9 @@
     : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, brief: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none, tick: none }
   // (2026-12-29 image-carousel) 그림 크게 보기 — 화면은 pics.js. 그 파일을 아직 내주지 않는 곳에서는 그림이 예전처럼 새 탭으로 열린다
   const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pic: SRC && SRC.pic, shown: SRC && SRC.onPicture, me: () => (SRC && SRC.me ? SRC.me() : null), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
+  // (v1.48 append-to-received-request) 접수한 요청에 덧붙이기 — 화면은 append.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
+  const APPEND = window.CB_APPEND ? window.CB_APPEND({ S, NR, NR_PH, ROLES, $, el, str, rel, fmtFull, contractAtLeast, parseProposeText, madeKeys, reqItems, findReq, rqTitle, evStatus, evTitle, pillCls, whoName, splitPics, picRow, attItem, attLine, secTitle,
+    sendWhy, kindWhy, can, meEmail, newWhy, openNew, closeNew, pushLayer: (n, f) => pushLayer(n, f), renderNrFiles, renderVoice, voiceMsg, nrMsg, fillNewFoot }) : null
   // (2026-12-30 dashboard-journal-panel) 저널 — 화면은 journal.js. 그 파일을 아직 내주지 않는 곳에서는 패널이 없을 뿐 나머지는 그대로 된다
   // (v1.47 journal-votes-opinions) 반응 · 의견 · 누가 공식 피드백을 보내는지 — 화면은 talk.js. 그 파일을 아직 내주지 않는 곳에서는 예전처럼 역할이 있으면 피드백을 보낸다
   const TALK = window.CB_TALK ? window.CB_TALK({ S, el, add, clear, svgIcon, str, parseTime, rel, fmtFull, SRC, local: LOCAL, myRoles, whoName, findChange, ended: (c) => stageOf(c.stage).end, eventsOf, evStatus, showAsk: (id) => showAsk(id), sendWhy,
@@ -6284,7 +6314,7 @@
     $('nrText').before(el('span', { class: 'nr-sc-only' }, ['조사할 것 ', el('em', { text: '(글 · 링크 · 파일 가운데 하나만 있어도 돼요 — 그대로 조사 에이전트에게 전해져요)' })]))
   }
   function openScoutReq(opener) {
-    if (scoutReqWhy() || NR.open) return
+    if (scoutReqWhy() || NR.open || APPEND && APPEND.resume(opener)) return
     ensureScoutDrawer()
     NR.stash = { text: $('nrText').value, links: $('nrLinks').value, files: NR.files, voice: NR.voice }
     const d = NR.rsDraft[SCOUT_REQ_DRAFT] || {}
@@ -7082,7 +7112,7 @@
   const mcAllowsMediaOnly = kind => kind === 'open' || kind === 'field'
   const mcHasContent = kind => !!$('mcText').value.trim() || (mcAllowsMediaOnly(kind) && $('mcFiles').files.length > 0)
   function mcStart(kind, item) {
-    if (!mcAllowed() || NR.sending || VO.rec || NR.research || NR.mc) return
+    if (!mcAllowed() || NR.sending || VO.rec || NR.research || NR.append || NR.mc) return
     NR.mc = { kind, caseId: item ? item.id : 'MC-' + mcId(), site: item ? item.site : '', owner: meEmail() }
     document.querySelector('.nr-drawer').classList.add('mc-mode')
     $('mcInput').hidden = false
@@ -7644,7 +7674,7 @@
   // (v1.4) 음성: 녹음 · 멈추기 · 다시 녹음(같은 단추) · 지우기. 보내지 않은 녹음이 있으면 페이지를 떠나기 전에 묻는다(녹음은 이 탭에만 있다)
   $('nrRec').addEventListener('click', () => { if (VO.rec && VO.rec.recorder) stopVoice(); else startVoice() })
   $('nrVDel').addEventListener('click', deleteVoice)
-  window.addEventListener('beforeunload', (e) => { if (NR.voice || (VO.rec && VO.rec.recorder)) { e.preventDefault(); e.returnValue = '' } })
+  window.addEventListener('beforeunload', (e) => { if (NR.voice || (NR.stash && NR.stash.voice) || (APPEND && APPEND.hasVoice()) || (VO.rec && VO.rec.recorder)) { e.preventDefault(); e.returnValue = '' } })
   $('nrText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); sendNew() } })
   let dragDepth = 0
   const hasFiles = (e) => !!(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0)

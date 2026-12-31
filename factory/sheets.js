@@ -460,6 +460,7 @@
     'impact-report': 1, // (v1.38 상세 영향도 보고서 만들기)
     unwait: 1, // (v1.30 기다림 풀기)
     'request-drop': 1, // (v1.40 새 요청 버리기)
+    'request-append': 1, // (v1.48 접수한 요청에 덧붙이기)
     value: 1, // (v1.32 비즈니스 가치 점수)
     'opinion-send': 1, 'opinion-lane': 1, // (v1.47 의견을 공식 피드백으로 · 갈래 넘기기 — 권한자만)
     effort: 1, // (v1.43 모델 · 생각 깊이 · 화면 시안 바꾸기)
@@ -727,7 +728,7 @@
   }
   function usave(t) {
     if (t.gone) return Promise.resolve()
-    var m = { key: t.key, owner: t.owner, name: t.name, type: t.type, size: t.size, lastModified: t.lastModified, kind: t.kind, seconds: t.seconds,
+    var m = { key: t.key, owner: t.owner, name: t.name, type: t.type, size: t.size, lastModified: t.lastModified, kind: t.kind, seconds: t.seconds, to: t.to,
       session: t.session, sessionAt: t.sessionAt, offset: t.offset, result: t.result, createdAt: t.createdAt, touchedAt: Date.now() }
     return ureq('meta', 'readwrite', function (s) { return s.put(m) }).catch(function () {})
   }
@@ -747,7 +748,7 @@
     if (t) { if (!t.file) t.file = file; return t }
     opt = opt || {}
     t = tasks[key] = { key: key, owner: owner(), file: file, name: file.name, type: file.type || '', size: file.size, lastModified: file.lastModified || 0,
-      kind: opt.kind || 'file', seconds: opt.seconds == null ? null : opt.seconds, session: null, sessionAt: 0, offset: 0, result: null, createdAt: Date.now(),
+      kind: opt.kind || 'file', seconds: opt.seconds == null ? null : opt.seconds, to: opt.to || '', session: null, sessionAt: 0, offset: 0, result: null, createdAt: Date.now(),
       state: 'idle', promise: null, sub: null, xhr: null, inflight: 0, lastAct: 0, tries: 0, fails: 0, stuck: 0, wake: null, waitT: null, ask: false }
     return t
   }
@@ -946,7 +947,7 @@
       return list.filter(function (x) { return x.m.result || x.b }).map(function (x) {
         var m = x.m, file = null
         if (x.b) { try { file = new File([x.b], m.name, { type: m.type, lastModified: m.lastModified }) } catch (e) { file = x.b } }
-        return { key: m.key, name: m.name, type: m.type, size: m.size, kind: m.kind || 'file', seconds: m.seconds, offset: m.result ? m.size : (m.offset || 0),
+        return { key: m.key, name: m.name, type: m.type, size: m.size, kind: m.kind || 'file', seconds: m.seconds, to: m.to || '', offset: m.result ? m.size : (m.offset || 0),
           result: m.result || null, touchedAt: m.touchedAt || 0, file: file }
       }).sort(function (a, b) { return a.touchedAt - b.touchedAt })
     }, function () { return [] })

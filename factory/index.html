@@ -793,6 +793,8 @@ body.space-other .filters, body.space-other #kpis, body.space-other #main > sect
 .ask-box { margin: 12px 0 4px; }
 /* (v1.8) 추가 연구 · 기술 검증 — 새 요청 서랍을 연구 요청으로(저장소 · 종류 · 음성 · 계획 먼저는 숨김) · 상태 배지 · 문서 탭의 근거(접힘) */
 .nr-drawer:not(.nr-research) .nr-rs-only, .nr-drawer.nr-research .nr-only-new { display: none !important; }
+/* (v1.48) 접수한 요청에 덧붙이기 — 저장소 · 종류 · 계획 먼저 · 모델은 숨기고 음성은 둔다 */
+.nr-drawer:not(.nr-append) .nr-ap-only, .nr-drawer.nr-append .nr-only-new:not(.nr-ap-too) { display: none !important; }
 .nr-field > span.nr-rs-only { font-weight: 600; color: var(--ink-2); font-size: 12.5px; }
 .pill.rs { background: var(--plan-soft); color: var(--plan-ink); }
 .pill.rs[data-research="진행 중"], .pill.rs[data-research="요청됨"] { background: var(--blue-soft); color: var(--blue-ink); }
@@ -1464,17 +1466,18 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .rq-result { margin: 8px 0 0; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .rq-more-wrap { display: flex; justify-content: center; margin: 12px 0 0; }
 </style>
-<link rel="stylesheet" href="atlas.css?v=4e02a644e2cf">
-<link rel="stylesheet" href="values.css?v=4e02a644e2cf">
-<link rel="stylesheet" href="effort.css?v=4e02a644e2cf">
-<link rel="stylesheet" href="pics.css?v=4e02a644e2cf">
-<link rel="stylesheet" href="prompts.css?v=4e02a644e2cf">
-<link rel="stylesheet" href="constitution.css?v=4e02a644e2cf">
-<link rel="stylesheet" href="impact.css?v=4e02a644e2cf">
-<link rel="stylesheet" href="specs.css?v=4e02a644e2cf">
-<link rel="stylesheet" href="journal.css?v=4e02a644e2cf">
-<link rel="stylesheet" href="talk.css?v=4e02a644e2cf">
-<link rel="stylesheet" href="tv.css?v=4e02a644e2cf">
+<link rel="stylesheet" href="atlas.css?v=ea6e94164473">
+<link rel="stylesheet" href="values.css?v=ea6e94164473">
+<link rel="stylesheet" href="effort.css?v=ea6e94164473">
+<link rel="stylesheet" href="pics.css?v=ea6e94164473">
+<link rel="stylesheet" href="prompts.css?v=ea6e94164473">
+<link rel="stylesheet" href="constitution.css?v=ea6e94164473">
+<link rel="stylesheet" href="impact.css?v=ea6e94164473">
+<link rel="stylesheet" href="specs.css?v=ea6e94164473">
+<link rel="stylesheet" href="journal.css?v=ea6e94164473">
+<link rel="stylesheet" href="talk.css?v=ea6e94164473">
+<link rel="stylesheet" href="append.css?v=ea6e94164473">
+<link rel="stylesheet" href="tv.css?v=ea6e94164473">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1499,7 +1502,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
 .cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .cb-name { display: none; } }
 </style>
-<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"4e02a644e2cf","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
+<script>window.CB_CONFIG = {"clientId":"864820558769-93q8g45mbfab72qfcs71ep1a7lh8ckcb.apps.googleusercontent.com","sheetId":"1tJGu6e-C3HVWtLKPzQBgYWuOVuJswzO9Br_7NjFsF7U","domain":"uengine.org","build":"ea6e94164473","csSheetId":"1NZno3neOjO0S98ZKMLQWnA1GW9B0sW6E5thTER77dcs","csWikiFolderId":"1_ZSwStSA_nAwaSMJHKRl4qdFs7QjELaL"};</script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
@@ -1745,7 +1748,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
   <div class="scrim" data-nr-close></div>
   <aside class="drawer nr-drawer" role="dialog" aria-modal="true" aria-labelledby="nrTitle">
     <header class="drawer-head">
-      <h3 id="nrTitle"><span class="nr-only-new">새 요청<span class="sub">시트 「받은 사건」에 한 줄 — 수집기가 받고, 작업자가 저장소를 정해 change 로 만들어요</span></span><span class="nr-rs-only">추가 연구 · 기술 검증 요청<span class="sub" id="nrRsSub"></span></span></h3>
+      <h3 id="nrTitle"><span class="nr-only-new">새 요청<span class="sub">시트 「받은 사건」에 한 줄 — 수집기가 받고, 작업자가 저장소를 정해 change 로 만들어요</span></span><span class="nr-rs-only">추가 연구 · 기술 검증 요청<span class="sub" id="nrRsSub"></span></span><span class="nr-ap-only">요청에 덧붙이기<span class="sub" id="nrApSub"></span></span></h3>
       <button class="close" type="button" data-nr-close aria-label="닫기">×</button>
     </header>
     <div class="drawer-body nr">
@@ -1773,9 +1776,9 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
         <option value="task">작업 — 보드 · 도구 · 정리처럼 OpenSpec 없이 바로</option>
       </select></label>
       <label class="nr-field nr-only-new"><span>저장소 <em>(고르지 않으면 작업자가 내용을 보고 정해요)</em></span><select id="nrRepo" aria-label="저장소"></select></label>
-      <label class="nr-field"><span class="nr-only-new">요청 글 <em>(글 · 음성 · 파일 · 링크 가운데 하나만 있어도 돼요)</em></span><span class="nr-rs-only">우려 · 질문 <em>(꼭 적어야 해요 — 그대로 작업자에게 전해져요)</em></span>
+      <label class="nr-field"><span class="nr-only-new">요청 글 <em>(글 · 음성 · 파일 · 링크 가운데 하나만 있어도 돼요)</em></span><span class="nr-rs-only">우려 · 질문 <em>(꼭 적어야 해요 — 그대로 작업자에게 전해져요)</em></span><span class="nr-ap-only">덧붙일 말 <em>(글 · 음성 · 파일 · 링크 가운데 하나만 있어도 돼요)</em></span>
         <textarea id="nrText" rows="6" maxlength="8000" placeholder="무엇이 불편한지, 무엇을 바라는지 적어 주세요. 적은 글이 그대로 proposal 의 「요청」이 돼요. 말로 하려면 아래 「녹음」을 누르세요. 화면 캡처는 여기에 붙여 넣으면 바로 첨부돼요."></textarea></label>
-      <div class="nr-field nr-only-new"><span id="nrVLabel">음성 <em>(글 대신 말로 — 보낼 때 내 드라이브에 올려요)</em></span>
+      <div class="nr-field nr-only-new nr-ap-too"><span id="nrVLabel">음성 <em>(글 대신 말로 — 보낼 때 내 드라이브에 올려요)</em></span>
         <div class="nr-voice" id="nrVoice" data-state="idle" role="group" aria-labelledby="nrVLabel">
           <div class="nr-vrow">
             <button type="button" class="btn nr-rec" id="nrRec" data-rec="start" aria-label="녹음 시작">녹음</button>
@@ -1801,6 +1804,7 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       </div>
       <label class="nr-field"><span>링크 <em>(한 줄에 하나 — 「이름 주소」 또는 주소만)</em></span>
         <textarea id="nrLinks" rows="3" placeholder="화면 설계 https://www.figma.com/…"></textarea></label>
+      <p class="faint small nr-ap-only" id="nrApHint">작업(change)이 만들어지기 전이면 요청에 함께 담아요. 이미 만들어졌으면 그 작업에 자동으로 전해요.</p>
       <p class="nr-msg" id="nrMsg" role="status" aria-live="polite"></p>
     </div>
     <footer class="nr-foot">
@@ -1839,18 +1843,19 @@ fieldset.sc-reasons legend { padding: 0 4px; font-size: 12.5px; color: var(--ink
       <button id="siteSubmit" type="submit" class="btn primary">사이트 등록 요청</button></div>
   </form>
 </dialog>
-<script src="sheets.js?v=4e02a644e2cf"></script>
-<script src="atlas.js?v=4e02a644e2cf"></script>
-<script src="values.js?v=4e02a644e2cf"></script>
-<script src="effort.js?v=4e02a644e2cf"></script>
-<script src="pics.js?v=4e02a644e2cf"></script>
-<script src="prompts.js?v=4e02a644e2cf"></script>
-<script src="constitution.js?v=4e02a644e2cf"></script>
-<script src="impact.js?v=4e02a644e2cf"></script>
-<script src="specs.js?v=4e02a644e2cf"></script>
-<script src="talk.js?v=4e02a644e2cf"></script>
-<script src="journal.js?v=4e02a644e2cf"></script>
-<script src="tv.js?v=4e02a644e2cf"></script>
-<script src="app.js?v=4e02a644e2cf"></script>
+<script src="sheets.js?v=ea6e94164473"></script>
+<script src="atlas.js?v=ea6e94164473"></script>
+<script src="values.js?v=ea6e94164473"></script>
+<script src="effort.js?v=ea6e94164473"></script>
+<script src="pics.js?v=ea6e94164473"></script>
+<script src="prompts.js?v=ea6e94164473"></script>
+<script src="constitution.js?v=ea6e94164473"></script>
+<script src="impact.js?v=ea6e94164473"></script>
+<script src="specs.js?v=ea6e94164473"></script>
+<script src="talk.js?v=ea6e94164473"></script>
+<script src="append.js?v=ea6e94164473"></script>
+<script src="journal.js?v=ea6e94164473"></script>
+<script src="tv.js?v=ea6e94164473"></script>
+<script src="app.js?v=ea6e94164473"></script>
 </body>
 </html>
