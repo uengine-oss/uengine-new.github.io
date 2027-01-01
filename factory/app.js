@@ -502,6 +502,7 @@
       scout: Array.isArray(snap.scout) ? snap.scout.map(normScout).filter(Boolean) : null, // (v1.14) 조사
       values: Array.isArray(snap.values) ? snap.values.map(VALUES.norm).filter(Boolean) : null, // (v1.32) 비즈니스 가치
       effort: Array.isArray(snap.effort) ? snap.effort.map(EFFORT.norm).filter(Boolean) : null, effortFit: Array.isArray(snap.effortFit) ? snap.effortFit.map(EFFORT.normFit).filter(Boolean) : null, // (v1.43) 예상 시간
+      usage: Array.isArray(snap.usage) ? snap.usage.map(USAGE.norm).filter(Boolean) : null, // (v1.49) 에이전트 사용량
       constitutions: Array.isArray(snap.constitutions) ? snap.constitutions.map(RULES.norm).filter(Boolean) : null, // (v1.35) 컨스티튜션
       atlas: Array.isArray(snap.atlas) ? snap.atlas.map(ATLAS.norm).filter(Boolean) : null, // (v1.29) 아키텍처 현황
       requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null, // (v1.20) 요청 장부
@@ -535,6 +536,7 @@
       scout: parseQueue(raw.scout, SCOUT_COLS, normScout), // (v1.14) 조사
       values: parseQueue(raw.values, VALUES.COLS, VALUES.norm), // (v1.32) 비즈니스 가치
       effort: parseQueue(raw.effort, EFFORT.COLS, EFFORT.norm), effortFit: parseQueue(raw.effortFit, EFFORT.FIT_COLS, EFFORT.normFit), // (v1.43) 예상 시간
+      usage: parseQueue(raw.usage, USAGE.COLS, USAGE.norm), // (v1.49) 에이전트 사용량
       constitutions: parseQueue(raw.constitutions, RULES.COLS, RULES.norm), // (v1.35) 컨스티튜션
       atlas: parseQueue(raw.atlas, ATLAS.COLS, ATLAS.norm), // (v1.29) 아키텍처 현황
       requests: parseQueue(raw.requests, REQ_COLS, normReq), // (v1.20) 요청 장부
@@ -3875,6 +3877,8 @@
   // (v1.43) 예상 시간 · 모델과 생각 깊이 · 화면 시안 — 화면은 effort.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
   const EFFORT = window.CB_EFFORT ? window.CB_EFFORT({ S, $, el, add, clear, parseTime, fmtFull, rel, svgEl, eventsOf, evStatus, sendWhy, send, contractAtLeast, findChange, openDetail, picRow, ended: (c) => stageOf(c.stage).end })
     : { COLS: [], FIT_COLS: [], norm: none, normFit: none, apply: none, on: () => false, pill: none, brief: none, box: none, refresh: none, render: none, words: () => '', isToken: () => false, reset: none, say: str, askPics: none, tick: none }
+  // (v1.49) 에이전트와 토큰 사용량 — 화면은 usage.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
+  const USAGE = window.CB_USAGE ? window.CB_USAGE({ S, $, el, add, clear, parseTime, findChange, openDetail: (key) => openDetail(key) }) : { COLS: [], norm: none, apply: none, render: none }
   // (2026-12-29 image-carousel) 그림 크게 보기 — 화면은 pics.js. 그 파일을 아직 내주지 않는 곳에서는 그림이 예전처럼 새 탭으로 열린다
   const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pic: SRC && SRC.pic, shown: SRC && SRC.onPicture, me: () => (SRC && SRC.me ? SRC.me() : null), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
   // (v1.48 append-to-received-request) 접수한 요청에 덧붙이기 — 화면은 append.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
@@ -7431,6 +7435,7 @@
     S.throughput = m.throughput || null // (v1.21) 처리 현황
     VALUES.apply(m.values) // (v1.32) 비즈니스 가치
     EFFORT.apply(m.effort, m.effortFit) // (v1.43)
+    USAGE.apply(m.usage) // (v1.49) 몇 분마다 바뀌는 숫자 — 위의 지문(sig)에 넣지 않아 보드는 다시 그리지 않는다
     const talkTurned = !!TALK && TALK.apply(m.talk) // (v1.47)
     S.lastRead = S.goodRead = Date.now(); S.readOk = true
     showNoAccess(null) // (2026-12-19 V-1219-03) 권한을 받아 다시 읽혔으면 안내를 걷는다
@@ -7695,7 +7700,7 @@
   if (S.preview) { $('previewBadge').hidden = false; $('refreshBtn').title = '미리 보기는 다시 읽지 않습니다' }
   const idle = () => !!(SRC && SRC.idle && SRC.idle()) // (v1.33) 끼운 화면이 가려져 있으면 읽지 않는다
   setInterval(() => { if (!document.hidden && !S.preview && !idle()) load() }, REFRESH_MS)
-  setInterval(() => { if (S.readOk) { renderHeader(); tick() } }, 20000)
+  setInterval(() => { if (S.readOk) { renderHeader(); USAGE.render(); tick() } }, 20000)
   setInterval(pollQueues, QUEUE_MS) // (v1.8) 「승인 요청」 · 「질문」만 — 숨은 탭은 알림을 켠 때만
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.preview && Date.now() - S.lastRead > REFRESH_MS) load() })
   /* (v1.27 progress-readable) 열어 둔 탭은 데이터만 다시 읽고 코드는 옛 판 그대로였다 — 배포판 옆 version.json 의 판 번호를 5분마다 · 다시 볼 때
