@@ -631,7 +631,7 @@
     }).then(function (r) {
       if (r.ok) return r
       if (r.status === 401 && !again) { dropToken(); return dfetch(url, o, true) } // 끝난 토큰 — 새로 받아 한 번 더
-      return readJson(r).then(function (j) { throw driveFail(r.status, j) })
+      return readJson(r).then(function (j) { var e = driveFail(r.status, j); e.status = r.status; throw e })
     }, function (e) { if (e && e.code) throw e; throw driveFail(0, null) })
   }
   // 내 드라이브의 「change 보드 첨부」 폴더(drive.file 은 이 앱이 만든 것만 보이므로 찾기 = 전에 이 앱이 만든 것) — 없으면 만든다
@@ -735,12 +735,13 @@
     if (t.gone) return Promise.resolve()
     var m = { key: t.key, owner: t.owner, name: t.name, type: t.type, size: t.size, lastModified: t.lastModified, kind: t.kind, seconds: t.seconds, to: t.to,
       session: t.session, sessionAt: t.sessionAt, offset: t.offset, result: t.result, createdAt: t.createdAt, touchedAt: Date.now() }
+    if (t.win) { m.win = t.win; m.base = t.base; m.sent = !!t.sent; m.discardAt = t.discardAt || 0 }
     return ureq('meta', 'readwrite', function (s) { return s.put(m) }).catch(function () {})
   }
   function ukeep(t) {
-    if (t.kept || !t.file || t.size > knob('CB_UPLOAD_KEEP_MAX', 512 * 1048576)) return
+    if (t.kept || !t.file || t.size > knob('CB_UPLOAD_KEEP_MAX', 512 * 1048576)) return Promise.resolve()
     t.kept = true
-    ureq('blob', 'readwrite', function (s) { return s.put(t.file, t.key) }).catch(function () { t.kept = false })
+    return ureq('blob', 'readwrite', function (s) { return s.put(t.file, t.key) }).catch(function () { t.kept = false })
   }
   function udrop(key, metaToo) {
     var p = [ureq('blob', 'readwrite', function (s) { return s.delete(key) })]
@@ -749,12 +750,13 @@
   }
 
   function task(file, opt) {
-    var key = upKey(file), t = tasks[key]
-    if (t) { if (!t.file) t.file = file; return t }
     opt = opt || {}
+    var key = opt.key || upKey(file), t = tasks[key]
+    if (t) { if (!t.file) t.file = file; if (opt.sent) t.sent = true; return t }
     t = tasks[key] = { key: key, owner: owner(), file: file, name: file.name, type: file.type || '', size: file.size, lastModified: file.lastModified || 0,
       kind: opt.kind || 'file', seconds: opt.seconds == null ? null : opt.seconds, to: opt.to || '', session: null, sessionAt: 0, offset: 0, result: null, createdAt: Date.now(),
       state: 'idle', promise: null, sub: null, xhr: null, inflight: 0, lastAct: 0, tries: 0, fails: 0, stuck: 0, wake: null, waitT: null, ask: false }
+    if (opt.now) { t.win = WIN; t.base = upKey(file); t.sent = !!opt.sent; t.discardAt = 0 }
     return t
   }
   // 진행률 = 드라이브가 받았다고 답한 바이트. sending = 지금 조각에서 브라우저가 내보낸 바이트(아직 받았는지 모름 — 화면은 옅게)
@@ -769,7 +771,7 @@
       if (!m || t.session || t.result) return
       if (m.result) { t.result = m.result; t.offset = t.size; return }
       if (m.session && Date.now() - (m.sessionAt || 0) < SESSION_TTL) { t.session = m.session; t.sessionAt = m.sessionAt; t.offset = m.offset || 0; t.ask = true }
-    }, function () {}).then(function () { t.known = true })
+    }, function () {}).then(function () { return t.win && !t.session && !t.result ? inherit(t) : null }).then(function () { t.known = true })
   }
   function startSession(t) {
     return folder().then(function (folderId) {
@@ -877,11 +879,14 @@
   function finish(t, body) {
     var out = { id: body.id, name: body.name || t.name, url: 'https://drive.google.com/file/d/' + body.id + '/view', shared: false, shareError: '' }
     var keep = function () { t.result = out; t.file = null; usave(t); udrop(t.key, false); return out } // 다 올렸으면 파일은 지우고 결과만(요청을 보낼 때까지)
-    if (!CFG.domain) return keep()
+    if (!CFG.domain || t.win) return keep() // (새 요청 창의 첨부는 보낼 때 읽기 권한을 준다 — share)
     // 회사 도메인 읽기 — 주소를 아는 회사 계정만 연다(찾기에는 안 나옴). 못 주면 그대로 두고 알린다(나만 여는 파일). 토큰이 끝났으면 새로 받을 때까지 기다린다
-    return dfetch(DRIVE_API + '/' + encodeURIComponent(body.id) + '/permissions?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    return share(body.id).then(function () { out.shared = true; return keep() }, function (e) { out.shareError = (e && e.message) || String(e); return keep() })
+  }
+  function share(id) {
+    if (!CFG.domain) return Promise.resolve()
+    return dfetch(DRIVE_API + '/' + encodeURIComponent(id) + '/permissions?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' },
       body: JSON.stringify({ type: 'domain', role: 'reader', domain: CFG.domain, allowFileDiscovery: false }) })
-      .then(function () { out.shared = true; return keep() }, function (e) { out.shareError = (e && e.message) || String(e); return keep() })
   }
   // 같은 파일을 두 탭이 함께 올리지 않게(Web Locks — 없으면 그냥)
   function locked(t, fn) {
@@ -897,7 +902,7 @@
     tell(t)
     if (t.result) return Promise.resolve(t.result)
     if (!t.promise) {
-      t.promise = Promise.resolve(locked(t, function () { return adopt(t).then(function () { tell(t); return run(t) }) })).then(function (out) {
+      t.promise = Promise.resolve(locked(t, function () { return (t.win ? holdWin() : Promise.resolve()).then(function () { return adopt(t) }).then(function () { tell(t); return run(t) }) })).then(function (out) {
         t.promise = null; t.state = 'done'; return out
       }, function (e) {
         t.promise = null; t.state = 'bad'; t.wake = null
@@ -935,13 +940,133 @@
     }
     return udrop(key, true)
   }
+  // ---------- (new-request-simple) 새 요청 창의 첨부 — 고르는 즉시 올리고, 보내지 않고 닫으면 지운다 ----------
+  // 지우는 것은 드라이브가 이 창의 올리기에 답한 파일 ID 뿐이다. 이름이나 폴더로 찾지 않는다. 기록에 세 가지를 더 적는다:
+  //   win = 올린 창(페이지를 열 때마다 새 번호) · sent = 「보내기」를 눌렀음(그 뒤로는 어떤 길로도 지우지 않음) · discardAt = 닫은 창의 것을 지울 때.
+  // 창마다 번호가 다르고 첨부마다 열쇠가 달라, 두 창이나 두 첨부가 드라이브 파일 하나를 함께 쓰는 일이 없다 — 한쪽을 지워도 다른 쪽이 보낸 파일은 그대로다.
+  // 창이 살아 있는지는 브라우저의 잠금으로 안다(탭이 사라지면 저절로 풀림). 잠금이 없는 브라우저에서는 모르므로 앞선 창의 것을 지우지 않는다.
+  var WIN = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), winP = null
+  var LOCKS = (function () { try { return navigator.locks && navigator.locks.request && navigator.locks.query ? navigator.locks : null } catch (e) { return null } })()
+  function holdWin() { // (첫 첨부 때만 잡는다 — 잠금을 쥔 페이지는 뒤로 가기 캐시에 들지 못한다)
+    if (!winP) winP = !LOCKS ? Promise.resolve() : new Promise(function (got) {
+      LOCKS.request('cb-win ' + WIN, function () { got(); return new Promise(function () {}) }).catch(function () { got() })
+    })
+    return winP
+  }
+  // 창 번호 → 사라졌는지를 답하는 함수. 모르면 null
+  function goneWins() {
+    if (!LOCKS) return Promise.resolve(null)
+    return LOCKS.query().then(function (q) {
+      var live = {}
+      ;(q.held || []).forEach(function (l) { live[l.name] = 1 })
+      return function (w) { return w !== WIN && !live['cb-win ' + w] }
+    }, function () { return null })
+  }
+  // 기록 하나를 읽고 고친다(한 트랜잭션). fn 이 돌려준 것을 쓰고, 거짓이면 그대로 둔다
+  function uedit(key, fn) {
+    return Promise.resolve().then(udb).then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('meta', 'readwrite'), s = tx.objectStore('meta'), out = null, rq = s.get(key)
+        rq.onsuccess = function () {
+          out = rq.result ? fn(rq.result) : null
+          if (!out) return
+          if (out.key !== key) s.delete(key)
+          s.put(out)
+        }
+        tx.oncomplete = function () { resolve(out) }
+        tx.onerror = tx.onabort = function () { reject(tx.error || new Error('indexedDB')) }
+      })
+    })
+  }
+  // 이 기기에 둘 수 없던 큰 파일을 새로 고친 뒤 다시 골랐으면, 사라진 창이 남긴 같은 파일의 세션에서 이어 올린다.
+  // 다 올라가지 않은 파일은 보낸 요청에 걸렸을 수 없다 — 「보내기」를 눌렀던 표시(sent)는 이 창의 것으로 바꾼다
+  function inherit(t) {
+    return Promise.all([goneWins(), ureq('meta', 'readonly', function (s) { return s.getAll() })]).then(function (r) {
+      var gone = r[0]
+      var old = gone && (r[1] || []).filter(function (m) { return m.win && m.base === t.base && m.owner === t.owner && m.session && !m.result && !m.discardAt && gone(m.win) && Date.now() - (m.sessionAt || 0) < SESSION_TTL })[0]
+      if (!old) return
+      return uedit(old.key, function (m) { return m.win === old.win ? Object.assign(m, { key: t.key, win: WIN, sent: t.sent }) : null }).then(function (m) {
+        if (m && !t.gone) { t.session = m.session; t.sessionAt = m.sessionAt; t.offset = m.offset || 0; t.ask = true; udrop(old.key, false) }
+      })
+    }).catch(function () {})
+  }
+  // 「보내기」를 눌렀다 — 이 첨부들은 이제 지우지 않는다. 기록에 남긴 뒤에 요청을 보낸다
+  var held = {} // 열쇠 → 'sent' | 'open' — 기기에 적지 못했을 때도 이 창에서는 지우지 않게
+  function keepUploads(keys) {
+    return Promise.all(keys.map(function (k) {
+      held[k] = 'sent'
+      if (tasks[k]) { tasks[k].sent = true; tasks[k].discardAt = 0 }
+      return uedit(k, function (m) { return Object.assign(m, { sent: true, discardAt: 0 }) }).catch(function () {})
+    }))
+  }
+  // 닫은 창의 첨부 — at 에 지운다고 적어 둔다(0 = 다시 열었음). 그 전에 브라우저가 꺼지면 다음에 열 때 지운다
+  function discardUploadsAt(keys, at) {
+    return Promise.all(keys.map(function (k) {
+      if (held[k] === 'sent') return null
+      if (at) delete held[k]; else held[k] = 'open'
+      if (tasks[k]) tasks[k].discardAt = at
+      return uedit(k, function (m) { return m.sent ? null : Object.assign(m, { discardAt: at }) }).catch(function () {})
+    }))
+  }
+  // 첨부 하나를 지운다: 올리던 것은 멈추고, 드라이브에 생긴 파일은 휴지통으로. 못 지웠으면 기록을 남겨 다음에 다시 한다
+  function discardUpload(key) {
+    var t = tasks[key]
+    if (held[key] === 'sent' || (t && t.sent)) return Promise.resolve('sent')
+    if (t) {
+      t.gone = true
+      delete tasks[key]
+      if (t.xhr) { try { t.xhr.abort() } catch (e) {} }
+      if (t.wake) t.wake()
+    }
+    return uedit(key, function (m) { return m.sent ? null : Object.assign(m, { discardAt: m.discardAt || Date.now() }) }).then(function (m) {
+      if (m) return m
+      return ureq('meta', 'readonly', function (s) { return s.get(key) }) // (보낸 것이면 sent 가 있다)
+    }, function () { return null }).then(function (m) {
+      if (m && m.sent) return 'sent'
+      var id = (t && t.result && t.result.id) || (m && m.result && m.result.id) || '', session = (t && t.session) || (m && m.session) || ''
+      return (id ? Promise.resolve(id) : session ? sessionFile(session, t ? t.size : m.size) : Promise.resolve('')).then(function (fid) { return fid ? trash(fid) : null })
+        .then(function () { return udrop(key, true) }).then(function () { return 'gone' }, function () { return 'left' })
+    })
+  }
+  // 세션이 파일로 끝났으면 그 ID(마지막 조각의 답을 듣기 전에 멈췄을 수 있다), 아니면 세션을 거두고 ''
+  function sessionFile(session, size) {
+    return sendPart({ session: session, size: size }, null).then(function (r) {
+      if ((r.status === 200 || r.status === 201) && r.body && r.body.id) return r.body.id
+      if (r.status === 404 || r.status === 410) return ''
+      if (r.status !== 308) throw driveFail(r.status, r.body)
+      return fetch(session, { method: 'DELETE' }).then(function () { return '' }, function () { return '' })
+    })
+  }
+  // 드라이브 휴지통으로(영구 삭제 아님). 권한이나 로그인이 없으면 묻지 않고 실패로 둔다 — 지우려고 로그인 창을 띄우지 않는다
+  function trash(id) {
+    if (!valid(auth) || !hasScope(auth.scope, DRIVE_SCOPE)) return Promise.reject(uerr('auth', DMSG.auth))
+    return dfetch(DRIVE_API + '/' + encodeURIComponent(id) + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify({ trashed: true }) })
+      .catch(function (e) { if (!e || e.status !== 404) throw e }) // (이미 없음)
+  }
+  // 지우지 못하고 남은 것 — 이 계정의 것 가운데 때가 지났고 그 창이 사라진 것만
+  function sweepUploads() {
+    var me = owner()
+    if (!me || !window.indexedDB) return Promise.resolve()
+    return Promise.all([goneWins(), ureq('meta', 'readonly', function (s) { return s.getAll() })]).then(function (r) {
+      var due = (r[1] || []).filter(function (m) { return m.owner === me && m.win && !m.sent && m.discardAt && m.discardAt <= Date.now() && !tasks[m.key] && !held[m.key] && (m.win === WIN || (r[0] && r[0](m.win))) })
+      return due.reduce(function (p, m) { return p.then(function () { return discardUpload(m.key) }) }, Promise.resolve())
+    }).catch(function () {})
+  }
+  window.addEventListener('online', sweepUploads)
+  // 올리기를 시작하기 전에 파일을 이 기기에 둔다 — 허락을 받으러 Google 에 다녀오는 화면(아이폰 홈 화면 앱)에서 첨부를 잃지 않게
+  function stageUpload(file, opt) { var t = task(file, opt); return holdWin().then(function () { return Promise.all([usave(t), ukeep(t)]) }).catch(function () {}) }
+  // 지금 올릴 수 있는지: 'yes' | 'popup'(누른 자리에서 창) | 'redirect'(Google 에 다녀옴)
+  function canUpload() { return valid(auth) && hasScope(auth.scope, DRIVE_SCOPE) ? 'yes' : IOS_STANDALONE || CFG.signIn === 'redirect' ? 'redirect' : 'popup' }
+
   // 이 계정이 이 기기에 남긴 올리기(새로 고침 · 다시 열기 뒤 서랍이 되살린다): 파일을 둔 것과 다 올린 것만. 오래된 기록(6일)은 지운다
   function pendingUploads() {
     var me = owner()
     if (!me || !window.indexedDB) return Promise.resolve([])
-    return ureq('meta', 'readonly', function (s) { return s.getAll() }).then(function (rows) {
+    var gone = null
+    return goneWins().then(function (g) { gone = g; return ureq('meta', 'readonly', function (s) { return s.getAll() }) }).then(function (rows) {
       var now = Date.now()
-      rows = rows || []
+      // 아직 살아 있는 다른 창의 첨부와 지울 때가 지난 것은 되살리지 않는다
+      rows = (rows || []).filter(function (m) { return !m.win || (m.sent || !m.discardAt || m.discardAt > now) && (m.win === WIN || !gone || gone(m.win)) })
       rows.filter(function (m) { return now - (m.touchedAt || m.createdAt || 0) > SESSION_TTL }).forEach(function (m) { udrop(m.key, true) })
       var mine = rows.filter(function (m) { return m.owner === me && now - (m.touchedAt || m.createdAt || 0) <= SESSION_TTL && !tasks[m.key] })
       return Promise.all(mine.map(function (m) {
@@ -949,11 +1074,21 @@
         return ureq('blob', 'readonly', function (s) { return s.get(m.key) }).then(function (b) { return { m: m, b: b } }, function () { return { m: m, b: null } })
       }))
     }).then(function (list) {
-      return list.filter(function (x) { return x.m.result || x.b }).map(function (x) {
+      list = list.filter(function (x) { return x.m.result || x.b })
+      // 되살리는 창이 이어받는다 — 두 창이 함께 되살리면 먼저 적은 창만
+      if (!list.some(function (x) { return x.m.win })) return list
+      return holdWin().then(function () {
+        return Promise.all(list.map(function (x) {
+          if (!x.m.win) return x
+          return uedit(x.m.key, function (m) { return m.win === x.m.win ? Object.assign(m, { win: WIN, sent: m.sent || !gone }) : null }).then(function (m) { return m ? { m: m, b: x.b } : null }, function () { return null })
+        }))
+      }).then(function (l) { return l.filter(Boolean) })
+    }).then(function (list) {
+      return list.map(function (x) {
         var m = x.m, file = null
         if (x.b) { try { file = new File([x.b], m.name, { type: m.type, lastModified: m.lastModified }) } catch (e) { file = x.b } }
         return { key: m.key, name: m.name, type: m.type, size: m.size, kind: m.kind || 'file', seconds: m.seconds, to: m.to || '', offset: m.result ? m.size : (m.offset || 0),
-          result: m.result || null, touchedAt: m.touchedAt || 0, file: file }
+          result: m.result || null, touchedAt: m.touchedAt || 0, file: file, now: !!m.win, sent: !!m.sent, discardAt: m.discardAt || 0 }
       }).sort(function (a, b) { return a.touchedAt - b.touchedAt })
     }, function () { return [] })
   }
@@ -1196,7 +1331,8 @@
   window.CB_SOURCE = { talk: { put: seatPut }, cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, pic: pic, access: access, send: send, me: function () { return auth && auth.me },
     canWrite: function () { return valid(auth) && hasScope(auth.scope, WRITE_SCOPE) }, // (v1.56) 더 묻지 않고 쓸 수 있는가
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
-    pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f) { return upKey(f) }, // (2026-12-19 이어 올리기)
+    pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f, id) { return upKey(f) + (id ? '\n#' + WIN + '.' + id : '') }, // (2026-12-19 이어 올리기)
+    canUpload: canUpload, stageUpload: stageUpload, shareUpload: share, keepUploads: keepUploads, discardUploadsAt: discardUploadsAt, discardUpload: discardUpload, sweepUploads: sweepUploads, // 새 요청 창의 첨부
     accessUrl: accessUrl, signOut: signOut, signIn: signIn, signedOut: signedOut }
 
   // ---------- 설치한 앱: 서비스 워커(앱 껍데기만 — sw.js) ----------

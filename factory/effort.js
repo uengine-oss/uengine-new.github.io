@@ -291,5 +291,5 @@ window.CB_EFFORT = function (h) {
       }))]))
   }
   S.efEdit = {}; S.effort = null; S.effortFit = null; S.effortOf = {}
-  return { COLS, FIT_COLS, norm, normFit, apply, on, get, fitOf, pill, brief, box, refresh, render, words, isToken, reset, draft, say, askPics, mockPics, dur, form, tick }
+  return { COLS, FIT_COLS, norm, normFit, apply, on, get, fitOf, pill, brief, box, refresh, render, words, picked: () => says(draft), isToken, reset, draft, say, askPics, mockPics, dur, form, tick }
 }
