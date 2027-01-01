@@ -75,7 +75,7 @@ window.CB_APPEND = function (h) {
     $('newDrawer').hidden = false
     document.body.style.overflow = 'hidden'
     h.fillNewFoot()
-    if (!noFocus) setTimeout(() => { $('nrText').focus() }, 30)
+    if (!noFocus) h.focusIn($('newDrawer'), $('nrText'), 30)
   }
   function open(c, opener, noFocus) {
     if (!c || NR.open || resume(opener) || !offered(c) || why(c)) return
