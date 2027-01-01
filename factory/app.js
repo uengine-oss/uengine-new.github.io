@@ -3963,6 +3963,8 @@
     const t = S.info.collectedAt, now = Date.now(), old = !S.preview && (now - S.goodRead > REFRESH_MS * 3 || now - t > STALE_MIN * 60000)
     return { state: old ? 'stale' : 'ok', at: isFinite(t) ? Math.min(t, S.goodRead) : S.goodRead }
   }
+  // (v1.57 dashboard-progress-chat) 진행 상황을 묻는 작은 채팅창 — 화면은 chat.js. 그 파일을 아직 내주지 않는 곳과 AI CTO 에 끼운 화면에는 없다
+  const CHAT = window.CB_CHAT ? window.CB_CHAT({ S, SRC, local: LOCAL, el, add, clear, svgIcon, str, parseTime, fmtFull, myRoles, ROLES, findChange, stageCls: (n) => stageOf(n).cls, openDetail, showQa: (id) => showQa(id), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
   const BASE_TITLE = document.title
   const multi = (v) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim()
   // 머리 이름으로 칸을 찾는다(없으면 약속 순서) → [{머리: 값}]
@@ -7571,6 +7573,7 @@
       if (evSig !== S.evSig) { S.evSig = evSig; refreshEvents() }
     }
     if (talkTurned && JOURNAL) JOURNAL.redraw()
+    if (CHAT) CHAT.tick() // (v1.57)
     if (SRC.onData) SRC.onData(S)
     if (TV) { TV.refresh(); if (first) TV.again() }
     if (first && canSend() && SRC.access) {
@@ -7847,7 +7850,7 @@
   // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
   const VIEW = { render, applyView, colOf, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reveal, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { ui: VIEW, pics: PICS, journal: JOURNAL, tv: TV, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { ui: VIEW, chat: CHAT, pics: PICS, journal: JOURNAL, tv: TV, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)

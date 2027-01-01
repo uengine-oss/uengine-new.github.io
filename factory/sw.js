@@ -4,10 +4,10 @@
 // 새 빌드는 새 판: 설치 때 새 캐시를 채우고, 켜질 때 옛 캐시를 지운다.
 /* eslint-env serviceworker */
 'use strict'
-const VERSION = '4a8f5fa2f786'
+const VERSION = 'c73c5adb42bb'
 const PREFIX = 'software-factory-'
 const CACHE = PREFIX + VERSION
-const SHELL = ["./","index.html","app.js","atlas.js","atlas.css","values.js","values.css","effort.js","effort.css","constitution.js","constitution.css","impact.js","impact.css","sheets.js","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","usage.js","usage.css","journal.js","journal.css","talk.js","talk.css","append.js","append.css","newreq.js","newreq.css","tv.js","tv.css","pics.js","pics.css","prompts.js","prompts.css","specs.js","specs.css"]
+const SHELL = ["./","index.html","app.js","atlas.js","atlas.css","values.js","values.css","effort.js","effort.css","constitution.js","constitution.css","impact.js","impact.css","sheets.js","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","usage.js","usage.css","journal.js","journal.css","talk.js","talk.css","chat.js","chat.css","append.js","append.css","newreq.js","newreq.css","tv.js","tv.css","pics.js","pics.css","prompts.js","prompts.css","specs.js","specs.css"]
 const BASE = new URL('./', self.location).pathname
 
 self.addEventListener('install', (e) => {

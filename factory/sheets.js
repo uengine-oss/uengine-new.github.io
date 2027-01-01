@@ -40,6 +40,7 @@
   var VALUES = '가치' // (v1.32) 비즈니스 가치 — change 마다 점수 · 근거 · 참여자(없으면 읽지 않음)
   var SCOUT = '조사' // (v1.14) 조사 에이전트가 찾은 것 — 수집기가 비춘다(없으면 읽지 않음)
   var REQUESTS = '요청' // (v1.20) 요청 장부 — 대시보드 · 채팅 · 음성 요청과 만든 change(수집기가 비춘다 · 없으면 읽지 않음)
+  var CHAT = '대시보드 채팅' // (v1.57) 사람마다 한 열 — 위쪽 칸은 그 사람이 묻고, 아래쪽 줄은 이 맥이 답한다(없으면 채팅 단추도 없음)
   var TALK = '저널 의견', SEATS = '저널 의견 쓰기' // (v1.47) 저널의 반응 · 의견 — 앞은 수집기가 비추는 탭, 뒤는 사람마다 자기 칸에만 쓰는 자리(없으면 읽지도 쓰지도 않음)
   var API = 'https://sheets.googleapis.com/v4/spreadsheets/'
   var KEY = 'cb-auth'
@@ -369,7 +370,7 @@
   var metaP = null, metaAt = 0
   function meta() {
     // (v1.8) 「승인 요청」 · 「질문」 · (v1.13) 「통계」 · 「검수자 평가」 · (v1.14) 「조사」 · (v1.20) 「요청」 · (v1.21) 「처리 현황」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
-    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas || !m.hasValues || !m.hasRules || !m.hasEffort || !m.hasUsage || !m.hasPreviews || !m.hasTalk) && Date.now() - metaAt > 600000) metaP = null }, function () {})
+    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas || !m.hasValues || !m.hasRules || !m.hasEffort || !m.hasUsage || !m.hasPreviews || !m.hasTalk || !m.hasChat) && Date.now() - metaAt > 600000) metaP = null }, function () {})
     if (!metaP) {
       metaAt = Date.now()
       metaP = api('?fields=' + encodeURIComponent('properties.title,sheets(properties.title,protectedRanges(requestingUserCanEdit,unprotectedRanges))')).then(function (j) {
@@ -384,7 +385,7 @@
         }
         var has = function (t) { return (j.sheets || []).some(function (x) { return x.properties && x.properties.title === t }) }
         return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA),
-          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES), hasRules: has(RULES), hasEffort: has('예상 시간') && has('예상 식'), hasUsage: has('에이전트 사용량'), hasPreviews: has(PREVIEWS), hasTalk: has(TALK) && has(SEATS) }
+          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES), hasRules: has(RULES), hasEffort: has('예상 시간') && has('예상 식'), hasUsage: has('에이전트 사용량'), hasPreviews: has(PREVIEWS), hasTalk: has(TALK) && has(SEATS), hasChat: has(CHAT) }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -1297,7 +1298,9 @@
       throw e
     })
   }
-  function seatPut(items, byHand) {
+  // at = 쓰는 탭과 한 사람의 칸 수((v1.57) 채팅도 같은 꼴의 다른 탭에 같은 방법으로 쓴다)
+  function seatPut(items, byHand, at) {
+    var SEATS_ = (at && at.tab) || SEATS, ROWS = (at && at.rows) || SEAT_ROWS
     if (!byHand && !(valid(auth) && hasScope(auth.scope, WRITE_SCOPE))) return Promise.reject(uerr('quiet', ''))
     return writeAuth().then(function (a) {
       var mail = a.me.email.trim().toLowerCase()
@@ -1305,7 +1308,7 @@
         return fetch(API + encodeURIComponent(CFG.sheetId) + '/values:batchUpdate', { method: 'POST', headers: { Authorization: 'Bearer ' + a.access_token, 'Content-Type': 'application/json' },
           body: JSON.stringify({ valueInputOption: 'RAW', data: data }) }).then(function (r) { if (!r.ok) return seatFail(r) })
       }
-      return batch([q(SEATS) + '!1:1', q(SEATS) + '!A2:A' + (CLAIM_ROWS + 1)]).then(function (r) {
+      return batch([q(SEATS_) + '!1:1', q(SEATS_) + '!A2:A' + (CLAIM_ROWS + 1)]).then(function (r) {
         var same = function (x) { return String(x || '').trim().toLowerCase() === mail }
         var at = (r[0][0] || []).findIndex(function (x, i) { return i > 0 && same(x) })
         if (at < 0) { // 처음 — 자리를 신청하고 기다린다
@@ -1314,13 +1317,13 @@
           var free = 0
           while (String(claims[free] || '').trim()) free++
           if (free >= CLAIM_ROWS) throw new Error('자리 신청이 밀려 있어요. 잠시 뒤 다시 해 주세요.')
-          return write([{ range: "'" + SEATS + "'!A" + (free + 2), values: [[mail]] }]).then(function () { return 'wait' })
+          return write([{ range: "'" + SEATS_ + "'!A" + (free + 2), values: [[mail]] }]).then(function () { return 'wait' })
         }
         var c = colName(at)
-        return batch([q(SEATS) + '!' + c + '2:' + c + (SEAT_ROWS + 1)]).then(function (v) {
+        return batch([q(SEATS_) + '!' + c + '2:' + c + (ROWS + 1)]).then(function (v) {
           var used = v[0].map(function (x) { return String(x[0] || '') }), data = []
           items = items.filter(function (it) { return !used.some(function (u) { return u.indexOf('"' + it.id + '"') >= 0 }) }) // 아직 받아 가지 않은 같은 것
-          for (var i = 0; i < SEAT_ROWS && data.length < items.length; i++) if (!used[i]) data.push({ range: "'" + SEATS + "'!" + c + (i + 2), values: [[JSON.stringify(items[data.length])]] })
+          for (var i = 0; i < ROWS && data.length < items.length; i++) if (!used[i]) data.push({ range: "'" + SEATS_ + "'!" + c + (i + 2), values: [[JSON.stringify(items[data.length])]] })
           if (data.length < items.length) throw new Error('앞서 남긴 것을 아직 받는 중이에요. 1분 뒤 다시 해 주세요.')
           return data.length ? write(data).then(function () { return 'ok' }) : 'ok'
         })
@@ -1328,7 +1331,29 @@
     })
   }
 
-  window.CB_SOURCE = { talk: { put: seatPut }, cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, pic: pic, access: access, send: send, me: function () { return auth && auth.me },
+  /* ── (v1.57) 대시보드 채팅 — 내 열만 읽고 쓴다. 로그인이 끝났으면 창을 띄우지 않고 code 'login' 으로 끝낸다 ──
+     답: { beat: 이 맥이 마지막으로 살아 있던 때(JSON 글), seat: 내 자리가 있는지, rows: [한 마디에 JSON 하나] } */
+  var CHAT_AT = { tab: CHAT, rows: 20, beat: 'A202', from: 30, to: 89 }, chatCol = 0
+  function chatRead(again) {
+    var mail = ((auth && auth.me && auth.me.email) || '').trim().toLowerCase(), t = q(CHAT) + '!'
+    var find = chatCol ? Promise.resolve(chatCol) : batch([t + '1:1', t + CHAT_AT.beat], true).then(function (r) {
+      chatCol = Math.max(0, (r[0][0] || []).findIndex(function (x, i) { return i > 0 && String(x || '').trim().toLowerCase() === mail }))
+      return chatCol || { beat: String((r[1][0] || [])[0] || ''), seat: false, rows: [] }
+    })
+    return find.then(function (c) {
+      if (typeof c !== 'number') return c
+      var n = colName(c)
+      return batch([t + CHAT_AT.beat, t + n + '1', t + n + CHAT_AT.from + ':' + n + CHAT_AT.to], true).then(function (r) {
+        if (String((r[1][0] || [])[0] || '').trim().toLowerCase() === mail) return { beat: String((r[0][0] || [])[0] || ''), seat: true, rows: r[2].map(function (x) { return String(x[0] || '') }).filter(Boolean) }
+        chatCol = 0 // 자리가 바뀜(채팅을 껐다 켬) — 한 번만 다시 찾는다
+        return again === true ? { beat: '', seat: false, rows: [] } : chatRead(true)
+      })
+    })
+  }
+  var CHAT_API = { on: function () { return meta().then(function (m) { return m.hasChat }) }, read: function () { return chatRead().catch(function (e) { if (e && e.status === 400) { chatCol = 0; metaP = null } throw e }) }, // 400 = 탭이 없어짐(채팅을 끔) — 탭 목록을 다시 읽는다
+    put: function (items, byHand) { return seatPut(items, byHand, CHAT_AT) } }
+
+  window.CB_SOURCE = { talk: { put: function (items, byHand) { return seatPut(items, byHand) } }, chat: CHAT_API, cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, pic: pic, access: access, send: send, me: function () { return auth && auth.me },
     canWrite: function () { return valid(auth) && hasScope(auth.scope, WRITE_SCOPE) }, // (v1.56) 더 묻지 않고 쓸 수 있는가
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
     pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f, id) { return upKey(f) + (id ? '\n#' + WIN + '.' + id : '') }, // (2026-12-19 이어 올리기)
