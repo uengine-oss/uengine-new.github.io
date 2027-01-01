@@ -9,7 +9,7 @@
     const { S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime } = h
     const U = window.CB_UNITS, chip = (k) => U.chip(el, k), nameOf = (q) => U.UNIT[U.of(q)]
     const PIC = 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5'
-    const A = { repo: '', at: null, back: [], q: '', only: '', more: {}, seq: 0, sig: '', ix: {}, graph: '', pick: '', kept: null }   // graph: 관계도에서 펼쳐 둔 것(주소의 so) · pick: 찾기에서 고른 것 · kept: 그려 둔 관계도(글을 보고 돌아오면 그대로)
+    const A = { repo: '', at: null, back: [], q: '', only: '', more: {}, seq: 0, sig: '', ix: {}, graph: '', pick: '', kept: null, site: '' }   // graph: 관계도에서 펼쳐 둔 것(주소의 so) · pick: 찾기에서 고른 것 · kept: 그려 둔 관계도(글을 보고 돌아오면 그대로) · site: (v1.61) 겹쳐 볼 사이트 번호(주소의 st)
     const n0 = (n) => Number(n || 0).toLocaleString('ko-KR')
     const base = (p) => p.slice(p.lastIndexOf('/') + 1), dir = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '')
     const LV = { fact: ['적힌 근거', '코드나 테스트에 번호나 함수 이름이 그대로 적혀 있어요'], ai: ['AI 추정', '적힌 근거가 없어 AI가 코드를 읽고 골랐어요. 틀릴 수 있으니 코드를 열어 확인해 주세요.'], change: ['change만 같음', '같은 change에서 함께 고친 코드예요. 어느 것이 구현한 코드인지는 몰라요.'], none: ['못 찾음', '이어진 코드를 찾지 못했어요. 구현하지 않았다는 뜻은 아니에요.'] }
@@ -31,7 +31,7 @@
       if (y) ensureDom()
       if ($('spTab-specs')) $('spTab-specs').hidden = !y
       if (!y) return
-      if (!repos().includes(A.repo)) { const u = fromUrl(); A.repo = repos().includes(u.repo) ? u.repo : repos()[0]; A.at = u.repo === A.repo ? u.at : first(); A.graph = u.repo === A.repo && isMap() ? graphUrl() : '' }
+      if (!repos().includes(A.repo)) { const u = fromUrl(); A.repo = repos().includes(u.repo) ? u.repo : repos()[0]; A.at = u.repo === A.repo ? u.at : first(); A.graph = u.repo === A.repo && isMap() ? graphUrl() : ''; A.site = u.repo === A.repo ? siteUrl() : '' }
       const sig = JSON.stringify(repos().map((r) => { const x = row(r); return [r, x.atText, x.state, x.sum, x.ready] }))
       if (sig !== A.sig) { A.sig = sig; A.ix = {}; if (S.space === 'specs') render() }
     }
@@ -45,12 +45,13 @@
       return { repo: '', at: null }
     }
     const graphUrl = () => { try { return new URLSearchParams(location.search).get('so') || '' } catch (e) { return '' } }
+    const siteUrl = () => { try { const t = new URLSearchParams(location.search).get('st') || ''; return /^ST-\d{4,6}$/.test(t) ? t : '' } catch (e) { return '' } }
     const isOld = () => { try { const q = new URLSearchParams(location.search); return q.get('space') === 'atlas' && (q.get('ad') === 'specs' || /^e:/.test(q.get('an') || '')) } catch (e) { return false } }
     function toUrl() {
       try {
         const u = new URL(location.href), here = S.space === 'specs', put = (k, v) => (v ? u.searchParams.set(k, v) : u.searchParams.delete(k))
         if (!onMap()) { steps(0); tell({ repo: A.repo, node: null }) }
-        put('sr', here && A.repo); put('sn', here && (A.at ? A.at.t + ':' + A.at.id : 'l:')); put('so', here && isMap() && A.graph)
+        put('sr', here && A.repo); put('sn', here && (A.at ? A.at.t + ':' + A.at.id : 'l:')); put('so', here && isMap() && A.graph); put('st', here && A.site)
         history.replaceState(null, '', u.pathname + u.search + u.hash)
       } catch (e) { /* 없음 */ }
     }
@@ -119,7 +120,7 @@
     }
 
     /* ── 움직이기 ── */
-    const here = () => ({ repo: A.repo, at: A.at, only: A.only, graph: A.graph, y: window.scrollY })
+    const here = () => ({ repo: A.repo, at: A.at, only: A.only, graph: A.graph, site: A.site, y: window.scrollY })
     /* 관계도가 전체 화면이면 먼저 돌아온 뒤에 넘어간다 */
     function out(fn) {
       const p = window.CB_SPECGRAPH && window.CB_SPECGRAPH.leave(), g = A.kept && A.kept.g
@@ -131,7 +132,7 @@
     function goTo(at, repo) {
       A.back.push(here())
       if (A.back.length > 60) A.back.shift()
-      Object.assign(A, { at, repo: repo || A.repo, q: '', more: {}, only: '', graph: '' })
+      Object.assign(A, { at, repo: repo || A.repo, site: repo && repo !== A.repo ? '' : A.site, q: '', more: {}, only: '', graph: '' })
       if (at && at.t === 'm' && !at.id && A.kept && A.kept.key === A.repo + '\n') A.graph = A.kept.text          // 저장소 관계도로 돌아오면 펼쳐 둔 그대로
       render({ focus: true })
     }
@@ -157,7 +158,7 @@
     const to = (at) => (A.q && isMap() ? pick(at) : go(at))
     function back() { const b = A.back.pop(); if (!b) return; if (b.ret) { b.ret(); return } Object.assign(A, { more: {}, q: '' }, b); render({ y: b.y }) }
     function ret() { const b = here(), stack = A.back.slice(); return () => { Object.assign(A, b, { back: stack }); h.show('specs'); render({ y: b.y }) } }   // 다른 칸에서 「뒤로」로 돌아올 자리
-    function open(repo, at, from) { Object.assign(A, { repo: repos().includes(repo) ? repo : A.repo, at, q: '', only: '', more: {}, graph: '', pick: '', back: from ? [{ ret: from }] : [] }); h.show('specs'); render({ focus: true }) }
+    function open(repo, at, from) { Object.assign(A, { repo: repos().includes(repo) ? repo : A.repo, site: '', at, q: '', only: '', more: {}, graph: '', pick: '', back: from ? [{ ret: from }] : [] }); h.show('specs'); render({ focus: true }) }
 
     /* ── 틀 ── */
     function ensureDom() {
@@ -180,7 +181,7 @@
       if (!$('specsView') || !on()) return
       const rs = clear($('sxRepos'))
       repos().forEach((r) => rs.appendChild(el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String(r === A.repo), 'data-sx-repo': r,
-        onclick: () => { const at = isMap() ? MAP() : null; if (r === A.repo && !(A.at && A.at.id) && !A.q) return; Object.assign(A, { repo: r, at, graph: '', pick: '', back: [], q: '', only: '', more: {} }); render() } }, r)))
+        onclick: () => { const at = isMap() ? MAP() : null; if (r === A.repo && !(A.at && A.at.id) && !A.q) return; Object.assign(A, { repo: r, at, site: '', graph: '', pick: '', back: [], q: '', only: '', more: {} }); render() } }, r)))
       status()
       $('sxQ').value = A.q
       document.querySelectorAll('#sxMode button').forEach((b) => { const y = b.dataset.sxMode === (isMap() ? 'map' : 'list'); b.setAttribute('aria-checked', String(y)) })
@@ -196,7 +197,7 @@
       if (!r.ready) { clear(box).appendChild(note('자료를 시트에 싣는 중이에요 — 잠시 뒤 다시 보세요.')); return }
       const slow = setTimeout(() => { if (my === A.seq) clear(box).appendChild(el('p', { class: 'at-wait', role: 'status', text: '스펙을 읽는 중…' })) }, 150)
       let kids
-      try { const x = await load(); kids = A.q ? search(x) : await view(x) } catch (e) {
+      try { const x = await load(); SV = await over(x); if (SV && my === A.seq && A.site !== SV.site) { A.site = SV.site; toUrl() } kids = [SV && SV.bar(), A.q ? search(x) : await view(x)] } catch (e) {
         kids = [note('자료를 읽지 못했어요 — ' + ((e && e.message) || e), true), el('button', { type: 'button', class: 'btn sm', onclick: () => { A.ix = {}; atlas().forget(); body() } }, '다시 읽기')]
       }
       clearTimeout(slow)
@@ -205,7 +206,13 @@
       if (A.after) { const f = A.after; A.after = null; f() } else if (window.CB_SPECGRAPH) window.CB_SPECGRAPH.leave()          // 관계도가 없는 화면이 됐으면 전체 화면도 끝낸다
       if (opt.focus) { const t = box.querySelector('[data-sx-head]'); if (t) { t.focus({ preventScroll: true }); const top = $('sxStatus').getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > top) window.scrollTo(0, top) } }
       if (opt.y != null) window.scrollTo(0, opt.y)
+      if (opt.site && $('svSite')) $('svSite').focus({ preventScroll: true })
     }
+    /* (v1.61 site-spec-overrides) 사이트마다 다르게 쓰는 기능 — 표준 지도 위에 겹칠 것을 sitespec.js 에서 받는다. 자료가 없거나 읽지 못하면 제품 지도 그대로 */
+    let SV = null
+    const over = async (x) => (h.overlay ? h.overlay(x, await doc('sites', x.repo).catch(() => null), A.site, {
+      pick: (st) => { A.site = st; toUrl(); body({ y: window.scrollY, site: true }) }, find: (id, seat) => { const to = isMap() ? id : seat; (isMap() ? pick : go)({ t: to[0], id: to.slice(2) }) } }) : null)
+    const svTag = (id) => (SV ? SV.tag(id) : null), svBox = (id) => (SV ? SV.box(id) : null)
     const note = (t, bad) => el('p', { class: 'at-empty' + (bad ? ' bad' : ''), text: t })
     const more = (key, list, n, fn) => {
       const lim = A.more[key] || n, out = list.slice(0, lim).map(fn)
@@ -256,12 +263,12 @@
       o.unit || o.key || o.tag ? el('span', { class: 'sx-g-top' }, [el('span', { class: 'sx-g-k' }, [o.unit ? chip(o.unit) : null, o.key ? el('span', { class: 'sx-id mono', text: o.key }) : null]), typeof o.tag === 'string' ? el('span', { class: 'num', text: o.tag }) : o.tag]) : null,
       el('b', { class: 'sx-g-name', text: o.name }), o.id ? el('span', { class: 'at-i-s mono', text: o.id }) : null, o.about ? el('span', { class: 'sx-g-about', text: o.about }) : null, o.foot]))
     const epicCard = (g, on, data) => card({ unit: g.id === '-' ? '' : 'w', cls: g.id === '-' ? 'loose' : '', tag: '피처 ' + n0(g.specs.length) + '개', name: g.name, about: g.about, on, data: data || { 'data-sx-g': g.id },
-      foot: [el('span', { class: 'sx-g-specs', text: g.specs.slice(0, 3).map((s) => title(s)).join(' · ') + (g.specs.length > 3 ? ' 외 ' + (g.specs.length - 3) + '개' : '') }), counts(g.n)] })
+      foot: [el('span', { class: 'sx-g-specs', text: g.specs.slice(0, 3).map((s) => title(s)).join(' · ') + (g.specs.length > 3 ? ' 외 ' + (g.specs.length - 3) + '개' : '') }), svTag('w:' + g.id), counts(g.n)] })
     const lost = (x) => x.specs.flatMap((s) => s.reqs.filter((q) => q.lv === 'none'))
     const noneBtn = (x, n) => (n.none ? el('button', { type: 'button', class: 'btn sm', 'data-sx-none': n.none, onclick: () => go({ t: 'n', id: '' }) }, '구현한 코드를 찾지 못한 것 ' + n0(n.none) + '개 보기') : null)
     const kindLine = (k, more) => el('p', { class: 'ut-line' }, [chip(k), more])
     const title = (s) => { const t = (s.t || '').replace(/ Specification$/, ''); return t && t !== s.id ? t : s.id }
-    const specItem = (s) => card({ unit: 'e', cls: 'sx-spec', tag: s.at ? rel(parseTime(s.at)) : '', name: title(s), id: title(s) !== s.id ? s.id : '', about: s.d, foot: counts(s.n), on: () => to({ t: 'e', id: s.p }), data: { 'data-sx-go': 'e:' + s.p } })
+    const specItem = (s) => card({ unit: 'e', cls: 'sx-spec', tag: s.at ? rel(parseTime(s.at)) : '', name: title(s), id: title(s) !== s.id ? s.id : '', about: s.d, foot: [svTag('e:' + s.p), counts(s.n)], on: () => to({ t: 'e', id: s.p }), data: { 'data-sx-go': 'e:' + s.p } })
     function groupView(x, g) {
       return [trail(x, g), el('div', { class: 'sx-top' }, [g.id === '-' ? null : kindLine('w'), h3(g.name), g.about ? el('p', { text: g.about }) : null, counts(g.n, true),
         g.by === 'person' ? el('p', { class: 'faint small', text: '사람이 정한 에픽이라 AI가 바꾸지 않아요.' }) : null,
@@ -270,7 +277,7 @@
     }
     async function sameWork(repo, name) { const y = await load(repo).catch(() => null), g = y && y.groups.find((z) => z.name === name); go(g ? { t: 'g', id: g.id } : null, repo) }
     const reqItem = (q, withSpec) => card({ unit: U.of(q), cls: 'sx-req', key: q.key !== q.name ? q.key : '', tag: lvPill(q.lv), name: q.name, on: () => to({ t: 'q', id: reqId(q) }), data: { 'data-sx-go': 'q:' + reqId(q) },
-      foot: [withSpec ? el('span', { class: 'sx-in' }, [chip('e'), title(q.s)]) : null, el('span', { class: 'sx-g-specs', text: [q.scns.length ? 'Acceptance Criteria ' + q.scns.length + '개' : '', codeSum(q), q.tests ? '테스트 ' + q.tests + '개' : q.ait.length ? 'AI가 고른 테스트 ' + q.ait.length + '개' : ''].filter(Boolean).join(' · ') })] })
+      foot: [svTag('q:' + reqId(q)), withSpec ? el('span', { class: 'sx-in' }, [chip('e'), title(q.s)]) : null, el('span', { class: 'sx-g-specs', text: [q.scns.length ? 'Acceptance Criteria ' + q.scns.length + '개' : '', codeSum(q), q.tests ? '테스트 ' + q.tests + '개' : q.ait.length ? 'AI가 고른 테스트 ' + q.ait.length + '개' : ''].filter(Boolean).join(' · ') })] })
     const codeSum = (q) => { const n = new Set(q.links.filter((l) => !isTest(q, l)).map((l) => l[3])).size; return n ? '코드 ' + n + '곳' : q.ai.length ? 'AI가 고른 코드 ' + q.ai.length + '곳' : '' }
     let CODE = null   // 지금 그리는 저장소의 코드 목록
     const isTest = (q, l) => !!(CODE && CODE[l[3]] && CODE[l[3]][4])
@@ -295,7 +302,7 @@
           el('div', { 'data-sx-reqs': list.length }, U.split(list).map(([k, l]) => el('section', { class: 'sx-sec', 'data-sx-unit': k }, [el('h4', null, [U.UNIT[k] + ' ', el('b', { class: 'num', text: n0(l.length) + '개' })]), el('ul', { class: 'sx-groups' }, more('r' + k + s.p, l, 40, (q) => reqItem(q)))])))])
       }
       return [trail(x, g, s), el('div', { class: 'sx-top' }, [kindLine('e'), el('div', { class: 'at-head' }, [h3(title(s)), ghBtn(x, s.p)]), title(s) !== s.id ? el('p', { class: 'faint small mono', text: s.id }) : null, s.d ? el('p', { text: s.d }) : null, counts(s.n, true),
-        el('p', { class: 'faint small', text: s.k + (s.at ? ' · 마지막으로 바뀜 ' + fmtFull(parseTime(s.at)) : '') })]),
+        el('p', { class: 'faint small', text: s.k + (s.at ? ' · 마지막으로 바뀜 ' + fmtFull(parseTime(s.at)) : '') }), svBox('e:' + s.p)]),
       specTabs(s, whole || !s.reqs.length ? 'b' : 'e'),
       el('div', { class: 'at-spec sx-two' }, [main, el('aside', null, [rulesOf(x, s), changesOf(x, s), tables.length ? side('tables', '사용하는 테이블', tables.map((t) => el('li', null, el('button', { type: 'button', class: 'at-link', 'data-sx-table': t, onclick: () => h.toAtlas(x.repo, 'erd', { t: 't', id: t }, ret()) }, t.replace(/^public\./, '')))), '', '스펙 글에 이름이 적힌 테이블이에요. 이 테이블을 읽는지 쓰는지는 알 수 없어요.') : null,
         files.length ? side('files', '이어진 코드 파일', files.map((l) => el('li', null, el('button', { type: 'button', class: 'at-link mono', onclick: () => h.toAtlas(x.repo, 'map', { t: 'f', id: core.files[l[1]][0] }, ret()) }, core.files[l[1]][0])))) : null])])]
@@ -325,15 +332,15 @@
     }
     const listBtn = (t) => el('button', { type: 'button', class: 'btn sm', 'data-sx-tolist': '1', onclick: () => mode('list', true) }, t || '목록으로 보기')          // 막혔을 때 비켜 가는 단추 — 고른 보기로 남기지 않는다
     function graphView(x, s) {
-      const key = x.repo + '\n' + (s ? s.p : ''), K = A.kept, same = K && K.key === key && K.text === A.graph, pick = A.pick
+      const key = x.repo + '\n' + (s ? s.p : ''), K = A.kept, same = K && K.key === key && K.text === A.graph, pick = A.pick, sv = SV ? SV.key : ''
       A.pick = ''
-      const keep = same && K.x === x && K.g ? K : (A.kept = { key, x, text: A.graph, look: same ? K.look : null, g: null, box: el('div', { 'data-sx-graph': s ? s.id : '' }, el('p', { class: 'at-wait', role: 'status', text: '관계도를 준비하는 중…' })) })
+      const keep = same && K.x === x && K.sv === sv && K.g ? K : (A.kept = { key, x, sv, text: A.graph, look: same ? K.look : null, g: null, box: el('div', { 'data-sx-graph': s ? s.id : '' }, el('p', { class: 'at-wait', role: 'status', text: '관계도를 준비하는 중…' })) })
       const box = keep.box
       const draw = () => graphLib().then(async (lib) => {
         if (!box.isConnected) return
-        const g = lib({ el, clear, add, svgIcon }).mount(box, { x, spec: s ? s.p : '', state: A.graph, look: keep.look, title, doc: (n) => doc(n, x.repo), go, about: (id) => about(x, id), toList: () => mode('list', true),
+        const g = lib({ el, clear, add, svgIcon }).mount(box, { x, site: SV, spec: s ? s.p : '', state: A.graph, look: keep.look, title, doc: (n) => doc(n, x.repo), go, about: (id) => about(x, id), toList: () => mode('list', true),
           toAtlas: (d, at) => out(() => h.toAtlas(x.repo, d, at, ret())), layer, frame: h.frame, gh: (p, l) => gh(x, p, l), media: h.media, card: (n) => cardOf(x, n), inline: { table: (t, on2) => atlas().inline.table(x.repo, t, on2), code: (p, n, l) => atlas().inline.code(x.repo, p, n, l, gh(x, p, l)), notes: () => atlas().inline.notes(x.repo), draw: atlas().inline.draw, lib: drawLib, sha: (doc) => (atlas().row(doc, x.repo) || {}).commit || '' }, steps: (n) => { if (A.kept === keep && onMap()) steps(n) },
-          onPick: (k) => { if (A.kept === keep && onMap()) tell({ repo: x.repo, ...k }) }, onState: (t) => { keep.text = t; if (A.kept === keep && isMap()) { A.graph = t; toUrl() } } })
+          onPick: (k) => { if (A.kept === keep && onMap()) tell({ repo: x.repo, ...(SV ? SV.told(k) : k) }) }, onState: (t) => { keep.text = t; if (A.kept === keep && isMap()) { A.graph = t; toUrl() } } })
         await g.ready; keep.g = g
         if (pick) await g.find(pick)
       }).catch((e) => { keep.g = null; add(clear(box), [note('관계도를 열지 못했어요(' + e.message + '). 「다시 열기」를 눌러 주세요. 「목록으로 보기」로 바꿀 수도 있어요.', true), el('span', { class: 'sx-tags' }, [el('button', { type: 'button', class: 'btn sm', 'data-sx-graph-retry': '1', onclick: draw }, '다시 열기'), listBtn()])]) })
@@ -426,7 +433,7 @@
       const i = s.reqs.indexOf(q), step = (d, t) => (s.reqs[i + d] ? el('button', { type: 'button', class: 'btn sm', 'data-sx-step': d, onclick: () => { A.at = { t: 'q', id: reqId(s.reqs[i + d]) }; A.more = {}; render({ focus: true }) } }, t) : null)
       return [trail(x, g, s, q), el('div', { class: 'at-spec sx-two' }, [
         el('div', null, [el('article', { class: 'at-now sx-doc' }, [
-          kindLine(un, [q.key !== q.name ? el('b', { class: 'sx-id mono', text: q.key }) : null, lvPill(q.lv)]), el('div', { class: 'at-head' }, [h3(q.name), ghBtn(x, s.p, q.line)]),
+          kindLine(un, [q.key !== q.name ? el('b', { class: 'sx-id mono', text: q.key }) : null, lvPill(q.lv)]), el('div', { class: 'at-head' }, [h3(q.name), ghBtn(x, s.p, q.line)]), svBox('q:' + reqId(q)),
           x.late ? el('p', { class: 'at-none', 'data-sx-late': '1', text: '이음이 앞선 커밋의 것이라 이 ' + what + '의 글을 여기서 보여 줄 수 없어요. 「GitHub에서 보기」로 그때의 글을 보세요.' }) : null,
           md(local ? q.line - 1 : q.line, firstScn)]),
         q.scns.length ? el('section', { class: 'sx-sec', 'data-sx-crit': q.scns.length }, [el('h4', { class: 'sx-in' }, [chip('s'), el('b', { class: 'num', text: n0(q.scns.length) + '개' })]), el('ol', { class: 'sx-scns' }, q.scns.map(([t], j) => { const ts = perScn(j); return el('li', { class: 'sx-scn', 'data-sx-scn': j }, [story ? el('b', { class: 'num', text: (j + 1) + '.' }) : el('b', { text: t }), crit(j),

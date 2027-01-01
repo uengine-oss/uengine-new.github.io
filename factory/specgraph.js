@@ -11,7 +11,7 @@
 (function () {
   'use strict'
   /* 종류: 이름, 폭 넓은 때 한 갈래에 보이는 차례 */
-  const U = window.CB_UNITS, KIND = { ...U.UNIT, r: '바뀐 범위', n: '못 찾음', x: '그림' }
+  const U = window.CB_UNITS, KIND = { ...U.UNIT, r: '바뀐 범위', n: '못 찾음', x: '그림', o: '사이트에서 더함' }
   const DRAW = { ds: '데이터 구조', ar: '아키텍처' }
   const SHOW = ['w', 'e', 'q', 'ec', 'fr', 'c', 't', 'v', 'k', 'm', 'i'].map((k) => [k, k === 'c' ? '코드' : U.UNIT[k]])
   const TABLE = '코드나 스펙 글에 이름이 적힌 테이블이에요. 이 테이블을 읽는지 쓰는지는 알 수 없어요.'
@@ -30,7 +30,7 @@
   const cut = (id) => { const i = id.indexOf('#'); return i < 0 ? [id.slice(2), ''] : [id.slice(2, i), id.slice(i + 1)] }
 
   /* 갈래의 번호 「상자|갈래」 → { of: 상자, g: 갈래 } */
-  const asGroup = (id) => { const m = /^([\s\S]+)\|(w|e|q|ec|fr|c|t|v|h|b|k|m|i|ds|ar)$/.exec(id || ''); return m ? { of: m[1], g: m[2] } : null }
+  const asGroup = (id) => { const m = /^([\s\S]+)\|(w|e|q|ec|fr|c|t|v|h|b|k|m|i|ds|ar|o)$/.exec(id || ''); return m ? { of: m[1], g: m[2] } : null }
 
   /* ───────── 이웃 — 무엇이 무엇과 왜 이어지나 ─────────
      near(id) → [{ g, t, items: [{ id, lv, why: [글] }] }]. 필요한 자료만 그때 읽는다 */
@@ -290,7 +290,7 @@
     const SVG = 'http://www.w3.org/2000/svg'
     const svg = (t, a) => { const n = document.createElementNS(SVG, t); Object.entries(a).forEach(([k, v]) => n.setAttribute(k, v)); return n }
 
-    /* o: { x, doc, spec: 처음 스펙 경로(비면 저장소에서 시작), state: 주소의 상태, look: 보던 자리, title(s), go(at), toAtlas(kind, at), gh(p, l), about(id): 고른 것의 요약, toList(), onState(글), onPick(고른 것과 길), steps(수): 들어간 만큼 뒤로 가기로 나오게, media · inline · card: 곁에서 바로 볼 것, layer(켬, 닫기): 뒤로 가기로 닫히게, frame(켬): 끼운 화면의 틀을 넓힘 } */
+    /* o: { x, doc, spec: 처음 스펙 경로(비면 저장소에서 시작), state: 주소의 상태, look: 보던 자리, title(s), go(at), toAtlas(kind, at), gh(p, l), about(id): 고른 것의 요약, toList(), onState(글), onPick(고른 것과 길), steps(수): 들어간 만큼 뒤로 가기로 나오게, media · inline · card: 곁에서 바로 볼 것, layer(켬, 닫기): 뒤로 가기로 닫히게, frame(켬): 끼운 화면의 틀을 넓힘, site: (v1.61) 표준 위에 겹친 사이트의 것 { near(id): 더한 갈래, label(id), mark(id): 상자의 표시, box(id): 곁의 설명 } — sitespec.js } */
     function mount(box, o) {
       const x = o.x, M = model(x, o.doc)
       const narrow = () => box.clientWidth < 620
@@ -323,6 +323,7 @@
         if (k === 'n') return id.startsWith('n:#cards') ? { t: '카드를 볼 수 없음', s: '' } : n.includes('#') || !p ? { t: p ? '찾지 못함' : '결과 없음', s: '' } : { t: '테스트를 찾지 못한 ' + U.says(x.by[p].reqs.filter((q) => !q.tests && !q.ait.length)), s: '' }
         if (k === 'r') return { t: M.scope ? M.scope.name : p, s: '' }
         if (k === 't') return { t: p.replace(/^public\./, ''), s: '' }
+        if (k === 'o' && o.site) return o.site.label(id)
         return { t: n || base(p), s: n ? p : dir(p), mono: k !== 'v' || !n }
       }
       const unitOf = (N) => { if (N.k === 'z' || N.k === 'x') return ''; const q = N.k === 'q' && M.reqOf(N.id); return q ? U.of(q) : N.k === 'w' && N.id === 'w:-' ? '' : N.k }          // 단위 칩 — 「에픽 없음」은 에픽이 아니라 칩이 없다
@@ -380,7 +381,7 @@
         if (to < all.length) put.push(Object.assign(mk(N.id + '|+', N.id, S, D, { k: '+', rest: all.length - to }), { h: MH }))
         return put
       }
-      const RIGHT = ['m', 'i', 'q', 'ec', 'fr', 'v', 'b', 'k']
+      const RIGHT = ['o', 'm', 'i', 'q', 'ec', 'fr', 'v', 'b', 'k']
       const own = (id) => Object.values(G.n).filter((N) => N.up === id)
       function drop(id) {      // 아래에 딸린 것을 모두 거둔다
         const gone = [], was = new Set([id])
@@ -395,7 +396,7 @@
           mk(c.to, N.id, N.side || 1, N.d + 1, { k: c.to[0], lv: c.lv, why: c.why, short: c.short })
         })
       }
-      async function branches(id, how) { const gs = (await M[how || 'near'](id)).map((g) => ({ ...g, items: g.items.filter((it) => it.id !== id) })).filter((g) => g.items.length); gs.forEach((g) => { heads[id + '|' + g.g] = g.t }); return gs }
+      async function branches(id, how) { const gs = (o.site ? o.site.near(id) : []).concat(await M[how || 'near'](id)).map((g) => ({ ...g, items: g.items.filter((it) => it.id !== id) })).filter((g) => g.items.length); gs.forEach((g) => { heads[id + '|' + g.g] = g.t }); return gs }
       /* 들어간 것의 아래만 — 위로 가는 이음(속한 에픽 · 속한 피처)과 바로 앞에 있던 것은 길에 있으므로 뺀다 */
       const under = (id, gs) => { const from = trail.filter((y) => !asGroup(y.id)).map((y) => y.id).pop(); return gs.map((g) => ({ ...g, items: g.items.filter((it) => it.id !== from && !(it.lv === 'own' && ((id[0] === 'e' && it.id[0] === 'w') || (id[0] === 'q' && it.id[0] === 'e')))) })).filter((g) => g.items.length) }
       /* 에픽의 그림 갈래 — 피처는 이름표 없이 바로 딸리고, 그림 둘만 이름표로 둔다 */
@@ -547,12 +548,13 @@
       const unfold = async (id) => { const e = 'e:' + cut(id)[0]; await open(e); await reach(e + '|' + branchOf(id), id) }          // 피처 아래의 유저 스토리 · 예외 상황 · 기능 요구사항 하나까지
       /* 찾은 것을 그림에서 보인다 — 거기까지의 에픽 · 피처 · 유저 스토리를 차례로 펼치고 고른다. 되돌리기는 한 번에 */
       async function find(id) {
-        const before = snap(), inner = trail.length && !G.n[id]
+        const before = snap(), inner = trail.length && !G.n[id], seat = id[0] === 'o' && o.site ? o.site.seat(id) : ''          // 사이트에서 더한 기능은 그 피처를 펼쳐 찾는다
         if (inner) await out(0)          // 안에 들어가 있었으면 바깥 그림에서 찾는다. 되돌리면 들어가 있던 그림으로
         const n = hist.length
         ;['w', 'e', branchOf(id), 'own'].forEach((k) => hide.delete(k))
         if (id[0] !== 'w' && !G.n[id]) {
-          await reachTo(id)
+          await reachTo(seat || id)
+          if (seat) { await open(seat); await reach(seat + '|o', id) }
         } else if (id[0] === 'w') await open(id)
         if (hist.length > n || inner) hist.splice(n, hist.length, before)
         if (!G.n[id]) { paint(); return false }
@@ -575,7 +577,7 @@
         const at = out.lastIndexOf(G.root), had = new Set(trail.map((y) => y.id))
         return out.slice(at + 1).filter((y) => !had.has(y))
       }
-      const known = (id) => { const g = asGroup(id), k = (id || '')[0], p = cut(id || '')[0]; return g ? known(g.of) : k === 'e' ? !!x.by[p] : k === 'w' ? !!work(id) : k === 'q' ? !!M.reqOf(id) : 'kmi'.includes(k) ? M.cardOk(p) : 'pcftv'.includes(k) && !!p }
+      const known = (id) => { const g = asGroup(id), k = (id || '')[0], p = cut(id || '')[0]; return g ? known(g.of) : k === 'e' ? !!x.by[p] : k === 'w' ? !!work(id) : k === 'q' ? !!M.reqOf(id) : k === 'o' ? !!(o.site && o.site.seat(id)) : 'kmi'.includes(k) ? M.cardOk(p) : 'pcftv'.includes(k) && !!p }
       /* 카드 · 영상 · 캡처는 자료를 읽어야 있는지 안다 — 수집기가 뺀 것은 이름을 적은 주소로도 열리지 않는다 */
       const has = async (id) => { const g = asGroup(id), of = g ? g.of : id; if (G && G.n[of]) return known(id); if ('kmi'.includes(of[0])) await M.cardsOf().catch(() => null); return known(id) && M.lives(of) }
       async function enter(id, quiet) {
@@ -726,15 +728,16 @@
         return ['far', '']
       }
       const size = (N) => { if (N.k === 'k') { const l = M.media(N.id.slice(2)), n = (k) => l.filter((y) => y.k === k).length; return [n('m') ? '영상 ' + n('m') : '', n('i') ? '캡처 ' + n('i') : ''].filter(Boolean).join(' · ') } if (N.k === 'w') { const g = work(N.id); return g ? '피처 ' + n0(g.specs.length) + '개' : '' } if (N.k === 'e' && N.d && N.d <= G.lead) { const s = x.by[N.id.slice(2)]; const [k, l] = (s && U.split(s.reqs)[0]) || []; return k ? U.UNIT[k] + ' ' + n0(l.length) + '개' : '' } return '' }
+      const siteMark = (N) => (o.site && !N.g && N.k !== '+' ? o.site.mark(N.id) : null)          // (v1.61) { t: 상자의 글, say: 읽어 주는 글, cls }
       const testMark = (N) => { const q = N.k === 'q' && M.reqOf(N.id); return !q ? '' : q.tlv === 'fact' ? '테스트 ' + q.tests + '개' : q.tlv === 'ai' ? '테스트는 AI 추정뿐' : q.tlv === 'change' ? '테스트는 change만 같음' : '테스트 못 찾음' }
       function face(N) {
         if (N.g) return [el('b', { text: N.t }), el('span', { class: 'num', text: countOf(N) }), el('i', { class: 'sg-fold', 'aria-hidden': 'true', text: N.open ? '−' : '+' })]
         if (N.k === 'z') return [el('span', { class: 'sg-n-t', text: label(N.id).t })]
         if (N.k === '+') return [el('span', { text: '더 보기 · 나머지 ' + n0(N.rest) + '개' })]
-        const L = label(N.id), m = markOf(N), under = N.d ? N.short || '' : L.s, tm = testMark(N) || size(N)
+        const L = label(N.id), m = markOf(N), v = siteMark(N), under = N.d ? N.short || '' : L.s, tm = testMark(N) || size(N)
         const y = (N.k === 'm' || N.k === 'i') && M.mediaOf(N.id)
         /* 상자의 윗줄 — 단위 · 근거 · 바뀐 범위 · 수. 표시를 더할 때는 이 차례에 하나를 넣는다 */
-        const marks = [unitOf(N) ? el('span', { class: 'sg-k ut ut-' + unitOf(N), 'data-ut': unitOf(N), text: kindName(unitOf(N)) }) : null, N.lv in LV && N.lv !== 'fact' ? el('span', { class: 'sg-lv ' + N.lv, text: LV[N.lv] }) : null, m && m[1] ? el('span', { class: 'sg-m', text: m[1] }) : null, tm ? el('span', { class: 'sg-tm' + (/못 찾음/.test(tm) ? ' none' : ''), text: tm }) : null]
+        const marks = [unitOf(N) ? el('span', { class: 'sg-k ut ut-' + unitOf(N), 'data-ut': unitOf(N), text: kindName(unitOf(N)) }) : null, N.lv in LV && N.lv !== 'fact' ? el('span', { class: 'sg-lv ' + N.lv, text: LV[N.lv] }) : null, m && m[1] ? el('span', { class: 'sg-m', text: m[1] }) : null, v ? el('span', { class: 'sg-sv ' + v.cls, 'data-sv': v.t, text: v.t }) : null, tm ? el('span', { class: 'sg-tm' + (/못 찾음/.test(tm) ? ' none' : ''), text: tm }) : null]
         return [y && o.media ? el('span', { class: 'sg-n-pic' + (N.k === 'm' ? ' v' : '') }, thumb(y)) : null, el('span', { class: 'sg-n-k' }, marks),
           el('span', { class: 'sg-n-t' + (L.mono ? ' mono' : '') }, [L.key ? el('b', { class: 'mono', text: L.key + ' ' }) : null, L.t]), under ? el('span', { class: 'sg-n-w', text: under }) : null, N.end || !N.d ? null : el('i', { class: 'sg-fold', 'aria-hidden': 'true', text: N.open ? '−' : '+' })]
       }
@@ -743,7 +746,7 @@
         if (N.k === '+') return '더 보기, 나머지 ' + n0(N.rest) + '개'
         if (N.k === 'x') { const n = drawn.get(N.id), p = n && n.n.querySelector('[data-sd-boxes]'); return label(N.id).s + '의 ' + label(N.id).t + ' 그림, ' + (p ? '상자 ' + p.dataset.sdBoxes + '개. Enter나 Tab 키를 누르면 그림 안의 상자로 이동해요.' : '찾은 것 없음') }
         const L = label(N.id), m = markOf(N)
-        return [(unitOf(N) ? kindName(unitOf(N)) + ' ' : '') + (L.key ? L.key + ' ' : '') + L.t, N.d ? N.short : '가운데', N.lv in LV ? LV[N.lv] : N.lv === 'none' ? '찾지 못함' : '', m && m[1], testMark(N), size(N)].filter(Boolean).join(', ')
+        return [(unitOf(N) ? kindName(unitOf(N)) + ' ' : '') + (L.key ? L.key + ' ' : '') + L.t, N.d ? N.short : '가운데', N.lv in LV ? LV[N.lv] : N.lv === 'none' ? '찾지 못함' : '', m && m[1], (siteMark(N) || {}).say, testMark(N), size(N)].filter(Boolean).join(', ')
       }
       const order = () => { const out = [], walk = (id) => own(id).sort((a, b) => a.y - b.y).forEach((N) => { if (!hidden(N)) { out.push(N); walk(N.id) } }); out.push(G.n[G.root]); const top = own(G.root).sort((a, b) => b.side - a.side || a.y - b.y); top.forEach((N) => { if (!hidden(N)) { out.push(N); walk(N.id) } }); return out }
       function paint(fresh = [], pin) {
@@ -757,8 +760,8 @@
             n.addEventListener('click', (e) => { const M2 = G.n[N.id]; if (!M2) return; if (M2.k === 'x') { if (M2.v.at) { M2.v.at = null; refresh(M2) } select(N.id); saveState(); return } const fold = e.target.closest('.sg-fold'), was = G.sel === N.id; if (!M2.end && (M2.k === '+' || fold || !M2.open || was)) { select(N.id); act(N.id).then(done) } else { select(N.id); saveState() } })
             els.set(N.id, n); $world.appendChild(n)
           }
-          const m = markOf(N), can = !N.end && N.k !== '+' && N.d > 0
-          n.className = 'sg-n k-' + (N.g ? 'g' : N.k === '+' ? 'more' : N.k) + ' ' + (N.lv || 'own') + (N.d ? '' : ' root' + (trail.length ? ' in' : '')) + (N.d && !N.g && N.k !== '+' && !N.short ? ' tall' : '') + (m ? ' m-' + m[0] : '') + (G.sel === N.id ? ' on' : '') + (fresh.includes(N.id) ? ' new' : '')
+          const m = markOf(N), v = siteMark(N), can = !N.end && N.k !== '+' && N.d > 0
+          n.className = 'sg-n k-' + (N.g ? 'g' : N.k === '+' ? 'more' : N.k) + ' ' + (N.lv || 'own') + (N.d ? '' : ' root' + (trail.length ? ' in' : '')) + (N.d && !N.g && N.k !== '+' && !N.short ? ' tall' : '') + (m ? ' m-' + m[0] : '') + (v ? ' v-' + v.cls : '') + (G.sel === N.id ? ' on' : '') + (fresh.includes(N.id) ? ' new' : '')
           n.style.cssText = `left:${N.x}px;top:${N.y}px;width:${N.w}px;height:${N.h}px`
           n.tabIndex = G.sel === N.id ? 0 : -1
           n.setAttribute('aria-level', N.d + 1); n.setAttribute('aria-selected', String(G.sel === N.id)); n.setAttribute('aria-label', said(N))
@@ -852,6 +855,7 @@
           if (N.k === 't' && o.inline) kids.push(later('table', N.id, () => o.inline.table(p, (t) => pickIn('t:' + t))))
           if ('cfv'.includes(N.k) && p && o.inline) kids.push(later('code', N.id, () => o.inline.code(p, n, (N.seen && N.seen.line) || (x.code.find((c) => c[0] === p && c[1] === n) || [])[2] || 0)))
           if ('pwe'.includes(N.k) && o.about) kids.push(el('div', { class: 'sg-about', 'data-sg-about': N.k }, o.about(N.id)))
+          if (o.site) kids.push(o.site.box(N.id))
           if (N.k === 'q') { const q = M.reqOf(N.id); if (q.scns.length) kids.push(el('p', { class: 'ut-line small', 'data-sg-crit': q.scns.length }, [unitChip('s'), n0(q.scns.length) + '개'])); kids.push(el('p', { class: 'small', 'data-sg-cover': q.tlv, text: q.tlv === 'none' ? '이어진 테스트를 찾지 못했어요. 테스트가 없다는 뜻은 아니에요.' : '테스트: ' + testMark(N).replace(/^테스트는? ?/, '') })) }
           if (N.k === 'n') kids.push(el('p', { class: 'small', text: N.why.join(' ') }))
           const others = !N.d && !'kmi'.includes(N.k) && own(N.id).filter((y) => y.g !== 'w' && !(y.g in DRAW)), alone = others && !others.length

@@ -62,11 +62,11 @@
     }
 
     /* ── 자료 읽기 — 같은 갱신 판은 한 번만 ── */
-    const PART = (name) => (name === 'erd' ? 'erd' : /^(spec|trace|groups|rel$|scopes$|cards$)/.test(name) ? 'specs' : 'map')
+    const PART = (name) => (name === 'erd' ? 'erd' : /^(spec|trace|groups|rel$|scopes$|cards$|sites$)/.test(name) ? 'specs' : 'map')
     /* 없을 수 있는 자료 — 출처(시트 · AI CTO · 미리 보기)마다 없음을 알리는 꼴이 달라 여기서 null 로 맞춘다. 읽지 못한 것은 오류 그대로 */
-    const MAYBE = /^(notes|rel|scopes|cards|classes)$/
+    const MAYBE = /^(notes|rel|scopes|cards|classes|sites)$/
     function doc(name, repo = A.repo) {
-      const r = row(PART(name), repo), key = repo + '\n' + name + '\n' + (r ? r.atText + (name === 'notes' || name === 'groups' ? r.sum : '') : '') + (name === 'scopes' || name === 'cards' ? Math.floor(Date.now() / 60000) : '')   // 설명은 자료보다 나중에 채워진다 — 요약의 셈이 바뀌면 다시 읽음. 고른 시험(scopes)과 카드(cards)는 따로 실려서 1분마다 새로 본다
+      const r = row(PART(name), repo), key = repo + '\n' + name + '\n' + (r ? r.atText + (name === 'notes' || name === 'groups' ? r.sum : '') : '') + (name === 'scopes' || name === 'cards' || name === 'sites' ? Math.floor(Date.now() / 60000) : '')   // 설명은 자료보다 나중에 채워진다 — 요약의 셈이 바뀌면 다시 읽음. 고른 시험(scopes)과 카드(cards)는 따로 실려서 1분마다 새로 본다
       if (!A.cache[key]) {
         A.cache[key] = h.src().atlasDoc(repo, name).catch((e) => { if (e && e.code === 'absent' && MAYBE.test(name)) return null; throw e })
         A.cache[key].catch(() => { delete A.cache[key] })

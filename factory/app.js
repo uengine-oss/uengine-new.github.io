@@ -505,6 +505,7 @@
       scout: Array.isArray(snap.scout) ? snap.scout.map(normScout).filter(Boolean) : null, // (v1.14) 조사
       values: Array.isArray(snap.values) ? snap.values.map(VALUES.norm).filter(Boolean) : null, // (v1.32) 비즈니스 가치
       effort: Array.isArray(snap.effort) ? snap.effort.map(EFFORT.norm).filter(Boolean) : null, effortFit: Array.isArray(snap.effortFit) ? snap.effortFit.map(EFFORT.normFit).filter(Boolean) : null, // (v1.43) 예상 시간
+      cases: Array.isArray(snap.cases) ? snap.cases.map(SITES.norm).filter(Boolean) : null, // (v1.61) 현장 사건 — 번호와 단계만
       usage: Array.isArray(snap.usage) ? snap.usage.map(USAGE.norm).filter(Boolean) : null, // (v1.49) 에이전트 사용량
       constitutions: Array.isArray(snap.constitutions) ? snap.constitutions.map(RULES.norm).filter(Boolean) : null, // (v1.35) 컨스티튜션
       atlas: Array.isArray(snap.atlas) ? snap.atlas.map(ATLAS.norm).filter(Boolean) : null, // (v1.29) 아키텍처 현황
@@ -540,6 +541,7 @@
       scout: parseQueue(raw.scout, SCOUT_COLS, normScout), // (v1.14) 조사
       values: parseQueue(raw.values, VALUES.COLS, VALUES.norm), // (v1.32) 비즈니스 가치
       effort: parseQueue(raw.effort, EFFORT.COLS, EFFORT.norm), effortFit: parseQueue(raw.effortFit, EFFORT.FIT_COLS, EFFORT.normFit), // (v1.43) 예상 시간
+      cases: parseQueue(raw.cases, SITES.COLS, SITES.norm), // (v1.61) 현장 사건
       usage: parseQueue(raw.usage, USAGE.COLS, USAGE.norm), // (v1.49) 에이전트 사용량
       constitutions: parseQueue(raw.constitutions, RULES.COLS, RULES.norm), // (v1.35) 컨스티튜션
       atlas: parseQueue(raw.atlas, ATLAS.COLS, ATLAS.norm), // (v1.29) 아키텍처 현황
@@ -604,7 +606,7 @@
     if (S.view === 'stats' && S.readOk && !statsOn()) { S.view = 'board'; applyView() } // (v1.13) 옛 수집기 시트 — 통계 보기 없음
     fillStatsFilters()
     IMPACT.fill() // (v1.38) 통계 탭과 상관없이
-    const list = visible(), reqs = visibleReqs().concat(visibleTasks())
+    const list = visible(), reqs = visibleReqs().concat(visibleTasks(), SITES.visible())
     S.rqSig = reqSig(); S.tkSig = taskSig(); S.holdSig = holdSig()
     $('clearFilter').hidden = !(S.only || S.repo || S.q || S.requester || S.type || S.level || S.period !== 'all')
     renderKpis(list)
@@ -798,7 +800,7 @@
   }
   /* (v1.41) 판단 보류 — 검수 대기에서 「보류」, 구현 중에서 「멈춤」을 누른 것(HOLD_FROM). 단계는 그대로고(수집기 · 시트 · 통계도 그대로) 화면의 열만 다르다.
      다른 단계의 보류는 제 열에 「보류」 표시로 남는다. */
-  function colOf(c) { return HOLD_FROM.includes(c.stage) && !c.rq && !c.tk && isHeld(c) ? HOLD_COL : c.stage }
+  function colOf(c) { return HOLD_FROM.includes(c.stage) && !c.rq && !c.tk && !c.cs && isHeld(c) ? HOLD_COL : c.stage }
   const stoppedImpl = (c) => c.stage === IMPL && colOf(c) === HOLD_COL // 구현 중에 멈춘 것 — Accept 없이 「재생」만
   const holdSig = () => S.changes.filter(isHeld).map((c) => c.key).join(' ')
   const heldAccept = () => contractAtLeast('1.41') // 옛 수집기는 보류 중 Accept 를 거절하고, 반려해도 보류를 풀지 않는다
@@ -847,7 +849,7 @@
   function renderBoard(list) {
     const host = clear($('board'))
     if (!S.readOk) { host.appendChild(el('div', { class: 'state-msg', style: 'grid-column:1/-1', text: '데이터를 아직 읽지 못했습니다.' })); return }
-    if (!list.length) { host.appendChild(emptyMsg('div', S.changes.length + reqItems().length + taskItems().length > 0)); return }
+    if (!list.length) { host.appendChild(emptyMsg('div', S.changes.length + reqItems().length + taskItems().length + SITES.items().length > 0)); return }
     const cols = S.only ? STAGES.filter((x) => S.only.includes(x.name)) : STAGES.slice()
     list.forEach((c) => { const st = stageOf(c.stage); if (st.unknown && !cols.some((x) => x.name === st.name)) cols.push(st) })
     // (v1.5) 열 열 개 — 카드가 있는 열은 넓게, 빈 열은 좁게(너비는 CSS 변수 · 좁은 화면 규칙). 넘치면 보드를 옆으로 민다
@@ -863,6 +865,7 @@
       shown.forEach((c) => {
         if (c.rq) { ul.appendChild(el('li', { class: 'kb-li', 'data-flow-key': c.key }, [rqCard(c, st)])); return } // (v1.40) change 가 되기 전의 새 요청
         if (c.tk) { ul.appendChild(el('li', { class: 'kb-li', 'data-flow-key': c.key }, [tkCard(c, st), tkActs(c), askSlot(c)])); return } // 단순 작업(Q-)
+        if (c.cs) { ul.appendChild(el('li', { class: 'kb-li', 'data-flow-key': c.key }, SITES.card(c, st))); return } // (v1.61) 유지보수 사건(MC-)
         // (v1.9) 종료 카드 아래 홍보 단추 · 결과물이 있으면 카드 위에 대표 하나
         const vt = kcThumb(c, st) || kcProgThumb(c, st) // (v1.26) 결과물이 없으면 진행 사진(가장 최근 올린 한 장)
         ul.appendChild(el('li', { class: 'kb-li' + (vt ? ' has-vt' : ''), 'data-flow-key': c.key }, [vt, kcCard(c, st), HOLD_FROM.includes(c.stage) ? rvRow(c) : null, askSlot(c), ansSlot(c), waitLines(c), c.stage === '종료' ? mkRow(c) : null]))
@@ -1256,7 +1259,7 @@
     const counts = {}
     list.forEach((c) => { const k = colOf(c); counts[k] = (counts[k] || 0) + 1 })
     const nDirty = list.filter((c) => c.dirty > 0).length
-    const nGate = list.filter((c) => !c.rq && !c.tk && awaits(c)).length
+    const nGate = list.filter((c) => !c.rq && !c.tk && !c.cs && awaits(c)).length
     const opts = [['', '전체', list.length, '']]
     if (nGate > 1 || S.lvStage === '@gate') opts.push(['@gate', '승인 기다림', nGate, 'st-gate']) // (v1.5) 요약 카드에서 오는 묶음
     opts.push(...STAGES.filter((s) => counts[s.name] || S.lvStage === s.name).map((s) => [s.name, s.name, counts[s.name] || 0, s.cls]))
@@ -1265,14 +1268,14 @@
     opts.forEach((o) => chips.appendChild(el('button', { type: 'button', class: 'lv-chip ' + o[3], 'aria-pressed': String(S.lvStage === o[0]), 'data-stage': o[0] },
       [o[3] ? el('i', { class: 'dot' }) : null, o[1] + ' ', el('b', { class: 'num', text: String(o[2]) })])))
     chips.scrollLeft = keep
-    const shown = lvSorted(list.filter((c) => !S.lvStage || (S.lvStage === '@dirty' ? c.dirty > 0 : S.lvStage === '@gate' ? !c.rq && !c.tk && awaits(c) : colOf(c) === S.lvStage)))
-    const total = S.changes.length + reqItems().length + taskItems().length
+    const shown = lvSorted(list.filter((c) => !S.lvStage || (S.lvStage === '@dirty' ? c.dirty > 0 : S.lvStage === '@gate' ? !c.rq && !c.tk && !c.cs && awaits(c) : colOf(c) === S.lvStage)))
+    const total = S.changes.length + reqItems().length + taskItems().length + SITES.items().length
     const sortName = (LIST_SORTS.concat([IMPACT.SORT]).find((o) => o[0] === S.lvSort) || LIST_SORTS[0])[1]
     $('lvSum').textContent = S.readOk ? (shown.length === total ? shown.length + '건' : total + '건 중 ' + shown.length + '건') + ' · ' + sortName : ''
     const ul = clear($('lvList'))
     if (!S.readOk) { ul.appendChild(el('li', { class: 'state-msg', text: '데이터를 아직 읽지 못했습니다.' })); return }
     if (!shown.length) { ul.appendChild(emptyMsg('li', total > 0)); return }
-    shown.forEach((c) => ul.appendChild(c.rq ? rqRow(c) : c.tk ? tkListRow(c) : lvCard(c)))
+    shown.forEach((c) => ul.appendChild(c.rq ? rqRow(c) : c.tk ? tkListRow(c) : c.cs ? SITES.row(c, stageOf(c.stage)) : lvCard(c)))
     ul.querySelectorAll('.lv-card.is-open').forEach((n) => reopen(n, kept[n.getAttribute('data-key')]))
   }
   function lvCard(c) {
@@ -3915,7 +3918,7 @@
   // (v1.42) 「스펙」 칸 — 업무 묶음 → 스펙 → 요구 → 코드 · 시험. 화면은 specs.js. 그 파일을 아직 내주지 않는 곳에서는 칸이 보이지 않을 뿐 나머지는 그대로 된다
   const SPECS = (window.CB_SPECS || (() => ({ on: () => false, has: () => false, apply() {}, render() {}, status() {}, leave() {}, open() {}, tab() {}, isOld: () => false, ruleBox: () => null, codeBox: async () => null })))({
     putTab, show: showSpace, atlas: () => ATLAS, specLook: (box, body, repo) => RULES.spec(box, body, { repoShort: repo }), ruleOf: RULES.ruleOf, toRule: RULES.go, toAtlas: ATLAS.open, toSpec: (...a) => SPECS.open(...a),
-    local: LOCAL, S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, findChange, titleOf, openDetail: (key) => openDetail(key, S.opener),
+    local: LOCAL, S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, findChange, titleOf, openDetail: (key) => openDetail(key, S.opener), overlay: (...a) => SITES.overlay(...a),
     media: { thumb: (y, big) => (y.src === 'yt' ? 'https://i.ytimg.com/vi/' + y.fid + (big ? '/hqdefault.jpg' : '/mqdefault.jpg') : picSrc(y.fid, big ? 1600 : 640)), page: (y) => (y.src === 'yt' ? ytWatch(y.fid) : pgView(y.fid)),
       embed: (y) => (y.src === 'yt' ? 'https://www.youtube-nocookie.com/embed/' + y.fid + '?autoplay=1&rel=0&playsinline=1' : 'https://drive.google.com/file/d/' + y.fid + '/preview'), why: (y) => (SRC && SRC.pic ? SRC.pic(y.fid).then((r) => r.why || 'none') : 'none') },
     steps: (n, close) => keepLayers('specdrill', n, close), layer: (on, close) => (on ? pushLayer('specmap', close) : popLayer('specmap')), frame: (on) => (SRC && SRC.wide ? SRC.wide(on) : null) }) // 관계도의 전체 화면
@@ -3926,6 +3929,10 @@
     S, $, el, clear, svgIcon, mdBox, feedback: feedbackAbout, fbWhy: (c) => (!canSend() || LOCAL && S.write === false ? '-' : sendWhy(ROLES, 'feedback')),
     findChange, openDetail: (key) => openDetail(key, S.opener), titleOf, loadDocs, waitsOf, waitersOf, pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n),
     hasErd: (repo) => ATLAS.hasErd(repo), openTable: (repo, id) => { closeDetail(); ATLAS.toTableOf(repo, id); setSpace('atlas', { focus: true }) } })
+  // (v1.61) 유지보수 카드 · 사이트별 기능 확인 — 화면은 sitespec.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
+  const SITES = (window.CB_SITESPEC || (() => ({ COLS: [], norm: none, apply: none, items: () => [], visible: () => [], csNorm: () => ({}), renderLinks: none, count: () => 0, picking: () => false, caseNote: none, overlay: none })))({
+    S, el, add, clear, svgIcon, render: () => render(), atlas: () => ATLAS, csOn: () => csOn(), csWrite: () => csWrite(), csName: () => csName(), csNow: () => csNow(), csAppend: (tab, r) => csSrc().append(tab, r), renderCs: () => renderCs(), csLoad: () => csLoad(),
+    toSpec: (repo, at) => SPECS.open(repo, at, () => setSpace('cs', { focus: true })), openCase: (id) => csGo('maintenance', '', id), openLinks: (site) => csGo('links', site, '') })
   // (v1.32) 비즈니스 가치 — 화면은 values.js(도우미만 넘긴다)
   const VALUES = window.CB_VALUES({ S, $, el, add, clear, parseTime, fmtFull, fmtMD: (t) => fmtMD(t), kst, weekStart, svgEl, colPath: tpColPath, niceMax: tpNiceMax, typeOk: (t) => typeOk(t), whoName, eventsOf, evStatus, sendWhy, send,
     contractAtLeast, findChange, openDetail, statsAll: () => (S.stats || []).filter((e) => (!S.repo || e.repoShort === S.repo) && (!S.requester || e.requester === S.requester) && typeOk(e.type)) })
@@ -6583,7 +6590,7 @@
   const CS_STATUS = ['접수', '처리중', '해결', '보류']
   const CS_DESC = { 접수: '올라왔고 CS 가 아직 안 봤어요', 처리중: 'CS 담당이 처리하는 중', 해결: '처리가 끝났어요', 보류: '기다리는 중 · 나중에' }
   const CS_COLOR = { 접수: 'var(--blue)', 처리중: 'var(--warn)', 해결: 'var(--green)', 보류: 'var(--gray-bar)' }
-  const CS_VIEWS = [['board', '칸반'], ['maintenance', '유지보수'], ['list', '목록'], ['wiki', '위키'], ['ask', '질문']]
+  const CS_VIEWS = [['board', '칸반'], ['maintenance', '유지보수'], ['links', '사이트별 기능'], ['list', '목록'], ['wiki', '위키'], ['ask', '질문']]
   const CS_HEARTBEAT = '폴러 마지막 시각', CS_STALE_MS = 5 * 60000
   S.cs = { view: 'board', site: '', q: '', data: null, denied: null, err: '', wiki: { list: null, path: '', text: '', err: '', need: false, loading: false, sel: '', scope: '', roots: '' }, msg: '', busy: false, open: {} }
   const csSrc = () => (SRC && SRC.cs && SRC.cs.enabled ? SRC.cs : null)
@@ -6627,6 +6634,7 @@
       registrations: intake.filter(r => r.조치.startsWith('SITE1:')),
       maintenance: intake.filter((r) => r['조치'].startsWith('MAINT1:')),
       questions: t('questions').filter((r) => r['질문ID']),
+      ...SITES.csNorm(raw, tabRows), // (v1.61) 커스터마이징 · 스펙이음
       customers: t('customers').map((c) => ({ ...c, 고객ID: str(c['고객ID']), 고객명: str(c['고객명']) })).filter((c) => c['고객ID']),
       settings,
       beat: parseTime((settings.find((x) => str(x[0]) === CS_HEARTBEAT) || [])[1]),
@@ -6686,14 +6694,15 @@
       S.cs.read = Date.now()
       const w = S.cs.wiki // 「설정」 탭의 위키 폴더 줄이 바뀌었으면 위키 목록을 다시 걷는다(다음에 위키를 그릴 때)
       if (w.list && !w.loading && JSON.stringify(csWikiRoots(S.cs.data)) !== w.roots) w.list = null
-      renderCs()
+      renderCs(); if (S.space === 'specs') SPECS.render({ y: window.scrollY }) // (v1.61) 지도에 겹친 사이트의 이름
     }, (e) => {
       S.cs.loading = false
       if (e && e.code === 'no-access') S.cs.denied = e; else S.cs.err = (e && e.message) || '읽지 못했어요'
       renderCs()
     })
   }
-  function csPoll() { if ((S.space === 'cs' || NR.mc?.waitingSite) && csOn() && !document.hidden && (!S.cs.read || Date.now() - S.cs.read > 55000)) csLoad() }
+  function csGo(view, site, caseId) { Object.assign(S.cs, { view, site, caseId, q: '' }); csSay(''); if ($('csQuery')) $('csQuery').value = ''; showSpace('cs'); if ($('csSite')) $('csSite').value = site; renderCs(); window.scrollTo(0, 0) } // (v1.61) 보드 · 사건에서 건너온다
+  function csPoll() { if ((S.space === 'cs' || NR.mc?.waitingSite) && csOn() && !document.hidden && !SITES.picking() && (!S.cs.read || Date.now() - S.cs.read > 55000)) csLoad() }
   function renderCs() {
     if (NR.mc) mcSites()
     if (!$('csView') || !csOn()) return
@@ -6721,8 +6730,9 @@
       d.sites.filter(s => v !== 'maintenance' || siteReady(s)).forEach((s) => sel.appendChild(el('option', { value: s['사이트ID'], text: v === 'maintenance' ? s['사이트ID'] : s['사이트ID'] + ' · ' + (s['사이트명'] || '') })))
       sel._sites = d.sites; sel._mode = v; sel.value = S.cs.site
     }
-    const open = v === 'maintenance' ? mcCases(d).filter(t => t.status !== '해결').length : d.support.filter((r) => r['처리상태'] === '접수' || r['처리상태'] === '처리중').length
-    if (v === 'maintenance') $('csHint').textContent = csWrite() ? '현장 접수부터 본사 시험과 현장 확인까지 추적합니다. 고객 이름은 입력하지 마세요.' : '읽기 전용 · 유지보수 진행 상황과 처리 기록을 볼 수 있습니다.'
+    const open = v === 'maintenance' ? mcCases(d).filter(t => t.status !== '해결').length : v === 'links' ? SITES.count(d) : d.support.filter((r) => r['처리상태'] === '접수' || r['처리상태'] === '처리중').length
+    if (v === 'links') $('csHint').textContent = csWrite() ? 'AI가 고른 후보를 보고 맞는지 확인해 주세요.' : '읽기 전용 · 사이트마다 표준과 다른 기능을 볼 수 있습니다.'
+    else if (v === 'maintenance') $('csHint').textContent = csWrite() ? '현장 접수부터 본사 시험과 현장 확인까지 추적합니다. 고객 이름은 입력하지 마세요.' : '읽기 전용 · 유지보수 진행 상황과 처리 기록을 볼 수 있습니다.'
     else $('csHint').textContent = csWrite() ? '사이트와 지원이력을 확인하고 이슈와 질문을 올립니다.' : '읽기 전용 · 사이트, 지원이력, 위키를 볼 수 있습니다.'
     $('csCount').textContent = String(open)
     spN('cs', open, false)
@@ -6733,6 +6743,7 @@
     }
     if (v === 'board') renderCsBoard(body, d)
     else if (v === 'maintenance') renderMaintenance(body, d)
+    else if (v === 'links') SITES.renderLinks(body, d)
     else if (v === 'list') renderCsList(body, d)
     else if (v === 'wiki') renderCsWiki(body)
     else renderCsAsk(body, d)
@@ -7459,7 +7470,7 @@
       mcLink(r.scriptUrl, '반입용 Python 스크립트 열기'), mcLink(r.draftUrl, '메일 초안 파일 열기'),
       part('지원이력', support ? support.지원ID + '  ' + support.증상 : r.supportId ? '현재 사이트의 지원이력에서 번호를 확인해 주세요.' : ''),
       part('일반 위키 검토', r.wiki), r.reusable && part('일반화한 위키 초안', r.wikiPreview),
-      r.defect && part('제품개선 검토', r.defectTitle || '제품 결함 후보')])
+      r.defect && part('제품개선 검토', r.defectTitle || '제품 결함 후보'), SITES.caseNote(item, data)])
     const history = el('section', { class: 'mc-panel' }, [el('h3', { text: '현장과 본사의 기록' })])
     for (const h of item.history.slice().reverse()) {
       const files = h.refs.map((file, i) => /^[\w-]+$/.test(file?.id || '') ? mcLink('https://drive.google.com/file/d/' + file.id + '/view', '첨부 ' + (i + 1)) : null)
@@ -7522,7 +7533,7 @@
   function onData(raw) {
     let m
     try { m = raw && raw.kind === 'snapshot' ? fromSnapshot(raw.snapshot, raw) : fromSheet(raw || {}) } catch (e) { onFail(e); return }
-    const sig = JSON.stringify([m.changes, m.title, m.stats, m.reviewers, m.throughput, m.values, m.effort, m.effortFit])
+    const sig = JSON.stringify([m.changes, m.title, m.stats, m.reviewers, m.throughput, m.values, m.effort, m.effortFit, m.cases])
     const first = !S.readOk
     S.changes = m.changes; S.info = m.info; S.title = m.title || S.title
     S.roles = m.roles || null
@@ -7547,6 +7558,7 @@
     notifyWaits() // (v1.30) 새 기다림 — 까닭과 함께(승인 요청 알림이 떠 있으면 그 뒤에)
     ATLAS.apply(m.atlas) // (v1.29) 아키텍처
     RULES.apply(m.constitutions) // (v1.35) 컨스티튜션
+    SITES.apply(m.cases) // (v1.61) 현장 사건
     SPECS.apply() // (v1.42) 스펙 — 아키텍처의 현황에서
     applyScout(m.scout) // (v1.14) 조사
     applyReqs(m.requests) // (v1.20) 요청 장부
