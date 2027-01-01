@@ -64,7 +64,7 @@ def fix_asset_paths(s, root):
             # EN_DOCS only covers a doc site whose English edition is not on disk yet; once it is,
             # a chapter that has no English page falls back to the Korean chapter instead of a 404
             pending = site in EN_DOCS and not os.path.isdir(os.path.join(root, 'en', 'docs', site))
-            if pending or os.path.exists(os.path.join(root, 'en', 'docs', path.split('?')[0])):
+            if anchor not in KO_ANCHORS and (pending or os.path.exists(os.path.join(root, 'en', 'docs', path.split('?')[0]))):
                 anchor = DOC_ANCHORS.get(anchor, anchor)
                 return m.group('q') + m.group('rel') + 'docs/' + path + ('#' + anchor if anchor else '')
         if d == 'images' and root:
@@ -79,6 +79,14 @@ def fix_asset_paths(s, root):
 # Doc sites whose English edition (en/docs/<name>/) ships together with the English pages that
 # link to it, even while it is still being built and is not on disk yet.
 EN_DOCS = {'process-gpt-lite'}
+
+# Chapters whose English edition does not have the section yet; the link stays on the Korean chapter.
+KO_ANCHORS = {
+    '따라-하기-6-프로젝트에서-맡기고-가져간-일이-새로-발견-프로세스로',
+    '따라-하기-6-프로젝트-방에서-포크하기',
+    '따라-하기-7-프로젝트-마일스톤에-끝-날짜-넣고-고치기',
+    '따라-하기-8-산출물을-폴더로-보고-폴더-하나를-팀원에게-맡기기',
+}
 
 # Heading anchors differ between a Korean doc page and its English edition.
 DOC_ANCHORS = {
@@ -385,8 +393,18 @@ def keep_korean_links(s, page):
 STRIP_SWITCH = (re.compile(r'<li class="pc-chat lang-switch">.*?</li>\s*'), re.compile(r'<a [^>]*class="[^"]*lang-switch"[^>]*>[^<]*</a>\s*'))
 
 
+def page_tm(page, tm):
+    """tm plus the page's own translations in tm-pages/<page>.json, which win over the shared ones.
+
+    For short words that read differently on one page ("승인" as a button: Approve, not Approval).
+    """
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tm-pages', page.replace('/', '__') + '.json')
+    return {**tm, **json.load(open(p, encoding='utf-8'))} if os.path.isfile(p) else tm
+
+
 def build(page, src, segs, tm):
     missing = []
+    tm = page_tm(page, tm)
     s = splice(src, segs, tm, missing)
     s = KO_ONLY.sub('', s)
     # the Korean source now carries an "EN" link; drop it before adding the "KO" one
