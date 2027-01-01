@@ -13,6 +13,8 @@ window.CB_JOURNAL = function (h) {
   // 갈래 → [이름, 색, 그림]
   const KINDS = {
     shots: ['새로운 화면', 'blue', 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15.5 9h.01'],
+    figure: ['숫자로 보는 공장', 'blue', 'M4 20h16M7 20v-6M12 20V9M17 20V4'], // 일에 묶이지 않은 글 둘 — 아래 factory
+    kudos: ['검토 축하', 'green', 'M12 3a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11M8.5 13l-1.5 8 5-3 5 3-1.5-8'],
     result: ['결과물', 'plan', 'M8 5v14l11-7z'],
     review: ['검수 대기', 'orange', 'M9 11l3 3 8-8M20 12v7H4V5h11'],
     doc: ['문서 승인 대기', 'plan', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6'],
@@ -43,6 +45,49 @@ window.CB_JOURNAL = function (h) {
     if (kind === '사진') { const [id, group] = str(a).split(':'); return h.fileId(id) ? { at: t, kind: 'shot', id, group: group || id, name: b || '화면' } : null }
     const m = RESULT.exec(a)
     return kind === '결과물' && m ? { at: t, kind: 'result', what: KIND_OF[m[1]], src: m[2], id: m[3], name: b || m[1] } : null
+  }
+  /* ── (v1.56) 일에 묶이지 않은 글 — 「숫자로 보는 공장」 · 「검토 축하」. 언제 무엇을 실을지는 수집기(factorynews.py)가 한 번 정하고, 여기서는 시트 「정보」의 「공장 소식」 줄을 글로 바꾼다.
+     <때> · 숫자 · 끝난 일|끝난 일 기록|재작업률 · <그 주 월요일> · <그 주 값> · <견준 주 월요일 | 견준 주의 수> · <견준 값>
+     <때> · 축하 · <이름> · <첫날> · <끝날> · <승인> · <놓침> · <연속>[ · <그 사람이 남긴 구글 프로필 사진 주소>]
+     글 번호는 f:<갈래>:<주> — 저장소 이름도 일의 제목도 들어 있지 않다. 누르면 「통계」의 그 숫자로 간다(stat) ── */
+  const DATE = /^\d{4}-(\d\d)-(\d\d)$/, PHOTO = /^https:\/\/lh\d\.googleusercontent\.com\/[\w\-=/.]+$/
+  function span(a, b) {
+    const x = DATE.exec(a), y = DATE.exec(b)
+    return Number(x[1]) + '월 ' + Number(x[2]) + (x[1] === y[1] ? '~' : '일~' + Number(y[1]) + '월 ') + Number(y[2]) + '일'
+  }
+  const week = (d) => span(d, new Date(Date.parse(d + 'T00:00:00Z') + 6 * DAY).toISOString().slice(0, 10))
+  const rate = (k, n) => Math.round(k / n * 100) + '%', pair = (v) => { const m = /^(\d+)\/(\d+)$/.exec(v); return m && +m[2] ? [+m[1], +m[2]] : null }
+  function factory(line) {
+    const [when, sort, what, a, b, c, d, e, photo] = str(line).split(SEP).map(str), at = parseTime(when), n = Number(b), m = Number(d)
+    if (!isFinite(at) || !DATE.test(a)) return null
+    if (sort === '축하') {
+      const [ok, miss, run] = [c, d, e].map(Number)
+      if (!what || !DATE.test(b) || !(ok > 0) || !(miss >= 0)) return null
+      return { id: 'f:kudos:' + b, kind: 'kudos', at, title: what + ' 님, 꼼꼼한 검토 고마워요', text: span(a, b) + '에 ' + ok + '건을 승인했고, 승인 후 2주 안에 다른 사람이 문제를 찾아 다시 손본 일은 ' + (miss ? miss + '건이에요.' : '없어요.'),
+        fig: { tiles: [[ok + '건', '검토'], [rate(miss, ok), '재작업률']].concat(run > 1 ? [[run + '주', '연속 축하']] : []) }, stat: { to: 'reviewers', name: what }, photo: PHOTO.test(photo) ? photo : '' }
+    }
+    if (sort !== '숫자') return null
+    if (what === '재작업률') {
+      const x = pair(b), y = pair(d)
+      if (!x || !y || !DATE.test(c)) return null
+      return { id: 'f:rework:' + a, kind: 'figure', at, title: '재작업률이 ' + rate(...y) + '에서 ' + rate(...x) + '로 내려갔어요', text: week(a) + '에 결과가 나온 ' + x[1] + '건 가운데 ' + x[0] + '건을 다시 손봤어요. 그 전주에는 ' + y[1] + '건 가운데 ' + y[0] + '건이었어요.',
+        fig: { bars: [[week(c), y[0] / y[1], rate(...y)], [week(a), x[0] / x[1], rate(...x)]] }, stat: { to: 'rework', week: a } }
+    }
+    if (!(n > 0) || !(m >= 0)) return null
+    const base = { id: 'f:done:' + a, kind: 'figure', at, stat: { to: 'done', week: a } }
+    if (what === '끝난 일') return DATE.test(c) ? { ...base, title: '한 주에 ' + n + '건이 검수를 통과했어요. 그 전주보다 ' + (n - m) + '건 많아요', text: week(a) + '에 검수를 통과한 일이에요. 그 전주에는 ' + m + '건이었어요.', fig: { bars: [[week(c), m / n, m + '건'], [week(a), 1, n + '건']] } } : null
+    if (what === '끝난 일 기록') return { ...base, title: '한 주에 ' + n + '건, 최근 ' + c + '주 가운데 가장 많이 끝냈어요', text: week(a) + '에 검수를 통과한 일이에요. 그 전에 가장 많았던 주는 ' + m + '건이었어요.', fig: { bars: [['이전 최고 기록', m / n, m + '건'], [week(a), 1, n + '건']] } }
+    return null
+  }
+  // 글 · TV 모드가 함께 쓰는 그림 — 견준 두 막대 또는 숫자 칸. 막대는 같은 내용이 글에도 있어 읽어 주지 않고, 숫자 칸은 재작업률과 연속 주가 거기에만 있어 읽어 준다
+  function figure(f) {
+    if (f.tiles) return el('div', { class: 'nf nf-tiles' }, f.tiles.map((t) => el('div', {}, [el('b', { class: 'num', text: t[0] }), el('span', { text: t[1] })])))
+    return el('div', { class: 'nf nf-bars', 'aria-hidden': 'true' }, f.bars.map((b, i) => el('div', { class: i ? 'is-now' : '' }, [el('span', { text: b[0] }), el('b', { class: 'num', text: b[2] }), el('i', {}, el('u', { style: 'width:' + Math.max(2, Math.round(b[1] * 100)) + '%' }))])))
+  }
+  // 축하받는 사람의 사진 — 이름이 글에 있어 읽어 주지 않는다. 못 받으면 자리까지 없애 사진이 없는 글과 같은 모양이 된다
+  function face(url, big) { // big: 주소 끝의 크기(=s96-c)를 키워 받고, 안 되면 온 주소 그대로
+    const src = big ? url.replace(/=s\d+(-c)?$/, '=s384-c') : url
+    return el('img', { class: 'nf-face', src, alt: '', decoding: 'async', referrerpolicy: 'no-referrer', draggable: 'false', onerror: (e) => { const n = e.currentTarget; if (n.getAttribute('src') !== url) n.src = url; else n.remove() } })
   }
   // 칸이 비었거나 첫 줄의 key 가 다르면(옛 수집기로 되돌려 줄이 밀린 시트) 모르는 것 — null 이면 그 change 의 일은 싣지 않는다
   function parse(v, key) {
@@ -100,6 +145,7 @@ window.CB_JOURNAL = function (h) {
       if (!q.answer || (q.status !== '답함' && q.status !== '확인함') || shut.qa(q)) continue
       push({ id: 'q:' + q.id + ':' + q.answeredText, qa: q.id, key: q.change, kind: 'answer', at: q.answeredAt, title: firstLine(q.text) || q.interpret || q.id, text: firstLine(q.answer).replace(/^#+\s*|[*`]/g, '') })
     }
+    for (const l of str(S.factoryNews).split('\n')) { const p = factory(l); if (p) push({ key: '', ...p }) }
     return out.sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1))
   }
   function filtered(all) {
@@ -221,7 +267,7 @@ window.CB_JOURNAL = function (h) {
     // 읽는 중 — 목록은 그대로 두고 몇 개가 왔는지만. 비공개로 바뀐 것만 곧바로 뺀다
     const old = new Set(shown.map((p) => p.mark)), shut = gate(), qa = new Map(S.qa.map((q) => [q.id, q]))
     waiting = all.filter((p) => !old.has(p.mark))
-    const gone = shown.filter((p) => p.ask ? shut.ask(p.ask) : p.qa ? qa.has(p.qa) && shut.qa(qa.get(p.qa)) : shut.closed(p.key))
+    const gone = shown.filter((p) => p.ask ? shut.ask(p.ask) : p.qa ? qa.has(p.qa) && shut.qa(qa.get(p.qa)) : !p.stat && shut.closed(p.key))
     if (gone.length) { shown = shown.filter((p) => !gone.includes(p)); draw() }
     badge()
   }
@@ -242,12 +288,13 @@ window.CB_JOURNAL = function (h) {
   }
   // 글 아래에 단추 줄을 더하는 자리는 li 의 맨 끝이다. 제목(.jr-go)이 글 전체를 덮어 누르게 하므로, 그 위에서 눌릴 것은 .jr-pic 처럼 position: relative · z-index: 1 을 준다
   function card(p) {
-    const k = KINDS[p.kind], where = p.ask ? '승인 요청 보기' : p.qa ? '답 보기' : '눌러서 자세히 보기'
+    const k = KINDS[p.kind], where = p.ask ? '승인 요청 보기' : p.qa ? '답 보기' : p.stat ? '통계에서 보기' : '눌러서 자세히 보기'
+    const words = [el('button', { type: 'button', class: 'jr-go', title: where, onclick: (e) => go(p, e.currentTarget) }, p.title), p.text ? el('p', { class: 'jr-text', text: cut(p.text, 160) }) : null]
     return el('li', { class: 'jr-post jr-' + k[1] + (fresh.has(p.id) ? ' is-new' : ''), 'data-journal': p.id, 'data-kind': p.kind }, [
       el('div', { class: 'jr-top' }, [svgIcon(k[2], 'jr-i'), el('b', { text: k[0] }), el('span', { class: 'jr-when', title: fmtFull(p.at), 'data-t': p.at }, rel(p.at)), fresh.has(p.id) ? el('span', { class: 'jr-dot', title: '새 소식' }, el('span', { class: 'vh', text: '새 소식' })) : null]),
-      el('button', { type: 'button', class: 'jr-go', title: where, onclick: (e) => go(p, e.currentTarget) }, p.title),
-      p.text ? el('p', { class: 'jr-text', text: cut(p.text, 160) }) : null,
+      ...(p.photo ? [el('div', { class: 'jr-who' }, [face(p.photo), el('div', {}, words)])] : words),
       p.result ? resultLink(p) : null,
+      p.fig ? figure(p.fig) : null,
       p.pics && p.pics.length ? pics(p) : null,
       h.foot ? h.foot(p) : null, // 반응 · 의견(talk.js)
     ])
@@ -273,9 +320,9 @@ window.CB_JOURNAL = function (h) {
   }
   // 카드는 저널 위에 열려 닫으면 읽던 자리로 돌아온다. 답 · 승인 요청은 다른 칸이라 좁은 화면에서는 저널을 치운다
   function go(p, from) {
-    if (!p.ask && !p.qa) { h.openDetail(p.key, from); return }
+    if (!p.ask && !p.qa && !p.stat) { h.openDetail(p.key, from); return }
     if (slid) { slide(false); place(); badge() }
-    if (p.ask) h.showAsk(p.ask); else h.showQa(p.qa)
+    if (p.stat) h.showStat(p.stat, p); else if (p.ask) h.showAsk(p.ask); else h.showQa(p.qa)
   }
-  return { parse, refresh, redraw: () => { if (N && N.ol) draw() }, on, posts, kinds: KINDS, state: () => ({ open: open(), ids: shown.map((p) => p.id), waiting: waiting.length, unseen: all.filter((p) => !seen.has(p.mark)).length }) }
+  return { parse, refresh, redraw: () => { if (N && N.ol) draw() }, on, posts, figure, face, kinds: KINDS, state: () => ({ open: open(), ids: shown.map((p) => p.id), waiting: waiting.length, unseen: all.filter((p) => !seen.has(p.mark)).length }) }
 }

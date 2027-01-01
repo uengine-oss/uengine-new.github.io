@@ -1,6 +1,7 @@
 /* 저널 TV 모드 — 틀어 두면 저널 소식이 차례로 이어지는 화면(journal-tv-mode). 저널 패널의 「TV 모드」로 켠다.
    글 · 그림 · 점수 · AI CTO 는 여기서 만들지 않고 모두 h 로 받는다(이어 주는 곳은 app.js 의 CB_TV).
    h.posts()          저널 글(journal.js posts — 비공개는 이미 빠져 있음)      h.kinds  갈래 → [이름, 색, 그림](journal.js KINDS)
+   h.figure(글의 fig) → 숫자 · 축하 글의 그림(journal.js figure) · h.face(주소, 크게) → 축하받는 사람의 사진
    h.bv(key)          사업 가치 점수(차례에만 쓰고 화면에는 보이지 않는다)
    h.poster(영상) → 그림 주소들(좋은 것부터)      h.clip(영상) → 소리 없이 도는 요소 | null      h.pic(id, w) → 그림 주소
    h.health() → { state: ok · stale · signin · denied, at }      h.signIn() · h.newBuild() → 스스로 다시 열었으면 true
@@ -52,6 +53,9 @@ window.CB_TV = function (h) {
         marks: posts.map((p) => p.mark), video: video ? video.result : null, pics: shots ? shots.pics : [] }
     })
   }
+  // 숫자 · 축하 글은 걸린 일이 없다 — 저널의 글 하나를 한 화면에 그대로. 자세히와 묻기는 일이 있어야 해서 쓰지 않는다
+  const notes = () => h.posts().filter((p) => p.stat).map((p) => { alive.add(p.mark); return { type: 'note', id: p.id, kind: p.kind, at: p.at, title: p.title, text: p.text, fig: p.fig, photo: p.photo, marks: [p.mark], fresh: aired.size > 0 && !aired.has(p.mark) } })
+  const lately = () => notes().filter((s) => s.at >= h.now() - DAYS * DAY)
   function program() {
     const all = stories(), week = all.filter((s) => s.at >= h.now() - DAYS * DAY)
     const old = !week.length // 7일 안에 소식이 없으면 지난 소식을 날짜와 함께 되풀이한다
@@ -62,6 +66,10 @@ window.CB_TV = function (h) {
     // 한 화면을 차지하는 일곱 — 새 소식은 점수가 낮아도 먼저, 그다음 주간 보고가 고른 큰 일(있으면), 그다음 점수
     const big = new Set([...first.filter((s) => s.fresh).map((s) => s.key), ...lead, ...first.map((s) => s.key)].filter((k, i, l) => l.indexOf(k) === i).slice(0, BIG))
     const out = use.filter((s) => old || big.has(s.key)).sort(old ? (a, b) => b.at - a.at : rank), small = use.filter((s) => !out.includes(s)).sort(rank)
+    // 숫자 · 축하 — 새 글이면 새 소식들 바로 뒤, 이미 튼 글이면 큰 소식들 뒤(사업 가치 점수가 없어 점수로 겨루지 않는다)
+    const extra = lately()
+    out.splice(old ? 0 : out.filter((s) => s.fresh).length, 0, ...extra.filter((s) => s.fresh || old))
+    out.push(...extra.filter((s) => !s.fresh && !old))
     for (let k = 0; k < small.length; k += ROWS) out.push({ type: 'list', id: 'list:' + k, title: '그 밖에 한 일', rows: small.slice(k, k + ROWS), marks: small.slice(k, k + ROWS).flatMap((s) => s.marks) })
     const asks = h.posts().filter((p) => p.kind === 'ask' && p.key)
     if (asks.length && !old) out.push({ type: 'asks', id: 'asks', title: '답을 기다리는 일 ' + asks.length + '건', rows: asks.slice(0, ROWS), marks: [] })
@@ -69,7 +77,7 @@ window.CB_TV = function (h) {
     return out
   }
   const now = () => list[i]
-  const long = (s) => (s.type === 'story' ? (moves(s) ? CLIP : SHOW) : s.type === 'turn' ? TURN : LIST) / fast()
+  const long = (s) => (s.type === 'story' ? (moves(s) ? CLIP : SHOW) : s.type === 'note' ? SHOW : s.type === 'turn' ? TURN : LIST) / fast()
 
   /* ── 틀 ── */
   const btn = (id, icon, text, fn, cls) => { const b = el('button', { type: 'button', class: 'tv-b' + (cls ? ' ' + cls : ''), 'data-tv': id, onclick: fn }, [svgIcon(ICON[icon]), el('span', { text })]); return b }
@@ -162,6 +170,8 @@ window.CB_TV = function (h) {
       if (!m) n.classList.add('plain')
       n.append(el('div', { class: 'tv-text' }, [el('h1', { class: s.title.length > 26 ? 'long' : '', text: s.title }), s.caps.length ? el('p', { class: 'tv-say' }, s.caps.slice(0, 2).map((c) => el('span', { text: c + ' ' }))) : null]))
       if (m) n.append(m)
+    } else if (s.type === 'note') { // \u2060 — 줄이 「25%」와 「로」 사이에서 갈리지 않게
+      n.append(el('div', { class: 'tv-text' }, [s.photo ? h.face(s.photo, true) : null, el('h1', { class: s.title.length > 26 ? 'long' : '', text: s.title.replace(/%(?=\S)/g, '%\u2060') }), el('p', { class: 'tv-say', text: s.text })]), h.figure(s.fig))
     } else if (s.type === 'turn') {
       const k = waiting
       n.append(el('div', { class: 'tv-text' }, [el('h1', { text: k ? '새 소식 ' + k + '개가 들어왔어요' : '지금까지의 소식을 모두 보여 드렸어요' }), el('p', { class: 'tv-say', text: k ? '새 소식부터 이어서 보여 드려요.' : '아직 새 소식이 없어 처음부터 다시 보여 드려요.' })]))
@@ -172,7 +182,7 @@ window.CB_TV = function (h) {
     return n
   }
   function tag(s) {
-    const k = s.type === 'story' ? h.kinds[s.kind] : null
+    const k = s.kind ? h.kinds[s.kind] : null
     N.tag.replaceChildren(...(k ? [el('span', { class: 'tv-k tv-' + k[1] }, [svgIcon(k[2]), k[0]]), el('time', { text: when(s.at) }), s.old ? el('em', { text: '지난 소식' }) : s.fresh ? el('em', { class: 'new', text: '새 소식' }) : ''] : [el('span', { class: 'tv-k', text: '저널' })]))
   }
   function foot() {
@@ -261,14 +271,15 @@ window.CB_TV = function (h) {
     if (!list.length) { list = program(); if (list.length) show(0); return }
     // 비공개가 되었거나 사라진 소식은 다음 차례를 기다리지 않고 곧바로 뺀다
     const at = now() || {}, asks = new Set(h.posts().filter((p) => p.kind === 'ask' && p.key).map((p) => p.id))
-    const gone = (s) => (s.type === 'story' ? !keys.has(s.key) : (s.type === 'list' || s.type === 'asks') && !s.rows.length)
+    const notice = new Set(notes().map((s) => s.id))
+    const gone = (s) => (s.type === 'story' ? !keys.has(s.key) : s.type === 'note' ? !notice.has(s.id) : (s.type === 'list' || s.type === 'asks') && !s.rows.length)
     list = list.map((s) => (s.type === 'list' ? { ...s, rows: s.rows.filter((r) => keys.has(r.key)) } : s.type === 'asks' ? { ...s, title: '답을 기다리는 일 ' + asks.size + '건', rows: s.rows.filter((r) => asks.has(r.id)) } : s)).filter((s) => !gone(s))
     const k = list.findIndex((s) => s.id === at.id)
     if (k < 0 && layer) { back(true); N.root.focus({ preventScroll: true }) } // 자세히 · 묻기로 보던 것이 빠지면 그 층부터 닫는다
     if (!list.some((s) => s.type !== 'turn')) return empty()
     const cut = k < 0 || (at.rows && list[k].rows.length < at.rows.length)
     if (cut) show(k < 0 ? Math.min(i, list.length - 1) : k, 'on', true); else i = k
-    waiting = all.filter((s) => s.at >= h.now() - DAYS * DAY && s.marks.some((m) => !aired.has(m)) && !list.some((x) => x.marks.some((m) => s.marks.includes(m)))).length
+    waiting = all.filter((s) => s.at >= h.now() - DAYS * DAY && s.marks.some((m) => !aired.has(m)) && !list.some((x) => x.marks.some((m) => s.marks.includes(m)))).length + lately().filter((s) => !aired.has(s.marks[0]) && !list.some((x) => x.id === s.id)).length
     foot()
     if (!cut && N.root.classList.contains('running')) { left = Math.max(0, left - (performance.now() - since)); run() }
   }

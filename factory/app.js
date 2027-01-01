@@ -87,6 +87,7 @@
     video: '영상 만들기', // (v1.10)
     'qa-ask': '질문하기', // (v1.25)
     unwait: '기다림 풀기', // (v1.30)
+    photo: '프로필 사진', // (v1.56)
     'request-drop': '요청 버리기', // (v1.40)
     'request-append': '덧붙이기', // (v1.48)
     'impact-report': '영향 보고서', // (v1.38)
@@ -509,6 +510,7 @@
       atlas: Array.isArray(snap.atlas) ? snap.atlas.map(ATLAS.norm).filter(Boolean) : null, // (v1.29) 아키텍처 현황
       requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null, // (v1.20) 요청 장부
       talk: Array.isArray(snap.talk) ? snap.talk : null, // (v1.47) 저널의 반응 · 의견
+      factoryNews: str(snap.factoryNews), // (v1.56) 일에 묶이지 않은 저널 글
       throughput: tpFromSnap(snap.throughput) } // (v1.21) 처리 현황
   }
   function fromSheet(raw) {
@@ -570,7 +572,7 @@
     else rows.forEach((r) => { if (r && str(r[0])) kv[str(r[0])] = r[1] })
     const find = (re) => { const k = Object.keys(kv).find((x) => re.test(x.replace(/\s+/g, ''))); return k ? kv[k] : '' }
     return { collectedAt: parseTime(find(/^마지막수집시각$|generatedAt/i)), wroteAt: parseTime(find(/^마지막반영시각$/)), host: str(find(/^수집한맥$|^host$/i)),
-      version: str(find(/^수집기판$|^version$/i)), count: int(find(/^change수$/i)), stages: str(find(/^단계별수$/)), contract: str(find(/^약속판$/)),
+      version: str(find(/^수집기판$|^version$/i)), count: int(find(/^change수$/i)), stages: str(find(/^단계별수$/)), contract: str(find(/^약속판$/)), factoryNews: str(find(/^공장소식$/)), // (v1.56)
       // (v1.3) 「등록 저장소」: `약칭=owner/repo · 약칭 · …`(약속한 꼴) — 「새 요청」의 저장소 고르기
       repos: str(find(/^등록저장소$/)).split(/\s+·\s+/).map(str).filter(Boolean).map((x) => { const i = x.indexOf('='); return i > 0 ? { short: x.slice(0, i), repo: x.slice(i + 1) } : { short: x, repo: '' } }) }
   }
@@ -3920,9 +3922,9 @@
     canFeedback: () => canSend() && S.write !== false && can(ROLES), confirmBox, send, sendQ, contractAtLeast }) : null
   const JOURNAL = window.CB_JOURNAL ? window.CB_JOURNAL({ foot: TALK && TALK.foot, footOn: () => !!(S.talk && S.talk.on), S, el, add, clear, svgIcon, str, cut, firstLine: (t) => firstLine(t), parseTime, rel, fmtFull, fileId: pgFileId, picSrc, pgView, ytThumb, resOpener, findChange, local: LOCAL, ASK_WAIT,
     askKeys: (a) => askKeys(a), askOpen: (a) => askOpen(a), answerSum: (a) => answerSum(a), mockPics: (a) => EFFORT.mockPics ? EFFORT.mockPics(a) : [],
-    visible, filterOn: () => !!(S.only || S.repo || S.q || S.requester || S.type || S.level), busy: () => !!S.open || NR.open, openDetail, showAsk, showQa: (id) => showQa(id), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n), tv: window.CB_TV ? () => TV.open() : null }) : null
+    visible, filterOn: () => !!(S.only || S.repo || S.q || S.requester || S.type || S.level), busy: () => !!S.open || NR.open, openDetail, showAsk, showQa: (id) => showQa(id), showStat: (x, p) => showStat(x, p), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n), tv: window.CB_TV ? () => TV.open() : null }) : null
   // (2026-12-30 journal-tv-mode) TV 모드 — 화면은 tv.js. 글은 저널 패널의 것 그대로. 묻기 · 말로 묻기 · 틀 넓히기는 AI CTO 에 끼운 화면에서만 온다(SRC.tv)
-  const TV = JOURNAL && window.CB_TV ? window.CB_TV({ el, clear, svgIcon, kinds: JOURNAL.kinds, posts: JOURNAL.posts, now: () => Date.now(), bv: (key) => ((S.valueOf || {})[key] || {}).bv || 0,
+  const TV = JOURNAL && window.CB_TV ? window.CB_TV({ el, clear, svgIcon, kinds: JOURNAL.kinds, posts: JOURNAL.posts, figure: JOURNAL.figure, face: JOURNAL.face, now: () => Date.now(), bv: (key) => ((S.valueOf || {})[key] || {}).bv || 0,
     pic: picSrc, poster: (v) => (v.src === 'yt' ? ['https://i.ytimg.com/vi/' + v.id + '/maxresdefault.jpg', ytThumb(v.id)] : [picSrc(v.id, 1600)]),
     clip: (v, o) => (v.src !== 'yt' || !navigator.onLine ? null : el('iframe', { class: 'tv-film', title: v.name, allow: 'autoplay; encrypted-media', referrerpolicy: 'strict-origin-when-cross-origin', tabindex: '-1',
       src: 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + (o.controls ? '' : '&controls=0&disablekb=1&loop=1&playlist=' + encodeURIComponent(v.id)) })),
@@ -5491,7 +5493,8 @@
     })
     const keys = Object.keys(map).map(Number)
     if (!keys.length) { box.appendChild(el('div', { class: 'empty', text: '결과가 나온 change 가 아직 없습니다.' })); return }
-    const cur = weekStart(Date.now()), span = window.innerWidth < 560 ? 5 : 8
+    const cur = weekStart(Date.now()), news = S.statNews && S.statNews.to === 'rework' ? Math.round((cur - parseTime(S.statNews.week)) / (7 * DAY)) + 1 : 0
+    const span = Math.max(window.innerWidth < 560 ? 5 : 8, news) // (v1.56) 저널의 소식에서 왔으면 그 주까지
     const from = Math.max(Math.min.apply(null, keys), cur - (span - 1) * 7 * DAY)
     const weeks = []
     for (let w = from; w <= cur + 1; w += 7 * DAY) weeks.push(map[w] || { w, n: 0, k: 0 })
@@ -5596,6 +5599,31 @@
     EFFORT.render() // (v1.43) 예상이 얼마나 맞나
     VALUES.render() // (v1.32) 가치 창출(맨 앞) — 저장소 · 유형 · 요청자 · 찾기 거르기만 따름
     renderThroughput() // (v1.21) 처리 현황 — 저장소 · 유형 · 요청자 거르기만 따름
+    renderStatNews()
+  }
+  // (v1.56) 저널의 숫자 · 축하 글에서 건너옴 — 그 숫자가 있는 카드로 가서 어느 글이었는지 한 줄로 알린다.
+  //   글은 모든 저장소를 센 것이라, 걸려 있던 거르기를 먼저 푼다(풀었으면 그렇다고 적는다)
+  const STAT_AT = { done: ['#tpCard', (x) => '[data-tp-row="주|' + x.week + '"], [data-tp-band="주|' + x.week + '"]'], rework: ['#reworkCard', (x) => '[data-week="' + fmtMD(parseTime(x.week)) + '"]'], reviewers: ['#reviewerCard', (x) => '[data-reviewer^="' + CSS.escape(x.name) + ' · "]'] }
+  const STAT_NOW = '소식의 숫자는 올린 때 기준이에요. 아래는 현재 숫자라 다를 수 있어요.', STAT_SAY = { done: STAT_NOW, rework: STAT_NOW, reviewers: '소식은 4주 동안의 숫자이고, 아래 테이블은 전체 기간의 숫자라 서로 달라요.' }
+  function renderStatNews() {
+    const x = S.statNews, old = $('stNews')
+    if (old) old.remove()
+    document.querySelectorAll('.st-hit').forEach((n) => n.classList.remove('st-hit'))
+    if (!x) return
+    const card = document.querySelector(STAT_AT[x.to][0])
+    if (!card) return
+    card.querySelector('.card-head').after(el('div', { class: 'st-news', id: 'stNews', role: 'note', tabindex: '-1' }, [el('div', {}, [el('b', { text: x.title }), el('p', { text: x.text }), el('p', { class: 'faint', text: STAT_SAY[x.to] + (x.freed ? ' 소식의 숫자는 모든 저장소를 합친 값이라 필터를 자동으로 지웠어요.' : '') })]),
+      el('button', { type: 'button', class: 'tp-x', 'aria-label': '저널 소식 안내 닫기', onclick: () => { S.statNews = null; renderStatNews() } }, '×')]))
+    card.querySelectorAll(STAT_AT[x.to][1](x)).forEach((n) => n.classList.add('st-hit'))
+  }
+  function showStat(stat, post) {
+    const freed = !!(S.only || S.repo || S.q || S.requester || S.type || S.level || S.period !== 'all')
+    if (freed) $('clearFilter').click()
+    S.statNews = { ...stat, title: post.title, text: post.text, freed }
+    S.tpSel = stat.to === 'done' ? { unit: '주', from: stat.week, kind: '검수', type: '' } : S.tpSel
+    if (S.space !== 'changes') setSpace('changes')
+    setView('stats')
+    setTimeout(() => { const n = $('stNews'); if (!n) return; n.scrollIntoView({ block: 'start' }); n.focus({ preventScroll: true }) }, 30)
   }
   // (v1.15) 같은 이슈 묶음 — 뿌리(처음 change)마다 뒤에 온 change 수 · 갈래 · 까닭 · 난제 · 조사, 누르면 펼침(뿌리 · 뒤에 온 change 줄)
   function renderSameIssues(list) {
@@ -7463,6 +7491,7 @@
     S.stats = m.stats || null; S.reviewers = m.reviewers || null // (v1.13)
     linkIssues(S.stats) // (v1.15) 같은 이슈 묶음
     S.throughput = m.throughput || null // (v1.21) 처리 현황
+    S.factoryNews = m.factoryNews || (m.info && m.info.factoryNews) || '' // (v1.56)
     VALUES.apply(m.values) // (v1.32) 비즈니스 가치
     EFFORT.apply(m.effort, m.effortFit) // (v1.43)
     USAGE.apply(m.usage) // (v1.49) 몇 분마다 바뀌는 숫자 — 위의 지문(sig)에 넣지 않아 보드는 다시 그리지 않는다
@@ -7509,8 +7538,8 @@
     if (TV) { TV.refresh(); if (first) TV.again() }
     if (first && canSend() && SRC.access) {
       S.me = SRC.me && SRC.me()
-      Promise.resolve().then(() => SRC.access()).then((a) => { if (S.write !== true) S.write = a ? a.write : null; refreshEvents() }, () => {})
-    }
+      Promise.resolve().then(() => SRC.access()).then((a) => { if (S.write !== true) S.write = a ? a.write : null; refreshEvents(); tellPhoto() }, () => {})
+    } else if (!first) tellPhoto()
     if (first) {
       const sp = new URLSearchParams(location.search).get('space') // (v1.8) ?space=asks · qa · (v1.14) scout — 칸이 없으면 setSpace 가 「변경」으로
       if (sp) setSpace(SPECS.isOld() ? 'specs' : sp) // (v1.42) 아키텍처 안에 있던 스펙 문서의 옛 주소
@@ -7518,6 +7547,16 @@
       if (want && !S.open) openDetail(want, null)
       restoreUploads() // (2026-12-19) 새로 고침 전에 올리던 첨부 — 이어 올리기
     }
+  }
+  // (v1.56) 「검토 축하」에 보일 내 구글 프로필 사진의 주소를 「받은 사건」에 한 줄 남긴다 — 수집기는 남의 사진을 알 길이 없어 본인만 알릴 수 있다.
+  //   축하는 공장 안 역할의 승인으로 뽑으므로 그 사람들만. 권한을 새로 묻지 않는다(이미 시트에 쓸 수 있을 때만), 전에 남긴 것과 같으면 남기지 않고, 못 남겨도 알리지 않는다
+  function tellPhoto() {
+    const me = SRC.me && SRC.me()
+    if (!canSend() || !SRC.canWrite || !SRC.canWrite() || !me || me.picture == null || S.write === false || !contractAtLeast('1.56') || !rolesOn() || !can(ROLES)) return
+    const mine = S.events.filter((e) => e.kind === 'photo' && str(e.who).toLowerCase() === str(me.email).toLowerCase() && !str(e.result).startsWith('실패')).pop() // 장부를 못 읽어 실패한 줄은 다시 보낸다
+    if (me.picture === (mine ? str(mine.text) : '') || S.photoTold === me.picture) return
+    S.photoTold = me.picture
+    Promise.resolve().then(() => SRC.send({ key: 'me', kind: 'photo', text: me.picture })).catch(() => {})
   }
   function onFail(err) {
     S.lastRead = Date.now()

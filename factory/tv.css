@@ -51,6 +51,15 @@ html.tv-lock, html.tv-lock body { overflow: hidden; }
 .tv-rows b { font-size: calc(2.5 * var(--u)); font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tv-rows time { color: var(--tx-2); }
 
+/* 숫자 · 축하 — 글 옆에 견준 막대나 숫자 칸(journal.js figure) */
+.tv .nf { margin: 0; min-width: 0; font-size: calc(2.2 * var(--u)); color: var(--tx-2); }
+.tv .nf-bars { gap: calc(3.4 * var(--u)); } .tv .nf-bars div { gap: calc(1 * var(--u)); }
+.tv .nf-bars b { font-size: calc(3.2 * var(--u)); } .tv .nf-bars .is-now b { font-size: calc(6 * var(--u)); line-height: 1; color: var(--tx); }
+.tv .nf-bars i { height: calc(2 * var(--u)); border-radius: calc(.6 * var(--u)); background: var(--bg-2); } .tv .nf-bars u { border-radius: inherit; background: #6d86a8; } .tv .nf-bars .is-now u { background: var(--hi); }
+.tv .nf-tiles { gap: calc(1.6 * var(--u)); } .tv .nf-tiles div { padding: calc(3 * var(--u)) calc(1.6 * var(--u)); border-radius: calc(1.2 * var(--u)); background: var(--bg-2); gap: calc(.6 * var(--u)); }
+.tv .nf-face { display: block; width: calc(13 * var(--u)); height: calc(13 * var(--u)); margin: 0 0 calc(2.4 * var(--u)); background: var(--bg-2); }
+.tv .nf-tiles b { font-size: calc(4.5 * var(--u)); line-height: 1.1; color: #6fd08c; } .tv .nf-tiles span { font-size: calc(2 * var(--u)); color: var(--tx-2); }
+
 .tv-slide[data-dir="next"] { animation: tv-in .42s cubic-bezier(.2, .7, .2, 1); }
 .tv-slide[data-dir="prev"] { animation: tv-in-l .42s cubic-bezier(.2, .7, .2, 1); }
 .tv-slide.out { animation: tv-out .3s ease forwards; }
@@ -140,6 +149,7 @@ html.tv-lock, html.tv-lock body { overflow: hidden; }
   .tv { --u: min(2.1vw, 1.25vh); }
   .tv-slide, .tv-cols, .is-ask .tv-cols { grid-template-columns: 1fr; align-content: center; }
   .tv-slide .tv-text { order: 2; } .tv-slide h1 { font-size: calc(3.8 * var(--u)); }
+  .tv .nf + .tv-text, .tv-text:has(+ .nf) { min-width: 0; } .tv .nf-tiles div { padding: calc(2 * var(--u)) calc(1.3 * var(--u)); } .tv .nf-tiles b { font-size: calc(3 * var(--u)); } .tv .nf-tiles span { font-size: calc(1.8 * var(--u)); }
   .tv-top { grid-template-columns: 1fr auto; } .tv-clock { grid-column: 2; } .tv-warn { grid-column: 1 / -1; grid-row: 2; } .tv-clock span { display: none; }
   .tv-bar { flex-wrap: wrap; position: static; order: 2; display: none; } .hot .tv-bar { display: flex; } .tv-bar .tv-b { margin-left: 0 !important; }
   .tv-cols { overflow-y: auto; } .tv-read { overflow: visible; } .tv-rows li { grid-template-columns: 1fr auto; } .tv-rows li b { grid-column: 1 / -1; grid-row: 2; white-space: normal; } .tv-about img { display: none; } .tv-form { flex-wrap: wrap; } .tv-in { flex-basis: 100%; }
