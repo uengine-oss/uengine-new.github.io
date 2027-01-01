@@ -231,7 +231,7 @@ window.CB_TALK = function (h) {
   }
   function paintCard(f) {
     const c = h.findChange(f.key), post = 'c:' + f.key, ops = S.talk.ops.filter((o) => o.key === f.key).sort((a, b) => b.at - a.at), outs = pendingSays(post)
-    const shut = !c || !c.news || c.news.hidden // 고객 비공개 저장소의 일은 역할 없는 사람의 의견을 받지 않는다
+    const shut = !c || !c.news || c.news.hidden || c.news.priv // 고객 비공개 저장소의 일은 역할 없는 사람의 의견을 받지 않는다
     const write = S.talk.on && !shut && !h.local && !h.canFeedback()
     const sig = JSON.stringify([ops, outs, write, ops.map(deciding), h.myRoles(), needOf('arch'), c && c.stage, S.write])
     if (sig === f.sig) return
