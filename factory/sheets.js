@@ -368,7 +368,7 @@
   var metaP = null, metaAt = 0
   function meta() {
     // (v1.8) 「승인 요청」 · 「질문」 · (v1.13) 「통계」 · 「검수자 평가」 · (v1.14) 「조사」 · (v1.20) 「요청」 · (v1.21) 「처리 현황」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
-    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas || !m.hasValues || !m.hasRules || !m.hasEffort || !m.hasPreviews || !m.hasTalk) && Date.now() - metaAt > 600000) metaP = null }, function () {})
+    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas || !m.hasValues || !m.hasRules || !m.hasEffort || !m.hasUsage || !m.hasPreviews || !m.hasTalk) && Date.now() - metaAt > 600000) metaP = null }, function () {})
     if (!metaP) {
       metaAt = Date.now()
       metaP = api('?fields=' + encodeURIComponent('properties.title,sheets(properties.title,protectedRanges(requestingUserCanEdit,unprotectedRanges))')).then(function (j) {
@@ -383,7 +383,7 @@
         }
         var has = function (t) { return (j.sheets || []).some(function (x) { return x.properties && x.properties.title === t }) }
         return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA),
-          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES), hasRules: has(RULES), hasEffort: has('예상 시간') && has('예상 식'), hasPreviews: has(PREVIEWS), hasTalk: has(TALK) && has(SEATS) }
+          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES), hasRules: has(RULES), hasEffort: has('예상 시간') && has('예상 식'), hasUsage: has('에이전트 사용량'), hasPreviews: has(PREVIEWS), hasTalk: has(TALK) && has(SEATS) }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -414,6 +414,8 @@
       if (mt.hasRules) ranges.push(q(RULES))
       var fi = ranges.length // (v1.43) 「예상 시간」 · 「예상 식」
       if (mt.hasEffort) ranges.push(q('예상 시간'), q('예상 식'))
+      var gi = ranges.length // (v1.49) 「에이전트 사용량」
+      if (mt.hasUsage) ranges.push(q('에이전트 사용량'))
       var li = ranges.length // (v1.47) 「저널 의견」
       if (mt.hasTalk) ranges.push(q(TALK))
       // (v1.3) 「역할」은 값 그대로(체크박스 = 참 · 거짓) 따로 읽는다 — 못 읽으면 null(화면은 「쓸 수 있는 사람 = 모든 역할」로)
@@ -429,6 +431,7 @@
           values: mt.hasValues ? r[vi] : null, // (v1.32)
           constitutions: mt.hasRules ? r[ui] : null, // (v1.35)
           effort: mt.hasEffort ? r[fi] : null, effortFit: mt.hasEffort ? r[fi + 1] : null, // (v1.43)
+          usage: mt.hasUsage ? r[gi] : null, // (v1.49)
           talk: mt.hasTalk ? r[li] : null, // (v1.47)
           throughput: mt.hasThroughput ? r[ti] : null } // (v1.21)
       }).catch(function (e) { // (v1.47) 열어 둔 사이에 탭이 없어졌으면(저널 의견을 끔) 탭 목록부터 한 번 다시 읽는다
