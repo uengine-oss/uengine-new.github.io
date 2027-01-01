@@ -104,6 +104,8 @@ DOC_ANCHORS = {
     '더-높은-모델로-켜기': 'turn-on-higher-model',
     # Process GPT Lite 19장(process-run) — 블로그 processgptlite-company-data
     '따라-하기-7-끝난-일이-회사-데이터로-쌓이게-하기': 'try-it-7-keep-finished-work-as-company-data',
+    # Process GPT Lite 10장(skills) — 블로그 processgptlite-skill-fork
+    '따라-하기-6-일하면서-스킬을-다듬고-골라-반영하기': 'try-it-5-refine-a-skill-while-you-work-then-pick-what-to-merge',
 }
 
 
