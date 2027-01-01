@@ -2154,7 +2154,8 @@
       const fb = S.fb[c.key] || (S.fb[c.key] = { open: false, text: '' })
       fb.open = !fb.open
       refreshEvents()
-      if (fb.open) setTimeout(() => { const t = document.querySelector('.acts[data-acts="' + CSS.escape(c.key) + '"] textarea'); if (t) t.focus() }, 20)
+      const still = focusStill()
+      if (fb.open) setTimeout(() => { const t = document.querySelector('.acts[data-acts="' + CSS.escape(c.key) + '"] textarea'); if (t && still()) t.focus() }, 20)
       return
     }
     if (kind === 'accept') {
@@ -2188,8 +2189,10 @@
     fb.open = true
     if (!fb.text.includes(prefix.trim())) fb.text = (fb.text.trim() ? fb.text.trim() + '\n\n' : '') + prefix
     refreshEvents()
+    const still = focusStill()
     setTimeout(() => {
-      document.querySelectorAll('.acts[data-acts="' + CSS.escape(c.key) + '"] textarea').forEach((t) => { reveal(t); t.value = fb.text; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollIntoView({ block: 'center' }) })
+      const mine = still()
+      document.querySelectorAll('.acts[data-acts="' + CSS.escape(c.key) + '"] textarea').forEach((t) => { reveal(t); t.value = fb.text; if (mine) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollIntoView({ block: 'center' }) } })
       refreshEvents()
     }, 20)
   }
@@ -2259,8 +2262,23 @@
       document.body.appendChild(wrap)
       pushLayer('confirm', () => { viaBack = true; finish(null) })
       sync()
-      setTimeout(() => (ta || okB).focus(), 20)
+      focusIn(wrap, ta || okB, 20)
     })
+  }
+  // 창을 연 뒤의 첫 초점 — 붐비는 컴퓨터에서는 이 시각이 한참 늦게 온다. 그새 창 안의 다른 것을 골랐으면 빼앗지 않는다(누르려던 Enter 가 「닫기」를 눌렀다)
+  function focusIn(box, n, ms) { setTimeout(() => { if (n && !box.contains(document.activeElement)) n.focus() }, ms) }
+  // 이미 열린 창 안에서 글 칸을 펼 때는 이것으로 — 누른 뒤로 초점이 그대로인가
+  function focusStill() { const was = document.activeElement; return () => [was, document.body].includes(document.activeElement) }
+  // 사람이 누르지 않았는데 저절로 다시 그리는 때(1분 읽기 · 20초 읽기 · 쓰기 권한을 알게 됨) — 새로 만들어진 같은 단추에 초점을 돌려놓는다. 안 그러면 누르려던 Enter 가 사라진다.
+  // 「같은 단추」는 감싼 것들의 표시(요청 · 질문 · change 의 번호)까지 같고 화면에 하나뿐일 때만이다. 모르면 두지 않는다 — 다른 질문의 「확인함」에 Enter 가 가면 안 된다
+  function keepFocus(draw) {
+    const marks = (n) => [...n.attributes].filter((x) => x.name.startsWith('data-'))
+    const path = (n) => { let s = ''; for (; n && n !== document.body; n = n.parentElement) s += n.tagName + '#' + n.id + JSON.stringify(marks(n).map((x) => [x.name, x.value]).sort()); return s }
+    const a = document.activeElement, own = a && a !== document.body && marks(a).length ? a.tagName + marks(a).map((x) => '[' + x.name + '="' + CSS.escape(x.value) + '"]').join('') : ''
+    const was = own && path(a), same = () => [...document.querySelectorAll(own)].filter((n) => path(n) === was), one = own && same().length === 1
+    try { draw() } finally {
+      if (one && !a.isConnected && (!document.activeElement || document.activeElement === document.body)) { const l = same(); if (l.length === 1) l[0].focus({ preventScroll: true }) }
+    }
   }
   // 사건만 바뀌었을 때: 카드의 사건 표시 · 자세히 보기의 단추 · 지난 사건만 그 자리에서 고친다
   function refreshEvents() {
@@ -3251,7 +3269,7 @@
     $('newDrawer').hidden = false
     document.body.style.overflow = 'hidden'
     fillNewFoot()
-    setTimeout(() => { $('nrText').focus() }, 30)
+    focusIn($('newDrawer'), $('nrText'), 30)
   }
   function leaveResearch(sent) {
     const key = NR.research
@@ -3276,7 +3294,7 @@
     const t = $('nrText'), cur = t.value.trim()
     if (!cur.includes(opt.text.trim())) t.value = (cur ? cur + '\n\n' : '') + opt.text
     if (repoOptions().some((o) => o.short === opt.repo)) $('nrRepo').value = opt.repo
-    setTimeout(() => { t.setSelectionRange(t.value.length, t.value.length) }, 40)
+    t.setSelectionRange(t.value.length, t.value.length) // 바로 놓는다 — 뒤로 미루면 붐비는 컴퓨터에서 그새 사람이 고른 것을 풀어 버린다
   }
   function openNew(opener, opt) {
     if (NR.open || (newWhy() && !mcAllowed()) || APPEND && APPEND.resume(opener)) return
@@ -3297,7 +3315,7 @@
     document.body.style.overflow = 'hidden'
     fillNewFoot()
     NEWREQ.opened()
-    if (!(opt && opt.noFocus)) setTimeout(() => { $(NR.mc ? 'mcText' : 'nrText').focus() }, 30) // (되살려 저절로 열 때는 휴대폰 자판을 띄우지 않는다)
+    if (!(opt && opt.noFocus)) focusIn($('newDrawer'), $(NR.mc ? 'mcText' : 'nrText'), 30) // (되살려 저절로 열 때는 휴대폰 자판을 띄우지 않는다)
   }
   /* ── (2026-12-19 dashboard-resumable-upload) 새로 고침 · 다시 열기 뒤 — 이 기기에 남은 올리던 첨부를 서랍에 되살려 이어 올린다 ──
      휴대폰 브라우저는 뒤에 둔 탭을 지웠다가 돌아오면 다시 읽는다(안드로이드 크롬). 「보내기」를 누른 뒤 올리던 파일 · 음성은 sheets.js 가 IndexedDB 에
@@ -3946,7 +3964,7 @@
   // (2026-12-29 image-carousel) 그림 크게 보기 — 화면은 pics.js. 그 파일을 아직 내주지 않는 곳에서는 그림이 예전처럼 새 탭으로 열린다
   const PICS = window.CB_PICS ? window.CB_PICS({ el, clear, svgIcon, picSrc, local: LOCAL, pic: SRC && SRC.pic, shown: SRC && SRC.onPicture, me: () => (SRC && SRC.me ? SRC.me() : null), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n) }) : null
   // (v1.48 append-to-received-request) 접수한 요청에 덧붙이기 — 화면은 append.js. 그 파일을 아직 내주지 않는 곳에서는 보이지 않을 뿐 나머지는 그대로 된다
-  const APPEND = window.CB_APPEND ? window.CB_APPEND({ S, NR, NR_PH, ROLES, $, el, str, rel, fmtFull, contractAtLeast, parseProposeText, madeKeys, reqItems, findReq, rqTitle, evStatus, evTitle, pillCls, whoName, splitPics, picRow, attItem, attLine, secTitle,
+  const APPEND = window.CB_APPEND ? window.CB_APPEND({ S, NR, NR_PH, ROLES, $, el, focusIn, str, rel, fmtFull, contractAtLeast, parseProposeText, madeKeys, reqItems, findReq, rqTitle, evStatus, evTitle, pillCls, whoName, splitPics, picRow, attItem, attLine, secTitle,
     sendWhy, kindWhy, can, meEmail, newWhy, openNew, closeNew, pushLayer: (n, f) => pushLayer(n, f), renderNrFiles, renderVoice, voiceMsg, nrMsg, fillNewFoot }) : null
   // (new-request-simple) 새 요청 창 — 화면은 newreq.js. 그 파일을 아직 내주지 않는 곳에서는 선택이 펼쳐진 채로 있고 첨부는 예전처럼 보낼 때 올린다
   const NEWREQ = window.CB_NEWREQ ? window.CB_NEWREQ({ NR, SRC, AUTO, $, el, add, clear, parseLinks, effort: () => (EFFORT.picked ? EFFORT.picked() : ''), homeOf, pctOf, upOne, upOpt, forgetUp, dropVoice, renderNrFiles, renderVoice, voiceMsg, nrMsg, fillNewFoot, nrHasContent, nrFailed, flash, openNew })
@@ -4035,7 +4053,7 @@
       S.qLoading = false
       const got = parseQueue(r && r.qa, QA_COLS, normQa) || []
       if (got.some((q) => isTask(q) && !S.qa.some((x) => x.id === q.id))) { load(); return } // 새 단순 작업 — 이어진 요청 줄도 함께 읽어 카드가 겹치지 않게
-      applyQueues(parseQueue(r && r.asks, ASK_COLS, normAsk), parseQueue(r && r.qa, QA_COLS, normQa))
+      keepFocus(() => applyQueues(parseQueue(r && r.asks, ASK_COLS, normAsk), parseQueue(r && r.qa, QA_COLS, normQa)))
     }, () => { S.qLoading = false })
   }
 
@@ -5134,7 +5152,10 @@
     if (!S.readOk) return key
     for (let n = 0; n < 4 && !findChange(key); n++) {
       let to = ''
-      if (isReqKey(key) && !findReq(key)) {
+      if (/^new:/.test(key) && !findReq(key)) { // 방금 보낸 요청이 시트에 들어와 행 번호가 생겼다
+        const e = S.events.find((x) => x.kind === 'propose' && 'new:' + x.atText === key && str(x.who).toLowerCase() === meEmail())
+        to = e ? 'row:' + e.row : ''
+      } else if (isReqKey(key) && !findReq(key)) {
         const e = S.events.find((x) => 'row:' + x.row === key && x.kind === 'propose'), m = e && QA_MADE.exec(str(e.result))
         to = m ? (S.qa.some((q) => q.id === m[2]) ? m[2] : '') : ((e && madeKeys(e.result)) || [])[0] || ''
       } else if (isTaskKey(key)) {
@@ -5171,7 +5192,7 @@
     if (SRC && SRC.onOpen && !isReqKey(key) && !isTaskKey(key)) SRC.onOpen(key, findChange(key))
     if (!was) pushLayer('detail', () => closeDetail(true)) // (다른 change 로 건너가면 칸을 더 넣지 않는다)
     setUrl()
-    setTimeout(() => { const x = document.querySelector('#drawer .close'); if (x) x.focus() }, 30)
+    focusIn($('drawer'), document.querySelector('#drawer .close'), 30)
   }
   function closeDetail(fromBack) {
     if (!S.open) return
@@ -6393,7 +6414,7 @@
     clear(box)
     const why = scoutReqWhy()
     if (why) box.appendChild(el('p', { class: 'act-note', 'data-sc-req-why': whyTag(), text: '조사 요청 — ' + why }))
-    else box.appendChild(el('button', { type: 'button', class: 'btn sm primary', 'data-sc-req': '1', disabled: NR.open && NR.scout, title: '글 · 링크 · 파일을 주면 조사 에이전트가 바로 조사해 블로그식 보고를 써요',
+    else box.appendChild(el('button', { type: 'button', class: 'btn sm primary', 'data-sc-req': '1', title: '글 · 링크 · 파일을 주면 조사 에이전트가 바로 조사해 블로그식 보고를 써요',
       onclick: (e) => openScoutReq(e.currentTarget) }, [svgIcon('M12 5v14M5 12h14'), '조사 요청']))
     const last = eventsOf(SCOUT_REQ_KEY).filter((e) => e.kind === 'scout-request').pop()
     if (!last) return
@@ -6443,7 +6464,7 @@
     $('newDrawer').hidden = false
     document.body.style.overflow = 'hidden'
     fillNewFoot()
-    setTimeout(() => { $('nrText').focus() }, 30)
+    focusIn($('newDrawer'), $('nrText'), 30)
   }
   function leaveScoutReq() {
     if (!NR.scout) return
@@ -7524,11 +7545,12 @@
 
   /* ── 불러오기 ── */
   function load() {
-    if (S.loading || !SRC) return
-    S.loading = true
+    if (!SRC) return
+    if (S.loading) { S.loadAgain = true; return } // 지금 읽는 것은 바뀌기 전의 시트일 수 있다 — 버리지 않고, 끝나면 한 번 더 읽는다
+    S.loading = true; S.loadAgain = false
     document.body.classList.add('is-loading')
     const done = () => { S.loading = false; document.body.classList.remove('is-loading') }
-    Promise.resolve().then(() => SRC.read()).then((raw) => { done(); S.byData = true; try { onData(raw) } finally { S.byData = false } }, (err) => { done(); onFail(err) })
+    Promise.resolve().then(() => SRC.read()).then((raw) => { done(); S.byData = true; try { keepFocus(() => onData(raw)) } finally { S.byData = false; if (S.loadAgain) load() } }, (err) => { done(); onFail(err) })
   }
   function onData(raw) {
     let m
@@ -7590,7 +7612,7 @@
     if (TV) { TV.refresh(); if (first) TV.again() }
     if (first && canSend() && SRC.access) {
       S.me = SRC.me && SRC.me()
-      Promise.resolve().then(() => SRC.access()).then((a) => { if (S.write !== true) S.write = a ? a.write : null; refreshEvents(); tellPhoto() }, () => {})
+      Promise.resolve().then(() => SRC.access()).then((a) => { if (S.write !== true) S.write = a ? a.write : null; keepFocus(refreshEvents); tellPhoto() }, () => {})
     } else if (!first) tellPhoto()
     if (first) {
       const sp = new URLSearchParams(location.search).get('space') // (v1.8) ?space=asks · qa · (v1.14) scout — 칸이 없으면 setSpace 가 「변경」으로
