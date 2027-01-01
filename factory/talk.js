@@ -205,7 +205,7 @@ window.CB_TALK = function (h) {
     clear(f.act); const s = sendBtn(ops, c); if (s) f.act.appendChild(s)
   }
   function foot(p) {
-    if (!S.talk.on) return null
+    if (!S.talk.on || p.stat) return null // 숫자 · 축하 글은 걸린 일이 없어 반응과 의견을 받지 않는다
     let f = feet.get(p.id)
     if (!f) {
       f = { bar: el('div', { class: 'tk-bar', role: 'group', 'aria-label': '반응과 의견' }), who: el('p', { class: 'tk-who', hidden: true }), box: el('div', { class: 'tk-box', hidden: true }) }

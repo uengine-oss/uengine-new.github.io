@@ -45,7 +45,7 @@
   var KEY = 'cb-auth'
   var HINT_KEY = 'cb-hint' // 마지막으로 들어온 회사 계정 메일 — 조용히 이어 가기(login_hint)에만 쓴다
   var RENEW_BEFORE = 10 * 60000 // 열어 둔 탭: 끝나기 10분 전부터 사람이 누를 때 새 토큰을 받는다
-  var auth = null // {access_token, exp, scope, me: {email, name}}
+  var auth = null // {access_token, exp, scope, me: {email, name, picture}} — (v1.56) picture = 구글 프로필 사진의 주소(로그인할 때 받는 것, 없으면 빈 글). 이 화면이 떠 있는 동안만 알고 브라우저에는 남기지 않는다
   var waiters = []
   var upgrade = null // 쓰기 권한을 더 받는 중: {resolve, reject, me}
   var silent = null // 끝난 토큰을 조용히 다시 받기: null(아직) · 'trying' · 'failed'(단추를 보임)
@@ -57,6 +57,7 @@
   function sget(k) { try { return store ? store.getItem(k) : null } catch (e) { return null } }
   function sset(k, v) { try { if (store) store.setItem(k, v) } catch (e) {} }
   function sdel(k) { try { if (store) store.removeItem(k) } catch (e) {} }
+  function pack(a) { return JSON.stringify(a, function (k, v) { return k === 'picture' ? undefined : v }) } // 브라우저에 남기는 것은 토큰과 계정 메일뿐
   function parse(s) { try { return JSON.parse(s || 'null') } catch (e) { return null } }
   ;(function () {
     var kept = parse(sget(KEY))
@@ -74,7 +75,7 @@
   function ready() { return valid(auth) ? Promise.resolve(auth) : new Promise(function (r) { waiters.push(r); gate() }) }
   function signedIn(a) {
     auth = a
-    sset(KEY, JSON.stringify(a))
+    sset(KEY, pack(a))
     hint = a.me.email
     sset(HINT_KEY, hint)
     silent = null
@@ -152,7 +153,7 @@
           gateMsg(CFG.domain + ' 계정으로만 들어올 수 있어요 — 회사 계정으로 다시 로그인해 주세요.', true)
           return
         }
-        t.me = { email: email, name: String(u.name || '').trim() }
+        t.me = { email: email, name: String(u.name || '').trim(), picture: String(u.picture || '') }
         signedIn(t)
       })
       .catch(function (e) { if (q) { quietFail(''); return } gateMsg(String((e && e.message) || e), true) })
@@ -221,9 +222,9 @@
           try { google.accounts.oauth2.revoke(r.access_token, function () {}) } catch (e) {}
           throw new Error('다른 계정(' + String(p.email || '?') + ')으로 허락했어요 — ' + u.me.email + ' 로 다시 눌러 주세요.')
         }
-        var t = { access_token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000, scope: String(r.scope || ''), me: u.me }
+        var t = { access_token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000, scope: String(r.scope || ''), me: Object.assign({}, u.me, { picture: String(p.picture || '') }) }
         auth = t
-        sset(KEY, JSON.stringify(t))
+        sset(KEY, pack(t))
         u.resolve(t)
       })
       .catch(function (e) { u.reject(e instanceof Error ? e : new Error(String(e))) })
@@ -467,6 +468,7 @@
     value: 1, // (v1.32 비즈니스 가치 점수)
     'opinion-send': 1, 'opinion-lane': 1, // (v1.47 의견을 공식 피드백으로 · 갈래 넘기기 — 권한자만)
     effort: 1, // (v1.43 모델 · 생각 깊이 · 화면 시안 바꾸기)
+    photo: 1, // (v1.56 내 구글 프로필 사진의 주소)
     'scout-deepen': 1, 'scout-adopt': 1, 'scout-drop': 1, 'scout-request': 1, 'atlas-refresh': 1 } // (v1.29 아키텍처 갱신 요청) (v1.14 조사 — 추가 조사 · 채택 · 버림 · 조사 요청)
   function send(ev) {
     if (!ev || !KINDS[ev.kind] || !ev.key) return Promise.reject(new Error('보낼 수 없는 사건이에요.'))
@@ -1192,6 +1194,7 @@
   }
 
   window.CB_SOURCE = { talk: { put: seatPut }, cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, pic: pic, access: access, send: send, me: function () { return auth && auth.me },
+    canWrite: function () { return valid(auth) && hasScope(auth.scope, WRITE_SCOPE) }, // (v1.56) 더 묻지 않고 쓸 수 있는가
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
     pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f) { return upKey(f) }, // (2026-12-19 이어 올리기)
     accessUrl: accessUrl, signOut: signOut, signIn: signIn, signedOut: signedOut }
