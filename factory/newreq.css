@@ -1,0 +1,50 @@
+/* 새 요청 창(new-request-simple) — 글 상자 하나에 첨부 · 녹음이 들어가고, 나머지 선택은 아래에 접힌다. 덧붙이기 · 연구 · 조사 요청도 같은 상자를 쓴다 */
+.nr-main > label { font-weight: 600; color: var(--ink-2); font-size: 12.5px; }
+.nr-main > label em { font-weight: 400; }
+.nr .nr-box { border: 1px solid var(--line); border-radius: 14px; padding: 4px; gap: 6px; background: var(--surface); }
+.nr .nr-box:focus-within { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+.nr .nr-box textarea { border: 0; background: transparent; padding: 10px 11px 4px; min-height: 132px; }
+.nr .nr-box textarea:focus { outline: 0; }
+.nr-box .nr-files { margin: 0 6px; }
+.nr-box .nr-files li { grid-template-columns: auto minmax(0, 1fr) auto 30px; gap: 2px 8px; min-height: 48px; }
+.nr-box .nr-files .nr-pic, .nr-box .nr-files li > span:first-child { grid-row: 1 / 3; }
+.nr-box .nr-files .nr-fname { grid-column: 2; align-self: end; }
+.nr-box .nr-files .nr-fsize { display: block; grid-column: 3; grid-row: 1; align-self: end; }
+.nr-box .nr-files .nr-fst { grid-column: 2 / 4; grid-row: 2; align-self: start; max-width: none; font-size: 12px; }
+.nr-box .nr-files .nr-x { grid-column: 4; grid-row: 1 / 3; }
+.nr-box .nr-files li[data-state="bad"] .nr-fst { white-space: normal; overflow-wrap: anywhere; }
+.nr-again { grid-column: 2 / 5; justify-self: start; margin: 4px 0 2px; }
+/* 음성 — 상자 안의 한 줄. 녹음도 말도 없으면 자리가 없다 */
+.nr-box .nr-voice { margin: 0 6px; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--surface-2); gap: 6px; }
+.nr-box .nr-voice[data-state="recording"] { background: var(--crit-soft); }
+.nr-box .nr-voice[data-state="recording"][data-warn] { background: var(--warn-soft); }
+.nr-box .nr-voice[data-state="idle"]:has(.nr-vmsg:empty) { display: none; }
+.nr-box .nr-vrow { flex-wrap: nowrap; }
+.nr-box .nr-vinfo { flex: 1 1 auto; flex-direction: column; align-items: flex-start; gap: 0; }
+.nr-box .nr-vtime { font-size: 17px; }
+.nr-tools { display: flex; align-items: center; gap: 8px; padding: 2px 6px 6px; }
+.nr-tools .btn { height: 40px; padding: 0 14px; font-size: 14px; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+.nr-pick svg, .nr-more svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nr-pick svg { margin-right: 6px; }
+.nr-box[data-voice="warn"] .nr-rec[data-rec="stop"] { background: var(--warn); border-color: var(--warn); color: #1d1500; }
+.nr-box[data-voice="warn"] .nr-dot { background: #1d1500; }
+.nr-tip { margin: 0; line-height: 1.5; }
+.nr-tip-key:has(.touch) { display: none; } /* 손가락만 쓰는 화면 — 붙여 넣기는 글 상자의 자리 글이 말한다 */
+#nrFieldTip { display: none; margin: 0; line-height: 1.5; color: var(--warn-ink); }
+.nr:has(> #mcSwitch:not([hidden])) #nrFieldTip { display: block; }
+.nr-drawer:not(.nr-research):not(.nr-append) .nr-tip-later { display: none; }
+/* 접힌 선택 — 새 요청에서만 접는다. 바꾼 것은 접혀 있어도 이름이 보인다 */
+.nr-more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.nr-more-t { flex: none; font-weight: 600; color: var(--ink-2); }
+.nr-picked { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; color: var(--ink-3); }
+.nr-picked .pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; background: var(--blue-soft); color: var(--blue-ink); }
+.nr-more svg { flex: none; color: var(--ink-3); }
+.nr.nr-open .nr-more svg { transform: rotate(180deg); }
+.nr-drawer:not(.nr-research):not(.nr-append):not(.mc-mode) .nr:not(.nr-open) > .nr-opt { display: none !important; }
+@media (max-width: 560px) {
+  .nr .nr-box textarea, .nr textarea, .nr select { font-size: 16px; } /* 아이폰은 16px 보다 작은 칸을 누르면 화면을 키운다 */
+  .nr .nr-box textarea { min-height: 148px; }
+  .nr-tools .btn { height: 44px; flex: 1 1 0; justify-content: center; }
+  .nr-box .nr-x { width: 44px; height: 44px; margin: -6px -8px -6px 0; }
+  .nr-again { height: 40px; }
+}
