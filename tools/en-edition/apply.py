@@ -102,6 +102,8 @@ DOC_ANCHORS = {
     # Process GPT Lite 3장(first-chat) · 28장(admin) — 블로그 processgptlite-raise-model
     '따라-하기-4-답이-아쉬우면-더-높은-모델에-맡기기': 'try-it-3-hand-it-to-a-higher-model-when-the-answer-falls-short',
     '더-높은-모델로-켜기': 'turn-on-higher-model',
+    # Process GPT Lite 19장(process-run) — 블로그 processgptlite-company-data
+    '따라-하기-7-끝난-일이-회사-데이터로-쌓이게-하기': 'try-it-7-keep-finished-work-as-company-data',
 }
 
 
