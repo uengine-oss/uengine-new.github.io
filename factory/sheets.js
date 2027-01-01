@@ -36,6 +36,7 @@
   var STATS = '통계', REVIEWERS = '검수자 평가' // (v1.13) 사람 · 유형 · 재작업 · 영상 통계 · 역할별 검수자 평가 — 없으면(옛 수집기) 읽지 않는다
   var THROUGHPUT = '처리 현황' // (v1.21) 일별 · 주별 처리 현황 — 없으면(옛 수집기) 읽지 않는다
   var ATLAS = '아키텍처' // (v1.29) 아키텍처 현황 — 자료는 볼 때 「아키텍처 <약칭>」에서(atlasDoc)
+  var CASES = '현장 사건' // (v1.61) 유지보수 사건의 번호 · 사이트 번호 · 단계(없으면 읽지 않음)
   var RULES = '컨스티튜션' // (v1.35) 저장소마다의 원칙(없으면 읽지 않음)
   var VALUES = '가치' // (v1.32) 비즈니스 가치 — change 마다 점수 · 근거 · 참여자(없으면 읽지 않음)
   var SCOUT = '조사' // (v1.14) 조사 에이전트가 찾은 것 — 수집기가 비춘다(없으면 읽지 않음)
@@ -385,7 +386,7 @@
         }
         var has = function (t) { return (j.sheets || []).some(function (x) { return x.properties && x.properties.title === t }) }
         return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA),
-          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES), hasRules: has(RULES), hasEffort: has('예상 시간') && has('예상 식'), hasUsage: has('에이전트 사용량'), hasPreviews: has(PREVIEWS), hasTalk: has(TALK) && has(SEATS), hasChat: has(CHAT) }
+          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES), hasRules: has(RULES), hasCases: has(CASES), hasEffort: has('예상 시간') && has('예상 식'), hasUsage: has('에이전트 사용량'), hasPreviews: has(PREVIEWS), hasTalk: has(TALK) && has(SEATS), hasChat: has(CHAT) }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -416,6 +417,8 @@
       if (mt.hasRules) ranges.push(q(RULES))
       var fi = ranges.length // (v1.43) 「예상 시간」 · 「예상 식」
       if (mt.hasEffort) ranges.push(q('예상 시간'), q('예상 식'))
+      var mi = ranges.length // (v1.61) 「현장 사건」
+      if (mt.hasCases) ranges.push(q(CASES))
       var gi = ranges.length // (v1.49) 「에이전트 사용량」
       if (mt.hasUsage) ranges.push(q('에이전트 사용량'))
       var li = ranges.length // (v1.47) 「저널 의견」
@@ -432,6 +435,7 @@
           atlas: mt.hasAtlas ? r[ai] : null, // (v1.29)
           values: mt.hasValues ? r[vi] : null, // (v1.32)
           constitutions: mt.hasRules ? r[ui] : null, // (v1.35)
+          cases: mt.hasCases ? r[mi] : null, // (v1.61)
           effort: mt.hasEffort ? r[fi] : null, effortFit: mt.hasEffort ? r[fi + 1] : null, // (v1.43)
           usage: mt.hasUsage ? r[gi] : null, // (v1.49)
           talk: mt.hasTalk ? r[li] : null, // (v1.47)
@@ -512,7 +516,7 @@
         if ((again || 0) >= 3) throw Object.assign(new Error(at.length ? '자료를 다시 싣는 중이에요 — 잠시 뒤 다시 읽어 주세요.' : '이 자료가 아직 시트에 없어요.'), at.length ? {} : { code: 'absent' }) // 아직 만들지 않은 것과 읽지 못한 것을 가른다
         return new Promise(function (ok) { setTimeout(ok, 1500) }).then(function () { return atlasDoc(repo, name, (again || 0) + 1) })
       }
-      if (!at.length && /^(notes|rel|scopes|cards|classes)$/.test(name)) return null // (설명 · (v1.45) 스펙끼리의 이음 · 고른 시험 · (v1.51) 카드는 없을 수 있다 — 기다리지 않는다)
+      if (!at.length && /^(notes|rel|scopes|cards|classes|sites)$/.test(name)) return null // (설명 · (v1.45) 스펙끼리의 이음 · 고른 시험 · (v1.51) 카드 · (v1.61) 사이트마다 다른 기능은 없을 수 있다 — 기다리지 않는다)
       if (at.length !== n || !n) return retry()
       return batch([tab + '!A' + at[0].row + ':D' + at[n - 1].row]).then(function (r) {
         var got = r[0], ok = got.length === n && got.every(function (x, i) { return x[0] === name && x[1] === ver && x[2] === (i + 1) + '/' + n })
@@ -1105,7 +1109,8 @@
   //   · 위키 읽기는 drive.readonly 를 메뉴를 처음 열 때 따로 묻는다(거절하면 위키 · 사이트 보기만 닫힌다).
   var CS_SHEET = CFG.csSheetId || '', CS_WIKI = CFG.csWikiFolderId || ''
   // (cs-customer-wiki-model) 「고객거울」 = 영업 고객 탭을 CS 시트로 비춘 것(고객ID · 고객명 …) — 위키 범위 칩 · 거르기에 고객 이름을 보이려고 읽는다
-  var CS_TABS = ['사이트', '지원이력', '접수함', '질문', '설정', '고객거울']
+  var CS_TABS = { sites: '사이트', support: '지원이력', intake: '접수함', questions: '질문', settings: '설정',
+    customers: '고객거울', customs: '커스터마이징', releases: '릴리즈거울', links: '스펙이음', asks: '스펙이음 확인' } // 뒤의 다섯은 없을 수 있다 — (v1.61) 커스터마이징과 그 이음
   function csApi(path, opt) {
     return ready().then(function (a) {
       return fetch(API + encodeURIComponent(CS_SHEET) + path, { headers: { Authorization: 'Bearer ' + a.access_token } })
@@ -1116,25 +1121,30 @@
       return r.json()
     })
   }
-  // 「고객거울」 탭이 없으면 batchGet 전체가 400(범위를 못 읽음)이라 — 그 탭만 빼고 다시 읽고, 10분 동안은 빼고 읽는다(탭이 없으면 고객 이름 없이 ID 만 보인다)
-  var csNoMirrorAt = 0
+  // 없는 탭이 하나라도 있으면 batchGet 전체가 400(범위를 못 읽음)이라 — 그때 탭 목록을 읽어 있는 것만 다시 읽고, 10분 동안은 그대로 쓴다
+  var csTabs = null, csTabsAt = 0
   function csRead() {
-    var skip = csNoMirrorAt && Date.now() - csNoMirrorAt < 600000
-    var tabs = skip ? CS_TABS.slice(0, 5) : CS_TABS
+    var known = csTabs && Date.now() - csTabsAt < 600000, keys = Object.keys(CS_TABS).filter(function (k) { return !known || csTabs[CS_TABS[k]] })
     return csApi('/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING'
-      + tabs.map(function (t) { return '&ranges=' + q(t) }).join('')).then(function (j) {
-      var v = (j.valueRanges || []).map(function (x) { return x.values || [] })
-      return { sites: v[0] || [], support: v[1] || [], intake: v[2] || [], questions: v[3] || [], settings: v[4] || [], customers: v[5] || [] }
+      + keys.map(function (k) { return '&ranges=' + q(CS_TABS[k]) }).join('')).then(function (j) {
+      var out = {}
+      Object.keys(CS_TABS).forEach(function (k) { out[k] = [] })
+      keys.forEach(function (k, i) { out[k] = ((j.valueRanges || [])[i] || {}).values || [] })
+      return out
     }, function (e) {
-      if (!skip && e && e.status === 400) { csNoMirrorAt = Date.now(); return csRead() }
-      throw e
+      if (known || !e || e.status !== 400) throw e
+      return csApi('?fields=' + encodeURIComponent('sheets(properties.title)')).then(function (j) {
+        csTabs = {}; csTabsAt = Date.now()
+        ;(j.sheets || []).forEach(function (x) { csTabs[x.properties.title] = true })
+        return csRead()
+      })
     })
   }
-  // 접수함 · 질문 새 줄만(RAW — 글이 수식으로 읽히지 않게). 편집 권한이 없으면 403 → 「이 시트에 쓸 권한이 없어요」
+  // 접수함 · 질문 · 스펙이음 확인 새 줄만(RAW — 글이 수식으로 읽히지 않게). 편집 권한이 없으면 403 → 「이 시트에 쓸 권한이 없어요」
   function csAppend(tab, row) {
-    if (tab !== '접수함' && tab !== '질문') return Promise.reject(new Error('쓸 수 없는 탭이에요.'))
+    if (tab !== '접수함' && tab !== '질문' && tab !== '스펙이음 확인') return Promise.reject(new Error('쓸 수 없는 탭이에요.'))
     return writeAuth().then(function (a) {
-      return fetch(API + encodeURIComponent(CS_SHEET) + '/values/' + q(tab) + '!A:' + (tab === '접수함' ? (row.length === 11 ? 'K' : 'N') : 'H') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
+      return fetch(API + encodeURIComponent(CS_SHEET) + '/values/' + q(tab) + '!A:' + (tab === '접수함' ? (row.length === 11 ? 'K' : 'N') : tab === '질문' ? 'H' : 'J') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
         method: 'POST', headers: { Authorization: 'Bearer ' + a.access_token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ majorDimension: 'ROWS', values: [row] }),
       }).then(function (r) {
