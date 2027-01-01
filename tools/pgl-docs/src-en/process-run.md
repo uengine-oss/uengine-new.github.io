@@ -120,6 +120,49 @@ The instance screen shows one case. To see how many cases sit at which step, use
 !!! note "What differs on boards for the process map"
     Approving several cases at once and discarding a case are available only for registered processes. A board shows up to the 500 most recently changed cases.
 
+## Try it 7 — keep finished work as company data
+
+The board shows work in progress. The values that come out of finished steps, such as customers, amounts and dates, can be kept under **Data** in the top menu. Each time a step finishes, the values entered in it go into a company table, so nobody has to copy them over. The screens below use a made-up company with three processes: customer onboarding, incident handling and sales opportunity. Where someone asks or requests a change, the AI's replies were prepared in advance for the screenshots.
+
+<ol class="steps" markdown="1">
+<li markdown="1">Open **Data** as an admin or as the owner of the process. Press **Add +** at the top right, choose to keep a process's data, and pick a process.</li>
+<li markdown="1">Look over the design Lite proposes. It shows which tables will be made and which column each step's value goes to. Tick **Sensitive** for columns that should be hidden, such as phone numbers, and set **Who sees it**. No table is made until you press **Start keeping**.
+
+![The proposal before you start — the table to be made, who sees it, and the column for each step's value](img/data-propose.webp)
+</li>
+<li markdown="1">As you connect more processes, lines appear between the tables. Incidents and sales leads point to the same customer table, so opening one customer shows the work from both processes.
+
+![The tables — incidents and sales leads both point to customers](img/data-map.webp)
+</li>
+<li markdown="1">Start a new case from the process board. You don't type the customer: you **pick one from the registered customers**. If the customer isn't there, register them on the spot with **+ Register a new one**.
+
+![A new case — registered customers appear as a list](img/data-pick.webp)
+</li>
+<li markdown="1">Go back to **Data** and type your question in the box at the top. Below the answer you see what was counted. Press **Save to statistics** to keep an answer you'll look at often. The **Statistics** tab counts it again from current data every time you open it.
+
+```text
+Which customer has the most incidents?
+```
+
+![The answer — incidents by customer, and where they were counted from](img/data-ask.webp)
+</li>
+<li markdown="1">To change a table, type what you want in the box under **Just say it** on the right. Check how it will look and press **Make this change**. If you change your mind, press **Undo** in the **History** tab.
+
+```text
+Add a notes column to customers
+```
+
+![Changing a table by asking — the new column is shown in green](img/data-talk.webp)
+</li>
+</ol>
+
+**Check**: after you finish a step, open its table. You should find a new row, or a blank filled in on an existing one. Values that need a person to look at them are collected in the **To check** tab.
+
+!!! note "Good to know"
+    - If you don't see **Data** in the menu, ask your admin. The menu appears once the data feature is set up on the server ([Chapter 25](admin.html)).
+    - Only admins and the owner of the process that keeps a table can change its structure. When anyone else asks for a change, it is saved as a suggestion.
+    - It only answers questions that can be counted from recorded values. It doesn't yet answer questions that need it to read long text and judge its meaning.
+
 ## Who can see an instance
 
 An instance is visible only to **the people involved**: the person who started it, the people who hold or held a step, and admins.
