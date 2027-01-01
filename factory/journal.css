@@ -1,10 +1,21 @@
 /* 저널 패널 — 넓은 화면은 보드 왼쪽에 늘 떠 있고(보드가 그만큼 좁아짐), 좁은 화면은 왼쪽 손잡이로 밀어 연다 */
-.jr[hidden], .jr-rail[hidden], .jr-scrim[hidden], .jr-new[hidden], .jr-more[hidden], .jr-empty[hidden], .jr-pic[hidden], .jr-n[hidden] { display: none; }
+.jr[hidden], .jr-rail[hidden], .jr-scrim[hidden], .jr-new[hidden], .jr-more[hidden], .jr-empty[hidden], .jr-pic[hidden], .jr-n[hidden], .jr-find[hidden] { display: none; }
 body.jr-on { --jr-w: 320px; --jr-rail: 48px; }
 .jr { position: fixed; inset: 0 auto 0 0; width: var(--jr-w); z-index: 30; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); }
 .jr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 12px 10px 18px; border-bottom: 1px solid var(--line); }
 .jr-head h2 { margin: 0; font-size: 17px; }
 .jr-x { flex: none; }
+.jr-head h2 { margin-right: auto; }
+.jr-x[aria-expanded="true"] { background: var(--blue-soft); color: var(--blue-ink); }
+/* 검색 — 입력 칸은 보드의 찾기(.search)와 같은 모양 */
+.jr-find { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.jr-find .search { box-shadow: none; }
+.jr-say { margin: 8px 2px 0; font-size: 12px; line-height: 1.5; color: var(--ink-3); }
+.jr-hit { padding: 0 1px; border-radius: 3px; background: var(--warn-soft); color: var(--warn-ink); }
+.jr-where { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-3); overflow-wrap: anywhere; }
+.jr-where b { font-weight: 600; margin-right: 4px; }
+.is-find :is(.jr-go, .jr-text) { -webkit-line-clamp: none; }
+.jr-lock { padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; font-size: 11px; line-height: 16px; color: var(--ink-3); }
 .jr-body { position: relative; flex: 1; min-height: 0; }
 .jr-list { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
 .jr-list:focus { outline: none; }
@@ -92,6 +103,7 @@ body.jr-dock:not(.jr-open) .jr { display: none; }
   .jr-rail::after { content: ''; position: absolute; inset: -4px -12px -4px 0; }
   .jr-open .jr-rail { visibility: hidden; }
   .jr .jr-x { width: 44px; height: 44px; }
+  .jr-find .search { height: 44px; } .jr-find .search input { height: 40px; font-size: 16px; } /* 16px 보다 작으면 아이폰이 화면을 키운다 */
   .jr-go { font-size: 15px; } .jr-text { font-size: 14px; }
 }
 html.jr-lock, html.jr-lock body { overflow: hidden; }

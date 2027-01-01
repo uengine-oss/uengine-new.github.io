@@ -1,6 +1,6 @@
 /* 저널 TV 모드 — 틀어 두면 저널 소식이 차례로 이어지는 화면(journal-tv-mode). 저널 패널의 「TV 모드」로 켠다.
    글 · 그림 · 점수 · AI CTO 는 여기서 만들지 않고 모두 h 로 받는다(이어 주는 곳은 app.js 의 CB_TV).
-   h.posts()          저널 글(journal.js posts — 비공개는 이미 빠져 있음)      h.kinds  갈래 → [이름, 색, 그림](journal.js KINDS)
+   h.posts()          저널 글(journal.js posts — 고객 비공개 저장소의 일은 저널 패널에만 있고 여기에는 오지 않는다)      h.kinds  갈래 → [이름, 색, 그림](journal.js KINDS)
    h.figure(글의 fig) → 숫자 · 축하 글의 그림(journal.js figure) · h.face(주소, 크게) → 축하받는 사람의 사진
    h.bv(key)          사업 가치 점수(차례에만 쓰고 화면에는 보이지 않는다)
    h.poster(영상) → 그림 주소들(좋은 것부터)      h.clip(영상) → 소리 없이 도는 요소 | null      h.pic(id, w) → 그림 주소
@@ -42,7 +42,7 @@ window.CB_TV = function (h) {
     const by = new Map()
     alive = new Set()
     for (const p of h.posts()) {
-      if (!p.key || !AIR[p.kind]) continue // 어느 일인지 모르는 글 · 물음 · 답 · 막힘은 여럿이 보는 화면에 혼자 띄우지 않는다
+      if (p.priv || !p.key || !AIR[p.kind]) continue // 어느 일인지 모르는 글 · 물음 · 답 · 막힘은 여럿이 보는 화면에 혼자 띄우지 않는다
       if (!by.has(p.key)) by.set(p.key, [])
       by.get(p.key).push(p); alive.add(p.mark)
     }
@@ -71,7 +71,7 @@ window.CB_TV = function (h) {
     out.splice(old ? 0 : out.filter((s) => s.fresh).length, 0, ...extra.filter((s) => s.fresh || old))
     out.push(...extra.filter((s) => !s.fresh && !old))
     for (let k = 0; k < small.length; k += ROWS) out.push({ type: 'list', id: 'list:' + k, title: '그 밖에 한 일', rows: small.slice(k, k + ROWS), marks: small.slice(k, k + ROWS).flatMap((s) => s.marks) })
-    const asks = h.posts().filter((p) => p.kind === 'ask' && p.key)
+    const asks = h.posts().filter((p) => p.kind === 'ask' && p.key && !p.priv)
     if (asks.length && !old) out.push({ type: 'asks', id: 'asks', title: '답을 기다리는 일 ' + asks.length + '건', rows: asks.slice(0, ROWS), marks: [] })
     if (out.length) out.push({ type: 'turn', id: 'turn', marks: [] })
     return out
@@ -270,7 +270,7 @@ window.CB_TV = function (h) {
     const all = stories(), keys = new Set(all.map((s) => s.key))
     if (!list.length) { list = program(); if (list.length) show(0); return }
     // 비공개가 되었거나 사라진 소식은 다음 차례를 기다리지 않고 곧바로 뺀다
-    const at = now() || {}, asks = new Set(h.posts().filter((p) => p.kind === 'ask' && p.key).map((p) => p.id))
+    const at = now() || {}, asks = new Set(h.posts().filter((p) => p.kind === 'ask' && p.key && !p.priv).map((p) => p.id))
     const notice = new Set(notes().map((s) => s.id))
     const gone = (s) => (s.type === 'story' ? !keys.has(s.key) : s.type === 'note' ? !notice.has(s.id) : (s.type === 'list' || s.type === 'asks') && !s.rows.length)
     list = list.map((s) => (s.type === 'list' ? { ...s, rows: s.rows.filter((r) => keys.has(r.key)) } : s.type === 'asks' ? { ...s, title: '답을 기다리는 일 ' + asks.size + '건', rows: s.rows.filter((r) => asks.has(r.id)) } : s)).filter((s) => !gone(s))
