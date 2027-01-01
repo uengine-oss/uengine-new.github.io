@@ -3893,7 +3893,9 @@
   const SPECS = (window.CB_SPECS || (() => ({ on: () => false, has: () => false, apply() {}, render() {}, status() {}, leave() {}, open() {}, tab() {}, isOld: () => false, ruleBox: () => null, codeBox: async () => null })))({
     putTab, show: showSpace, atlas: () => ATLAS, specLook: (box, body, repo) => RULES.spec(box, body, { repoShort: repo }), ruleOf: RULES.ruleOf, toRule: RULES.go, toAtlas: ATLAS.open, toSpec: (...a) => SPECS.open(...a),
     local: LOCAL, S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime, findChange, titleOf, openDetail: (key) => openDetail(key, S.opener),
-    layer: (on, close) => (on ? pushLayer('specmap', close) : popLayer('specmap')), frame: (on) => (SRC && SRC.wide ? SRC.wide(on) : null) }) // 관계도의 전체 화면
+    media: { thumb: (y, big) => (y.src === 'yt' ? 'https://i.ytimg.com/vi/' + y.fid + (big ? '/hqdefault.jpg' : '/mqdefault.jpg') : picSrc(y.fid, big ? 1600 : 640)), page: (y) => (y.src === 'yt' ? ytWatch(y.fid) : pgView(y.fid)),
+      embed: (y) => (y.src === 'yt' ? 'https://www.youtube-nocookie.com/embed/' + y.fid + '?autoplay=1&rel=0&playsinline=1' : 'https://drive.google.com/file/d/' + y.fid + '/preview'), why: (y) => (SRC && SRC.pic ? SRC.pic(y.fid).then((r) => r.why || 'none') : 'none') },
+    steps: (n, close) => keepLayers('specdrill', n, close), layer: (on, close) => (on ? pushLayer('specmap', close) : popLayer('specmap')), frame: (on) => (SRC && SRC.wide ? SRC.wide(on) : null) }) // 관계도의 전체 화면
   // (v1.38) 영향 수준 — 화면은 impact.js(도우미만 넘긴다). 그 파일을 아직 내주지 않는 곳(음성 앞단의 옛 판)에서는 보이지 않을 뿐 나머지는 그대로 된다
   const none = () => null
   const IMPACT = (window.CB_IMPACT || (() => ({ DOC: 'impact-level', SORT: ['impact', '영향 큰 순'], parse: none, signal: none, mark: none, ok: () => true, rank: () => 0, fill: () => { if (S.lvSort === 'impact') S.lvSort = 'changed' }, box: none, reason: none, confirmLine: none })))({
@@ -5075,8 +5077,17 @@
     backWalk++
     try { history.back() } catch (e) { backWalk-- }
   }
+  // (v1.51) 같은 이름의 층을 꼭 n 개로 — 관계도에서 안으로 들어간 깊이. 여러 단계를 한 번에 나오면 방문 기록도 한 번에 걷는다
+  function keepLayers(name, n, close) {
+    let have = LAYERS.filter((l) => l.name === name).length, off = 0
+    for (; have < n; have++) pushLayer(name, close)
+    for (let i = LAYERS.length - 1; i >= 0 && have > n; i--) if (LAYERS[i].name === name) { LAYERS.splice(i, 1); have--; off++ }
+    if (!off || LOCAL) return
+    backWalk++
+    try { history.go(-off) } catch (e) { backWalk-- }
+  }
   window.addEventListener('popstate', () => {
-    if (backWalk > 0) { backWalk--; setUrl(); return }
+    if (backWalk > 0) { backWalk--; setUrl(); if (S.space === 'atlas') ATLAS.leave(); else if (S.space === 'rules' && RULES.url) RULES.url(); return } // 걷힌 자리의 옛 주소에 지금 칸의 자리를 다시 적는다
     const top = LAYERS.pop()
     if (top) top.close(true)
   })
