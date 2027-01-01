@@ -28,6 +28,9 @@ python3 tools/en-edition/batch.py merge     # fold the finished packets into tm.
 python3 tools/en-edition/batch.py apply     # write the en/ tree
 ```
 
+A page can keep its own wording in `tm-pages/<page>.json` (same format, `/` → `__`). It wins over
+`tm.json` on that page only. `contents/processgptlite.html` uses it.
+
 `apply` rewrites every page, and a segment missing from `tm.json` stays Korean. When `status`
 shows untranslated text on pages you are not working on, build just your page instead:
 

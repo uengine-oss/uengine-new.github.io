@@ -32,6 +32,12 @@ def load_tm():
     return json.load(open(TM, encoding='utf-8')) if os.path.exists(TM) else {}
 
 
+def page_keys(p):
+    """Strings translated only for this page (tm-pages/<page>.json, see apply.page_tm)."""
+    f = os.path.join(HERE, 'tm-pages', p.replace('/', '__') + '.json')
+    return set(json.load(open(f, encoding='utf-8'))) if os.path.exists(f) else set()
+
+
 def cmd_extract():
     ex = os.path.join(HERE, 'extract.py')
     for p in pages() + JS_FILES:
@@ -44,10 +50,10 @@ def cmd_packets(target=9000):
     packets, cur, cur_n = [], {}, 0
     order = ['index.html'] + JS_FILES + [p for p in pages() if p != 'index.html']
     for p in order:
-        segs = json.load(open(segfile(p), encoding='utf-8'))
+        segs, own = json.load(open(segfile(p), encoding='utf-8')), page_keys(p)
         for s in segs:
             ko = s['ko']
-            if ko in seen:
+            if ko in seen or ko in own:
                 continue
             seen.add(ko)
             n = len(HANGUL.findall(ko))
@@ -87,8 +93,8 @@ def cmd_status():
     tm = load_tm()
     tot = miss = 0
     for p in pages() + JS_FILES:
-        segs = json.load(open(segfile(p), encoding='utf-8'))
-        m = [s for s in segs if s['ko'] not in tm]
+        segs, own = json.load(open(segfile(p), encoding='utf-8')), page_keys(p)
+        m = [s for s in segs if s['ko'] not in tm and s['ko'] not in own]
         tot += len(segs); miss += len(m)
         if m:
             print(f'{p}: {len(m)}/{len(segs)} missing')
