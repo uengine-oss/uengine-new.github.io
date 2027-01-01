@@ -49,6 +49,7 @@
     function toUrl() {
       try {
         const u = new URL(location.href), here = S.space === 'specs', put = (k, v) => (v ? u.searchParams.set(k, v) : u.searchParams.delete(k))
+        if (!onMap()) { steps(0); tell({ repo: A.repo, node: null }) }
         put('sr', here && A.repo); put('sn', here && (A.at ? A.at.t + ':' + A.at.id : 'l:')); put('so', here && isMap() && A.graph)
         history.replaceState(null, '', u.pathname + u.search + u.hash)
       } catch (e) { /* 없음 */ }
@@ -120,7 +121,12 @@
     /* ── 움직이기 ── */
     const here = () => ({ repo: A.repo, at: A.at, only: A.only, graph: A.graph, y: window.scrollY })
     /* 관계도가 전체 화면이면 먼저 돌아온 뒤에 넘어간다 */
-    function out(fn) { const p = window.CB_SPECGRAPH && window.CB_SPECGRAPH.leave(); if (p) p.then(fn); else fn() }
+    function out(fn) {
+      const p = window.CB_SPECGRAPH && window.CB_SPECGRAPH.leave(), g = A.kept && A.kept.g
+      const next = () => (onMap() && g && g.depth() && !h.local ? popped(() => steps(0)).then(fn) : fn())          // 안으로 들어간 만큼 넣어 둔 방문 기록도 걷힌 뒤에
+      if (p) p.then(next); else next()
+    }
+    const popped = (act) => new Promise((ok) => { const t = setTimeout(ok, 500); window.addEventListener('popstate', () => { clearTimeout(t); ok() }, { once: true }); act() })
     function go(at, repo) { out(() => goTo(at, repo)) }
     function goTo(at, repo) {
       A.back.push(here())
@@ -319,23 +325,39 @@
       const box = keep.box
       const draw = () => graphLib().then(async (lib) => {
         if (!box.isConnected) return
-        const g = lib({ el, clear, add }).mount(box, { x, spec: s ? s.p : '', state: A.graph, look: keep.look, title, doc: (n) => doc(n, x.repo), go, about: (id) => about(x, id), toList: () => mode('list', true),
-          toAtlas: (d, at) => out(() => h.toAtlas(x.repo, d, at, ret())), layer, frame: h.frame, gh: (p, l) => gh(x, p, l), onState: (t) => { keep.text = t; if (A.kept === keep && isMap()) { A.graph = t; toUrl() } } })
+        const g = lib({ el, clear, add, svgIcon }).mount(box, { x, spec: s ? s.p : '', state: A.graph, look: keep.look, title, doc: (n) => doc(n, x.repo), go, about: (id) => about(x, id), toList: () => mode('list', true),
+          toAtlas: (d, at) => out(() => h.toAtlas(x.repo, d, at, ret())), layer, frame: h.frame, gh: (p, l) => gh(x, p, l), media: h.media, card: (n) => cardOf(x, n), inline: { table: (t, on2) => atlas().inline.table(x.repo, t, on2), code: (p, n, l) => atlas().inline.code(x.repo, p, n, l, gh(x, p, l)) }, steps: (n) => { if (A.kept === keep && onMap()) steps(n) },
+          onPick: (k) => { if (A.kept === keep && onMap()) tell({ repo: x.repo, ...k }) }, onState: (t) => { keep.text = t; if (A.kept === keep && isMap()) { A.graph = t; toUrl() } } })
         await g.ready; keep.g = g
         if (pick) await g.find(pick)
       }).catch((e) => { keep.g = null; add(clear(box), [note('관계도를 열지 못했어요(' + e.message + '). 「다시 열기」를 눌러 주세요. 「목록으로 보기」로 바꿀 수도 있어요.', true), el('span', { class: 'sx-tags' }, [el('button', { type: 'button', class: 'btn sm', 'data-sx-graph-retry': '1', onclick: draw }, '다시 열기'), listBtn()])]) })
-      A.after = keep.g ? () => { if (keep.look) keep.g.see(keep.look); if (pick) keep.g.find(pick) } : draw
-      if (s) return [mapTrail(x, s), el('div', { class: 'sx-top' }, [kindLine('e'), el('div', { class: 'at-head' }, [h3(title(s)), ghBtn(x, s.p)]), el('p', { class: 'faint small', text: '상자를 누르면 이어진 에픽 · 피처 · 유저 스토리 · 코드 · 테이블 · 테스트가 옆에 펼쳐져요. 선 모양과 상자의 글을 보면 어떤 근거로 이어졌는지 알 수 있어요. 그림을 끌어 옮기고, 휠이나 두 손가락으로 크기를 조절해요.' })]), specTabs(s, 'm'), box]
+      A.after = keep.g ? () => { if (keep.look) keep.g.see(keep.look); steps(keep.g.depth()); if (pick) keep.g.find(pick); else keep.g.tell() } : draw
+      if (s) return [mapTrail(x, s), el('div', { class: 'sx-top' }, [kindLine('e'), el('div', { class: 'at-head' }, [h3(title(s)), ghBtn(x, s.p)]), el('p', { class: 'faint small', text: '상자를 누르면 이어진 에픽 · 피처 · 유저 스토리 · 코드 · 테이블 · 테스트 · 카드가 옆에 펼쳐져요. 선 모양과 상자의 글을 보면 어떤 근거로 이어졌는지 알 수 있어요. 그림을 끌어 옮기고, 휠이나 두 손가락으로 크기를 조절해요.' })]), specTabs(s, 'm'), box]
       const real = x.groups.filter((g) => g.id !== '-').length, why = !x.bad && (!real ? '아직 에픽이 없어 모든 피처를 한 상자에 모아 보여요.' : '')
       const bare = !x.bad && !x.traced ? '유저 스토리와 이어진 코드 정보가 아직 없어 피처까지만 펼쳐져요. 나중에 다시 확인해 주세요.' : ''
-      return [A.back.length ? mapTrail(x) : null, el('div', { class: 'sx-map-top' }, [h3((real ? '에픽 ' + n0(real) + '개 · ' : '') + '피처 ' + n0(x.specs.length) + '개'), el('p', { class: 'faint small', text: '에픽을 누르면 피처가, 피처를 누르면 유저 스토리 · 코드 · 테이블 · 테스트가 펼쳐져요. 그림을 끌어 옮기고, 휠이나 두 손가락으로 크기를 조절해요.' })]),
+      return [A.back.length ? mapTrail(x) : null, el('div', { class: 'sx-map-top' }, [h3((real ? '에픽 ' + n0(real) + '개 · ' : '') + '피처 ' + n0(x.specs.length) + '개'), el('p', { class: 'faint small', text: '에픽을 누르면 피처가, 피처를 누르면 유저 스토리 · 코드 · 카드 등이 펼쳐져요. 그림을 끌어 옮기고, 휠이나 두 손가락으로 크기를 조절해요.' })]),
         why || bare || x.late ? el('div', { class: 'sx-map-why', 'data-sx-map-why': '1' }, [[why, bare, x.late ? '스펙 글은 최신이지만 코드 · 테스트는 앞선 커밋 ' + x.commit.slice(0, 8) + ' 기준으로 이어져 있어요. 다음 갱신 때 자동으로 맞춰져요.' : ''].filter(Boolean).map((t) => el('p', { class: 'at-note', text: t })), why || bare ? listBtn() : null]) : null, box]
     }
+    /* (v1.51) 안으로 들어간 만큼 방문 기록에 칸을 두어 「뒤로 가기」로 한 단계씩 나온다. 관계도를 떠나면 걷고, 돌아오면 다시 놓는다 */
+    const onMap = () => S.space === 'specs' && isMap() && !A.q
+    const steps = (n) => { if (h.steps) h.steps(n, () => { const g = A.kept && A.kept.g; if (g) g.back(); else steps(0) }) }
+    /* (v1.51) 끼운 화면(AI CTO)이면 지금 고른 것과 지나온 길을 바깥 창에 알린다. 같은 출처에만. 꼴은 docs/CONTRACT.md 「관계도의 자리」 */
+    let told = ''
+    function tell(k) {
+      if (window.parent === window || (!k.node && !told)) return
+      const u = new URL(location.href)
+      u.searchParams.set('space', 'specs')
+      const m = { type: 'spec-map:select', repo: k.repo, node: k.node, title: k.title || '', kind: k.kind || '', path: k.path || [], href: k.node ? u.href : '' }, sig = JSON.stringify(m)
+      if (sig === told) return
+      told = k.node ? sig : ''
+      try { window.parent.postMessage(m, location.origin) } catch (e) { /* 바깥 창이 막음 */ }
+    }
+    const cardOf = (x, n) => { const key = x.repo + '/' + n, r = row(x.repo), c = x.changes.find((y) => y[0] === n); return h.findChange(key) ? { title: h.titleOf(key), open: () => h.openDetail(key) } : { title: '', href: c && r && r.gh ? 'https://github.com/' + r.gh + '/tree/' + (x.commit || r.commit) + '/' + c[7] : '' } }
     /* 전체 화면은 「뒤로 가기」로도 닫힌다(다른 팝업과 같은 길). 닫을 때는 넣어 둔 방문 기록이 걷힌 뒤에 끝난다 — 그 사이에 바꾼 주소가 지워지지 않게 */
     function layer(on, close) {
       if (!h.layer) return Promise.resolve()
-      h.layer(on, close)
-      return on || h.local ? Promise.resolve() : new Promise((ok) => { const t = setTimeout(ok, 500); window.addEventListener('popstate', () => { clearTimeout(t); ok() }, { once: true }) })
+      if (on || h.local) { h.layer(on, close); return Promise.resolve() }
+      return popped(() => h.layer(on, close))
     }
     window.addEventListener('popstate', () => { if (on() && isMap()) toUrl() })
     const mapTrail = (x, s) => crumbs([{ text: x.repo + ' 관계도', on: () => go(MAP()) }].concat(s ? { text: s.id } : []))

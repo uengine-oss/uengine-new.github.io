@@ -278,5 +278,5 @@ window.CB_CONSTITUTION = function (h) {
       panel.prepend(el('button', { type: 'button', class: 'btn sm sk-first', 'data-sk-first': '1', onclick: () => mark.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, '먼저 볼 것: 가정 ' + n + '개' + (open ? ' · 모르는 것 ' + open + '개' : '')))
     }
   }
-  return { COLS, norm, on, apply, render, go, ruleOf: (repo, id) => rulesFor(repo).find((p) => p.id === id), leave: () => { A.ret = null; toUrl() }, parseCheck, pill, priorBrief, box, parsePrior, priorPill, priorBox, spec, state: A }
+  return { COLS, norm, on, apply, render, go, ruleOf: (repo, id) => rulesFor(repo).find((p) => p.id === id), leave: () => { A.ret = null; toUrl() }, url: toUrl, parseCheck, pill, priorBrief, box, parsePrior, priorPill, priorBox, spec, state: A }
 }

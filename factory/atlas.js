@@ -6,7 +6,7 @@
   'use strict'
   /* (spec-epic-feature-story) 단위의 이름 — 스펙 · 관계도 · 아키텍처 화면이 모두 여기 것만 쓴다. 자료의 꼴은 그대로이고 화면의 말만 정한다:
      업무 묶음 = 에픽, 스펙 문서 = 피처, 요구 = 유저 스토리(예외 상황 · 기능 요구사항은 문서에 그렇게 적힌 것만), 시나리오 = Acceptance Criteria */
-  const UNIT = { p: '저장소', w: '에픽', e: '피처', q: '유저 스토리', ec: '예외 상황', fr: '기능 요구사항', s: 'Acceptance Criteria', v: '테스트', c: '함수', f: '파일', d: '폴더', t: '테이블' }
+  const UNIT = { p: '저장소', w: '에픽', e: '피처', q: '유저 스토리', ec: '예외 상황', fr: '기능 요구사항', s: 'Acceptance Criteria', v: '테스트', c: '함수', f: '파일', d: '폴더', t: '테이블', k: '카드', m: '영상', i: '캡처' }
   const REQ = ['q', 'ec', 'fr']
   const of = (r) => (r.key !== r.name && /^EC-?\d/.test(r.key) ? 'ec' : r.key !== r.name && /^FR-?\d/.test(r.key) ? 'fr' : 'q')
   const split = (list, get) => REQ.map((k) => [k, list.filter((r) => of(get ? get(r) : r) === k)]).filter((y) => y[1].length)
@@ -62,11 +62,13 @@
     }
 
     /* ── 자료 읽기 — 같은 갱신 판은 한 번만 ── */
-    const PART = (name) => (name === 'erd' ? 'erd' : /^(spec|trace|groups|rel$|scopes$)/.test(name) ? 'specs' : 'map')
+    const PART = (name) => (name === 'erd' ? 'erd' : /^(spec|trace|groups|rel$|scopes$|cards$)/.test(name) ? 'specs' : 'map')
+    /* 없을 수 있는 자료 — 출처(시트 · AI CTO · 미리 보기)마다 없음을 알리는 꼴이 달라 여기서 null 로 맞춘다. 읽지 못한 것은 오류 그대로 */
+    const MAYBE = /^(notes|rel|scopes|cards)$/
     function doc(name, repo = A.repo) {
-      const r = row(PART(name), repo), key = repo + '\n' + name + '\n' + (r ? r.atText + (name === 'notes' || name === 'groups' ? r.sum : '') : '') + (name === 'scopes' ? Math.floor(Date.now() / 60000) : '')   // 설명은 자료보다 나중에 채워진다 — 요약의 셈이 바뀌면 다시 읽음. 고른 시험(scopes)은 따로 실려서 1분마다 새로 본다
+      const r = row(PART(name), repo), key = repo + '\n' + name + '\n' + (r ? r.atText + (name === 'notes' || name === 'groups' ? r.sum : '') : '') + (name === 'scopes' || name === 'cards' ? Math.floor(Date.now() / 60000) : '')   // 설명은 자료보다 나중에 채워진다 — 요약의 셈이 바뀌면 다시 읽음. 고른 시험(scopes)과 카드(cards)는 따로 실려서 1분마다 새로 본다
       if (!A.cache[key]) {
-        A.cache[key] = h.src().atlasDoc(repo, name)
+        A.cache[key] = h.src().atlasDoc(repo, name).catch((e) => { if (e && e.code === 'absent' && MAYBE.test(name)) return null; throw e })
         A.cache[key].catch(() => { delete A.cache[key] })
         const keys = Object.keys(A.cache)
         if (keys.length > 24) delete A.cache[keys[0]]
@@ -558,7 +560,38 @@
           syms.length ? col('qs', '함수 · 클래스', syms, 8, (i) => item({ go: 's:' + m.syms[i][1], name: m.syms[i][1], sub: m.files[m.syms[i][0]][0], tag: SYM[m.syms[i][2]], says: symSays(m, i), on: () => toSym(m, i) })) : null,
           tables.length ? col('qt', '테이블', tables, 8, (t) => tcard(N, setOf.get(t))(t)) : null, specs.length ? col('qe', '피처', specs, 8, (s) => item({ go: 'e:' + s.p, unit: 'e', mono: false, name: s.t || s.id, sub: s.id, on: () => toSpec(s.p) })) : null])]
     }
-    return { COLS, norm, on, apply, render, rows: () => A.rows || [], row: (part, repo) => row(part, repo), repos, doc, statusBox, forget: () => { A.cache = {}; A.idx = {} },
+    /* ── (v1.51 spec-map-inline-drill) 관계도의 곁에 바로 보일 것 ── 같은 자료를 읽어 좁은 칸에 맞게. 누르면 on(테이블) 으로 알린다 */
+    const notesOf = async (repo) => (await doc('notes', repo).catch(() => null)) || NONE
+    const brief = (s) => (s ? el('p', { class: 'small' }, [mark(s), s.from === 'ai' ? ' ' : null, s.d]) : null)
+    async function tableIn(repo, id, on) {
+      const erd = await doc('erd', repo), k = erd.sets.findIndex((s) => s.tables.some((t) => t.id === id))
+      if (k < 0) return el('p', { class: 'small', 'data-at-in': 'none', text: '코드나 스펙 글에 이름은 있지만, 이 저장소의 SQL에서 이 테이블을 만드는 문장을 찾지 못했어요. 다른 저장소의 테이블일 수 있으니 해당 저장소를 확인해 주세요.' })
+      const N = await notesOf(repo), set = erd.sets[k], t = set.tables.find((y) => y.id === id), note = tableNote(N, k, t).c || {}, FK = {}, MANY = 12
+      t.fks.forEach((f) => f.cols.forEach((c) => { FK[c] = f }))
+      const row = (c) => { const g = note[c.name] || {}, pk = t.pk.includes(c.name), d = said(c.desc, c.from, c.at) || ai(N, g), v = c.vals || (g.v || []).map((y) => y[0])
+        return el('li', { 'data-at-col': c.name }, [el('span', { class: 'at-c-top' }, [el('span', { class: 'at-k', text: pk ? 'PK' : FK[c.name] ? 'FK' : '' }), el('b', { class: 'mono', text: c.name }), el('span', { class: 'mono at-c-t', text: c.type })]), d ? el('span', { class: 'at-c-d' }, [mark(d), d.d]) : null, v.length ? el('span', { class: 'at-c-v' }, v.slice(0, 5).map((y) => el('code', { text: y === '' ? '(빈 글)' : y })).concat(v.length > 5 ? '외 ' + (v.length - 5) : [])) : null]) }
+      return [brief(tableSays(N, k, t)), nearErd(set, t, on), el('h5', { text: '열 ' + t.cols.length + '개' }), el('ul', { class: 'at-in-cols', 'data-at-in-cols': t.cols.length }, t.cols.slice(0, MANY).map(row)),
+        t.cols.length > MANY ? el('details', null, [el('summary', { text: '더 보기 · 나머지 열 ' + (t.cols.length - MANY) + '개' }), el('ul', { class: 'at-in-cols' }, t.cols.slice(MANY).map(row))]) : null]
+    }
+    /* 바로 이어진 테이블만 있는 작은 ERD — 위는 이 테이블을 가리키는 것, 아래는 이 테이블이 가리키는 것. 갈래 끝의 까마귀발이 여럿인 쪽이다 */
+    function nearErd(set, t, on) {
+      const group = (l) => { const m = new Map(); l.forEach(([o, f, many]) => { const y = m.get(o) || { o, keys: [], many }; y.keys.push(f.cols.join(', ')); m.set(o, y) }); return [...m.values()] }
+      const inn = group(set.tables.flatMap((o) => o.fks.filter((f) => f.to === t.id && o.id !== t.id).map((f) => [o.id, f, !uniq(o, f.cols)]))), out = group(t.fks.filter((f) => f.to !== t.id).map((f) => [f.to, f, !uniq(t, f.cols)])), has = new Set(set.tables.map((o) => o.id)), FEW = 5
+      if (!inn.length && !out.length) return el('p', { class: 'faint small', 'data-at-erd': '0', text: '외래 키로 이어진 테이블이 없어요.' })
+      const foot = (many) => { const s = svg('svg', { viewBox: '0 0 14 14', width: 14, height: 14, class: 'at-in-foot', 'aria-hidden': 'true' }); s.appendChild(svg('path', { d: many ? 'M0 7H14M4 7L14 1M4 7L14 13' : 'M0 7H14M9 2V12' })); return s }
+      const box = (dirn) => (y) => el('li', null, [foot(dirn === 'in' && y.many), el(has.has(y.o) ? 'button' : 'span', { type: has.has(y.o) ? 'button' : null, class: 'at-in-t', 'data-at-near': y.o, title: has.has(y.o) ? tname(y.o) + ' — 관계도에서 보기' : '다른 SQL 폴더의 테이블이라 여기서 열 수 없어요.', onclick: has.has(y.o) ? () => on(y.o) : null }, [el('b', { class: 'mono', text: tname(y.o) }), el('span', { class: 'mono', text: (dirn === 'in' ? 'FK ' : '← ') + y.keys.join(' · ') })])])
+      const list = (l, dirn) => (l.length ? el('ul', { class: 'at-in-' + dirn, 'aria-label': dirn === 'in' ? '이 테이블을 가리키는 테이블' : '이 테이블이 가리키는 테이블' }, l.slice(0, FEW).map(box(dirn)).concat(l.length > FEW ? el('li', { class: 'faint small', text: '외 ' + (l.length - FEW) + '개' }) : [])) : null)
+      return el('div', { class: 'at-in-erd', 'data-at-erd': inn.length + out.length }, [list(inn, 'in'), el('div', { class: 'at-in-me mono', text: tname(t.id) }), list(out, 'out')])
+    }
+    /* 코드 · 테스트 — 설명과 자리(경로 · 줄 번호). 코드의 글은 어디에도 옮겨 두지 않으므로 그 커밋의 줄로 가는 링크만. 원격이 없으면 글로 */
+    async function codeIn(repo, path, name, line, url) {
+      const part = row('map', repo), [N, core, sy] = await Promise.all([notesOf(repo), part && part.commit ? doc('core', repo) : null, name && part && part.commit ? doc('symbols', repo).catch(() => null) : null])
+      const fi = core ? core.files.findIndex((f) => f[0] === path) : -1, s = sy && sy.syms.find((y) => y[0] === fi && y[1] === name), n = N.s[path + '#' + name]
+      const d = name ? (s && said(s[4], 'code')) || (n && (!line || n.l === line) ? ai(N, n) : null) : (fi >= 0 && said(core.files[fi][3], 'code')) || ai(N, N.f[path])
+      const text = path + (line ? ' · ' + n0(line) + '번째 줄' : '')
+      return [brief(d) || el('p', { class: 'faint small', text: '적힌 설명이 없어요.' }), el('p', { class: 'small mono at-in-at', 'data-at-at': path + ':' + (line || '') }, url ? el('a', { href: url, target: '_blank', rel: 'noopener', title: line ? 'GitHub 에서 이 줄 보기' : 'GitHub 에서 보기' }, text + ' ↗') : text)]
+    }
+    return { inline: { table: tableIn, code: codeIn }, COLS, norm, on, apply, render, rows: () => A.rows || [], row: (part, repo) => row(part, repo), repos, doc, statusBox, forget: () => { A.cache = {}; A.idx = {} },
       hasErd: (repo) => { const r = row('erd', repo); return !!(r && r.commit && r.ready) },
       open: (repo, doc, at, from) => { Object.assign(A, { repo, doc, at, q: '', group: '', more: {}, back: from ? [{ ret: from }] : [] }); h.show('atlas'); render({ focus: true }) },
       toTableOf: (repo, id) => { Object.assign(A, { repo, doc: 'erd', at: { t: 't', id }, q: '' }) }, status: () => { if ($('atStatus')) status() }, leave: toUrl, state: A }
