@@ -112,8 +112,10 @@ window.CB_JOURNAL = function (h) {
     // 의견에서 온 요청의 제목 · 내용은 의견 원문이다 — 비공개 일이면 싣지 않는다
     const secret = new Set(S.asks.filter((a) => a.secret || h.askKeys(a).some(closed) || (a.q && a.q.opinions && h.askKeys(a).some(priv))).map((a) => a.id))
     const known = new Set(S.asks.map((a) => a.id)), inner = new Set(S.asks.filter((a) => h.askKeys(a).some(priv)).map((a) => a.id))
-    return { closed, priv, ask: (id) => secret.has(id), qa: (q) => (!!q.change && closed(q.change)) || (!!q.ask && (secret.has(q.ask) || !known.has(q.ask))),
-      privAsk: (id) => inner.has(id), privQa: (q) => (!!q.change && priv(q.change)) || (!!q.ask && inner.has(q.ask)) }
+    // (v1.63) 피드백에 이은 단순 작업은 change 칸이 비어 있다 — 그 피드백의 카드로 가린다. 어느 카드인지 모르면 싣지 않는다
+    const at = (q) => q.change || (q.feedback && h.lineOf ? h.lineOf(q) : '')
+    return { closed, priv, at, ask: (id) => secret.has(id), qa: (q) => (!!(q.change || q.feedback) && closed(at(q))) || (!!q.ask && (secret.has(q.ask) || !known.has(q.ask))),
+      privAsk: (id) => inner.has(id), privQa: (q) => priv(at(q)) || (!!q.ask && inner.has(q.ask)) }
   }
   // 글마다 바뀌지 않는 번호 id 와, 새 소식인지 가리는 표시 mark 를 둔다. 사진이 더 붙거나 물음에 답하면 id 는 그대로이고 mark 만 바뀌어 다시 새 소식이 된다.
   // id 의 규칙은 design.md 「글의 자료 꼴」 — 다른 기록이 이 번호를 가리키므로 바꾸지 않는다
@@ -158,7 +160,11 @@ window.CB_JOURNAL = function (h) {
     }
     for (const q of S.qa) {
       if (!q.answer || (q.status !== '답함' && q.status !== '확인함') || shut.qa(q)) continue
-      push({ ...(shut.privQa(q) ? { priv: true } : {}), id: 'q:' + q.id + ':' + q.answeredText, qa: q.id, key: q.change, kind: 'answer', at: q.answeredAt, title: firstLine(q.text) || q.interpret || q.id, text: firstLine(q.answer).replace(/^#+\s*|[*`]/g, '') }, [['질문', q.text], ['답', q.answer]])
+      push({ ...(shut.privQa(q) ? { priv: true } : {}), id: 'q:' + q.id + ':' + q.answeredText, qa: q.id, key: shut.at(q), kind: 'answer', at: q.answeredAt, title: firstLine(q.text) || q.interpret || q.id, text: firstLine(q.answer).replace(/^#+\s*|[*`]/g, '') }, [['질문', q.text], ['답', q.answer]])
+    }
+    for (const q of h.fixes ? h.fixes(deep) : []) { // (v1.63) 피드백을 고친 기록 — 고객 비공개 저장소의 것은 싣지 않는다
+      if (shut.closed(q.change) || shut.priv(q.change)) continue
+      push({ id: q.id + ':' + q.answeredText, fix: q.feedback, key: q.change, kind: 'answer', at: q.answeredAt, title: '피드백대로 고쳤어요', text: firstLine(q.answer).replace(/^#+\s*|[*`]/g, '') }, [['피드백', q.text], ['고친 것', q.answer]])
     }
     for (const l of str(S.factoryNews).split('\n')) { const p = factory(l); if (p) push({ key: '', ...p }) }
     return out.sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1))
@@ -406,7 +412,7 @@ window.CB_JOURNAL = function (h) {
   }
   // 글 아래에 단추 줄을 더하는 자리는 li 의 맨 끝이다. 제목(.jr-go)이 글 전체를 덮어 누르게 하므로, 그 위에서 눌릴 것은 .jr-pic 처럼 position: relative · z-index: 1 을 준다
   function card(p) {
-    const k = KINDS[p.kind], where = p.ask ? '승인 요청 보기' : p.qa ? '답 보기' : p.stat ? '통계에서 보기' : '눌러서 자세히 보기'
+    const k = KINDS[p.kind], where = p.ask ? '승인 요청 보기' : p.qa || p.fix ? '답 보기' : p.stat ? '통계에서 보기' : '눌러서 자세히 보기'
     const words = [el('button', { type: 'button', class: 'jr-go', title: where, onclick: (e) => go(p, e.currentTarget) }, (F && lit(p.title)) || p.title), p.text ? el('p', { class: 'jr-text' }, (F && lit(p.text, 160)) || cut(p.text, 160)) : null, F ? foundAt(p) : null]
     return el('li', { class: 'jr-post jr-' + k[1] + (fresh.has(p.id) ? ' is-new' : ''), 'data-journal': p.id, 'data-kind': p.kind }, [
       el('div', { class: 'jr-top' }, [svgIcon(k[2], 'jr-i'), el('b', { text: k[0] }), el('span', { class: 'jr-when', title: fmtFull(p.at), 'data-t': F ? null : p.at }, F ? fmtDay(p.at) : rel(p.at)), p.priv ? el('span', { class: 'jr-lock', title: '이 카드를 볼 수 있는 회사 사람의 저널에만 보여요. TV 모드에는 나오지 않아요.', text: '비공개' }) : null, fresh.has(p.id) ? el('span', { class: 'jr-dot', title: '새 소식' }, el('span', { class: 'vh', text: '새 소식' })) : null]),
@@ -438,6 +444,7 @@ window.CB_JOURNAL = function (h) {
   }
   // 카드는 저널 위에 열려 닫으면 읽던 자리로 돌아온다. 답 · 승인 요청은 다른 칸이라 좁은 화면에서는 저널을 치운다
   function go(p, from) {
+    if (h.atCard && h.atCard(p)) return // (v1.63) 피드백에 달린 답과 고친 기록은 그 카드의 그 줄로
     if (!p.ask && !p.qa && !p.stat) { h.openDetail(p.key, from); return }
     if (slid) { slide(false); place(); badge() }
     if (p.stat) h.showStat(p.stat, p); else if (p.ask) h.showAsk(p.ask); else h.showQa(p.qa)
