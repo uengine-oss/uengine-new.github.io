@@ -304,18 +304,24 @@
       onclick: () => { A.at = { t: id, id: s.p }; A.graph = ''; render({ y: window.scrollY }) } }, [text, n ? el('b', { text: ' ' + n }) : null])))
     /* (v1.45) 관계도 — 그림을 그리는 파일은 처음 열 때만 받는다. 받지 못해도 목록과 글은 그대로 볼 수 있다 */
     let graphP = null
+    const fetchLib = (name, got) => new Promise((ok, no) => {
+      const v = (window.CB_CONFIG || {}).build, q = v ? '?v=' + v : '', s = document.createElement('script'), c = document.createElement('link')
+      c.rel = 'stylesheet'; c.href = name + '.css' + q; c.onload = () => { s.src = name + '.js' + q; document.head.appendChild(s) }
+      s.onload = () => (got() ? ok(got()) : no(new Error('그림을 그리는 파일이 비어 있어요')))
+      c.onerror = s.onerror = () => { c.remove(); s.remove(); no(new Error('그림을 그리는 파일을 받지 못했어요')) }
+      document.head.appendChild(c)
+    })
     function graphLib() {
       if (window.CB_SPECGRAPH) return Promise.resolve(window.CB_SPECGRAPH)
       if (graphP) return graphP
-      const v = (window.CB_CONFIG || {}).build, q = v ? '?v=' + v : ''
-      graphP = new Promise((ok, no) => {
-        const s = document.createElement('script'), c = document.createElement('link')
-        c.rel = 'stylesheet'; c.href = 'specgraph.css' + q; c.onload = () => { s.src = 'specgraph.js' + q; document.head.appendChild(s) }
-        s.onload = () => (window.CB_SPECGRAPH ? ok(window.CB_SPECGRAPH) : no(new Error('그림을 그리는 파일이 비어 있어요')))
-        c.onerror = s.onerror = () => { graphP = null; c.remove(); s.remove(); no(new Error('그림을 그리는 파일을 받지 못했어요')) }
-        document.head.appendChild(c)
-      })
+      graphP = fetchLib('specgraph', () => window.CB_SPECGRAPH).catch((e) => { graphP = null; throw e })
       return graphP
+    }
+    /* (v1.59) 피처와 에픽 안의 그림 — 처음 누를 때만 받는다 */
+    let drawP = null
+    function drawLib() {
+      if (window.CB_SPECDRAW) return Promise.resolve(window.CB_SPECDRAW)
+      return (drawP = drawP || fetchLib('specdraw', () => window.CB_SPECDRAW).catch((e) => { drawP = null; throw e }))
     }
     const listBtn = (t) => el('button', { type: 'button', class: 'btn sm', 'data-sx-tolist': '1', onclick: () => mode('list', true) }, t || '목록으로 보기')          // 막혔을 때 비켜 가는 단추 — 고른 보기로 남기지 않는다
     function graphView(x, s) {
@@ -326,7 +332,7 @@
       const draw = () => graphLib().then(async (lib) => {
         if (!box.isConnected) return
         const g = lib({ el, clear, add, svgIcon }).mount(box, { x, spec: s ? s.p : '', state: A.graph, look: keep.look, title, doc: (n) => doc(n, x.repo), go, about: (id) => about(x, id), toList: () => mode('list', true),
-          toAtlas: (d, at) => out(() => h.toAtlas(x.repo, d, at, ret())), layer, frame: h.frame, gh: (p, l) => gh(x, p, l), media: h.media, card: (n) => cardOf(x, n), inline: { table: (t, on2) => atlas().inline.table(x.repo, t, on2), code: (p, n, l) => atlas().inline.code(x.repo, p, n, l, gh(x, p, l)) }, steps: (n) => { if (A.kept === keep && onMap()) steps(n) },
+          toAtlas: (d, at) => out(() => h.toAtlas(x.repo, d, at, ret())), layer, frame: h.frame, gh: (p, l) => gh(x, p, l), media: h.media, card: (n) => cardOf(x, n), inline: { table: (t, on2) => atlas().inline.table(x.repo, t, on2), code: (p, n, l) => atlas().inline.code(x.repo, p, n, l, gh(x, p, l)), notes: () => atlas().inline.notes(x.repo), draw: atlas().inline.draw, lib: drawLib, sha: (doc) => (atlas().row(doc, x.repo) || {}).commit || '' }, steps: (n) => { if (A.kept === keep && onMap()) steps(n) },
           onPick: (k) => { if (A.kept === keep && onMap()) tell({ repo: x.repo, ...k }) }, onState: (t) => { keep.text = t; if (A.kept === keep && isMap()) { A.graph = t; toUrl() } } })
         await g.ready; keep.g = g
         if (pick) await g.find(pick)

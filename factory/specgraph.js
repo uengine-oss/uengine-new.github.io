@@ -6,15 +6,18 @@
 // (spec-map-branch-spread) 자리: 펼친 것은 누른 것의 바로 옆에 차례대로 놓이고, 누른 것은 펼친 것들의 세로 가운데에 온다. 화면에서 누른 것은 제자리에 있고, 위의 갈래는 위로 아래의 갈래는 아래로 비켜난다.
 // (v1.51 spec-map-inline-drill) 들어가기: 고른 것이 제목이 되고 그 아래만 보인다. 지나온 길(trail)에 들어오기 전의 그림을 통째로 두어, 나오면 보던 자리와 펼친 것이 그대로다.
 // 카드(change) · 영상 · 캡처도 갈래로 나오고(자료 cards), 카드 · 영상 · 캡처 · 테이블 · 코드는 곁의 설명에서 바로 본다. 주소(so)에는 들어간 것을 ^id, 고른 것을 =id 로 적는다.
+// (v1.59 spec-map-live-diagrams) 피처와 에픽에는 그림 갈래 둘(ds 데이터 구조 · ar 아키텍처)이 있다. 누르면 그 옆에 그림 칸(x:) 하나가 놓이고, 그리는 일은 specdraw.js 가 한다.
 // 보는 자리: 끌면 옮겨지고, 휠과 두 손가락으로 확대 · 축소한다. 그림의 자리(world)는 그대로 두고 상자의 왼쪽 위(eye)만 옮긴다.
 (function () {
   'use strict'
   /* 종류: 이름, 폭 넓은 때 한 갈래에 보이는 차례 */
-  const U = window.CB_UNITS, KIND = { ...U.UNIT, r: '바뀐 범위', n: '못 찾음' }
+  const U = window.CB_UNITS, KIND = { ...U.UNIT, r: '바뀐 범위', n: '못 찾음', x: '그림' }
+  const DRAW = { ds: '데이터 구조', ar: '아키텍처' }
   const SHOW = ['w', 'e', 'q', 'ec', 'fr', 'c', 't', 'v', 'k', 'm', 'i'].map((k) => [k, k === 'c' ? '코드' : U.UNIT[k]])
   const TABLE = '코드나 스펙 글에 이름이 적힌 테이블이에요. 이 테이블을 읽는지 쓰는지는 알 수 없어요.'
   /* 갈래를 골랐을 때 곁에 보이는 한 줄 — 무엇을 모은 것인지 */
-  const TELL = { '이어진 피처': '글에 이름이 적혀 있거나, 같은 코드나 테이블과 이어졌거나, 함께 바뀐 적이 있는 피처예요. 에픽 안에 피처가 있는 것처럼 한쪽이 다른 쪽에 속한 관계는 아니에요.', '사용하는 테이블': TABLE, '테스트되는 코드': U.TESTED, '함께 쓰는 테스트 코드': U.HELPS,
+  const TELL = { '데이터 구조': '고른 피처나 에픽과 이어진 테이블, 클래스, 모듈(파일)의 관계를 보여요. 누를 때마다 마지막으로 모은 코드 자료로 그림을 그려요.', '아키텍처': '고른 피처나 에픽과 이어진 코드가 어느 폴더에 있고, 어느 폴더가 어느 폴더를 쓰는지 보여요. 누를 때마다 마지막으로 모은 코드 자료로 그림을 그려요.',
+    '이어진 피처': '글에 이름이 적혀 있거나, 같은 코드나 테이블과 이어졌거나, 함께 바뀐 적이 있는 피처예요. 에픽 안에 피처가 있는 것처럼 한쪽이 다른 쪽에 속한 관계는 아니에요.', '사용하는 테이블': TABLE, '테스트되는 코드': U.TESTED, '함께 쓰는 테스트 코드': U.HELPS,
     '카드': '병합된 카드만 보여요. 「적힌 근거」는 이 항목의 스펙 글을 바꿨거나 코드를 고친 기록이 있다는 뜻이에요. 「change만 같음」은 이 항목과 이어진 코드만 고쳤다는 뜻으로, 이 항목 때문에 한 일인지는 확실하지 않아요.' }
   const LV = { fact: '적힌 근거', change: 'change만 같음', ai: 'AI 추정' }
   const RANK = { own: 0, fact: 1, ai: 2, change: 3, none: 4, etc: 5 }
@@ -27,7 +30,7 @@
   const cut = (id) => { const i = id.indexOf('#'); return i < 0 ? [id.slice(2), ''] : [id.slice(2, i), id.slice(i + 1)] }
 
   /* 갈래의 번호 「상자|갈래」 → { of: 상자, g: 갈래 } */
-  const asGroup = (id) => { const m = /^([\s\S]+)\|(w|e|q|ec|fr|c|t|v|h|b|k|m|i)$/.exec(id || ''); return m ? { of: m[1], g: m[2] } : null }
+  const asGroup = (id) => { const m = /^([\s\S]+)\|(w|e|q|ec|fr|c|t|v|h|b|k|m|i|ds|ar)$/.exec(id || ''); return m ? { of: m[1], g: m[2] } : null }
 
   /* ───────── 이웃 — 무엇이 무엇과 왜 이어지나 ─────────
      near(id) → [{ g, t, items: [{ id, lv, why: [글] }] }]. 필요한 자료만 그때 읽는다 */
@@ -44,7 +47,7 @@
       return R
     })
     const core = once('core', (c) => {
-      const C = { files: c.files, at: {}, out: {}, in: {}, tables: {}, tableFiles: {}, links: {}, specs: c.specs }
+      const C = { files: c.files, at: {}, out: {}, in: {}, tables: {}, tableFiles: {}, links: {}, specs: c.specs, about: c.about, commit: c.commit }
       c.files.forEach((f, i) => { C.at[f[0]] = i })
       for (let i = 0; i < c.uses.length; i += 3) { put(C.out, c.uses[i], [c.uses[i + 1], c.uses[i + 2]]); put(C.in, c.uses[i + 1], [c.uses[i], c.uses[i + 2]]) }
       c.tableUse.forEach(([t, f, l]) => { put(C.tables, f, [t, l]); put(C.tableFiles, t, [f, l]) })
@@ -52,18 +55,21 @@
       return C
     })
     const syms = once('symbols', (s) => {
-      const Y = { syms: s.syms, at: {}, out: {}, in: {} }
+      const Y = { syms: s.syms, at: {}, out: {}, in: {}, commit: s.commit }
       s.syms.forEach((y, i) => { put(Y.at, y[0], i) })
       for (let i = 0; i < s.calls.length; i += 2) { put(Y.out, s.calls[i], s.calls[i + 1]); put(Y.in, s.calls[i + 1], s.calls[i]) }
       return Y
     })
     const erd = once('erd', (d) => { const E = {}; ((d.sets[0] || {}).tables || []).forEach((t) => { E[t.id] = E[t.id] || { to: [], by: [], desc: t.desc || '', file: t.file, line: t.line } ; t.fks.forEach((k) => E[t.id].to.push([k.to, k.cols.join(', ')])) }); Object.keys(E).forEach((k) => E[k].to.forEach(([to, c]) => { if (E[to] && to !== k) E[to].by.push([k, c]) })); return E })
+    /* (v1.59) 클래스의 상속과 소속 — 앞선 판 자료에는 없다(null) */
+    const classes = once('classes', (d) => (d && d.own ? d : null))
     /* 첫 그림만은 읽은 만큼이라도 보인다(까닭은 M.bad 에). 그 뒤 펼치기는 하나라도 읽지 못하면 멈추고 다시 읽게 한다 — 없는 이음처럼 보이지 않게 */
     let lax = false
     const soft = (p) => (lax ? p().catch((e) => { M.bad = M.bad || e; return null }) : p())
     /* 병합된 카드의 제목 · 요약 · 영상 · 캡처. 자료가 없거나 읽지 못하면 null — 그때는 카드를 하나도 그리지 않는다 */
     const cards = once('cards', (d) => { M.cards = d && d.cards ? d : null; return M.cards })
-    Object.assign(M, { rel, core, erd, cardsOf: cards, cards: null })
+    Object.assign(M, { rel, core, erd, syms, classes, sets: () => doc('erd'), cardsOf: cards, cards: null })
+    const draws = (id) => Object.keys(DRAW).map((g) => ({ g, t: DRAW[g], items: [{ id: 'x:' + g + '#' + id, lv: 'own', why: [], end: true }] }))
     /* 주소로 온 파일 · 함수 · 테스트가 지금 자료에 있나 — 지워진 것을 있는 것처럼 그리지 않게. 자료를 읽지 못하면 있다고 보고, 그리는 쪽이 까닭을 알린다 */
     M.lives = async (id) => {
       const [p, n] = cut(id), same = (y) => y[0] === p && (!n || y[1] === n)
@@ -127,7 +133,7 @@
     async function near(id) {
       const k = id[0]
       if (k === 'p') return grp('w', '에픽', x.groups.map((g) => ({ id: 'w:' + g.id, lv: 'own', why: [] })))
-      if (k === 'w') { const g = x.groups.find((y) => y.id === id.slice(2)); return g ? grp('e', '피처', g.specs.map((s) => ({ id: 'e:' + s.p, lv: 'own', why: [] }))) : [] }
+      if (k === 'w') { const g = x.groups.find((y) => y.id === id.slice(2)); return g ? grp('e', '피처', g.specs.map((s) => ({ id: 'e:' + s.p, lv: 'own', why: [] }))).concat(draws(id)) : [] }
       if (k === 'e') {
         const s = x.by[id.slice(2)], [R] = await Promise.all([soft(rel), soft(cards)])
         if (!s) return []
@@ -140,7 +146,7 @@
         out.push(...units(s.reqs.map((q) => reqItem(q))))
         out.push(...grp('e', '이어진 피처', ((R && R.pairs[s.p]) || []).map(([p, w, why, turned]) => ({ id: 'e:' + p, w, lv: why.some((y) => WHY[y[0]] && y[0] !== 'g') ? 'fact' : why.some((y) => y[0] === 'g') ? 'change' : 'etc', why: why.map((y) => (WHY[y[0]] ? WHY[y[0]](y, turned) : NEW)), short: [...new Set(why.map((y) => (typeof SHORT[y[0]] === 'function' ? SHORT[y[0]](y) : SHORT[y[0]] || '모르는 근거')))].join(' · ') })).sort((a, b) => RANK[a.lv] - RANK[b.lv] || b.w - a.w)))
         out.push(...grp('t', '사용하는 테이블', tablesOf(R, s)))
-        out.push(...grp('c', '구현한 코드', code.list()), ...grp('v', '테스트', tl), ...cardsFor(s.ch, linked(s.reqs), '이 피처', id))
+        out.push(...grp('c', '구현한 코드', code.list()), ...draws(id), ...grp('v', '테스트', tl), ...cardsFor(s.ch, linked(s.reqs), '이 피처', id))
         return out
       }
       if (k === 'n') { const s = x.by[cut(id)[0]]; return s ? units(s.reqs.filter((q) => !q.tests && !q.ait.length).map((q) => reqItem(q, 'none', '이어진 테스트 못 찾음'))) : [] }
@@ -209,6 +215,7 @@
     const tableWhy = (how, f, l) => (how ? '스펙 글에는 없지만, 이 피처와 이어진 코드에 테이블 이름이 적혀 있어요 · ' + base(f) + ' ' + l + '번째 줄' : /\/e2e\/README\.md$/.test(f) ? '이 피처의 테스트 안내(e2e/README.md) ' + l + '번째 줄에 테이블 이름이 적혀 있어요.' : '스펙의 ' + l + '번째 줄에 테이블 이름이 적혀 있어요.')
     const tableShort = (how, f) => (how ? '이어진 코드에 이름' : /\/e2e\/README\.md$/.test(f) ? '테스트 안내에 적힘' : '스펙에 적힘')
     const tablesOf = (R, s) => ((R && R.tables[s.p]) || []).map(([t, how, f, l]) => ({ id: 't:' + t, lv: 'fact', w: how ? 0 : 1, why: [tableWhy(how, f, l)], short: tableShort(how, f) }))
+    Object.assign(M, { sure, says, tableWhy })          // 그 자리에서 그리는 그림(specdraw.js)도 같은 규칙과 글을 쓴다
 
     /* 바뀐 범위 — 시작점은 change 나 파일 목록, 돌릴 시험은 고르는 도구(affected-tests)의 결과만 쓴다. 여기서 범위를 셈하지 않는다 */
     M.scopeOf = async function (name, report) {
@@ -306,6 +313,7 @@
         const g = asGroup(id)
         if (g) return { t: heads[id] || U.UNIT[g.g] || '이어진 것', s: label(g.of).t }
         const k = id[0], [p, n] = cut(id)
+        if (k === 'x') return { t: DRAW[p], s: label(n).t }
         if (k === 'k') { const c = M.cards && M.cards.cards[p]; return { t: (c && c.t) || (o.card && o.card(p).title) || p, s: p } }
         if (k === 'm' || k === 'i') { const y = M.mediaOf(id); return { t: y ? y.t : U.UNIT[k], s: '' } }
         if (k === 'p') return { t: x.repo, s: (real() ? '에픽 ' + n0(real()) + '개 · ' : '') + '피처 ' + n0(x.specs.length) + '개' }
@@ -317,7 +325,7 @@
         if (k === 't') return { t: p.replace(/^public\./, ''), s: '' }
         return { t: n || base(p), s: n ? p : dir(p), mono: k !== 'v' || !n }
       }
-      const unitOf = (N) => { if (N.k === 'z') return ''; const q = N.k === 'q' && M.reqOf(N.id); return q ? U.of(q) : N.k === 'w' && N.id === 'w:-' ? '' : N.k }          // 단위 칩 — 「에픽 없음」은 에픽이 아니라 칩이 없다
+      const unitOf = (N) => { if (N.k === 'z' || N.k === 'x') return ''; const q = N.k === 'q' && M.reqOf(N.id); return q ? U.of(q) : N.k === 'w' && N.id === 'w:-' ? '' : N.k }          // 단위 칩 — 「에픽 없음」은 에픽이 아니라 칩이 없다
       const kindOf = (N) => (N.g ? (N.g === 'b' ? 'c' : N.g === 'h' ? 'v' : N.g) : N.k === 'f' ? 'c' : N.k === 'n' ? (N.id.startsWith('n:#cards') ? 'k' : 'v') : N.k === 'q' ? unitOf(N) : N.k)
       const hidden = (N) => { for (let y = N; y && y.id !== G.root; y = G.n[y.up]) if (hide.has(kindOf(y)) || hide.has(y.lv)) return true; return false }
 
@@ -335,13 +343,13 @@
       function layout() {
         const kids = {}
         Object.values(G.n).forEach((N) => { if (N.id !== G.root) (kids[N.up] = kids[N.up] || []).push(N) })
-        Object.keys(kids).forEach((id) => { const at = new Map((G.groups[id] || []).map((it, i) => [it.id, i])), rank = (N) => (N.k === '+' ? 1e9 : at.has(N.id) ? at.get(N.id) : -1); kids[id].sort((a, b) => rank(a) - rank(b)) })
+        Object.keys(kids).forEach((id) => { const at = new Map((G.groups[id] || []).map((it, i) => [it.id, i])), rank = (N) => (N.g in DRAW && !at.has(N.id) && id[0] === 'w' ? 2e9 : N.k === '+' ? 1e9 : at.has(N.id) ? at.get(N.id) : -1); kids[id].sort((a, b) => rank(a) - rank(b)) })
         const shift = (N, by) => { N.y += by; (kids[N.id] || []).forEach((K) => shift(K, by)) }
         const mid = (l) => (l[0].y + l[l.length - 1].y + l[l.length - 1].h) / 2
         const place = (N) => {          // N 에 딸린 모두의 [위, 아래]
           const l = kids[N.id]
           if (!l) { N.y = 0; return [0, N.h] }
-          const b = stack(l); N.y = Math.round(mid(l) - N.h / 2)
+          const b = stack(l); N.y = l[0].k === 'x' ? l[0].y + 8 : Math.round(mid(l) - N.h / 2)          // 그림 칸은 크므로 이름표를 그 머리 옆에 둔다
           return [Math.min(N.y, b[0]), Math.max(N.y + N.h, b[1])]
         }
         const stack = (l) => {
@@ -352,18 +360,21 @@
         const R = G.n[G.root]
         for (const side of [1, -1]) {          // 넓으면 양쪽의 가운데가 처음 상자와 맞고, 좁으면 그 아래에서 시작한다
           const l = (kids[G.root] || []).filter((N) => N.side === side)
-          if (l.length) { stack(l); const by = thin ? R.y + R.h + 16 : Math.round(R.y + R.h / 2 - mid(l)); l.forEach((N) => shift(N, by)) }
+          if (l.length) { stack(l); const by = thin || l[0].k === 'x' ? R.y + R.h + 16 : Math.round(R.y + R.h / 2 - mid(l)); l.forEach((N) => shift(N, by)) }
         }
       }
-      const mk = (id, up, side, d, extra) => { const D = dims(), g = !!extra.g; return (G.n[id] = Object.assign({ id, up, side, d, x: colX(side, d), y: 0, w: g ? D.gw : colW(d), h: g ? GH : H, open: false }, extra)) }
+      const mk = (id, up, side, d, extra) => { const D = dims(), g = !!extra.g; return (G.n[id] = Object.assign({ id, up, side, d, x: colX(side, d), y: 0, w: g ? D.gw : colW(d), h: g ? GH : H, open: false }, extra, !thin && side < 0 && extra.x == null && (extra.w || extra.g in DRAW) ? { x: colX(side, d) + colW(d) - (extra.w || D.gw) } : {})) }          // 폭이 다른 것도 부모 쪽에 붙인다
       const itemsOf = (N) => G.groups[N.id]                                         // 갈래에 딸린 것 모두(자료에서 다시 찾을 수 있는 값)
 
+      /* 그림 칸의 폭 — 화면보다 넓지 않게. 높이는 그린 뒤에 잰다(sized) */
+      const boxOf = (id) => { if (id[0] !== 'x') return {}; const alone = G.root === cut(id)[1] + '|' + cut(id)[0], w = thin ? Math.min(360, vw() - 16) : Math.max(480, Math.min(alone ? 1080 : 760, vw() - 44)); return { w, h: 200, ...(alone ? { x: thin ? 0 : -w / 2 } : {}) } }          // alone: 그림 갈래로 들어가 그림만 볼 때 — 제목 아래 크게
+      const beside = (N, id, S) => (id[0] === 'x' && N.g && !thin ? { x: S > 0 ? N.x + N.w + 26 : N.x - 26 - boxOf(id).w } : {})          // 이름표가 피처보다 좁아도 그림은 이름표 바로 옆
       /* 갈래 하나를 연다: 앞에서 page 개를 놓고, 이미 그림에 있는 것은 선만 잇는다 */
       function openGroup(N, count) {
         const all = itemsOf(N), S = N.side || 1, from = N.shown || 0, to = Math.min(all.length, from + count), D = N.d + 1, put = []
         for (const it of all.slice(from, to)) {
           if (G.n[it.id]) G.cross.push({ from: N.id, to: it.id, lv: it.lv, why: it.why, short: it.short || it.why[0] || '' })
-          else put.push(mk(it.id, N.id, S, D, { k: it.id[0], lv: it.lv, why: it.why, short: it.short || it.why[0] || '', end: !!it.end }))
+          else put.push(mk(it.id, N.id, S, D, { k: it.id[0], lv: it.lv, why: it.why, short: it.short || it.why[0] || '', end: !!it.end, ...boxOf(it.id), ...beside(N, it.id, S) }))
         }
         N.shown = to; N.open = true
         if (to < all.length) put.push(Object.assign(mk(N.id + '|+', N.id, S, D, { k: '+', rest: all.length - to }), { h: MH }))
@@ -387,9 +398,11 @@
       async function branches(id, how) { const gs = (await M[how || 'near'](id)).map((g) => ({ ...g, items: g.items.filter((it) => it.id !== id) })).filter((g) => g.items.length); gs.forEach((g) => { heads[id + '|' + g.g] = g.t }); return gs }
       /* 들어간 것의 아래만 — 위로 가는 이음(속한 에픽 · 속한 피처)과 바로 앞에 있던 것은 길에 있으므로 뺀다 */
       const under = (id, gs) => { const from = trail.filter((y) => !asGroup(y.id)).map((y) => y.id).pop(); return gs.map((g) => ({ ...g, items: g.items.filter((it) => it.id !== from && !(it.lv === 'own' && ((id[0] === 'e' && it.id[0] === 'w') || (id[0] === 'q' && it.id[0] === 'e')))) })).filter((g) => g.items.length) }
+      /* 에픽의 그림 갈래 — 피처는 이름표 없이 바로 딸리고, 그림 둘만 이름표로 둔다 */
+      const pics = (N, gs, side) => gs.filter((g) => g.g in DRAW).map((g) => { const id = N.id + '|' + g.g; G.groups[id] = g.items; return mk(id, N.id, side || N.side || 1, N.d + 1, { g: g.g, t: g.t, n: 1 }) })
       /* 노드 하나를 편다: 갈래를 놓고, 모두 합쳐 얼마 안 되면 갈래까지 연다 */
       async function openNode(N) {
-        if (N.k === 'w' && N.d < G.lead) { const g = (await branches(N.id))[0]; if (!g || G.n[N.id] !== N || N.open) return []; G.groups[N.id] = g.items; return openGroup(N, few(g.items.length)) }
+        if (N.k === 'w' && N.d < G.lead) { const gs = await branches(N.id), g = gs[0]; if (!g || G.n[N.id] !== N || N.open) return []; if (g.g in DRAW) { N.open = true; return pics(N, gs) } G.groups[N.id] = g.items; return openGroup(N, few(g.items.length)).concat(pics(N, gs)) }
         const back = upOf(N), gs = (await branches(N.id)).map((g) => ({ ...g, items: g.items.filter((it) => it.id !== back) })).filter((g) => g.items.length)   // 펼쳐 온 곳으로 되돌아가는 이음은 이미 그려져 있다
         if (!G.n[N.id] || N.open) return []
         const put = []
@@ -398,11 +411,11 @@
         const made = gs.map((g) => { const id = N.id + '|' + g.g; G.groups[id] = g.items; return mk(id, N.id, N.side || 1, N.d + 1, { g: g.g, t: g.t, n: g.items.length }) })
         put.push(...made)
         let left = dims().next
-        for (const g of made) { const c = Math.min(g.n, dims().page); if (c > left) break; left -= c; put.push(...openGroup(g, c)) }
+        for (const g of made) { if (g.g in DRAW) continue; const c = Math.min(g.n, dims().page); if (c > left) break; left -= c; put.push(...openGroup(g, c)) }
         return put
       }
       /* 갈래에 적는 수 — 「못 찾음」 상자는 세지 않는다(펼칠 때 나누는 수 N.n 과 다르다) */
-      const countOf = (N) => { const l = G.groups[N.id], c = l ? l.filter((it) => it.id[0] !== 'n').length : N.n; return c ? n0(c) + '개' : l && l.some((it) => it.id === 'n:#wait') ? '결과 없음' : l && l.some((it) => it.id.startsWith('n:#cards')) ? '알 수 없음' : '못 찾음' }
+      const countOf = (N) => { if ((N.g || (asGroup(N.id) || {}).g) in DRAW) return N.g ? '그림' : ''; const l = G.groups[N.id], c = l ? l.filter((it) => it.id[0] !== 'n').length : N.n; return c ? n0(c) + '개' : l && l.some((it) => it.id === 'n:#wait') ? '결과 없음' : l && l.some((it) => it.id.startsWith('n:#cards')) ? '알 수 없음' : '못 찾음' }
       const upOf = (N) => { const g = G.n[N.up]; return g ? (g.g ? g.up : g.id) : '' }
       const few = (n) => (n <= dims().specs + 2 ? n : dims().specs)          // 한두 개만 남기고 「더 보기」를 두지 않는다
 
@@ -414,13 +427,13 @@
         G = { root, lead: root[0] === 'p' ? 2 : one || root[0] === 'w' ? 1 : 0, n: {}, groups: {}, cross: [], ops: [], sel: root, bad: M.bad ? String(M.bad.message || M.bad) : '' }   // bad: 이 그림을 그릴 때 읽지 못한 자료의 까닭
         const h = trail.length ? IN : RH
         G.n[root] = { id: root, k: one ? 'z' : root[0], up: '', side: 0, d: 0, x: thin ? 8 : -D.root / 2, y: thin ? 0 : -h / 2, w: D.root, h, open: true, lv: 'own', why: [] }
-        if (G.lead) { await spread(root, gs[0] ? gs[0].items : []); return }
+        if (G.lead) { await spread(root, gs[0] && (one || !(gs[0].g in DRAW)) ? gs[0].items : []); if (!one && root[0] === 'w') { pics(G.n[root], gs, 1); layout() } await sized(); if (one && one.g in DRAW) G.sel = gs[0].items[0].id; return }
         const sides = thin ? [gs.map((g) => [g, 1])] : [gs.filter((g) => RIGHT.includes(g.g)).map((g) => [g, 1]), gs.filter((g) => !RIGHT.includes(g.g)).map((g) => [g, -1])]
         if (!thin && (!sides[0].length || !sides[1].length)) { const all = gs, half = Math.ceil(all.length / 2); sides[0] = all.slice(0, half).map((g) => [g, 1]); sides[1] = all.slice(half).map((g) => [g, -1]) }
         for (const list of sides) {
           let left = D.first + (trail.length && thin ? 4 : 0)
           list.forEach(([g, side]) => {
-            const c = Math.min(g.items.length, D.page), id = root + '|' + g.g, on = c <= left
+            const c = Math.min(g.items.length, D.page), id = root + '|' + g.g, on = c <= left && !(g.g in DRAW)
             G.groups[id] = g.items
             const N = mk(id, root, side, 1, { g: g.g, t: g.t, n: g.items.length })
             if (on) { left -= c; openGroup(N, c) }
@@ -433,12 +446,35 @@
       async function spread(root, items) {
         const R = G.n[root], n = root[0] === 'p' ? items.length : few(items.length), half = thin ? n : Math.ceil(n / 2)
         G.groups[root] = items
-        items.slice(0, n).forEach((it, i) => mk(it.id, root, i < half ? 1 : -1, 1, { k: it.id[0], lv: it.lv, why: it.why, short: asGroup(root) ? it.short || it.why[0] || '' : '', end: !!it.end }))
+        items.slice(0, n).forEach((it, i) => mk(it.id, root, i < half ? 1 : -1, 1, { k: it.id[0], lv: it.lv, why: it.why, short: asGroup(root) ? it.short || it.why[0] || '' : '', end: !!it.end, ...boxOf(it.id) }))
         if (n < items.length) Object.assign(mk(root + '|+', root, 1, 1, { k: '+', rest: items.length - n }), { h: MH })
         R.shown = n
         if (root[0] === 'p' && items.length === 1) await openNode(G.n[items[0].id])
         layout()
       }
+
+      /* ── (v1.59) 그림 칸 ── 그리는 파일과 자료는 처음 누를 때 받는다. 그린 것은 상태(N.v)와 폭이 같으면 다시 쓴다 */
+      const drawn = new Map(), loaded = {}
+      let pen = null
+      async function artist(kind) { if (!pen) pen = (await o.inline.lib())({ el, clear, add, o, M, title: (id) => label(id).t }); if (!loaded[kind]) { await pen.load(kind); loaded[kind] = true } return pen }
+      const canvas = (N) => { const key = JSON.stringify([N.v, N.w]), old = drawn.get(N.id); if (old && old.key === key) return old.n; const n = pen.make(N, { change: (fn, at) => redraw(N.id, fn, at), pick: (y) => { const X = G.n[N.id]; X.v.at = y; select(X.id); refresh(X, y.id); saveState() } }); drawn.set(N.id, { key: JSON.stringify([N.v, N.w]), n }); return n }
+      const measure = (N) => { const n = canvas(N), was = n.parentNode; if (was !== $world) { n.style.visibility = 'hidden'; n.style.position = 'absolute'; $world.appendChild(n) } N.h = n.offsetHeight + 4; n.style.visibility = ''; n.style.position = ''; n.remove() }
+      /* 그림에 있는 그림 칸의 높이를 재고 자리를 다시 셈한다 */
+      async function sized() { const l = Object.values(G.n).filter((N) => N.k === 'x'); if (!l.length) return; for (const N of l) { await artist(cut(N.id)[0]); measure(N) } layout() }
+      const refresh = (N, at) => { measure(N); const n = els.get(N.id); if (n) add(clear(n), canvas(N)); const y = at && [...n.querySelectorAll('[data-sd-box], [data-sd-close], [data-sd-do], [data-sd-tab]')].find((z) => z.dataset.sdBox === at || z.dataset.sdClose === at || z.dataset.sdDo === at || (at === 'tab' && z.dataset.sdTab === N.v.tab)); if (y) y.focus({ preventScroll: true }) }
+      /* 그림 안에서 펼치고 접고 바꾼다 — 그림 칸의 머리는 제자리에 있고, 되돌리기도 된다 */
+      function redraw(id, fn, at) { const N = G.n[id]; if (!N || busy) return; hist.push(snap()); if (hist.length > 40) hist.shift(); const pin = spot(id); fn(N.v); G.sel = id; measure(N); layout(); paint([], pin); refresh(N, at); saveState() }
+      /* 연 그림이 읽히게 — 누른 이름표와 함께 들어오면 그대로 두고, 화면 밖이거나 글자가 작으면 그만큼만 옮기고 키운다 */
+      function bring(N, from) {
+        const want = Math.min(1, (vw() - 8) / (N.w + 8)), [a, b] = shown()
+        if (zoom < want) { const n = spot(from.id), m = n && inside(n.x, n.y); zoomTo(want, m && m[0] > 0 && m[1] > 0 && m[0] < vw() && m[1] < vh() ? m : null) }
+        const e = eyeNow(), W = vw() / zoom, H2 = (b - a) / zoom, top = e[1] + a / zoom, both = Math.max(N.x + N.w, from.x + from.w) - Math.min(N.x, from.x) + 24 <= W
+        const l = (both ? Math.min(N.x, from.x) : N.x) - 8, r = (both ? Math.max(N.x + N.w, from.x + from.w) : N.x + N.w) + 8, x1 = l < e[0] || r - l > W ? l : r > e[0] + W ? r - W : e[0]
+        const y1 = N.h + 16 > H2 ? N.y - 8 : N.y - 8 < top ? N.y - 8 : N.y + N.h + 8 > top + H2 ? N.y + N.h + 8 - H2 : top
+        if (x1 !== e[0] || y1 !== top) glideTo([x1, y1 - a / zoom])
+      }
+      function glideTo(at) { const from = eyeNow(), t0 = performance.now(), my = ++glides, calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, step = (t) => { if (my !== glides) return; const k = calm ? 1 : Math.min(1, (t - t0) / 220), q = 1 - (1 - k) ** 3; frame([0, 1].map((i) => from[i] + (at[i] - from[i]) * q)); if (k < 1) requestAnimationFrame(step); else { delete $view.dataset.sgGlide; saveState() } }; $view.dataset.sgGlide = '1'; step(calm ? t0 + 999 : t0) }
+      let glides = 0
 
       /* ── 움직임 ── */
       const note = (t) => { $say.textContent = t }
@@ -472,9 +508,11 @@
             if (G.ops[G.ops.length - 1] === '>' + id) G.ops.pop(); else G.ops.push('<' + id)
             note(n ? name(N) + ' 갈래를 접었어요' : ''); G.sel = id
           } else if (!N.end) {
+            if (N.g in DRAW) await artist(N.g)          // 자료를 먼저 읽는다 — 읽지 못하면 펼치지 않고 까닭을 알린다
             put = N.g ? openGroup(N, dims().page) : await openNode(N)
-            G.ops.push('>' + id); G.sel = id
-            note(put.length ? name(N) + '에서 ' + n0(put.filter((y) => !y.g && y.k !== '+').length || put.length) + '개를 펼쳤어요' : name(N) + '에서 새로 펼칠 것이 없어요. 이어진 것은 이미 모두 그림에 있어요.')
+            if (N.g in DRAW) await sized()
+            G.ops.push('>' + id); G.sel = N.g in DRAW && put[0] ? put[0].id : id          // 그림을 열면 그림의 설명이 곁에 나온다
+            if (N.g in DRAW) note(said(put[0])); else note(put.length ? name(N) + '에서 ' + n0(put.filter((y) => !y.g && y.k !== '+').length || put.length) + '개를 펼쳤어요' : name(N) + '에서 새로 펼칠 것이 없어요. 이어진 것은 이미 모두 그림에 있어요.')
           }
           layout()
           hist.push(before); if (hist.length > 40) hist.shift()
@@ -484,6 +522,7 @@
           if (quiet) return
           paint(put.map((y) => y.id), pin)
           if (!was && deep()) { await told(); hold(pin) }          // 스펙을 펼쳐 이음을 처음 읽었으면 그 자료가 없거나 앞선 판인지 그때 알린다
+          if (put.length && put[0].k === 'x') { bring(put[0], N); return }
           if (put.length) hint(put, N.k === '+' ? N.up : id)
         })
       }
@@ -679,7 +718,7 @@
       const name = (N) => (N.g ? N.t : N.k === '+' ? '나머지' : label(N.id).t)
       function markOf(N) {
         const s = M.scope
-        if (!s || N.g || N.k === '+' || N.k === 'n' || N.k === 'r') return null
+        if (!s || N.g || N.k === '+' || N.k === 'n' || N.k === 'r' || N.k === 'x') return null
         const [p] = cut(N.id)
         if (N.k === 'v' && s.tests.has(p)) return ['run', '돌릴 테스트']
         if ('cfv'.includes(N.k) && s.files.has(p)) return ['chg', '바뀐 곳']
@@ -702,6 +741,7 @@
       function said(N) {      // 읽어 주는 글 — 선의 모양을 볼 수 없는 사람도 까닭과 확실한 정도를 안다
         if (N.g) return N.t + ' ' + countOf(N)
         if (N.k === '+') return '더 보기, 나머지 ' + n0(N.rest) + '개'
+        if (N.k === 'x') { const n = drawn.get(N.id), p = n && n.n.querySelector('[data-sd-boxes]'); return label(N.id).s + '의 ' + label(N.id).t + ' 그림, ' + (p ? '상자 ' + p.dataset.sdBoxes + '개. Enter나 Tab 키를 누르면 그림 안의 상자로 이동해요.' : '찾은 것 없음') }
         const L = label(N.id), m = markOf(N)
         return [(unitOf(N) ? kindName(unitOf(N)) + ' ' : '') + (L.key ? L.key + ' ' : '') + L.t, N.d ? N.short : '가운데', N.lv in LV ? LV[N.lv] : N.lv === 'none' ? '찾지 못함' : '', m && m[1], testMark(N), size(N)].filter(Boolean).join(', ')
       }
@@ -714,7 +754,7 @@
           let n = els.get(N.id)
           if (!n) {
             n = el('div', { role: 'treeitem', 'data-sg-n': N.id })
-            n.addEventListener('click', (e) => { const M2 = G.n[N.id]; if (!M2) return; const fold = e.target.closest('.sg-fold'), was = G.sel === N.id; if (!M2.end && (M2.k === '+' || fold || !M2.open || was)) { select(N.id); act(N.id).then(done) } else { select(N.id); saveState() } })
+            n.addEventListener('click', (e) => { const M2 = G.n[N.id]; if (!M2) return; if (M2.k === 'x') { if (M2.v.at) { M2.v.at = null; refresh(M2) } select(N.id); saveState(); return } const fold = e.target.closest('.sg-fold'), was = G.sel === N.id; if (!M2.end && (M2.k === '+' || fold || !M2.open || was)) { select(N.id); act(N.id).then(done) } else { select(N.id); saveState() } })
             els.set(N.id, n); $world.appendChild(n)
           }
           const m = markOf(N), can = !N.end && N.k !== '+' && N.d > 0
@@ -724,10 +764,11 @@
           n.setAttribute('aria-level', N.d + 1); n.setAttribute('aria-selected', String(G.sel === N.id)); n.setAttribute('aria-label', said(N))
           n.setAttribute('aria-posinset', i + 1); n.setAttribute('aria-setsize', list.length)
           if (can) n.setAttribute('aria-expanded', String(!!N.open)); else n.removeAttribute('aria-expanded')
-          n.title = N.g || N.k === '+' ? '' : label(N.id).t + (N.why && N.why.length ? '\n' + N.why.join('\n') : '')
-          if (!((N.k === 'm' || N.k === 'i') && n.firstChild)) add(clear(n), face(N))          // 그림은 다시 받지 않는다
+          n.title = N.g || N.k === '+' || N.k === 'x' ? '' : label(N.id).t + (N.why && N.why.length ? '\n' + N.why.join('\n') : '')
+          if (N.k === 'x') { const c = canvas(N); if (n.firstChild !== c) add(clear(n), c) } else if (!((N.k === 'm' || N.k === 'i') && n.firstChild)) add(clear(n), face(N))          // 그림은 다시 받지 않는다
         })
         els.forEach((n, id) => { if (!seen.has(id)) { n.remove(); els.delete(id) } })
+        drawn.forEach((_, id) => { if (!G.n[id]) drawn.delete(id) })
         lines(all)
         $undo.disabled = !hist.length
         $view.dataset.sgCount = all.length
@@ -754,7 +795,8 @@
         all.forEach((N) => {
           const U = G.n[N.up]
           if (!U || !has.has(U.id)) return
-          const r = N.side || 1, b = [r > 0 ? N.x : N.x + N.w, N.y + N.h / 2]
+          const r = N.side || 1, b = [r > 0 ? N.x : N.x + N.w, N.k === 'x' && U.g ? U.y + U.h / 2 : N.y + N.h / 2]
+          if (N.k === 'x' && !U.d) { draw(`M${thin ? 20 : 0} ${U.y + U.h}V${N.y}`, 'own', { 'data-sg-l': N.id }); return }
           if (thin && !U.d) { const X = 8; draw(`M${X} ${U.y + U.h}V${b[1]}H${b[0]}`, 'own', { 'data-sg-l': N.id }); return }
           draw(P([r > 0 ? U.x + U.w : U.x, U.y + U.h / 2], b, r), N.g || N.k === '+' ? 'own' : N.lv, { 'data-sg-l': N.id })
         })
@@ -774,8 +816,9 @@
       }
       /* 고른 것 — 왜 이어졌는지 · 갈 곳 */
       function side() {
-        const N = G.n[G.sel] || G.n[G.root], kids = [], s = M.scope
-        const can = N.d > 0 && !N.end && N.k !== '+', acts = can ? el('div', { class: 'sg-to sg-go' }, [N.k !== 'n' ? btn('enter', '안으로 들어가기', () => enter(N.id), { class: 'btn sm primary' }) : null, btn('fold', N.open ? '접기' : '펼치기', () => act(N.id).then(done))]) : null
+        /* 그림 안의 상자를 골랐으면 그 코드나 테이블을 이 그림에 딸린 것처럼 설명한다 */
+        const own0 = G.n[G.sel] || G.n[G.root], at = own0.k === 'x' && own0.v && own0.v.at, N = at ? { id: at.id, k: at.id[0], up: own0.id, d: own0.d + 1, lv: at.lv, why: at.why || [], short: '', seen: at } : own0, kids = [], s = M.scope
+        const can = N.d > 0 && !N.end && N.k !== '+', acts = can ? el('div', { class: 'sg-to sg-go' }, [N.k !== 'n' ? btn('enter', '안으로 들어가기', () => enter(N.id), { class: 'btn sm primary' }) : null, N.seen ? null : btn('fold', N.open ? '접기' : '펼치기', () => act(N.id).then(done))]) : null
         if ($side.dataset.sgOf === N.id && $side.querySelector('iframe')) {          // 틀어 둔 영상이 끊기지 않게 단추 줄만 맞춘다 — 안으로 들어가 제목이 되면 단추가 없어진다
           const was = $side.querySelector('.sg-go'), on = was && was.contains(document.activeElement) && document.activeElement.dataset.sgDo
           if (!was ? !!acts : !acts || was.textContent !== acts.textContent) {
@@ -786,7 +829,10 @@
         }
         $side.dataset.sgOf = N.id; $side.dataset.sgKind = N.g ? 'g' : N.k
         const left = (g) => (g === 'k' && M.cards && M.cards.left ? el('p', { class: 'faint small', 'data-sg-left': M.cards.left, text: '이 저장소의 카드를 모두 담을 수 없어 오래된 카드 ' + n0(M.cards.left) + '개는 관계도에 나오지 않아요. 이 갈래에도 나오지 않은 카드가 있을 수 있어요.' }) : null)
-        if (N.k === 'z') {
+        if (N.k === 'x') {
+          const L = label(N.id)
+          kids.push(el('p', { class: 'ut-line' }, el('span', { class: 'sg-s-k', text: L.s })), el('h4', { text: L.t }), el('div', { class: 'sg-to sg-go' }, [N.up !== G.root ? btn('enter', '안으로 들어가기', () => enter(N.up), { class: 'btn sm primary' }) : null, G.n[N.up] && G.n[N.up].g ? btn('fold', '접기', () => act(N.up).then(done)) : null]), el('p', { class: 'small', 'data-sg-tell': '1', text: TELL[L.t] }), el('p', { class: 'small', text: '상자를 누르면 그 코드나 테이블의 설명이 여기에 나와요.' + (N.up !== G.root ? ' 안으로 들어가면 그림을 더 크게 보고, 상자도 더 많이 볼 수 있어요.' : '') }), el('ul', { class: 'sd-notes', 'data-sd-notes': '1' }, (canvas(N).notes || []).map((t) => el('li', { class: 'faint small', text: t }))))
+        } else if (N.k === 'z') {
           const L = label(N.id)
           kids.push(el('p', { class: 'ut-line' }, el('span', { class: 'sg-s-k', text: L.s })), el('h4', { text: L.t + ' ' + countOf(N) }), TELL[L.t] ? el('p', { class: 'small', 'data-sg-tell': '1', text: TELL[L.t] }) : null, left(asGroup(N.id).g))
         } else if (N.g || N.k === '+') {
@@ -800,19 +846,20 @@
           const un = unitOf(N)
           if (un || L.key) kids.push(el('p', { class: 'ut-line' }, [un ? unitChip(un) : null, L.key ? el('span', { class: 'sg-s-k mono', text: L.key }) : null]))
           kids.push(el('h4', { class: L.mono ? 'mono' : '', text: L.t }), L.s && L.s !== L.t ? el('p', { class: 'faint small mono', text: L.s }) : null, acts)
+          if (N.seen && N.seen.has && N.seen.has.length) kids.push(el('div', { 'data-sd-has': N.seen.has.length }, [el('h5', { text: (N.k === 'c' ? '메서드 ' : '고른 피처나 에픽과 이어진 함수 ') + n0(N.seen.has.length) + '개' }), el('ul', { class: 'sd-has' }, N.seen.has.slice(0, 60).map(([id, t, l, lv]) => el('li', null, el('button', { type: 'button', 'data-sd-to': id, title: '이 함수를 중심으로 관계도 보기', onclick: () => enter(id) }, [el('span', { class: 'mono', text: t }), el('em', { text: (LV[lv] && lv !== 'fact' ? LV[lv] + ' · ' : '') + (l ? n0(l) + '줄' : '') })]))))]))
           if (N.k === 'k') kids.push(cardBox(p))
           if (N.k === 'm' || N.k === 'i') { const y = M.mediaOf(N.id); kids.push(y && o.media ? mediaBox(y) : el('p', { class: 'small', text: '이 결과물은 지금 목록에 없어요. 새 결과물로 바뀌었을 수 있으니 목록을 확인해 주세요.' })) }
           if (N.k === 't' && o.inline) kids.push(later('table', N.id, () => o.inline.table(p, (t) => pickIn('t:' + t))))
-          if ('cfv'.includes(N.k) && p && o.inline) kids.push(later('code', N.id, () => o.inline.code(p, n, (x.code.find((c) => c[0] === p && c[1] === n) || [])[2] || 0)))
+          if ('cfv'.includes(N.k) && p && o.inline) kids.push(later('code', N.id, () => o.inline.code(p, n, (N.seen && N.seen.line) || (x.code.find((c) => c[0] === p && c[1] === n) || [])[2] || 0)))
           if ('pwe'.includes(N.k) && o.about) kids.push(el('div', { class: 'sg-about', 'data-sg-about': N.k }, o.about(N.id)))
           if (N.k === 'q') { const q = M.reqOf(N.id); if (q.scns.length) kids.push(el('p', { class: 'ut-line small', 'data-sg-crit': q.scns.length }, [unitChip('s'), n0(q.scns.length) + '개'])); kids.push(el('p', { class: 'small', 'data-sg-cover': q.tlv, text: q.tlv === 'none' ? '이어진 테스트를 찾지 못했어요. 테스트가 없다는 뜻은 아니에요.' : '테스트: ' + testMark(N).replace(/^테스트는? ?/, '') })) }
           if (N.k === 'n') kids.push(el('p', { class: 'small', text: N.why.join(' ') }))
-          const others = !N.d && !'kmi'.includes(N.k) && own(N.id).filter((y) => y.g !== 'w'), alone = others && !others.length
-          if (alone) kids.push(el('p', { class: 'small', 'data-sg-alone': '1', text: (own(N.id).length ? '속한 에픽 말고는 ' : '') + '이어진 것을 찾지 못했어요. 관계가 없다는 뜻은 아니에요. 스펙 글에 다른 피처나 테이블 이름을 적거나, 테스트에 유저 스토리의 번호를 적어 주세요. 다음 자동 갱신 때 이어져요.' }))
+          const others = !N.d && !'kmi'.includes(N.k) && own(N.id).filter((y) => y.g !== 'w' && !(y.g in DRAW)), alone = others && !others.length
+          if (alone) kids.push(el('p', { class: 'small', 'data-sg-alone': '1', text: (own(N.id).some((y) => y.g === 'w') ? '속한 에픽 말고는 ' : '') + '이어진 것을 찾지 못했어요. 관계가 없다는 뜻은 아니에요. 스펙 글에 다른 피처나 테이블 이름을 적거나, 테스트에 유저 스토리의 번호를 적어 주세요. 다음 자동 갱신 때 이어져요.' }))
           if (N.k === 'r') kids.push(scopeSays(s))
           if (why.length) kids.push(el('div', { class: 'sg-why', 'data-sg-why': '1' }, [el('h5', { text: '왜 이어졌나요?' }), el('ul', null, why.map(([who, lv, list]) => el('li', null, [el('span', { class: 'sg-who' }, [el('i', { class: 'sg-key ' + lv, 'aria-hidden': 'true' }), who + (lv in LV ? ' · ' + LV[lv] : '')]), ...list.map((t) => el('span', { class: 'small', text: t }))])))]))
           const to = []
-          const line = 'cv'.includes(N.k) && n ? (x.code.find((c) => c[0] === p && c[1] === n) || [])[2] : 0, url = N.k === 'e' || 'cfv'.includes(N.k) ? o.gh(p, line) : ''
+          const line = 'cv'.includes(N.k) && n ? (N.seen && N.seen.line) || (x.code.find((c) => c[0] === p && c[1] === n) || [])[2] : 0, url = N.k === 'e' || 'cfv'.includes(N.k) ? o.gh(p, line) : ''
           if (N.k === 'k' && o.card) { const c = o.card(p); if (c && c.open) to.push(btn('card', '카드 자세히 보기', c.open)); else if (c && c.href) to.push(el('a', { class: 'btn sm', href: c.href, target: '_blank', rel: 'noopener', 'data-sg-do': 'card' }, 'GitHub 에서 기록 보기')) }
           if (N.k === 'm' || N.k === 'i') to.push(btn('tocard', '그림에서 카드 보기', () => pickIn('k:' + p)))
           if (N.k === 'e') to.unshift(btn('text', (x.by[p] || { reqs: [] }).reqs.length ? U.split(x.by[p].reqs).map(([k]) => U.UNIT[k])[0] + ' · 스펙 원문 보기' : '스펙 원문 보기', () => o.go({ t: 'e', id: p })))
@@ -1064,7 +1111,9 @@
 
       $sg.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !live && shut()) { e.preventDefault(); e.stopPropagation() } })
       $world.addEventListener('keydown', (e) => {
-        const N = G.n[G.sel]
+        const N = G.n[G.sel], inner = e.target.closest('.sd')
+        if (inner) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); focusSel() } return }          // 그림 안의 단추는 제 글쇠를 쓴다
+        if (N && N.k === 'x' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const y = els.get(N.id).querySelector('.sd button'); if (y) y.focus({ preventScroll: true }); return }
         if (!N || e.altKey || e.ctrlKey || e.metaKey) return
         const list = order(), i = list.indexOf(N), to = (Y) => { if (Y) { select(Y.id); focusSel(); reveal([Y]); clearTimeout(slowly); slowly = setTimeout(saveState, 250) } }
         const k = e.key, go = { ArrowDown: () => to(list[i + 1]), ArrowUp: () => to(list[i - 1]), Home: () => to(list[0]), End: () => to(list[list.length - 1]),
@@ -1117,6 +1166,7 @@
           if (G.n[at] && (op[0] === '<') === !!G.n[at].open) await act(at, true)
         }
         if (!want || G.n[want]) return
+        if (want[0] === 'x') { const [g, of] = cut(want); if (g in DRAW && await has(of)) { if (!G.n[of]) await reachTo(of); await open(of); if (G.n[of + '|' + g]) await open(of + '|' + g); if (G.n[want]) return } }          // 그림만 가리키는 주소
         if (asGroup(want) ? G.n[asGroup(want).of] : await has(want)) {          // 고른 것만 적힌 주소 — 늘 속한 자리를 따라 펼치고, 그런 자리가 없으면 그것으로 들어간다
           if (asGroup(want)) await open(asGroup(want).of); else if (!trail.length && G.root[0] === 'p' && 'weq'.includes(want[0])) await reachTo(want)
           if (!G.n[want]) { await enter(want, true); paint() }

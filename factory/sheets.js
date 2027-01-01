@@ -512,7 +512,7 @@
         if ((again || 0) >= 3) throw Object.assign(new Error(at.length ? '자료를 다시 싣는 중이에요 — 잠시 뒤 다시 읽어 주세요.' : '이 자료가 아직 시트에 없어요.'), at.length ? {} : { code: 'absent' }) // 아직 만들지 않은 것과 읽지 못한 것을 가른다
         return new Promise(function (ok) { setTimeout(ok, 1500) }).then(function () { return atlasDoc(repo, name, (again || 0) + 1) })
       }
-      if (!at.length && /^(notes|rel|scopes|cards)$/.test(name)) return null // (설명 · (v1.45) 스펙끼리의 이음 · 고른 시험 · (v1.51) 카드는 없을 수 있다 — 기다리지 않는다)
+      if (!at.length && /^(notes|rel|scopes|cards|classes)$/.test(name)) return null // (설명 · (v1.45) 스펙끼리의 이음 · 고른 시험 · (v1.51) 카드는 없을 수 있다 — 기다리지 않는다)
       if (at.length !== n || !n) return retry()
       return batch([tab + '!A' + at[0].row + ':D' + at[n - 1].row]).then(function (r) {
         var got = r[0], ok = got.length === n && got.every(function (x, i) { return x[0] === name && x[1] === ver && x[2] === (i + 1) + '/' + n })
