@@ -36,8 +36,8 @@
   const STAGES = [
     { name: '접수', cls: 'st-recv', desc: 'proposal 이 아직 요청뿐 — 작업자가 의도 · Why 를 채우면 proposal 검토로', review: 'proposal' }, // (v1.5)
     { name: 'proposal 검토', cls: 'st-gate', desc: 'PO 의 proposal 승인 · 거절을 기다림 — 승인하면 구현(계획 검토면 spec 검토)으로', review: 'proposal' },
-    { name: 'spec 검토', cls: 'st-gate', desc: '계획 검토 — 비즈니스 그룹(PO · UI/UX)의 spec 승인 · 거절을 기다림', review: 'spec' },
-    { name: 'design 검토', cls: 'st-gate', desc: '계획 검토 — 아키텍트의 design 승인 · 거절을 기다림', review: 'design' },
+    { name: 'spec 검토', cls: 'st-gate', desc: '계획 검토 — spec을 쓰는 중이거나, 다 쓴 spec이 비즈니스 그룹(PO · UI/UX)의 승인 · 거절을 기다림', review: 'spec' },
+    { name: 'design 검토', cls: 'st-gate', desc: '계획 검토 — design을 쓰는 중이거나, 다 쓴 design이 아키텍트의 승인 · 거절을 기다림', review: 'design' },
     { name: '구현 중', cls: 'st-work', desc: '구현하는 중 — PR 이 초안이거나, PR 없는 change 가 아직 검수 요청 전' }, // (v1.5) v1.4 「작업 중」
     { name: '검수 대기', cls: 'st-review', desc: '열린 PR(초안 아님) 또는 PR 없는 change 의 검수 요청 — Accept 는 이 단계와 병합 실패에서' }, // (v1.3) record.md 「- 검수 요청 · <시각>」
     { name: '판단 보류', cls: 'st-hold', desc: 'PO 가 멈추거나 미뤄 둔 작업 — 구현 중이던 작업은 재생하면 이어서 하고, 검수 대기였던 작업은 바로 Accept · 반려 가능' }, // (v1.41) 화면에만 있는 열 — colOf
@@ -77,7 +77,8 @@
     '영향 수준', // (약속 v1.38 — 자료 · API · 더하기 · 코드 · 화면 가운데 무엇이 바뀌나)
     '프롬프트', // (약속 v1.39 — 모델 호출 수와 바뀐 수: 수집기 prompts.cell)
     '결과물', // (2026-12-30 — 검수 결과물: 첫 줄은 사람이 읽는 글, 둘째 줄은 JSON. 수집기 results.cell.)
-    '소식'] // (저널 — 사진 · 결과물 · 단계가 바뀐 때: 수집기 journal.cell. 맨 끝)
+    '소식', // (저널 — 사진 · 결과물 · 단계가 바뀐 때: 수집기 journal.cell)
+    '문서 검토'] // (약속 v1.53 — spec · design 을 다 썼는지: 수집기 docready.cell. 맨 끝)
   // 「받은 사건」(약속 v1.2 — 대시보드는 A~E 만 덧붙이고, 수집기가 뒤 두 칸을 채운다)
   const EVENT_COLS = ['시각', '누가', 'key', '종류', '글', '처리 시각', '처리 결과']
   const KIND_KO = { accept: 'Accept', feedback: '피드백', hold: '보류', unhold: '보류 풀기', drop: '버림', propose: '새 요청', approve: '승인', reject: '거절',
@@ -298,6 +299,7 @@
       action: c.action && str(c.action.result) ? { kind: str(c.action.kind) || 'accept', result: str(c.action.result), step: str(c.action.step), at: parseTime(c.action.at) } : null,
       planReview: !!c.planReview, approvals: parseApprovals(c.approvals), // (v1.3)
       rejections: parseRejections(c.rejections), // (v1.5)
+      docReview: parseDocReview(c.docReview), // (v1.53) 다 쓴 문서인지 { spec · design: { ready, at } } | null(칸 없음)
       deploy: parseDeploy(c.deploy), // (v1.6) { items: [{ kind, target, phase, state, note }], error } | null
       research: parseResearch(c.research), // (v1.8) { state: 요청됨 · 진행 중 · 가능 · 조건부 가능 · 불가 · 중단, at, name } | null
       cleanup: parseCleanup(c.cleanup), // (v1.8.1) { state: removed · kept · pruned, text, backup, gone } | null
@@ -491,7 +493,7 @@
         updatedAt: c.updatedAt, request: c.request, worktree: w.worktree, branch: w.branch, dirty: w.dirty, dirtyAll: w.dirtyAll, ahead: w.ahead,
         pr: c.pr ? normPr(c.pr) : null, tasks: d && d.tasks, videos: c.videos, results: c.results, docsFlags: d, archivedAt: c.archivedAt, sources: c.sources,
         held: 'hold' in c ? !!c.hold : null, heldAt: c.hold && c.hold.at, returned: c.returned, action: c.returned ? null : c.action || null, planReview: c.planReview, approvals: c.approvals,
-        rejections: c.rejections, prompts: c.prompts, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
+        rejections: c.rejections, docReview: c.docReview, prompts: c.prompts, deploy: c.deploy, research: c.research, cleanup: c.cleanup, videoReq: c.videoReq,
         type: c.type, requester: c.requester, rework: c.rework, progress: c.progress, waits: c.waits, check: c.preflight, prior: c.prior, impactLevel: c.impactLevel, news: c.news })
     }).filter((c) => c.key)
     return { changes, events: parseEvents((raw && raw.events) || []), roles: (raw && raw.roles) || null, info: { collectedAt: parseTime(snap.generatedAt), host: str(snap.host), version: str(snap.collectorVersion || ''), count: changes.length, repos: [] }, title: '',
@@ -527,7 +529,7 @@
         worktree: g('작업 트리'), branch: g('브랜치'), dirty: g('미커밋'), ahead: g('안 올린 커밋'), pr,
         docsText: g('문서'), tasks: g('진행'), videos: g('영상'), results: g('결과물'), request: g('요청'), dirtyAll: g('미커밋(작업 트리 전체)'), archivedAt: g('archive 된 때'),
         held: idx['보류'] >= 0 ? !!str(g('보류')) : null, heldAt: g('보류'), action: back ? null : act, returned: back ? { at: act.result.split(' · ').pop() } : null,
-        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'), prompts: g('프롬프트'),
+        planReview: !!str(g('계획 검토')), approvals: g('승인'), rejections: g('거절'), docReview: idx['문서 검토'] >= 0 ? g('문서 검토') : null, deploy: g('반영'), research: g('연구'), cleanup: g('정리'), videoReq: g('영상 만들기'), prompts: g('프롬프트'),
         type: g('유형'), requester: g('요청자'), rework: g('재작업'), progress: g('작업 진행'), waits: g('기다림'), check: g('구현 전 확인'), prior: g('기존 설계'), impactLevel: g('영향 수준'), news: idx['소식'] >= 0 ? g('소식') : null }))
     })
     return { changes, events: parseEvents(raw.events || []), info: parseInfo(raw.info || []), roles: parseRoles(raw.roles), domainRoles: parseDomainRoles(raw.roles), title: str(raw.title),
@@ -628,8 +630,8 @@
     const toList = (st) => () => { S.lvStage = st; setView('list') }
     // (v1.5) 승인 기다림 = 접수 · proposal · spec · design 검토(문서 차례를 기다리는 change)
     const gate = list.filter(awaits)
-    const nWait = (st) => gate.filter((c) => c.stage === st).length, nSurvey = list.filter(surveying).length
-    const gateSub = STAGES.filter((s) => s.review && nWait(s.name)).map((s) => s.name.replace(' 검토', '') + ' ' + nWait(s.name)).concat(nSurvey ? ['조사 중 ' + nSurvey] : []).join(' · ')
+    const nWait = (st) => gate.filter((c) => c.stage === st).length, nSurvey = list.filter(surveying).length, nWriting = list.filter(writing).length
+    const gateSub = STAGES.filter((s) => s.review && nWait(s.name)).map((s) => s.name.replace(' 검토', '') + ' ' + nWait(s.name)).concat(nSurvey ? ['조사 중 ' + nSurvey] : [], nWriting ? ['쓰는 중 ' + nWriting] : []).join(' · ')
     add(box, [
       tile({ id: 'open', hero: true, label: '열린 change', value: open.length, sub: '구현 중 ' + n(IMPL) + (nHeld(IMPL) ? ' · 멈춤 ' + nHeld(IMPL) : '') + ' · 종료 ' + n('종료') + ' · 버림 ' + n('버림') + '(끝난 것은 30일 동안 보임)' }),
       tile({ id: 'gate', cls: 'st-gate', dot: true, label: '승인 기다림', value: gate.length, sub: gateSub || '접수 · proposal · spec · design 검토', go: toList('@gate') }),
@@ -658,9 +660,18 @@
   const priorHeld = (c) => !!(c.planReview && c.prior && c.prior.hold)
   const surveying = (c) => priorHeld(c) && c.stage === '접수' && !!c.approvals.proposal // 승인할 것이 없이 조사만 기다림
   const surveyFailed = (c) => c.prior.state === '조사하지 못함' // 저절로 풀리지 않는다 — 다시 돌리거나 까닭을 적어야 한다
-  const awaits = (c) => isReviewStage(c.stage) && !surveying(c) // 「승인 기다림」 — 요약 수 · 목록이 함께 쓴다
+  // (v1.53) 지금 차례인 문서를 작업자가 아직 쓰거나 고치는 중이면 그 문서, 아니면 ''. 다 썼는지는 수집기가 정한다(docready.py)
+  // (v1.53) 수집기가 옛 판으로 돌아갔으면 시트에 남은 「문서 검토」 값은 오래된 것이라 보지 않는다
+  const docReviewOf = (c, d) => (contractAtLeast('1.53') && c.docReview && c.docReview[d]) || null
+  const drafting = (c, d) => { const r = docReviewOf(c, d); return !!r && !r.ready }
+  const writing = (c) => ['spec', 'design'].find((d) => c.stage === REVIEW_STAGE[d] && drafting(c, d)) || ''
+  const writingSay = (c) => '작업자가 ' + writing(c) + '을 ' + (c.rejections[writing(c)] ? '고치고' : '쓰고') + ' 있어요'
+  const awaits = (c) => isReviewStage(c.stage) && !surveying(c) && !writing(c) // 「승인 기다림」 — 요약 수 · 목록이 함께 쓴다
   function stageDesc(c) {
     if (surveying(c)) return surveyFailed(c) ? '앞선 설계를 조사하지 못함 — 작업자가 다시 조사하거나 까닭을 적으면 spec 검토로 올라와요' : '스펙 · 설계를 쓰기 전에 앞선 설계를 조사하는 중 — 끝나면 spec 검토로 올라와요'
+    if (writing(c)) return writingSay(c) + ' — 다 쓰면 승인할 수 있어요'
+    const d = ['spec', 'design'].find((x) => c.stage === REVIEW_STAGE[x])
+    if (d) return '계획 검토 — ' + DOC_GROUP_LONG[d] + '의 ' + d + ' 승인 · 거절을 기다림'
     if (colOf(c) === HOLD_COL) return stoppedImpl(c) ? '구현 중에 멈춘 작업 — 재생하면 구현 중으로 돌아가 이어서 해요' : 'PO가 판단을 미뤄 둔 검수 대기 — 바로 Accept 하거나 반려할 수 있고, 보류를 풀면 검수 대기로 돌아가요'
     if (reworking(c)) return FB_DESC
     const why = failReasons(c)
@@ -1324,7 +1335,7 @@
   ]
   const DOC_TABS = { proposal: 1, design: 1, spec: 1 }
   // 승인할 차례인 문서의 탭에 「문서 승인」을 함께 둔다(읽고 바로 누르게). 차례가 없으면 「더 보기」
-  const apprTab = (c) => { const d = awaits(c) ? turnOf(c) : ''; return d && hasDoc(c, d) ? d : 'more' }
+  const apprTab = (c) => { const d = awaits(c) ? turnOf(c) : ''; return writing(c) || (d && hasDoc(c, d) ? d : 'more') } // (v1.53) 쓰는 중이면 아직 없는 문서라도 그 탭에서 알린다
   const PARTS = {
     result: (c) => resBox(c), // 검수자가 먼저 볼 것
     done: (c) => (stageOf(c.stage).end ? recentBox(c) : null), // 끝났으면 반영 결과까지
@@ -1509,6 +1520,7 @@
     const out = [], asks = S.asks.filter(asksOf(c.key)).filter(askOpen).sort(newest), ws = waitsOf(c), q = c.progress && c.progress.plan, last = q && q.last, act = c.action
     const line = (kind, label, text, to) => out.push(el('button', { type: 'button', class: 'd-hang ' + kind, 'data-hang': kind, title: text, onclick: (e) => toPart(e.currentTarget.closest('.detail'), to) }, [el('b', { text: label }), ' ' + text]))
     if (awaits(c) && turnOf(c)) line('approve', '문서 승인', turnOf(c) + ' 문서가 승인을 기다려요', 'approve')
+    else if (writing(c)) line('writing', '승인 전', writingSay(c), 'approve')
     if (asks.length) line('ask', '답할 것 ' + asks.length + '건', asks[0].title, 'ask')
     if (ws.length) line('wait', '대기 중', waitPhrase(ws[0]) + (ws.length > 1 ? ' 외 ' + (ws.length - 1) : ''), 'stop')
     if (c.stage === IMPL && last && last.kind === 'blocked') line('blocked', '막힘', last.text + (last.why ? ' — ' + last.why : ''), 'progress')
@@ -1895,6 +1907,7 @@
     // (v1.5) 문서 검토 단계 · 구현 중
     if (surveying(c)) return (surveyFailed(c) ? '앞선 설계를 조사하지 못했어요 — 작업자가 다시 조사하거나 까닭을 적으면 spec 검토로 올라와요' : '앞선 설계를 조사하는 중이에요 — 끝나면 spec 검토로 올라와요') + '. Accept 는 구현이 끝나 검수 대기가 되면 열려요'
     if (c.stage === '접수') return '아직 접수 단계예요 — 작업자가 proposal 을 채우면 PO 가 「문서 승인」에서 승인해요. Accept 는 구현이 끝나 검수 대기가 되면 열려요'
+    if (writing(c)) return writingSay(c) + ' — 다 쓰면 「문서 승인」을 할 수 있어요. Accept는 구현이 끝나 검수 대기가 되면 누를 수 있어요'
     if (isReviewStage(c.stage)) return c.stage + ' 중이에요 — 위 「문서 승인」에서 문서를 승인하고, Accept 는 구현이 끝나 검수 대기가 되면 열려요'
     if (c.stage === IMPL) {
       const rej = rejectedDocs(c)
@@ -2624,6 +2637,16 @@
     })
     return out
   }
+  // (v1.53) 「문서 검토」 칸(docready.cell) — 줄마다 `<문서> · 쓰는 중|검토 요청 · <시각, 모르면 ->`. 스냅숏은 { 문서: { state, at } }
+  function parseDocReview(v) {
+    if (v == null) return null
+    const out = {}, put = (d, state, at) => { if (APPR_DOCS.includes(d)) out[d] = { ready: state !== 'writing' && state !== '쓰는 중', at: parseTime(at) } }
+    if (typeof v === 'object') Object.keys(v).forEach((d) => put(d, v[d].state, v[d].at))
+    else str(v).split('\n').forEach((l) => put(...l.split(' · ').map(str)))
+    return out
+  }
+  // 거절된 문서를 고쳐 다시 승인을 기다리는지 — 칸이 없는 옛 시트는 거절 뒤에 파일이 바뀌었는지로 본다
+  const refixed = (c, d) => (docReviewOf(c, d) ? docReviewOf(c, d).ready : isFinite(c.rejections[d].fixedAt))
   // 승인 차례 — proposal → spec → design 가운데 아직 승인 안 된 첫 문서(수집기 textutil.turn_of 와 같음)
   const turnOf = (c) => APPR_DOCS.find((d) => !c.approvals[d]) || null
   const rejectedDocs = (c) => APPR_DOCS.filter((d) => c.rejections && c.rejections[d] && !c.approvals[d])
@@ -2650,13 +2673,16 @@
   // 함께 승인될 앞 문서 — d 앞의 아직 승인 안 된 문서(차례대로)
   const prevDocs = (c, d) => APPR_DOCS.slice(0, APPR_DOCS.indexOf(d)).filter((x) => !c.approvals[x])
   // 문서 상태: done(승인) · pending(보낸 승인 · 거절 처리 중 — (v1.7) 뒤 문서 승인과 함께 승인될 앞 문서도) · missing(문서 없음) ·
+  // writing((v1.53) 작업자가 쓰거나 고치는 중) ·
   // locked(차례 아님 — v1.6 이하 시트) · later((v1.7) 차례 아님 — 승인하면 앞 문서도 함께) · rejected(거절됨 — 차례) · todo(차례)
   function apprState(c, d) {
     if (c.approvals[d]) return 'done'
     const busyEv = eventsOf(c.key).filter((e) => (e.kind === 'approve' || e.kind === 'reject') && busyStatus(evStatus(e)))
     if (busyEv.some((e) => approveDoc(e) === d)) return 'pending'
+    if (writing(c) === d) return 'writing'
     if (!hasDoc(c, d)) return 'missing'
     if (d !== 'proposal' && priorHeld(c)) return 'hold' // (v1.36)
+    if (drafting(c, d)) return 'writing'
     const cum = cumulative()
     if (cum && busyEv.some((e) => e.kind === 'approve' && APPR_DOCS.indexOf(approveDoc(e)) > APPR_DOCS.indexOf(d))) return 'pending'
     if (turnOf(c) !== d) return cum ? 'later' : 'locked'
@@ -2670,16 +2696,18 @@
     if (busy.length) return { prev, why: ['prev-pending', '앞 문서 ' + busy.join(' · ') + ' 처리를 기다려요 — 수집기가 1분 안에'] }
     const miss = prev.find((x) => !hasDoc(c, x))
     if (miss) return { prev, why: ['prev-missing', '앞 문서 ' + miss + ' 이 아직 없어요 — 작업자가 쓰면 열려요'] }
+    const draft = prev.find((x) => drafting(c, x))
+    if (draft) return { prev, why: ['prev-writing', '앞 문서 ' + draft + '을 쓰는 중이에요 — 다 쓰면 승인할 수 있어요'] }
     const lack = prev.filter((x) => !can(DOC_ROLES[x]))
     if (lack.length) return { prev, why: ['prev-role', '앞 문서 ' + lack.map((x) => x + '(' + DOC_GROUP[x] + ')').join(' · ') + ' 승인이 먼저 — 그 역할이 없어요'] }
     return { prev, why: null }
   }
   const withText = (prev) => '앞 문서 ' + prev.join(' · ') + ' 도 함께 승인돼요'
-  const APPR_MARK = { done: '✓', pending: '…', todo: '○', missing: '○', locked: '○', later: '○', rejected: '✕', hold: '○' }
+  const APPR_MARK = { done: '✓', pending: '…', todo: '○', missing: '○', locked: '○', later: '○', rejected: '✕', hold: '○', writing: '○' }
   function apprTitle(c, d, s) {
     const a = c.approvals[d], r = c.rejections && c.rejections[d]
     return d + ' — ' + DOC_GROUP_LONG[d] + (s === 'done' ? ' 승인 · ' + (a.by || '?') + ' · ' + (isFinite(a.at) ? fmtFull(a.at) : a.atText)
-      : s === 'pending' ? ' 보냄 — 수집기가 처리하는 중' : s === 'missing' ? ' — 아직 없는 문서'
+      : s === 'pending' ? ' 보냄 — 수집기가 처리하는 중' : s === 'missing' ? ' — 아직 없는 문서' : s === 'writing' ? ' — 작업자가 쓰는 중'
         : s === 'rejected' ? ' 거절됨 · ' + (r.by || '?') + ' · ' + (isFinite(r.at) ? fmtFull(r.at) : r.atText) + ' · 까닭: ' + r.reason
           : s === 'locked' ? ' — 차례가 아님(' + turnOf(c) + ' 승인 뒤)' : s === 'later' ? ' 승인 전 — 승인하면 ' + withText(prevDocs(c, d)) : s === 'hold' ? ' — 기존 설계를 조사한 뒤에 검토' : ' 승인 전')
   }
@@ -2702,9 +2730,10 @@
     }
     rejectedDocs(c).forEach((d) => {
       const r = c.rejections[d]
-      out.push(el('span', { class: 'pill rej', 'data-rej': d, 'data-fixed': isFinite(r.fixedAt) ? '1' : null, title: d + ' 거절 · ' + (r.by || '?') + ' · 까닭: ' + r.reason,
-        text: d + ' 거절됨 — ' + (isFinite(r.fixedAt) ? '고침, 다시 승인 기다림' : '고치는 중') }))
+      out.push(el('span', { class: 'pill rej', 'data-rej': d, 'data-fixed': refixed(c, d) ? '1' : null, title: d + ' 거절 · ' + (r.by || '?') + ' · 까닭: ' + r.reason,
+        text: d + ' 거절됨 — ' + (refixed(c, d) ? '고침, 다시 승인 기다림' : '고치는 중') }))
     })
+    if (writing(c) && !c.rejections[writing(c)]) out.push(el('span', { class: 'pill drafting', 'data-writing': writing(c), title: stageDesc(c), text: writingSay(c) })) // (v1.53)
     if (c.planReview) out.push(el('span', { class: 'appr', 'data-appr': 'plan' }, apprRow(c)))
     else if (!c.approvals.proposal && !isReviewStage(c.stage)) {
       out.push(el('span', { class: 'appr-note', 'data-appr': 'pre', title: 'proposal 승인 없이 구현을 시작한 change 예요 — 승인하면 기록으로 남아요(막지는 않음)', text: 'proposal 승인 전' }))
@@ -2723,11 +2752,12 @@
   function apprBrief(c) {
     const by = (label, f) => { const l = APPR_DOCS.filter(f); return l.length ? label + ' ' + l.join(' · ') : '' }
     const rej = (d) => !c.approvals[d] && !!(c.rejections && c.rejections[d])
-    return [by('승인', (d) => c.approvals[d]), by('거절', rej), by('승인 전', (d) => !c.approvals[d] && !rej(d) && hasDoc(c, d))].filter(Boolean).join(' · ') || '아직 문서 없음'
+    return [by('승인', (d) => c.approvals[d]), by('거절', rej), by('쓰는 중', (d) => apprState(c, d) === 'writing' && !rej(d)), by('승인 전', (d) => !c.approvals[d] && !rej(d) && hasDoc(c, d) && !drafting(c, d))].filter(Boolean).join(' · ') || '아직 문서 없음'
   }
   function apprLead(c) {
     const all = APPR_DOCS.every((d) => c.approvals[d])
     if (stageOf(c.stage).end) return ['end', c.stage === '버림' && c.rejections.proposal ? 'proposal 이 거절돼 버림으로 갔어요. 되살리려면 채팅으로 말해 주세요.' : '끝난 change 예요 — 승인 · 거절을 더 받지 않아요.']
+    if (writing(c)) return ['writing', writingSay(c) + '. 다 쓰면 여기에서 승인하거나 거절할 수 있어요.' + (hasDoc(c, writing(c)) ? ' 지금까지 쓴 글은 아래에서 읽을 수 있어요.' : '')]
     if (c.planReview) return [all ? 'done' : 'wait', all ? '계획 승인 끝 — 세 문서가 모두 승인돼 구현을 시작했어요.'
       : cumulative() ? '계획 검토 — proposal(PO) → spec(비즈니스) → design(아키텍트) 차례예요. 뒤 문서를 승인하면 아직 승인 안 된 앞 문서도 함께 승인돼요(그 역할이 다 있을 때). 셋 다 승인되면 구현을 시작해요. 받아들이지 않으면 까닭을 적어 거절해요(차례인 문서만) — proposal 거절은 버림, spec · design 거절은 작업자에게 되돌려 고치게 해요.'
         : '계획 검토 — proposal(PO) → spec(비즈니스) → design(아키텍트) 차례로 하나씩 승인해요. 셋 다 승인되면 구현을 시작해요. 받아들이지 않으면 까닭을 적어 거절해요 — proposal 거절은 버림, spec · design 거절은 작업자에게 되돌려 고치게 해요.']
@@ -2769,13 +2799,13 @@
       const rejLine = r && !a ? el('span', { class: 'appr-rej', 'data-rej': d }, [
         el('b', { text: '거절됨' }), ' · 까닭: ', el('q', { text: r.reason || '(까닭 없음)' }), ' · ' + (r.by || '?') + ' · ',
         el('span', { title: r.atText, text: isFinite(r.at) ? fmtFull(r.at) : r.atText }),
-        end ? null : el('span', { class: 'appr-fix', 'data-fixed': isFinite(r.fixedAt) ? '1' : '0', text: isFinite(r.fixedAt) ? ' — 고침 ' + fmtFull(r.fixedAt) + ', 다시 승인 기다림' : ' — 작업자가 고치는 중' }),
+        end ? null : el('span', { class: 'appr-fix', 'data-fixed': refixed(c, d) ? '1' : '0', text: refixed(c, d) ? ' — 고침' + (isFinite(r.fixedAt) ? ' ' + fmtFull(r.fixedAt) : '') + ', 다시 승인 기다림' : ' — 작업자가 고치는 중' }),
       ]) : null
       ul.appendChild(el('li', { 'data-doc': d, 'data-state': s }, [
         el('span', { class: 'appr-doc' }, [el('b', { class: 'mono', text: d }), el('span', { class: 'faint small', text: DOC_GROUP_LONG[d] })]),
         el('span', { class: 'appr-st ' + s }, [
           s === 'done' ? ['✓ 승인 · ', el('b', { text: a.by || '?' }), ' · ', el('span', { title: a.atText, text: isFinite(a.at) ? fmtFull(a.at) : a.atText })]
-            : s === 'pending' ? '처리 중 — 수집기가 1분 안에 적어요' : s === 'missing' ? '아직 없는 문서' : s === 'hold' ? el('span', { 'data-why': 'prior', text: surveyFailed(c) ? '기존 설계를 조사하지 못함 — 다시 조사하거나 까닭을 적으면 열려요' : '기존 설계를 조사하는 중 — 끝나면 열려요' })
+            : s === 'pending' ? '처리 중 — 수집기가 1분 안에 적어요' : s === 'missing' ? '아직 없는 문서' : s === 'writing' ? (r ? null : '작업자가 쓰고 있어요') : s === 'hold' ? el('span', { 'data-why': 'prior', text: surveyFailed(c) ? '기존 설계를 조사하지 못함 — 다시 조사하거나 까닭을 적으면 열려요' : '기존 설계를 조사하는 중 — 끝나면 열려요' })
               : s === 'locked' ? el('span', { 'data-why': 'order', text: '차례가 아니에요 — ' + turn + ' 승인 뒤에 열려요' })
                 : s === 'later' ? (end ? '승인 안 됨' : !mine ? '승인 전 — 지금 차례는 ' + turn
                   : later.why ? el('span', { 'data-why': later.why[0], text: later.why[1] }) : el('span', { class: 'appr-with', 'data-why': 'with', text: withText(later.prev) }))
