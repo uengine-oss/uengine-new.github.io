@@ -64,7 +64,7 @@
     /* ── 자료 읽기 — 같은 갱신 판은 한 번만 ── */
     const PART = (name) => (name === 'erd' ? 'erd' : /^(spec|trace|groups|rel$|scopes$|cards$)/.test(name) ? 'specs' : 'map')
     /* 없을 수 있는 자료 — 출처(시트 · AI CTO · 미리 보기)마다 없음을 알리는 꼴이 달라 여기서 null 로 맞춘다. 읽지 못한 것은 오류 그대로 */
-    const MAYBE = /^(notes|rel|scopes|cards)$/
+    const MAYBE = /^(notes|rel|scopes|cards|classes)$/
     function doc(name, repo = A.repo) {
       const r = row(PART(name), repo), key = repo + '\n' + name + '\n' + (r ? r.atText + (name === 'notes' || name === 'groups' ? r.sum : '') : '') + (name === 'scopes' || name === 'cards' ? Math.floor(Date.now() / 60000) : '')   // 설명은 자료보다 나중에 채워진다 — 요약의 셈이 바뀌면 다시 읽음. 고른 시험(scopes)과 카드(cards)는 따로 실려서 1분마다 새로 본다
       if (!A.cache[key]) {
@@ -303,6 +303,16 @@
       })
       return out.flatMap((r2) => { const o = []; for (let i = 0; i < r2.length; i += per) o.push(r2.slice(i, i + per)); return o })
     }
+    /* (v1.59) 길게 늘어선 줄을 줄인다 — 이웃한 두 줄이 한 줄에 들어가면 합친다. 둘 사이의 선이 적은 곳부터, 상자 수에 견주어 한 줄 넉넉할 때까지만 */
+    function squeeze(rows, edges, per) {
+      const n = rows.reduce((s, r) => s + r.length, 0), want = Math.ceil(n / per)
+      while (rows.length > want) {
+        let best = null
+        for (let i = 0; i + 1 < rows.length; i++) { if (rows[i].length + rows[i + 1].length > per) continue; const c = edges.filter((e) => (rows[i].includes(e.a) && rows[i + 1].includes(e.b)) || (rows[i].includes(e.b) && rows[i + 1].includes(e.a))).length; if (!best || c < best[1]) best = [i, c] }
+        if (!best) return
+        rows.splice(best[0], 2, rows[best[0]].concat(rows[best[0] + 1]))
+      }
+    }
     const NS = 'http://www.w3.org/2000/svg'
     const svg = (tag, a) => { const n = document.createElementNS(NS, tag); Object.entries(a).forEach(([k, v]) => n.setAttribute(k, v)); return n }
     /* 자리와 선: 상자는 한 격자(줄 · 칸)에 놓고, 선은 상자 뒤가 아니라 줄 사이 · 칸 사이로만 지난다.
@@ -315,7 +325,8 @@
       const cell = new Map(), frames = [], grid = [], pre = {}, post = {}   // pre · post: 그 줄 앞뒤에 더 둘 자리(테두리 이름)
       let shelf = { r: 0, c: 0, h: 0 }
       const put = (b, cols) => {
-        const rows = layers(b.ids, shown.filter((e) => b.ids.includes(e.a) && b.ids.includes(e.b)), cols)
+        const mine = shown.filter((e) => b.ids.includes(e.a) && b.ids.includes(e.b)), rows = layers(b.ids, mine, cols)
+        if (o.tight) squeeze(rows, mine, cols)
         if (shelf.c + cols > per) shelf = { r: shelf.r + shelf.h, c: 0, h: 0 }
         rows.forEach((r, y) => r.forEach((x, i) => { const c = shelf.c + Math.floor((cols - r.length) / 2) + i, R = shelf.r + y; cell.set(x, { r: R, c }); (grid[R] = grid[R] || [])[c] = x }))
         if (b.name) { frames.push({ name: b.name, r0: shelf.r, r1: shelf.r + rows.length - 1, c0: shelf.c, c1: shelf.c + cols - 1 }); pre[shelf.r] = 26; post[shelf.r + rows.length - 1] = 12 }
@@ -591,7 +602,9 @@
       const text = path + (line ? ' · ' + n0(line) + '번째 줄' : '')
       return [brief(d) || el('p', { class: 'faint small', text: '적힌 설명이 없어요.' }), el('p', { class: 'small mono at-in-at', 'data-at-at': path + ':' + (line || '') }, url ? el('a', { href: url, target: '_blank', rel: 'noopener', title: line ? 'GitHub 에서 이 줄 보기' : 'GitHub 에서 보기' }, text + ' ↗') : text)]
     }
-    return { inline: { table: tableIn, code: codeIn }, COLS, norm, on, apply, render, rows: () => A.rows || [], row: (part, repo) => row(part, repo), repos, doc, statusBox, forget: () => { A.cache = {}; A.idx = {} },
+    /* (v1.59) 관계도 안의 그림(specdraw.js)이 쓰는 것 — 상자의 자리 · 선 · 설명을 여기 것 하나로 */
+    const draw = { compose, paint, svg, strongest, uniq, tname, tableSays, mark, fileNote: (f, N) => said(f[3], 'code') || ai(N, N.f[f[0]]), dirNote: (about, N, p) => said((about || {})[p], 'readme') || ai(N, N.d[p]) }
+    return { inline: { table: tableIn, code: codeIn, notes: notesOf, draw }, COLS, norm, on, apply, render, rows: () => A.rows || [], row: (part, repo) => row(part, repo), repos, doc, statusBox, forget: () => { A.cache = {}; A.idx = {} },
       hasErd: (repo) => { const r = row('erd', repo); return !!(r && r.commit && r.ready) },
       open: (repo, doc, at, from) => { Object.assign(A, { repo, doc, at, q: '', group: '', more: {}, back: from ? [{ ret: from }] : [] }); h.show('atlas'); render({ focus: true }) },
       toTableOf: (repo, id) => { Object.assign(A, { repo, doc: 'erd', at: { t: 't', id }, q: '' }) }, status: () => { if ($('atStatus')) status() }, leave: toUrl, state: A }
