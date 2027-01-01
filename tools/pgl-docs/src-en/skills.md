@@ -132,6 +132,47 @@ The result in our run was "**Not yet — don't send this file as-is.** It fails 
 
 Only the author (Jinyoung Jang) and the **owner** of the agent that uses this skill can merge. Seoyeon Park's screen has only **Request merge** instead of **Merge this variation**. Once merged, the team skill changes to the new version, so everyone uses the improved skill, and Seoyeon Park gets a contribution record.
 
+## Try it 5 — refine a skill while you work, then pick what to merge
+
+In Try it 4, you made a variation and edited it yourself. You can also refine a skill by saying so in the middle of a chat. The change is saved to **your fork**, a version only you use, and it gathers by itself in the improvement candidates that the skill's author sees. The screens below use made-up people and a quote writing skill, and the AI's replies were prepared in advance. A few labels in the English app are still in Korean.
+
+<ol class="steps" markdown="1">
+<li markdown="1">Sign in as someone who uses a company-wide skill, open the chat and say what to improve. When the **Saved to your fork** card appears, it's in.
+
+```text
+Refine the quote writing skill: put delivery on its own line and add "Valid for 30 days"
+```
+
+![Saved to your fork — the changed files and Back to main](img/skills-fork-card.webp)
+</li>
+<li markdown="1">Now ask for a quote. From here on, work you ask for in the chat uses your refined skill. Your colleagues keep using the main one.
+
+```text
+Write a quote for Ridgeline Tools: 2 inspection units, delivery $300
+```
+</li>
+<li markdown="1">Sign in as the author, open the skill and click the improvement candidates tab (**개선 후보**, the last tab). For each person you see what changed, which files, and how many runs used that version.
+
+![Improvement candidates — who changed what, and how often it was used](img/skills-fork-candidates.webp)
+</li>
+<li markdown="1">To see the outputs as well, click **Ask to see outputs**. The worker sees a request, and the outputs appear to the author once the worker clicks **Share**. Turning off **Share outputs** later hides them right away.
+
+![The request the worker sees — the worker decides whether to share](img/skills-fork-share.webp)
+</li>
+<li markdown="1">Tick only the files you want in main, click **Merge chosen files**, then **Start merge**. Files you didn't pick stay as candidates. The person who refined the skill gets a notification.
+
+![Picking files to merge](img/skills-fork-pick.webp)
+</li>
+</ol>
+
+**Check**: after the merge, when another colleague asks for a quote, delivery is on its own line and the 30-day validity is included.
+
+!!! note "Good to know"
+    - If you mention a skill in passing, it first asks whether to save it to your fork. It's saved only when you click **Add**.
+    - **Back to main** at the top of the skill's screen returns you to the main skill.
+    - Agents running on your own PC, agents in process steps, and scheduled jobs set to a specific skill use the main skill.
+    - Sharing outputs shows only the start of the answers and the file names from runs of this candidate. Other conversations and folder permissions don't change.
+
 ## Next
 
 A skill runs only when you call it. In the next chapter, you connect outside services for the assistant to use, and make a **scheduled mission** that runs a saved method like this `quote-check` on its own at a set time, like "every Monday at 9" ([Chapter 11](missions.html)).
