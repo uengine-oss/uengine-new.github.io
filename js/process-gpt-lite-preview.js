@@ -4,7 +4,7 @@
   var app = box.querySelector('.lp-app'), main = box.querySelector('[data-main]');
   var all = function (q, el) { return [].slice.call((el || box).querySelectorAll(q)); };
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var WHO = { 3: '한도윤', 4: '정하윤' }, STEP = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 4, 6: 4 }, FIRST = { 1: 1, 2: 3, 3: 4, 4: 5 };
+  var WHO = { 3: 'b', 4: 'c' }, STEP = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 4, 6: 4 }, FIRST = { 1: 1, 2: 3, 3: 4, 4: 5 };
   var story = 'q', reached = 1, run = 0;
   var wait = function (ms, f) { var mine = run; setTimeout(function () { if (mine === run) f(); }, calm ? 0 : ms); };
   function scene(n) { return n === 1 ? box.querySelector('[data-scene="1"]') : box.querySelector('[data-story="' + story + '"][data-scene="' + n + '"]'); }
@@ -13,9 +13,9 @@
     all('[data-scene]').forEach(function (s) { s.hidden = s !== scene(n); });
     all('[data-guide]').forEach(function (g) { g.hidden = g.getAttribute('data-guide') !== String(n); });
     all('[data-step]').forEach(function (b) { var i = +b.getAttribute('data-step'); b.disabled = i > reached; if (i === STEP[n]) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
-    var who = WHO[n] || '윤가람';
+    var who = WHO[n] || 'a';
     app.setAttribute('data-person', who); app.setAttribute('data-at', n); app.classList.toggle('solo', n === 3 || n === 4 || n === 6);
-    box.querySelector('[data-who]').textContent = who; box.querySelector('[data-face]').textContent = who.charAt(0);
+    all('[data-who]').forEach(function (e) { e.hidden = e.getAttribute('data-who') !== who; if (!e.hidden) box.querySelector('[data-face]').textContent = e.textContent.charAt(0); });
     all('[data-tab]').forEach(function (t) { t.classList.toggle('on', (t.getAttribute('data-tab') === 'process') === (n === 6)); });
     main.scrollTop = 0;
     if (n === 2) work();
@@ -36,7 +36,7 @@
     all('[data-saying]').forEach(function (s) { s.hidden = s.getAttribute('data-saying') !== k; });
     all('[data-added],[data-fb],[data-busy]').forEach(function (e) { e.hidden = true; }); all('[data-feedback]').forEach(function (e) { e.hidden = false; });
     all('.lp-go').forEach(function (b) { b.disabled = false; });
-    pick(scene(3).querySelector('[data-choose][aria-pressed="true"]').getAttribute('data-choose'));
+    pick(scene(3).querySelector('[data-choose][aria-pressed="true"]').textContent);
   }
   box.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; var at = b.closest('[data-scene]'), v;
@@ -44,7 +44,7 @@
     else if ((v = b.getAttribute('data-to'))) { show(+v); if (window.gtag && (v === '2' || v === '6')) gtag('event', v === '2' ? 'lite_try_start' : 'lite_try_done', { story: story }); }
     else if ((v = b.getAttribute('data-step'))) show(FIRST[v]);
     else if (b.hasAttribute('data-again')) { choose(story); show(1); }
-    else if ((v = b.getAttribute('data-choose'))) { all('[data-choose]', at).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); pick(v); }
+    else if ((v = b.getAttribute('data-choose'))) { all('[data-choose]', at).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); pick(b.textContent); }
     else if ((v = b.getAttribute('data-stage'))) { all('[data-stage]', at).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); all('[data-say]', at).forEach(function (p) { p.hidden = p.getAttribute('data-say') !== v; }); }
     else if (b.hasAttribute('data-feedback')) {
       var ok = at.querySelector('.lp-go'), busy = at.querySelector('[data-busy]');
