@@ -29,7 +29,7 @@
   var SCOPES = 'https://www.googleapis.com/auth/spreadsheets.readonly openid email profile'
   var WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets'
   var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
-  var DRIVE_READ_SCOPE = 'https://www.googleapis.com/auth/drive.readonly' // (CS) 「현장 · CS」 위키 글 읽기 — 그 메뉴를 처음 열 때 따로 묻는다(cs · sales 역할자만)
+  var DRIVE_READ_SCOPE = 'https://www.googleapis.com/auth/drive.readonly' // (CS) 「현장 · CS」 위키 글 읽기 — 그 메뉴를 처음 열 때 따로 묻는다(cs · sales 역할자만, A-1220-27). (v1.66) 오늘의 기술의 영상은 회사 계정 누구에게나, 「영상으로 보기」를 누를 때만 묻는다(A-0101-51). 그렇게 받은 허락은 그 영상에만 쓴다(wideOk)
   var EVENTS = '받은 사건'
   var ROLES = '역할' // (v1.3) 역할 데이터베이스 — 시트 주인이 고치는 탭(이메일 · 이름 · po · uiux · architect 체크박스)
   var ASKS = '승인 요청', QA = '질문' // (v1.8) 수집기가 비추는 두 탭 — 없으면(옛 수집기) 읽지 않는다(없는 범위는 batchGet 전체를 실패시킨다)
@@ -109,13 +109,14 @@
       callback: onToken,
       error_callback: function (e) {
         var why = (e && (e.message || e.type)) || '창이 닫혔어요'
-        if (upgrade) { var u = upgrade; upgrade = null; u.reject(new Error('쓰기 권한을 받지 못해 보내지 않았어요 — ' + why + '.')); return }
+        if (upgrade) { var u = upgrade; upgrade = null; u.reject(refused('쓰기 권한을 받지 못해 보내지 않았어요 — ' + why + '.', e && e.type === 'popup_failed_to_open' ? 'popup' : '')); return }
         if (quiet()) { quietFail(e && e.type); return }
         gateMsg('로그인하지 못했어요 — ' + why + '. 다시 눌러 주세요.', true)
       },
     })
     return client
   }
+  function refused(msg, code) { var e = new Error(msg); e.code = code || 'refused'; return e } // 더 묻는 권한을 받지 못함 — 거절 · 닫음은 refused, 브라우저가 창을 막음은 popup
   function renewing() { return !!renewingAt && Date.now() - renewingAt < 60000 }
   function quiet() { return silent === 'trying' || renewing() }
   // 조용히 받지 못함: 열어 둔 탭에서 토큰이 아직 남았으면 그대로(다음 누름에 다시), 끝났으면 「계속하기」 단추
@@ -134,6 +135,7 @@
     var q = quiet()
     if (!r || r.error || !r.access_token) {
       if (q) { quietFail(r && r.error); return }
+      if (valid(auth)) { hideGate(); return } // 갔다 오기(아이폰 홈 화면 앱)에서 권한을 더 묻다 거절함 — 하던 로그인은 그대로
       gateMsg('로그인하지 못했어요 — ' + ((r && (r.error_description || r.error)) || '알 수 없는 오류'), true); return
     }
     var t = { access_token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000, scope: String(r.scope || '') }
@@ -214,8 +216,8 @@
   })
   // 쓰기 권한을 더 받은 토큰: 같은 사람인지(다른 계정을 고르면 돌려준다) · 쓰기 범위가 정말 들었는지(세부 동의에서 뺄 수 있다)
   function onUpgrade(r, u) {
-    if (!r || r.error || !r.access_token) { u.reject(new Error('쓰기 권한을 받지 못해 보내지 않았어요 — ' + ((r && (r.error_description || r.error)) || '알 수 없는 오류') + '.')); return }
-    if (u.need === DRIVE_READ_SCOPE) { if (!hasScope(r.scope, DRIVE_READ_SCOPE)) { u.reject(new Error('구글 드라이브 읽기 권한을 허락하지 않았어요 — 위키를 보려면 다시 눌러 「Google 드라이브 파일 보기」를 허락해 주세요.')); return } }
+    if (!r || r.error || !r.access_token) { u.reject(refused('쓰기 권한을 받지 못해 보내지 않았어요 — ' + ((r && (r.error_description || r.error)) || '알 수 없는 오류') + '.')); return }
+    if (u.need === DRIVE_READ_SCOPE) { if (!hasScope(r.scope, DRIVE_READ_SCOPE)) { u.reject(refused('구글 드라이브 읽기 권한을 허락하지 않았어요 — 위키를 보려면 다시 눌러 「Google 드라이브 파일 보기」를 허락해 주세요.')); return } }
     else if (u.need === DRIVE_SCOPE) { if (!hasScope(r.scope, DRIVE_SCOPE)) { u.reject(new Error('드라이브 파일 권한을 허락하지 않아 보내지 않았어요 — 다시 눌러 허락해 주세요.')); return } }
     else if (!hasScope(r.scope, WRITE_SCOPE)) { u.reject(new Error('시트 편집 권한을 허락하지 않아 보내지 않았어요 — 보내려면 다시 눌러 「스프레드시트 보기 · 수정」을 허락해 주세요.')); return }
     fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + r.access_token } })
@@ -564,13 +566,33 @@
       return new Blob([u], { type: 'image/jpeg' })
     })
   }
+  // 드라이브 읽기 허락으로 오늘의 기술의 영상 말고 다른 것도 읽어도 되는 사람인가 — 「현장 · CS」를 쓰는 사람만(app.js 가 알려 준다)
+  var wideOk = function () { return false }
+  // 나머지 사람은 이 대시보드가 올린 파일만(drive.file 로 볼 수 있던 것) 본다 — 영상을 보려고 준 허락으로 다른 그림까지 받지 않는다
+  function ours(id) {
+    return fetch(DRIVE_API + '/' + encodeURIComponent(id) + '?fields=isAppAuthorized&supportsAllDrives=true', { headers: { Authorization: 'Bearer ' + auth.access_token } })
+      .then(function (r) { return r.ok ? r.json() : {} }).then(function (j) { return j.isAppAuthorized === true })
+  }
   function original(id) {
-    var all = hasScope(auth.scope, DRIVE_READ_SCOPE)
+    var read = hasScope(auth.scope, DRIVE_READ_SCOPE), all = read && wideOk()
     if (!all && !hasScope(auth.scope, DRIVE_SCOPE)) return Promise.resolve({ why: 'none' })
+    return read && !all ? ours(id).then(function (ok) { return ok ? media(id, false) : { why: 'none' } }) : media(id, all)
+  }
+  function media(id, all) {
     return fetch(DRIVE_API + '/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true', { headers: { Authorization: 'Bearer ' + auth.access_token } }).then(function (r) {
       if (r.ok) return r.blob().then(function (b) { return /^image\//.test(b.type) ? { blob: b } : { why: 'none' } })
       return { why: r.status === 401 ? 'login' : all && (r.status === 403 || r.status === 404) ? 'denied' : 'none' }
     })
+  }
+  // (v1.66) 오늘의 기술의 영상 — 보는 사람의 로그인으로 받아 화면 안에서 튼다. 드라이브 읽기는 처음 한 번 「영상으로 보기」를 누를 때 묻고(누르기 전에 무엇에 쓰는지 알린다 — app.js filmNote), 구글이 기억해 다음 로그인부터는 함께 온다.
+  // (드라이브의 미리보기 틀은 쓰지 않는다: 구글에 로그인한 브라우저에서만 나오고, 소리 · 끝 · 저절로 시작을 다룰 수 없다)
+  var film = {
+    can: function () { return valid(auth) && hasScope(auth.scope, DRIVE_READ_SCOPE) },
+    ask: function () { return writeAuth({ only: [DRIVE_READ_SCOPE] }).catch(function (e) { throw new Error(e.code === 'refused' ? '드라이브 읽기를 허락하지 않아 자막으로 보여 드려요.' : e.code === 'popup' ? '브라우저가 구글 창을 막아 자막으로 보여 드려요. 이 사이트의 팝업을 허용한 뒤 다시 눌러 주세요.' : e.message) }) },
+    get: function (f) {
+      if (!film.can()) return Promise.reject(new Error('드라이브 읽기 허락이 없음'))
+      return fetch(DRIVE_API + '/' + encodeURIComponent(f.id) + '?alt=media&supportsAllDrives=true', { headers: { Authorization: 'Bearer ' + auth.access_token } }).then(function (r) { if (!r.ok) throw new Error('영상을 받지 못함(' + r.status + ')'); return r.blob() })
+    },
   }
   function pic(id, big) {
     if (!valid(auth)) return Promise.resolve({ why: 'login' }) // 그림 때문에 로그인 창을 띄우지 않는다
@@ -645,10 +667,10 @@
   function folder() {
     if (folderP) return folderP
     var q = "name = '" + FOLDER_NAME + "' and mimeType = '" + FOLDER_MIME + "' and trashed = false"
-    folderP = dfetch(DRIVE_API + '?spaces=drive&pageSize=1&fields=' + encodeURIComponent('files(id)') + '&q=' + encodeURIComponent(q))
+    folderP = dfetch(DRIVE_API + '?spaces=drive&pageSize=100&fields=' + encodeURIComponent('files(id,isAppAuthorized)') + '&q=' + encodeURIComponent(q))
       .then(function (r) { return r.json() })
       .then(function (j) {
-        var f = j && j.files && j.files[0]
+        var f = ((j && j.files) || []).filter(function (x) { return x.isAppAuthorized !== false })[0] // 드라이브 읽기까지 허락한 사람에게는 남의 같은 이름 폴더도 나온다
         if (f && f.id) return f.id
         return dfetch(DRIVE_API + '?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' },
           body: JSON.stringify({ name: FOLDER_NAME, mimeType: FOLDER_MIME }) }).then(function (r) { return r.json() }).then(function (d) { return d.id })
@@ -1407,7 +1429,7 @@
   var CHAT_API = { on: function () { return meta().then(function (m) { return m.hasChat }) }, read: function () { return chatRead().catch(function (e) { if (e && e.status === 400) { chatCol = 0; metaP = null } throw e }) }, // 400 = 탭이 없어짐(채팅을 끔) — 탭 목록을 다시 읽는다
     put: function (items, byHand) { return seatPut(items, byHand, CHAT_AT) } }
 
-  window.CB_SOURCE = { talk: { put: function (items, byHand) { return seatPut(items, byHand) } }, chat: CHAT_API, cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, pic: pic, access: access, send: send, me: function () { return auth && auth.me },
+  window.CB_SOURCE = { talk: { put: function (items, byHand) { return seatPut(items, byHand) } }, chat: CHAT_API, cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, pic: pic, film: film, readFor: function (f) { wideOk = f }, access: access, send: send, me: function () { return auth && auth.me },
     canWrite: function () { return valid(auth) && hasScope(auth.scope, WRITE_SCOPE) }, // (v1.56) 더 묻지 않고 쓸 수 있는가
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
     relay: relay, noteVoice: noteVoice, pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f, id) { return upKey(f) + (id ? '\n#' + WIN + '.' + id : '') }, // (2026-12-19 이어 올리기)

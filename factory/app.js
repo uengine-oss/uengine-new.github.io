@@ -514,6 +514,7 @@
       requests: Array.isArray(snap.requests) ? snap.requests.map(normReq).filter(Boolean) : null, // (v1.20) 요청 장부
       talk: Array.isArray(snap.talk) ? snap.talk : null, // (v1.47) 저널의 반응 · 의견
       factoryNews: str(snap.factoryNews), // (v1.56) 일에 묶이지 않은 저널 글
+      tech: str(snap.tech), // (v1.66) 오늘의 기술 목록
       throughput: tpFromSnap(snap.throughput) } // (v1.21) 처리 현황
   }
   function fromSheet(raw) {
@@ -578,7 +579,7 @@
     else rows.forEach((r) => { if (r && str(r[0])) kv[str(r[0])] = r[1] })
     const find = (re) => { const k = Object.keys(kv).find((x) => re.test(x.replace(/\s+/g, ''))); return k ? kv[k] : '' }
     return { collectedAt: parseTime(find(/^마지막수집시각$|generatedAt/i)), wroteAt: parseTime(find(/^마지막반영시각$/)), host: str(find(/^수집한맥$|^host$/i)),
-      version: str(find(/^수집기판$|^version$/i)), count: int(find(/^change수$/i)), stages: str(find(/^단계별수$/)), contract: str(find(/^약속판$/)), factoryNews: str(find(/^공장소식$/)), // (v1.56)
+      version: str(find(/^수집기판$|^version$/i)), count: int(find(/^change수$/i)), stages: str(find(/^단계별수$/)), contract: str(find(/^약속판$/)), factoryNews: str(find(/^공장소식$/)), tech: str(find(/^오늘의기술$/)), // (v1.56 · v1.66)
       // (v1.3) 「등록 저장소」: `약칭=owner/repo · 약칭 · …`(약속한 꼴) — 「새 요청」의 저장소 고르기
       repos: str(find(/^등록저장소$/)).split(/\s+·\s+/).map(str).filter(Boolean).map((x) => { const i = x.indexOf('='); return i > 0 ? { short: x.slice(0, i), repo: x.slice(i + 1) } : { short: x, repo: '' } }) }
   }
@@ -3941,11 +3942,18 @@
   const REPLIES = window.CB_REPLIES ? window.CB_REPLIES({ S, el, add, str, parseTime, fmtFull, rel, mdBox, contractAtLeast, findChange, openDetail, reveal, confirmBox, eventsOf, send, qaCard, lookText, lookRow, unread: (q) => isFresh(q), related: relatedLine, stageCls: (n) => stageOf(n).cls,
     pending: (e) => evStatus(e) === 'pending', sendWhy: (kind) => sendWhy(ROLES, kind), canFeedback: (c) => !stageOf(c.stage).end || endFeedback(), fillLane: (slot, fb) => fillLane(slot, fb),
     sendFeedback: (c, fb, text, at) => send(c, 'feedback', TALK ? TALK.feedbackText(fb, text) : text, fbOfficial(fb) ? '' : '의견', at), saidBox: saidBox }) : null
-  const JOURNAL = window.CB_JOURNAL ? window.CB_JOURNAL({ foot: TALK && TALK.foot, footOn: () => !!(S.talk && S.talk.on), S, el, add, clear, svgIcon, str, cut, firstLine: (t) => firstLine(t), parseTime, rel, fmtFull, fmtDay, fileId: pgFileId, picSrc, pgView, ytThumb, resOpener, findChange, local: LOCAL, ASK_WAIT,
+  // (v1.66 daily-tech-explainer) 오늘의 기술 — 화면은 tech.js. 목록은 이미 읽은 시트에서, 본문은 볼 때만 「문서」의 tech/<날짜> 에서. 영상은 회사 드라이브에서 보는 사람의 로그인으로(SRC.film), AI CTO 에 끼운 화면은 앞단이 이 맥의 파일로
+  const csReads = () => !!(csMine() && (csMine().cs || csMine().sales))
+  if (SRC && SRC.readFor) SRC.readFor(csReads) // 드라이브 읽기 허락을 영상 말고 다른 것에도 쓰는 사람(A-1220-27)
+  // 「영상으로 보기」 앞에 보이는 글 — 회사 계정 누구에게나 묻는다(PO A-0101-51)
+  const filmNote = () => '내 드라이브 파일을 읽어도 되는지 물어요. ' + (csReads() ? '이 영상과 「현장 · CS」의 글을' : '이 영상을') + ' 받는 데만 써요. 거절해도 자막과 그림으로 계속 볼 수 있어요.'
+  const TECH = window.CB_TECH ? window.CB_TECH({ el, clear, svgIcon, parseTime, fmtFull, index: () => S.tech || '', film: (SRC && SRC.film) || null, filmNote, toast: (t) => flash(t), frame: (on) => (SRC && SRC.tv && SRC.tv.frame ? SRC.tv.frame(on) : null), layer: (on, close) => (on ? pushLayer('tech', close) : popLayer('tech')),
+    body: (id) => SRC.docs({ key: 'tech/' + id }).then((d) => ((d || []).find((x) => x.doc === 'story') || {}).body) }) : null
+  const JOURNAL = window.CB_JOURNAL ? window.CB_JOURNAL({ tech: TECH, foot: TALK && TALK.foot, footOn: () => !!(S.talk && S.talk.on), S, el, add, clear, svgIcon, str, cut, firstLine: (t) => firstLine(t), parseTime, rel, fmtFull, fmtDay, fileId: pgFileId, picSrc, pgView, ytThumb, resOpener, findChange, local: LOCAL, ASK_WAIT,
     askKeys: (a) => askKeys(a), askOpen: (a) => askOpen(a), answerSum: (a) => answerSum(a), mockPics: (a) => EFFORT.mockPics ? EFFORT.mockPics(a) : [],
     visible, filterOn: () => !!(S.only || S.repo || S.q || S.requester || S.type || S.level), busy: () => !!S.open || NR.open, openDetail, showAsk, showQa: (id) => showQa(id), fixes: (all) => (REPLIES ? REPLIES.fixes('', all) : []), lineOf: (q) => (REPLIES ? REPLIES.home(q) : ''), atCard: (p) => (p.fix ? (REPLIES.show(p.key, p.fix, 'f:' + p.fix), true) : !!(p.qa && REPLIES && REPLIES.go(S.qa.find((q) => q.id === p.qa)))), showStat: (x, p) => showStat(x, p), pushLayer: (n, f) => pushLayer(n, f), popLayer: (n) => popLayer(n), tv: window.CB_TV ? () => TV.open() : null }) : null
   // (2026-12-30 journal-tv-mode) TV 모드 — 화면은 tv.js. 글은 저널 패널의 것 그대로. 묻기 · 말로 묻기 · 틀 넓히기는 AI CTO 에 끼운 화면에서만 온다(SRC.tv)
-  const TV = JOURNAL && window.CB_TV ? window.CB_TV({ el, clear, svgIcon, kinds: JOURNAL.kinds, posts: JOURNAL.posts, figure: JOURNAL.figure, face: JOURNAL.face, now: () => Date.now(), bv: (key) => ((S.valueOf || {})[key] || {}).bv || 0,
+  const TV = JOURNAL && window.CB_TV ? window.CB_TV({ tech: TECH, toast: (t) => flash(t), el, clear, svgIcon, kinds: JOURNAL.kinds, posts: JOURNAL.posts, figure: JOURNAL.figure, face: JOURNAL.face, now: () => Date.now(), bv: (key) => ((S.valueOf || {})[key] || {}).bv || 0,
     pic: picSrc, poster: (v) => (v.src === 'yt' ? ['https://i.ytimg.com/vi/' + v.id + '/maxresdefault.jpg', ytThumb(v.id)] : [picSrc(v.id, 1600)]),
     clip: (v, o) => (v.src !== 'yt' || !navigator.onLine ? null : el('iframe', { class: 'tv-film', title: v.name, allow: 'autoplay; encrypted-media', referrerpolicy: 'strict-origin-when-cross-origin', tabindex: '-1',
       src: 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + (o.controls ? '' : '&controls=0&disablekb=1&loop=1&playlist=' + encodeURIComponent(v.id)) })),
@@ -7612,6 +7620,9 @@
     linkIssues(S.stats) // (v1.15) 같은 이슈 묶음
     S.throughput = m.throughput || null // (v1.21) 처리 현황
     S.factoryNews = m.factoryNews || (m.info && m.info.factoryNews) || '' // (v1.56)
+    const tech = m.tech || (m.info && m.info.tech) || '', techTurned = tech !== S.tech // (v1.66) 해설만 바뀌면 보드는 그대로라 저널을 따로 새로 고친다
+    S.tech = tech
+    if (TECH) TECH.refresh()
     VALUES.apply(m.values) // (v1.32) 비즈니스 가치
     EFFORT.apply(m.effort, m.effortFit) // (v1.43)
     USAGE.apply(m.usage) // (v1.49) 몇 분마다 바뀌는 숫자 — 위의 지문(sig)에 넣지 않아 보드는 다시 그리지 않는다
@@ -7654,6 +7665,7 @@
       if (S.lvLate && S.view === 'list') render(); else { renderFoot(); tick() } // 글을 쓰느라 미룬 목록
       if (evSig !== S.evSig) { S.evSig = evSig; refreshEvents() }
     }
+    if (techTurned && JOURNAL) JOURNAL.refresh()
     if (talkTurned && JOURNAL) JOURNAL.redraw()
     if (CHAT) CHAT.tick() // (v1.57)
     if (SRC.onData) SRC.onData(S)
@@ -7932,7 +7944,7 @@
   // (v1.33) AI CTO 화면이 보기 · 거르기를 바꿀 때 쓰는 것 — 사람이 단추를 누른 것과 같은 함수만
   const VIEW = { render, applyView, colOf, applyTheme, tpKinds: TP_KINDS, tp: (week) => { S.tpSel = week ? { unit: '주', from: week, kind: '', type: '' } : null; renderThroughput() }, reveal, reqs: () => renderReqLedger(), drawer: () => renderDrawer(true) }
   // 시험 · 화면 사진용 손잡이(데이터를 바꾸지 않는다)
-  window.__cb = { ui: VIEW, chat: CHAT, pics: PICS, journal: JOURNAL, tv: TV, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
+  window.__cb = { ui: VIEW, chat: CHAT, pics: PICS, journal: JOURNAL, tv: TV, tech: TECH, atlas: ATLAS, specs: SPECS, values: VALUES, effort: EFFORT, rules: RULES, impact: IMPACT, cs: { state: S.cs, load: csLoad, wikiPick: csWikiPick }, state: S, nr: NR, voice: VO, refresh: load, open: openDetail, close: closeDetail, openNew: () => openNew(null), space: setSpace, pollQueues, md: (t) => { const c = []; return blocks(String(t).split('\n'), c) }, links: { attachments, recordLinks, lineLinks },
     fail: { reasons: failReasons, desc: stageDesc, summary: failSummary, normPr, ciText },
     stats: { parseRounds, parseActs, parseVideoStat, statsVisible, statsOn },  // (v1.13)
     throughput: { fromSheet: tpFromSheet, fromSnap: tpFromSnap, count: tpCount, events: tpEvents } } // (v1.21)

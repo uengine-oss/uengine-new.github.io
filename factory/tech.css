@@ -1,0 +1,183 @@
+/* 오늘의 기술 — 뉴스 꼭지처럼 보이는 해설. 크기(--u)와 바탕은 tv.css 의 .tv 를 그대로 쓴다(늘 어두움).
+   말하는 것만 밝다: .now = 지금 말하는 것, .was = 이미 말한 것, 나머지는 아직. 움직임은 그 뜻을 보일 때만(흐르는 길 · 거르는 체 · 도는 고리). */
+.ts { --warm: #ffc84d; --ok: #63e2cf; --no: #ff5f52; --hi: #63e2cf; --tx: #f5f9fc; --tx-2: #a9bfd1; --bg-2: #0f2638; --bg-3: #17354b; --edge: #2b4a61; position: absolute; inset: 0; display: flex; flex-direction: column; }
+.ts :is(h1, h2, p, ul, ol) { margin: 0; padding: 0; list-style: none; }
+.ts-view { position: relative; flex: 1; min-height: 0; }
+.ts-studio, .ts-scene { position: absolute; inset: 0; padding: calc(1 * var(--u)) calc(4 * var(--u)) 0; }
+.in { animation: ts-in .42s cubic-bezier(.2, .7, .2, 1); }
+.ts .out { animation: ts-out .34s ease forwards; }
+@keyframes ts-in { from { opacity: 0; transform: translateY(calc(1.6 * var(--u))); } }
+@keyframes ts-out { to { opacity: 0; } }
+
+/* 모양은 「기술 뉴스데스크」(~/uengine-platform/outputs/marketing/judge-engine-news 의 kit)를 따른다: 짙은 청록 바탕, 어깨 너머 화면, 책상에 앉은 진행자, 빨간 칸이 달린 자막띠, 가운데 말 자막 */
+.tv:has(.ts) { background: #06111c; overflow: clip; } .tv:has(.ts) .tv-top { position: relative; z-index: 2; } .tv:has(.ts) .tv-foot { z-index: 2; }
+.ts::before, .ts-back { content: ''; position: absolute; inset: calc(-14 * var(--u)) 0 calc(-24 * var(--u)); }
+.ts::before { background: radial-gradient(circle at 50% 44%, #16364f, #0a1b2b 50%, #06111c 100%); }
+.ts-back { background: url(tech-studio.webp) 50% 30% / cover no-repeat; } .ts-back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#040b1200 62%, #040b12c7); }
+.ts-studio { padding: 0; }
+/* 얼굴은 영상에만 있다(찍는 자리에서 책상 뒤에 앉힌다). 자막으로 볼 때는 어깨 너머 화면이 가운데로 와 커진다 */
+.ts-face { position: absolute; left: calc(69.7 * var(--u)); bottom: calc(-1.2 * var(--u)); height: calc(100% + 1.2 * var(--u)); aspect-ratio: 1.15; transform: translateX(-50%); }
+.ts-face canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: ts-cap .6s ease; }
+.ts-desk { position: absolute; left: calc(7 * var(--u)); top: calc(100% - 1.9 * var(--u)); width: calc(126 * var(--u)); aspect-ratio: 1300 / 380; background: url(tech-desk.webp) 0 0 / 100% 100% no-repeat; }
+.ts-desk::before { content: ''; position: absolute; left: 33%; width: 34%; top: -3%; height: 16%; background: radial-gradient(closest-side, rgba(2, 8, 14, .6), transparent); }
+.ts:not(.has-face) .ts-desk { left: calc(-13 * var(--u)); }
+.ts-screen { position: absolute; left: calc(5.8 * var(--u)); top: calc(.8 * var(--u)); width: calc(41 * var(--u)); min-height: calc(23 * var(--u)); display: flex; flex-direction: column; justify-content: center; gap: calc(1.1 * var(--u)); padding: calc(1.8 * var(--u)) calc(2.4 * var(--u)); border: calc(.16 * var(--u)) solid rgba(168, 243, 234, .75); border-radius: calc(.8 * var(--u)); background: radial-gradient(circle at 50% 44%, #16364f, #0a1b2b 62%, #06111c); box-shadow: 0 calc(.9 * var(--u)) calc(2.6 * var(--u)) rgba(0, 0, 0, .6); transition: left .5s, width .5s; }
+.ts-screen::after { content: ''; position: absolute; left: 36%; right: 36%; bottom: calc(-.45 * var(--u)); height: calc(.3 * var(--u)); background: #63e2cf; }
+.ts:not(.has-face) .ts-screen { left: calc(22 * var(--u)); width: calc(56 * var(--u)); min-height: min(100% - 2 * var(--u), 26 * var(--u)); }
+.ts-day { color: var(--tx-2); font-size: calc(1.7 * var(--u)); font-weight: 600; }
+.ts-big { color: var(--warm); font-size: calc(4.6 * var(--u)); font-weight: 800; line-height: 1.16; letter-spacing: -.04em; text-wrap: balance; } .ts-big.long { font-size: calc(3.5 * var(--u)); } .ts:not(.has-face) .ts-big { font-size: calc(5.4 * var(--u)); } .ts:not(.has-face) .ts-big.long { font-size: calc(4.4 * var(--u)); }
+.ts-screen .ts-line { color: #cfe0ec; font-size: calc(1.85 * var(--u)); line-height: 1.45; text-wrap: pretty; }
+.ts-screen:has(.ts-sum) { padding-block: calc(1.3 * var(--u)); gap: calc(.7 * var(--u)); } .ts-sum { display: grid; gap: calc(.45 * var(--u)); } .ts-sum li { display: flex; align-items: center; gap: calc(1.1 * var(--u)); padding: calc(.25 * var(--u)) calc(1 * var(--u)); border: 1px solid var(--edge); border-radius: calc(.6 * var(--u)); font-size: calc(1.8 * var(--u)); font-weight: 700; animation: ts-in .5s both var(--d); }
+.ts-sum i { flex: none; display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--warm); color: #06111c; font-style: normal; font-size: .85em; font-weight: 800; }
+.ts-hard { display: grid; gap: calc(.7 * var(--u)); padding-bottom: calc(1.3 * var(--u)) !important; border-bottom: 1px solid var(--edge); } .ts-hard li { display: flex; align-items: center; gap: calc(.9 * var(--u)); color: var(--tx-2); font-size: calc(1.8 * var(--u)); font-weight: 600; line-height: 1.35; animation: ts-in .5s both var(--d); } .ts-hard .ts-ic { width: calc(1.9 * var(--u)) !important; height: calc(1.9 * var(--u)) !important; color: var(--no); }
+.ts-screen .ts-src { color: var(--tx-2); font-size: calc(1.2 * var(--u)); line-height: 1.35; } .ts-src + .ts-src { margin-top: calc(-.4 * var(--u)); }
+
+/* 아래 — 자막띠(스튜디오) 또는 이름(장면), 그 아래 가운데 말 자막 */
+.ts-low { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(.9 * var(--u)); padding: 0 calc(4 * var(--u)) calc(1 * var(--u)); min-height: calc(12.4 * var(--u)); }
+.ts-name { position: relative; display: flex; align-items: stretch; min-height: calc(4.4 * var(--u)); }
+.ts-band { display: none; flex: 1; min-width: 0; align-items: stretch; background: none; }
+.is-studio .ts-band { display: flex; animation: ts-wipe .7s cubic-bezier(.2, .7, .2, 1); } @keyframes ts-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.ts-band em { display: grid; place-items: center; padding: 0 calc(1.5 * var(--u)); background: #d9342b; color: #fff; font-style: normal; font-size: calc(1.75 * var(--u)); font-weight: 800; white-space: nowrap; }
+.ts-band h1 { align-self: center; min-width: 0; padding: calc(.5 * var(--u)) calc(1.7 * var(--u)); color: #0b2136; font-size: calc(2.9 * var(--u)); font-weight: 800; line-height: 1.2; letter-spacing: -.035em; } .ts-band h1.long { font-size: calc(2.3 * var(--u)); }
+.ts-who { align-self: center; display: flex; align-items: baseline; gap: calc(1 * var(--u)); padding: calc(.45 * var(--u)) calc(1.4 * var(--u)); border-left: calc(.4 * var(--u)) solid #63e2cf; background: rgba(9, 31, 50, .94); white-space: nowrap; } .ts-who:empty { display: none; }
+.ts-who b { font-size: calc(1.9 * var(--u)); font-weight: 800; } .ts-who span { color: #bfe9e3; font-size: calc(1.4 * var(--u)); font-weight: 600; }
+.is-studio .ts-name { background: linear-gradient(#fff, #dbe6ee); border-bottom: calc(.3 * var(--u)) solid #0b2136; } .is-studio .ts-who { border: 0; background: none; color: #0b2136; padding-right: calc(1.6 * var(--u)); } .is-studio .ts-who span { color: #43617a; }
+.ts-cap { align-self: center; display: grid; place-items: center; min-height: calc(5.6 * var(--u)); text-align: center; font-size: calc(2.3 * var(--u)); line-height: 1.35; font-weight: 700; letter-spacing: -.02em; }
+.ts-cap span { max-width: calc(84 * var(--u)); padding: calc(.5 * var(--u)) calc(1.7 * var(--u)); border-radius: calc(.5 * var(--u)); background: rgba(3, 9, 15, .8); text-wrap: balance; animation: ts-cap .16s ease; } @keyframes ts-cap { from { opacity: 0; } }
+
+/* 영상 — 1920×1080 을 찍을 때의 위 6u · 아래 8.2u 는 비워 두어, 화면의 머리와 단추가 그 위에 놓인다(tools/tech-film/page.html). 첫 그림이 나온 뒤에 덮는다 */
+.ts-reel { position: absolute; z-index: 1; left: 50%; top: calc(50% + 1.1 * var(--u)); width: calc(100 * var(--u)); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); overflow: hidden; visibility: hidden; background: #06111c; }
+.ts-reel video { display: block; width: 100%; height: 100%; }
+.is-film .ts-reel { visibility: visible; } .is-film :is(.ts-view, .ts-low) { visibility: hidden; }
+.tv-lock .toast { z-index: 200; }
+
+/* 개념 장면 */
+.ts-scene { display: flex; flex-direction: column; gap: calc(1.6 * var(--u)); }
+.ts-scene h2 { display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u)); font-size: calc(3.1 * var(--u)); font-weight: 800; letter-spacing: -.035em; line-height: 1.25; }
+.ts-scene h2 em { flex: none; padding: calc(.3 * var(--u)) calc(.9 * var(--u)); border: 1px solid rgba(255, 200, 77, .5); border-radius: calc(.4 * var(--u)); background: rgba(255, 200, 77, .14); color: var(--warm); font-style: normal; font-size: calc(1.4 * var(--u)); font-weight: 700; letter-spacing: -.01em; }
+/* 글이 길어 넘치면 tech.js 가 --z 를 줄인다 — 이 안의 크기는 모두 --u 로 정해 그림째 작아진다 */
+.ts-scene { --u0: var(--u); } .ts-f { --u: calc(var(--u0) * var(--z, 1)); flex: 1; min-height: 0; display: flex; }
+.ts-ic { width: calc(3.4 * var(--u)) !important; height: calc(3.4 * var(--u)) !important; flex: none; }
+.ts-n { --c: var(--hi); position: relative; color: var(--tx-2); border-radius: calc(1.1 * var(--u)); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--edge); opacity: .42; transition: opacity .4s, background-color .4s, box-shadow .4s, color .4s, transform .4s; }
+.ts-n.was { opacity: .9; }
+.ts-n.now { opacity: 1; color: var(--tx); background: #16384a; box-shadow: inset 0 0 0 calc(.22 * var(--u)) var(--c), 0 0 calc(2.4 * var(--u)) color-mix(in srgb, var(--c) 32%, transparent); }
+.ts-n > div { display: grid; gap: calc(.35 * var(--u)); min-width: 0; }
+.ts-n b { font-weight: 800; letter-spacing: -.02em; font-size: calc(2.2 * var(--u)); line-height: 1.25; text-wrap: balance; } .ts-n span { font-size: calc(1.55 * var(--u)); line-height: 1.4; color: var(--tx-2); text-wrap: balance; }
+.ts-n.now .ts-ic { color: var(--warm); }
+
+/* 차례로 이어지는 일 */
+.ts-flow { align-items: center; }
+.ts-flow .ts-n { flex: 1 1 0; min-width: 0; min-height: calc(17 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1.3 * var(--u)); padding: calc(1.6 * var(--u)) calc(1.1 * var(--u)); text-align: center; }
+.ts-arrow { flex: 0 0 calc(4.2 * var(--u)); height: calc(.3 * var(--u)); background: var(--edge); position: relative; }
+.ts-arrow::after { content: ''; position: absolute; right: 0; top: 50%; width: calc(1 * var(--u)); height: calc(1 * var(--u)); border: solid var(--edge); border-width: calc(.3 * var(--u)) calc(.3 * var(--u)) 0 0; transform: translateY(-50%) rotate(45deg); transform-origin: center; }
+.ts-arrow:is(.now, .was) { background: var(--hi); } .ts-arrow:is(.now, .was)::after { border-color: var(--hi); }
+.ts-arrow u { display: none; position: absolute; top: 50%; left: 0; width: calc(1.1 * var(--u)); height: calc(1.1 * var(--u)); margin-top: calc(-.55 * var(--u)); border-radius: 50%; background: var(--warm); }
+.ts-arrow.now u { display: block; animation: ts-run 1.5s ease-in-out infinite; }
+@keyframes ts-run { from { left: 0; opacity: 0; } 20%, 80% { opacity: 1; } to { left: calc(100% - 1.1 * var(--u)); opacity: 0; } }
+
+/* 둘을 견주기 */
+.ts-two { gap: calc(2.4 * var(--u)); align-items: stretch; padding-bottom: calc(.6 * var(--u)); }
+.ts-two .ts-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: calc(1.4 * var(--u)); padding: calc(2 * var(--u)) calc(2.4 * var(--u)); }
+.ts-two .ts-side-h { display: flex; align-items: center; gap: calc(1.1 * var(--u)); } .ts-side-h b { font-size: calc(2.5 * var(--u)); }
+.ts-side li { padding: calc(1 * var(--u)) 0; border-top: 1px solid var(--edge); font-size: calc(2 * var(--u)); line-height: 1.4; color: var(--tx); }
+.ts-side.now li { animation: ts-in .5s both var(--d); }
+
+/* 걸러 내기 */
+.ts-sift { display: grid; grid-template: auto minmax(calc(4 * var(--u)), 1fr) auto / 50fr 42fr; gap: calc(.8 * var(--u)) calc(4 * var(--u)); justify-items: stretch; padding-bottom: calc(1 * var(--u)); }
+.ts-sift .ts-n { display: flex; align-items: center; gap: calc(1.2 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); } .ts-sift > .ts-n { justify-content: center; }
+.ts-rain { position: relative; overflow: hidden; }
+.ts-rain u { position: absolute; left: var(--x); top: 0; width: calc(1.1 * var(--u)); height: calc(1.1 * var(--u)); border-radius: 50%; background: var(--hi); animation: ts-fall 3.2s linear var(--d) infinite; } .ts-rain u.bad { border-radius: calc(.25 * var(--u)); background: var(--no); }
+@keyframes ts-fall { from { top: -12%; } to { top: 112%; } }
+.ts-sieve { border-radius: calc(.6 * var(--u)) !important; }
+.ts-sieve::after { content: ''; position: absolute; left: calc(1 * var(--u)); right: calc(1 * var(--u)); bottom: calc(-.35 * var(--u)); height: calc(.35 * var(--u)); background: repeating-linear-gradient(90deg, var(--hi) 0 calc(1.1 * var(--u)), transparent calc(1.1 * var(--u)) calc(1.9 * var(--u))); }
+/* 걸러진 것은 체의 오른쪽에 — 아래로 늘어놓으면 이름 · 자막 자리와 겹친다 */
+.ts-out { grid-area: 1 / 2 / 4 / 3; display: grid; align-content: center; gap: calc(1.8 * var(--u)); } .ts-out .ts-n { min-height: calc(8 * var(--u)); }
+.ts-out .ts-n[data-i="2"] { --c: var(--ok); } .ts-out .ts-n[data-i="2"] .ts-ic { color: var(--ok); } .ts-out .ts-n[data-i="3"] { --c: var(--no); } .ts-out .ts-n[data-i="3"] .ts-ic { color: var(--no); }
+
+/* 되풀이 */
+.ts-loop { position: relative; }
+/* 장면을 줄여도(--z) 고리의 크기는 그대로 — 칸만 작아져 사이가 벌어진다 */
+.ts-loop { --rx: calc(16.8 * var(--u) / var(--z, 1)); --ry: calc(9.6 * var(--u) / var(--z, 1)); } .ts-loop.is-many { --rx: calc(31 * var(--u) / var(--z, 1)); } .ts-loop.is-many .ts-n { width: calc(25 * var(--u) / var(--z, 1)); }
+.ts-ring { position: absolute; left: 50%; top: 50%; width: calc(2 * var(--rx)); height: calc(2.1 * var(--ry)); transform: translate(-50%, -50%); border: calc(.3 * var(--u)) dashed var(--edge); border-radius: 50%; }
+.ts-ring u { display: none; }
+.is-on .ts-ring { animation: ts-dash 1.8s linear infinite; } @keyframes ts-dash { 50% { border-color: var(--hi); } }
+.ts-loop .ts-n.now { background: #16384a; } .ts-loop .ts-n { --a: calc(360deg / var(--n) * var(--k) - 90deg); position: absolute; left: calc(50% + cos(var(--a)) * var(--rx)); top: calc(50% + sin(var(--a)) * var(--ry)); transform: translate(-50%, -50%); width: calc(22 * var(--u)); display: flex; align-items: center; gap: calc(1.1 * var(--u)); padding: calc(1.1 * var(--u)) calc(1.5 * var(--u)); opacity: 1; color: #71839d; }
+.ts-loop .ts-n.was { color: var(--tx-2); } .ts-loop .ts-n.now { color: var(--tx); }
+
+/* 쌓아 올리기 */
+.ts-stack { flex-direction: column; justify-content: center; gap: calc(.9 * var(--u)); max-width: calc(84 * var(--u) / var(--z, 1)); }
+.ts-stack .ts-n { display: flex; align-items: center; gap: calc(1.8 * var(--u)); padding: calc(1.25 * var(--u)) calc(2 * var(--u)); }
+.ts-stack .ts-n > div { grid-template-columns: calc(22 * var(--u)) 1fr; align-items: baseline; flex: 1; gap: calc(1.6 * var(--u)); } .ts-stack.is-wide .ts-n > div { grid-template-columns: calc(33 * var(--u)) 1fr; } .ts-stack .ts-n.now { transform: translateX(calc(1.4 * var(--u))); }
+
+/* 숫자 견주기 — 막대 옆에 무엇을 잰 값인지까지 적으면(is-wide) 글 자리를 넓힌다 */
+.ts-bars { flex-direction: column; justify-content: center; gap: calc(1.8 * var(--u)); }
+.ts-bars .ts-n { display: grid; grid-template-columns: calc(20 * var(--u)) minmax(0, 1fr) calc(13 * var(--u)); align-items: center; gap: calc(2 * var(--u)); padding: calc(1.5 * var(--u)) calc(2 * var(--u)); }
+.ts-bars .ts-bar { height: calc(3 * var(--u)); border-radius: calc(.5 * var(--u)); background: var(--bg-3); overflow: hidden; display: block; } .ts-bar u { display: block; height: 100%; width: 0; border-radius: calc(.5 * var(--u)); background: var(--hi); transition: width 1s cubic-bezier(.2, .7, .2, 1); }
+.ts-bars .ts-n:is(.now, .was) .ts-bar u { width: var(--w); } .ts-bars .now .ts-bar u { background: var(--warm); } .ts-bars strong { font-size: calc(2.4 * var(--u)); text-wrap: balance; }
+.ts-bars.is-wide { gap: calc(1 * var(--u)); } .ts-bars.is-wide .ts-n { grid-template-columns: calc(17 * var(--u)) minmax(0, 1fr) calc(26 * var(--u)); padding-block: calc(.9 * var(--u)); } .ts-bars.is-wide :is(b, strong) { font-size: calc(1.9 * var(--u)); line-height: 1.25; } .ts-bars.is-wide .ts-bar { height: calc(2.2 * var(--u)); }
+
+/* 낱말 풀이 */
+.ts-word { flex-direction: column; justify-content: center; gap: calc(1.6 * var(--u)); max-width: calc(78 * var(--u)); }
+.ts-word .ts-n { background: none; box-shadow: none; display: grid; grid-template-columns: calc(9 * var(--u)) 1fr; align-items: baseline; gap: calc(1.6 * var(--u)); }
+.ts-word .ts-term { display: block; } .ts-word .ts-term b { font-size: calc(7 * var(--u)); letter-spacing: -.045em; color: var(--warm); }
+.ts-word i { font-style: normal; color: var(--warm); font-size: calc(1.7 * var(--u)); font-weight: 600; } .ts-word p { font-size: calc(2.7 * var(--u)); line-height: 1.45; text-wrap: pretty; }
+
+/* 구성한 인터뷰 — 사람 얼굴은 만들지 않는다. 뒤에서 빛이 드는 그림자와, 말할 때만 움직이는 소리 줄 */
+.ts-talk { gap: calc(3 * var(--u)); justify-content: center; align-items: stretch; padding-bottom: calc(.8 * var(--u)); }
+.ts-talk .ts-seat { --c: var(--warm); flex: 0 1 calc(44 * var(--u)); display: flex; flex-direction: column; overflow: hidden; }
+.ts-shade { position: relative; flex: 1; min-height: 0; display: grid !important; place-items: end center; background: radial-gradient(circle at 50% 42%, #2c5f7c, #123046 58%, #0a1b2b); }
+.ts-talk .ts-bust { width: auto !important; height: 94% !important; overflow: hidden; fill: #050d15; stroke: #3d7c97; stroke-width: .5; }
+.ts-wave { position: absolute; right: calc(1.6 * var(--u)); top: calc(1.4 * var(--u)); display: flex; align-items: center; gap: calc(.35 * var(--u)); height: calc(3 * var(--u)); opacity: 0; } .ts-seat.now .ts-wave { opacity: 1; }
+.ts-wave u { width: calc(.4 * var(--u)); height: 30%; border-radius: 9em; background: var(--warm); } .is-on .ts-seat.now .ts-wave u { animation: ts-wave .85s ease-in-out var(--d) infinite; } @keyframes ts-wave { 50% { height: 100%; } }
+.ts-seat > div:last-child { padding: calc(1 * var(--u)) calc(1.8 * var(--u)) calc(1.1 * var(--u)); } .ts-seat b { font-size: calc(2 * var(--u)); } .ts-seat.now b { color: var(--warm); } .ts-seat span { font-size: calc(1.8 * var(--u)); } .ts-seat.now div > span { color: var(--tx); }
+
+/* 허락을 묻기 전의 글 — 단추 줄 아래 빈 띠에. 자막과 그림을 가리지 않는다 */
+.ts-ask { position: absolute; right: 0; top: calc(100% + 1.9 * var(--u)); margin: 0; color: var(--tx-2); font-size: calc(1.5 * var(--u)); line-height: 1.3; white-space: nowrap; } .ts-open .ts-ask { right: auto; left: 0; top: calc(100% + .35 * var(--u)); } .ts-ask[hidden] { display: none; }
+
+/* 저널에서 연 화면 */
+.ts-open { cursor: auto; z-index: 190; }
+.ts-open .tv-foot { min-height: calc(7.6 * var(--u)); }
+.ts-open .tv-bar { position: relative; left: auto; right: auto; bottom: auto; visibility: visible; opacity: 1; order: 2; }
+.ts-open .tv-bar [data-ts="proof"] { margin-left: auto; }
+.ts-open .tv-segs .now u { background: var(--hi); }
+.ts-side-panel { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: calc(2 * var(--u)); padding: calc(2.4 * var(--u)) calc(4 * var(--u)) 0; background: var(--bg); } .ts-side-panel[hidden] { display: none; }
+.ts-proof { flex: 1; min-height: 0; overflow-y: auto; max-width: calc(74 * var(--u)); padding-bottom: calc(3 * var(--u)); scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.ts-proof :is(h1, p, ol) { margin: 0; padding: 0; list-style: none; }
+.ts-proof h1 { font-size: calc(2.9 * var(--u)); line-height: 1.25; letter-spacing: -.02em; }
+.ts-proof .ts-note { margin: calc(.9 * var(--u)) 0 calc(1.6 * var(--u)); color: var(--tx-2); font-size: calc(1.5 * var(--u)); }
+.ts-says li { padding: calc(1.1 * var(--u)) 0; border-top: 1px solid var(--edge); display: grid; gap: calc(.45 * var(--u)); }
+.ts-says p { font-size: calc(1.8 * var(--u)); line-height: 1.45; } .ts-says .is-anchor p { color: var(--tx-2); }
+.ts-says q { quotes: '「' '」'; color: var(--tx-2); font-size: calc(1.45 * var(--u)); line-height: 1.5; overflow-wrap: anywhere; } .ts-says small { color: var(--hi); font-size: calc(1.35 * var(--u)); }
+.ts-shelf { margin-top: calc(1.4 * var(--u)) !important; }
+.ts-shelf button { width: 100%; display: grid; grid-template-columns: calc(9 * var(--u)) 1fr; column-gap: calc(1.6 * var(--u)); row-gap: calc(.2 * var(--u)); padding: calc(1.2 * var(--u)) calc(1 * var(--u)); border: 0; border-top: 1px solid var(--edge); background: none; color: var(--tx); font: inherit; text-align: left; cursor: pointer; }
+.ts-shelf button:hover, .ts-shelf [aria-current] { background: var(--bg-2); }
+.ts-shelf time { color: var(--warm); font-size: calc(1.5 * var(--u)); grid-row: span 2; } .ts-shelf b { font-size: calc(1.9 * var(--u)); } .ts-shelf span { color: var(--tx-2); font-size: calc(1.5 * var(--u)); }
+
+/* 저널 글의 단추 */
+.jr-ts { position: relative; z-index: 1; justify-self: start; margin-top: 6px; padding: 4px 0; border: 0; background: none; color: var(--blue); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.jr-ts:hover { text-decoration: underline; }
+
+/* 세워 둔 화면 · 휴대폰 */
+@media (max-aspect-ratio: 1/1) {
+  .ts-screen, .ts:not(.has-face) .ts-screen { left: calc(4 * var(--u)); width: auto; right: calc(4 * var(--u)); min-height: calc(20 * var(--u)); top: calc(3 * var(--u)); } .ts-face { left: 50%; height: calc(40 * var(--u)); } .ts-big, .ts:not(.has-face) .ts-big { font-size: calc(4.2 * var(--u)); } .ts-big.long, .ts:not(.has-face) .ts-big.long { font-size: calc(3.4 * var(--u)); } .ts-desk, .ts:not(.has-face) .ts-desk { left: calc(-40 * var(--u)); width: calc(160 * var(--u)); }
+  /* 세운 화면에서는 영상 속 글씨가 작다 — 개념은 그 자리에서 크게 그리고(소리는 영상의 것), 진행자가 나올 때만 영상에서 그 사람 자리를 크게 오려 보인다 */
+  .is-film :is(.ts-view, .ts-low) { visibility: visible; } .is-film:not(.is-studio) .ts-reel { visibility: hidden; } .is-film.is-studio .ts-studio { visibility: hidden; }
+  .ts-reel { left: 0; top: calc(2 * var(--u)); width: 100%; height: 66vw; aspect-ratio: auto; transform: none; } .ts-reel video { width: 222vw; height: auto; margin: -13.3vw 0 0 -104.8vw; }
+  .ts-low { min-height: calc(18 * var(--u)); } .is-studio .ts-name { flex-direction: column; } .ts-band em { font-size: calc(1.6 * var(--u)); } .ts-band h1, .ts-band h1.long { font-size: calc(2.3 * var(--u)); } .is-studio .ts-who { align-self: start; } .ts-who b { font-size: calc(1.7 * var(--u)); } .ts-cap { min-height: calc(8 * var(--u)); font-size: calc(2.2 * var(--u)); } .ts-cap span { max-width: 100%; } .ts-scene h2 { flex-wrap: wrap; }
+  .ts-flow { flex-direction: column; justify-content: center; } .ts-flow .ts-n { flex: 0 1 auto; width: 100%; min-height: 0; flex-direction: row; justify-content: flex-start; text-align: left; padding: calc(1.5 * var(--u)) calc(2 * var(--u)); }
+  .ts-arrow { flex: 0 0 calc(3 * var(--u)); width: calc(.3 * var(--u)); height: auto; } .ts-arrow::after { right: 50%; top: auto; bottom: 0; transform: translateX(50%) rotate(135deg); } .ts-arrow u { left: 50%; margin: 0 0 0 calc(-.55 * var(--u)); } .ts-arrow.now u { animation-name: ts-down; }
+  @keyframes ts-down { from { top: 0; opacity: 0; } 20%, 80% { opacity: 1; } to { top: calc(100% - 1.1 * var(--u)); opacity: 0; } }
+  .ts-talk { flex-direction: column; gap: calc(1.4 * var(--u)); } .ts-talk .ts-seat { flex: 1 1 0; max-height: calc(44 * var(--u)); min-height: 0; }
+  .ts-two { flex-direction: column; justify-content: center; } .ts-two .ts-side { flex: 0 1 auto; }
+  .ts-sift { grid-template: auto minmax(calc(4 * var(--u)), 1fr) auto auto / 1fr; } .ts-out { grid-area: auto; grid-template-columns: 1fr 1fr; gap: calc(1.2 * var(--u)); margin-top: calc(1 * var(--u)); } .ts-out .ts-n { min-height: 0; flex-direction: column; align-items: flex-start; }
+  .ts-loop, .ts-loop.is-many { --rx: calc(11.5 * var(--u) / var(--z, 1)); --ry: calc(20 * var(--u) / var(--z, 1)); } .ts-loop .ts-n, .ts-loop.is-many .ts-n { width: calc(19 * var(--u)); } .ts-ring { height: calc(2 * var(--ry)); }
+  .ts-stack .ts-n > div, .ts-stack.is-wide .ts-n > div { grid-template-columns: 1fr; gap: calc(.3 * var(--u)); } .ts-bars .ts-n, .ts-bars.is-wide .ts-n { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); } .ts-bars strong { text-align: right; } .ts-bars .ts-bar { grid-column: 1 / -1; grid-row: 2; }
+  .ts-word .ts-n { grid-template-columns: 1fr; gap: calc(.3 * var(--u)); } .ts-word .ts-term b { font-size: calc(5 * var(--u)); } .ts-word p { font-size: calc(2.3 * var(--u)); }
+  .ts-ask, .ts-open .ts-ask { position: static; flex: 1 0 100%; white-space: normal; font-size: max(13px, calc(1.5 * var(--u))); }
+  .ts-open .tv-bar { display: flex; flex-wrap: wrap; } .ts-open .tv-bar .tv-b { flex: 1 1 auto; margin-left: 0 !important; } .ts-shelf button { grid-template-columns: 1fr; } .ts-shelf time { grid-row: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .ts *, .ts .in, .ts .out { animation: none !important; transition: none !important; } .ts-rain u { top: 50%; } .ts-arrow.now u { left: 50%; display: none; } }
+
+/* TV 모드의 자세히 — 왼쪽 근거, 오른쪽 지난 해설 */
+.ts-cols { align-items: stretch; } .ts-cols .ts-proof { max-width: none; overflow: visible; } .ts-past { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; } .ts-past h2 { font-size: calc(1.8 * var(--u)); }
+.tv-slide.is-tech { display: block; padding: 0; } .tv-slide.is-tech h1 { -webkit-line-clamp: 3; }
