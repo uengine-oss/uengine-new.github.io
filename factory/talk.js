@@ -15,6 +15,8 @@ window.CB_TALK = function (h) {
   /* ── 읽기 ── */
   const json = (v) => { try { return v && typeof v === 'object' ? v : JSON.parse(v || 'null') || {} } catch (e) { return {} } }
   const people = (v) => (Array.isArray(v) ? v : []).map((x) => ({ u: str(x && x[0]), name: str(x && x[1]) || '?', cid: str(x && x[2]) })).filter((x) => x.u)
+  // (v1.65) 의견에 붙은 것 — 주소는 http(s) 만
+  const files = (v) => (Array.isArray(v) ? v : []).map((x) => ({ name: str(x && x.name), url: str(x && x.url), kind: str(x && x.kind), mime: str(x && x.mime), seconds: x && x.seconds != null ? +x.seconds : null, voice: str(x && x.voice) })).filter((x) => /^https:\/\//.test(x.url))
   function parse(rows) {
     if (rows == null) return none()
     const out = none()
@@ -72,7 +74,7 @@ window.CB_TALK = function (h) {
     const todo = mine().filter((x) => !x.no && (!x.sent || Date.now() - x.sent > AGAIN))
     if (sending || !todo.length || why()) return
     sending = true
-    h.SRC.talk.put(todo.map((x) => ({ v: 1, id: x.cid, at: new Date(x.at).toISOString(), post: x.post, do: x.do, ...(x.do === 'say' ? { text: x.text, lane: x.lane } : {}) })), !!byHand).then((r) => {
+    h.SRC.talk.put(todo.map((x) => ({ v: 1, id: x.cid, at: new Date(x.at).toISOString(), post: x.post, do: x.do, ...(x.do === 'say' ? { text: x.text, lane: x.lane, ...(x.a ? { a: x.a } : {}) } : {}) })), !!byHand).then((r) => {
       for (const x of todo) { delete x.bad; if (r === 'wait') x.wait = true; else { delete x.wait; x.sent = Date.now(); x.first = x.first || x.sent } }
     }, (e) => { for (const x of todo) if (!(e && e.code === 'quiet')) x.bad = (e && e.message) || String(e); else if (x.do === 'say') x.bad = '구글 로그인을 다시 확인해야 해요.' }).then(() => { sending = false; keep(); refresh(); if (mine().some((x) => !todo.includes(x) && !x.sent && !x.wait && !x.bad)) flush(byHand) })
   }
@@ -114,7 +116,7 @@ window.CB_TALK = function (h) {
       el('div', { class: 'tk-top' }, [el('b', { text: o.by + (me_ ? '(나)' : '') }), el('span', { class: 'tk-when', title: fmtFull(o.at), 'data-t': isFinite(o.at) ? o.at : null }, rel(o.at)),
         el('span', { class: 'pill tk-lane', 'data-lane': o.lane || 'wait', title: o.ai && o.lane && o.ai !== o.lane ? 'AI 는 ' + LANE[o.ai] + '로 봤어요' : null, text: o.lane ? LANE[o.lane] : 'AI가 정하는 중' })]),
       card && o.title && o.post.slice(0, 2) !== 'c:' ? el('p', { class: 'tk-on', text: '저널 글 「' + o.title + '」에 남긴 의견' }) : null,
-      el('p', { class: 'tk-text', text: o.text }),
+      o.text ? el('p', { class: 'tk-text', text: o.text }) : null, h.saidBox && h.saidBox(o.a, 'op:' + o.id, o.heard),
       o.reply ? el('div', { class: 'tk-ai' }, [el('span', { class: 'tk-ai-h', text: 'AI 답 · 결정이 아닌 참고용' }), el('p', { text: o.reply }),
         o.state === 'ask' ? el('p', { class: 'tk-ai-end', text: (o.need === 'po' ? 'PO가' : '아키텍트가') + ' 승인해 주시면 하겠습니다.' }) : null]) : o.note ? el('p', { class: 'tk-note', text: o.note }) : null,
       stateLine(o),
@@ -122,7 +124,7 @@ window.CB_TALK = function (h) {
     ])
   }
   const pendNode = (x) => el('li', { class: 'tk-op is-out', 'data-out': x.cid }, [
-    el('div', { class: 'tk-top' }, [el('b', { text: h.whoName(me()) + '(나)' }), el('span', { class: 'tk-when', text: '방금' })]), el('p', { class: 'tk-text', text: x.text }),
+    el('div', { class: 'tk-top' }, [el('b', { text: h.whoName(me()) + '(나)' }), el('span', { class: 'tk-when', text: '방금' })]), x.text ? el('p', { class: 'tk-text', text: x.text }) : null, x.a && h.saidBox ? h.saidBox(x.a, 'out:' + x.cid) : null,
     el('p', { class: 'tk-state' + (x.bad ? ' bad' : ''), role: 'status' }, [x.no ? (x.first && !S.talk.refused.has(x.cid) ? '' : '의견을 받지 않았어요 — ') + x.bad : x.bad ? '의견을 보내지 못했어요. ' + x.bad + ' 확인한 뒤 「다시 보내기」를 눌러 주세요.' : x.wait && S.talk.refused.has(FULL) ? S.talk.refused.get(FULL) : x.wait ? '첫 의견은 보내기까지 1분쯤 걸려요. 기다리면 자동으로 보내요. 창을 닫아도 다음에 열면 이어서 보내요.' : '보내는 중… 1분쯤 뒤 모두에게 보여요.', ' ',
       x.bad ? el('button', { type: 'button', class: 'tk-link', onclick: () => { if (x.no) { out = out.filter((y) => y !== x); keep(); refresh() } else { delete x.bad; delete x.sent; flush(true) } } }, x.no ? '지우기' : '다시 보내기') : null])])
 
@@ -142,10 +144,23 @@ window.CB_TALK = function (h) {
     const no = why()
     const ta = el('textarea', { 'aria-label': '의견', maxlength: String(MAX), rows: '2', placeholder: place, disabled: !!no })
     ta.value = d.text
-    const go = el('button', { type: 'button', class: 'btn sm primary', 'data-talk-say': post, disabled: !!no || !d.text.trim(), onclick: () => { const t = ta.value.trim(); if (!t) return; ta.value = d.text = ''; go.disabled = true; push({ post, do: 'say', text: t, lane: d.lane }) } }, '의견 남기기')
-    ta.addEventListener('input', () => { d.text = ta.value; go.disabled = !ta.value.trim() })
+    const go = el('button', { type: 'button', class: 'btn sm primary', 'data-talk-say': post, onclick: () => post_() }, '의견 남기기')
+    const at = 'op:' + post
+    const sync = () => { go.disabled = !!no || !(ta.value.trim() || h.ATT && h.ATT.count(at)) || !!h.ATT && h.ATT.busy(at) }
+    // (v1.65) 붙인 것이 있으면 먼저 내 드라이브에 올리고, 다 올라가면 글과 함께 남긴다
+    function post_() {
+      const t = ta.value.trim(), has = h.ATT && h.ATT.count(at)
+      if (!t && !has) return
+      const out_ = (a) => { ta.value = d.text = ''; if (h.ATT) h.ATT.done(at); push({ post, do: 'say', text: t, lane: d.lane, ...(a && a.length ? { a } : {}) }); sync() }
+      if (!has) return out_()
+      h.ATT.send(at).then((a) => h.ATT.keep(at).then(() => out_(a)), () => sync())
+      sync()
+    }
+    ta.addEventListener('input', () => { d.text = ta.value; sync() })
+    const tray = h.ATT && !no ? h.ATT.bar(at, ta, { change: sync }) : null
+    sync()
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing) { e.preventDefault(); go.click() } })
-    return el('div', { class: 'tk-write' }, [ta, el('div', { class: 'tk-foot' }, [laneSeg(post, () => d.lane, (v) => { d.lane = v }, ['', 'spec', 'arch']), go]), el('p', { class: 'tk-note', text: no || '의견만으로는 작업이 바뀌지 않아요. ' + (needOf('arch') === 'po' ? '스펙과 아키텍처 의견을 받아들일지는 모두 PO가 정해요.' : '의견을 받아들일지는 스펙은 PO가, 아키텍처는 아키텍트가 정해요.') })])
+    return el('div', { class: 'tk-write' }, [ta, tray, el('div', { class: 'tk-foot' }, [laneSeg(post, () => d.lane, (v) => { d.lane = v }, ['', 'spec', 'arch']), go]), el('p', { class: 'tk-note', text: no || '의견만으로는 작업이 바뀌지 않아요. ' + (needOf('arch') === 'po' ? '스펙과 아키텍처 의견을 받아들일지는 모두 PO가 정해요.' : '의견을 받아들일지는 스펙은 PO가, 아키텍처는 아키텍트가 정해요.') })])
   }
 
   /* ── 권한자가 보내기 ── */
@@ -164,11 +179,11 @@ window.CB_TALK = function (h) {
       can.map((o) => el('label', { class: 'tk-pick' }, [el('input', { type: 'checkbox', value: o.id, checked: pick.has(o.id), onchange: (e) => { if (e.target.checked) pick.add(o.id); else pick.delete(o.id) } }), el('span', null, [el('b', { text: o.by }), ' ', o.text])])),
       rest.map((o) => el('p', { class: 'tk-pick is-off', text: o.by + ' 님의 의견 — ' + (o.lane ? LANE[o.lane] + ' 의견이라 ' + NEED[needOf(o.lane)] + '만 보낼 수 있어요.' : 'AI가 스펙인지 아키텍처인지 정하고 있어 아직 고를 수 없어요.') }))))
     const st = c.stage, after = h.ended(c) ? '끝난 작업을 다시 열지 않고, 이 작업을 고치는 새 작업을 만들어요.' : st === '검수 대기' ? '보내면 검수 대기에서 「구현 중」으로 돌아가 작업자가 고치기 시작해요.' : '보내면 작업자가 이어서 고쳐요.'
-    h.confirmBox({ title: '공식 피드백으로 보내기', ok: '보내기', extra: box, valid: () => pick.size > 0, input: '작업자가 고칠 내용(필수)', required: true, need: '의견을 하나 이상 고르고, 작업자가 고칠 내용을 적어야 보낼 수 있어요.', draft: d, max: 3000,
+    h.confirmBox({ at: 'opinion-send:' + c.key, title: '공식 피드백으로 보내기', ok: '보내기', extra: box, valid: () => pick.size > 0, input: '작업자가 고칠 내용(필수)', required: true, need: '의견을 하나 이상 고르고, 작업자가 고칠 내용을 적어야 보낼 수 있어요.', draft: d, max: 3000,
       body: [el('b', { text: c.title || c.key }), ' — ' + after + ' 고른 의견의 원문과 남긴 사람도 함께 전해요.'] }).then((r) => {
-      if (!r || !r.text || !pick.size) return
+      if (!r || !(r.text || r.at) || !pick.size) return
       officialDraft.delete(c.key)
-      h.send(c, 'opinion-send', 'opinions=' + [...pick].join(',') + '\n' + r.text)
+      h.send(c, 'opinion-send', 'opinions=' + [...pick].join(',') + '\n' + r.text, '', r.at)
       refresh()
     })
   }
@@ -270,9 +285,9 @@ window.CB_TALK = function (h) {
   const plain = (text) => String(text || '').replace(/^lane=(spec|arch)\n/, '')
 
   /* ── 의견에서 온 승인 요청 ── */
-  const askData = (d) => (Array.isArray(d.opinions) ? d.opinions.map((o) => ({ id: str(o.id), by: str(o.by), at: parseTime(o.at), text: String(o.text || ''), reply: String(o.reply || '') })).filter((o) => o.id) : null)
+  const askData = (d) => (Array.isArray(d.opinions) ? d.opinions.map((o) => ({ id: str(o.id), by: str(o.by), at: parseTime(o.at), text: String(o.text || ''), a: files(o.a), heard: o.heard || {}, reply: String(o.reply || '') })).filter((o) => o.id) : null)
   const askBox = (list) => el('div', { class: 'tk-askbox' }, [el('ol', { class: 'tk-ops' }, list.map((o) => el('li', { class: 'tk-op', 'data-op': o.id }, [
-    el('div', { class: 'tk-top' }, [el('b', { text: o.by }), el('span', { class: 'tk-when', title: fmtFull(o.at) }, rel(o.at)), el('span', { class: 'mono tk-id', text: o.id })]), el('p', { class: 'tk-text', text: o.text }),
+    el('div', { class: 'tk-top' }, [el('b', { text: o.by }), el('span', { class: 'tk-when', title: fmtFull(o.at) }, rel(o.at)), el('span', { class: 'mono tk-id', text: o.id })]), o.text ? el('p', { class: 'tk-text', text: o.text }) : null, h.saidBox && h.saidBox(o.a, 'ask:' + o.id, o.heard),
     o.reply ? el('div', { class: 'tk-ai' }, [el('span', { class: 'tk-ai-h', text: 'AI 답 · 결정이 아닌 참고용' }), el('p', { text: o.reply })]) : null]))),
   el('p', { class: 'tk-note', text: '승인하면 위 의견이 공식 피드백으로 작업자에게 전해져 작업자가 고쳐요. 덧붙인 말도 함께 전해요. 거절하면 작업은 그대로이고, 까닭이 의견을 남긴 사람에게 보여요. 답할 때까지 기다리며 자동으로 진행되지 않아요.' })])
 

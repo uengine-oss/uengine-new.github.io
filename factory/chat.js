@@ -16,11 +16,11 @@ window.CB_CHAT = function (h) {
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { /* 이 창에서만 */ } }
   const me = () => { const m = SRC.me && SRC.me(); return m && m.email ? String(m.email).trim().toLowerCase() : '' }
 
-  let on = false, open = false, items = [], beat = NaN, full = 0, readBad = '', readAt = 0, out = load(OUT, []).filter((x) => x && x.id && x.q), busy = false, sending = false, timer = 0, sig = '', layered = false
+  let on = false, open = false, items = [], beat = NaN, full = 0, readBad = '', readAt = 0, out = load(OUT, []).filter((x) => x && x.id && (x.q || x.a)), busy = false, sending = false, timer = 0, sig = '', layered = false
   const mine = () => out.filter((x) => x.u === me())
   // 다른 탭에서 보내던 질문을 지우지 않는다 — 이 탭이 거둔 것만 빼고 합쳐 둔다
   const gone = new Set()
-  function saveOut() { const has = new Set(out.map((x) => x.id)); out = out.concat(load(OUT, []).filter((x) => x && x.id && x.q && !has.has(x.id) && !gone.has(x.id))); save(OUT, out) }
+  function saveOut() { const has = new Set(out.map((x) => x.id)); out = out.concat(load(OUT, []).filter((x) => x && x.id && (x.q || x.a) && !has.has(x.id) && !gone.has(x.id))); save(OUT, out) }
   const waiting = () => mine().some((x) => !x.no) || items.some((x) => x.s === 'got' || x.s === 'find')
   const handed = () => items.some((x) => x.s === 'hand')
   const answered = (x) => x.s === 'done' || x.s === 'hand' || x.s === 'work' || x.s === 'no'
@@ -35,14 +35,15 @@ window.CB_CHAT = function (h) {
   const state = el('p', { class: 'pc-state', role: 'status' })
   const ta = el('textarea', { id: 'chatText', rows: '1', maxlength: String(MAX), 'aria-label': '물어볼 것', placeholder: '진행 상황을 물어보세요' })
   const go = el('button', { type: 'submit', class: 'pc-go', id: 'chatSend', 'aria-label': '보내기', title: '보내기', disabled: true }, svgIcon(GO))
-  const form = el('form', { class: 'pc-form', onsubmit: (e) => { e.preventDefault(); ask(ta.value) } }, [ta, go])
+  const AT = 'chat', got = () => !!h.ATT && h.ATT.count(AT) > 0
+  const form = el('form', { class: 'pc-form', onsubmit: (e) => { e.preventDefault(); ask(ta.value, true) } }, [el('div', { class: 'pc-say' }, [ta, h.ATT ? h.ATT.bar(AT, ta, { change: () => grow(), off: () => !!why() }) : null]), go])
   const panel = el('section', { class: 'pc', id: 'chatPanel', role: 'dialog', 'aria-labelledby': 'chatTitle', hidden: true }, [
     el('header', { class: 'pc-head' }, [el('div', null, [el('h2', { id: 'chatTitle', text: '진행 상황 묻기' }), state]), el('button', { type: 'button', class: 'pc-x', id: 'chatClose', 'aria-label': '채팅창 접기', title: '접기', onclick: () => show(false) }, svgIcon(DOWN))]),
     list, form, el('p', { class: 'pc-note', text: '이 창에는 내 대화만 보여요. 구글 시트에서는 회사 사람 누구나 읽을 수 있어요. 30일 뒤 지워요.' })])
   add(document.body, [fab, panel])
-  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; go.disabled = !ta.value.trim() || !!why() }
+  function grow() { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; go.disabled = !(ta.value.trim() || got()) || !!why() || !!h.ATT && h.ATT.busy(AT) }
   ta.addEventListener('input', grow)
-  ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); ask(ta.value) } })
+  ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!go.disabled) ask(ta.value, true) } })
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); show(false) } })
 
   function show(v, fromBack) {
@@ -63,13 +64,20 @@ window.CB_CHAT = function (h) {
   }
 
   /* ── 묻기 ── */
-  function ask(text) {
+  // typed = 글 칸에서 보냄 — 붙인 것이 있으면 내 드라이브에 올린 뒤 함께 보낸다(올리지 못하면 글도 붙인 것도 그대로 남는다)
+  function ask(text, typed) {
     const q = str(text).slice(0, MAX)
-    if (!q || why()) return
+    if (why()) return
+    if (typed && got()) { h.ATT.send(AT).then((a) => h.ATT.keep(AT).then(() => put(q, a)), () => {}).then(grow); grow(); return }
+    if (q) put(q, null, typed)
+  }
+  function put(q, files, typed) {
     const a = new Uint8Array(9)
     crypto.getRandomValues(a)
-    out.push({ id: 'c' + [...a].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 14), u: me(), q, at: Date.now() })
-    ta.value = ''; grow(); saveOut(); paint(); list.scrollTop = list.scrollHeight
+    if (h.ATT && (files || typed)) h.ATT.done(AT)
+    out.push({ ...(files ? { a: files } : {}), id: 'c' + [...a].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 14), u: me(), q, at: Date.now() })
+    if (files || typed) ta.value = ''
+    grow(); saveOut(); paint(); list.scrollTop = list.scrollHeight
     flush(true)
   }
   // 내 칸에 적는다 — 처음이면 자리가 열릴 때까지 기다렸다가 다음 읽기에서 이어 적는다
@@ -77,7 +85,7 @@ window.CB_CHAT = function (h) {
     const todo = mine().filter((x) => !x.no && (!x.sent || Date.now() - x.sent > AGAIN))
     if (sending || !todo.length) return
     sending = true
-    SRC.chat.put(todo.map((x) => ({ v: 1, id: x.id, at: new Date(x.at).toISOString(), q: x.q })), !!byHand).then((r) => {
+    SRC.chat.put(todo.map((x) => ({ v: 1, id: x.id, at: new Date(x.at).toISOString(), q: x.q, ...(x.a ? { a: x.a } : {}) })), !!byHand).then((r) => {
       for (const x of todo) { delete x.bad; if (r === 'wait') { x.wait = Date.now(); delete x.sent } else { delete x.wait; x.sent = Date.now(); x.first = x.first || x.sent } }
     }, (e) => { for (const x of todo) if (!x.sent) x.bad = e && e.code === 'quiet' ? '구글 로그인 시간이 끝나 질문을 보내지 못했어요. 「다시 보내기」를 눌러 다시 로그인해 주세요.' : (e && e.message) || String(e) }).then(() => {
       sending = false; saveOut(); paint(); plan()
@@ -88,7 +96,7 @@ window.CB_CHAT = function (h) {
   /* ── 읽기 ── */
   function parse(row) {
     const d = json(row, null)
-    return d && d.v === 1 && d.id ? { id: str(d.id), at: parseTime(d.at), q: String(d.q || ''), s: str(d.s), t: String(d.t || ''), c: (Array.isArray(d.c) ? d.c : []).map((x) => ({ key: str(x && x[0]), title: str(x && x[1]), stage: str(x && x[2]) })).filter((x) => x.key), n: str(d.n), d: parseTime(d.d), b: parseTime(d.b), r: String(d.r || ''), w: parseTime(d.w) } : null
+    return d && d.v === 1 && d.id ? { id: str(d.id), at: parseTime(d.at), q: String(d.q || ''), s: str(d.s), t: String(d.t || ''), c: (Array.isArray(d.c) ? d.c : []).map((x) => ({ key: str(x && x[0]), title: str(x && x[1]), stage: str(x && x[2]) })).filter((x) => x.key), n: str(d.n), d: parseTime(d.d), b: parseTime(d.b), r: String(d.r || ''), w: parseTime(d.w), a: (Array.isArray(d.a) ? d.a : []).map((x) => ({ name: str(x && x.name), url: str(x && x.url), kind: str(x && x.kind), mime: str(x && x.mime), seconds: x && x.seconds != null ? +x.seconds : null, voice: str(x && x.voice) })).filter((x) => /^https:\/\//.test(x.url)), heard: d.h || {} } : null
   }
   function poll() {
     if (busy || !on || !me()) return
@@ -124,7 +132,7 @@ window.CB_CHAT = function (h) {
   }
   const wait = (t, cls) => el('p', { class: 'pc-wait' + (cls ? ' ' + cls : '') }, [cls ? null : el('span', { class: 'pc-spin', 'aria-hidden': 'true' }), t])
   const bot = (kids, s) => el('div', { class: 'pc-a', 'data-s': s }, kids)
-  const q = (x) => el('div', { class: 'pc-q' }, [el('p', { text: x.q }), el('span', { class: 'pc-when', text: clock(x.at) })])
+  const q = (x) => el('div', { class: 'pc-q' }, [x.q ? el('p', { text: x.q }) : null, h.saidBox ? h.saidBox(x.a, 'chat:' + x.id, x.s ? x.heard : null) : null, el('span', { class: 'pc-when', text: clock(x.at) })])
   function itemNode(x) {
     const late = Date.now() - x.at > 120000
     const body = x.s === 'got' ? [wait(off() ? offSay() : '질문을 받았어요. 먼저 보내신 질문에 답한 뒤 찾아볼게요.', off() ? 'warn' : '')] : x.s === 'find' ? [wait(off() ? offSay() : late ? '보드에서 답을 찾고 있어요. 2분이 넘어 평소보다 오래 걸려요.' : '질문을 받았어요. 보드에서 답을 찾고 있어요. 보통 10~25초 걸려요.', off() ? 'warn' : '')]

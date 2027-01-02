@@ -139,7 +139,7 @@ window.CB_APPEND = function (h) {
       ]),
       p.text ? el('p', { class: 'ap-text', text: p.text }) : null,
       pics.length ? h.picRow(pics, 'ap:' + c.key + ':' + (x.row || x.atText), 'is-sm') : null,
-      rest.length ? el('ul', { class: 'rq-att' }, rest.map((a) => el('li', null, h.attItem(a)))) : null,
+      rest.length ? el('ul', { class: 'rq-att' }, rest.map((a) => el('li', null, h.attItem(a, x.heard)))) : null,
       again(x),
     ])
   }
