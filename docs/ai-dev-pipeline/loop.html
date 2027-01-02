@@ -163,11 +163,12 @@
 <div class="hl"><pre><span></span><code>학습용 회사 켜 줘
 </code></pre></div>
 
-<p>제품 셋을 만들고 켠 뒤 주소를 알려 줍니다. 처음에는 필요한 것을 내려받느라 몇 분 걸립니다.</p>
-<div class="hl"><pre><span></span><code>  http://127.0.0.1:4320/  물당번 기업용
+<p>제품 셋을 만들고 켠 뒤, 준비되는 것부터 주소를 알려 줍니다. 「물당번 기업용」은 처음에 필요한 것을 내려받느라 몇 분 걸리기도 합니다. 그동안 나머지 둘을 먼저 둘러봐도 됩니다.</p>
+<div class="hl"><pre><span></span><code>  http://127.0.0.1:4350   반응 모으기(동의한 방문자만)
   http://127.0.0.1:4330/  물당번 함께
   http://127.0.0.1:4340/  두잎상회 홈페이지
-  http://127.0.0.1:4350   반응 모으기(동의한 방문자만)
+  기다리는 중: 물당번 기업용 — 준비되면 주소를 알려요
+  http://127.0.0.1:4320/  물당번 기업용
 이 컴퓨터에서만 열려요. 멈추기: bash install/setup.sh company stop
 </code></pre></div>
 
@@ -326,7 +327,13 @@
 
 <p><code>company/server/dist/&lt;버전&gt;/</code>에 <code>tar.gz</code> · <code>zip</code>과 바뀐 점을 적은 <code>release.json</code>이 생깁니다. 아무 데도 올리지 않습니다. 묶음 안의 <code>INSTALL.md</code>에는 리눅스 서버에 설치하고, 백업하고, 새 버전으로 올리고, 되돌리는 방법이 있습니다. 첫 관리자의 비밀번호는 설치하는 사람이 직접 정하며 기본 비밀번호는 없습니다.</p>
 <h2 id="멈추기와-끄기">멈추기와 끄기<a class="anchor" href="#멈추기와-끄기" title="Permanent link">#</a></h2>
-<p>「학습용 회사 멈춰 줘」라고 하면 제품 실행과 반응을 모으는 일을 멈춥니다. 「학습용 회사 꺼 줘」라고 하면 대시보드에서도 뺍니다. 만든 폴더는 지우지 않으므로 다시 켜면 이어서 할 수 있습니다. 막혔을 때 할 일과 더 자세한 설명은 설치 폴더의 <code>docs/tutorial/15-company-loop.md</code>에 있습니다.</p>
+<p>「학습용 회사 멈춰 줘」라고 하면 제품 실행과 반응을 모으는 일을 멈춥니다. 「학습용 회사 꺼 줘」라고 하면 대시보드에서도 뺍니다. 만든 폴더는 지우지 않으므로 다시 켜면 이어서 할 수 있습니다.</p>
+<p>모은 방문 기록도 지우지 않습니다. 켜 둔 동안에는 30일이 지난 기록을 저절로 지우지만, 멈추거나 꺼 둔 동안에는 30일이 지나도 그대로 남습니다. 끌 때 무엇이 남았는지와 지우는 명령을 알려 줍니다.</p>
+<div class="hl"><pre><span></span><code>모은 방문 기록도 이 컴퓨터에 남아 있어요. 꺼 둔 동안에는 보관 기간이 지나도 지워지지 않아요. 지우는 명령:
+  node change-board/growth/growth.mjs wipe --app service --source practice   # 연습용 기록 14일치
+</code></pre></div>
+
+<p>막혔을 때 할 일과 더 자세한 설명은 설치 폴더의 <code>docs/tutorial/15-company-loop.md</code>에 있습니다.</p>
 <h2 id="확인-문제">확인 문제<a class="anchor" href="#확인-문제" title="Permanent link">#</a></h2>
 <details class="answer">
 <summary>1. 두 번 방문해 두 번 모두 가입했습니다. 왜 「아직 모름」이 나올까요?</summary>
