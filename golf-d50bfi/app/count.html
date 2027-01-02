@@ -1,0 +1,41 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>골프가 좋아</title>
+<!-- Tall, so that the script never sees it "scrolled to the end" and reports that. -->
+<style>body{height:99999px;margin:0}</style>
+<script>
+// Google Analytics for visitors from an ad (see ad.js). It runs here, in a page with no name, room or score in it, so that
+// its own watching of addresses, links, forms and history finds nothing. Opened by itself this page does nothing.
+(()=>{
+ const id=location.hash.slice(1),key='golf.ad.queue'
+ let state=0
+ const gone=new Set(),list=()=>JSON.parse(sessionStorage.getItem(key)||'[]')
+ const keep=l=>l.length?sessionStorage.setItem(key,JSON.stringify(l)):sessionStorage.removeItem(key)
+ const gtag=window.gtag=function(){dataLayer.push(arguments)}
+ window.dataLayer=[]
+ function load(){
+  const ad=JSON.parse(sessionStorage.getItem('golf.ad'))
+  state=1
+  gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'})
+  gtag('js',new Date())
+  gtag('config',id,{send_page_view:false,page_location:ad.page,page_title:'골프가 좋아',page_referrer:'',allow_google_signals:false,allow_ad_personalization_signals:false})
+  const s=document.createElement('script')
+  s.src='https://www.googletagmanager.com/gtag/js?id='+id
+  // Blocked or offline: what waits is dropped with the tab, and the game never knows.
+  s.onload=()=>{state=2;drain()};s.onerror=()=>{state=3}
+  document.head.append(s)
+ }
+ window.drain=()=>{
+  try{
+   if(!/^G-\w+$/.test(id)||!list().length)return
+   if(!state)return load()
+   if(state!==2)return
+   // A page left before its counts have gone hands them to the next one.
+   for(const [n,name,card] of list())if(!gone.has(n)){
+    gone.add(n)
+    gtag('event',name,{...(card?{card}:{}),event_callback:()=>{try{keep(list().filter(x=>x[0]!==n))}catch{}}})
+   }
+  }catch{}
+ }
+ // After load, so that a slow answer from Google never keeps the game's page "loading".
+ window.addEventListener('load',()=>setTimeout(drain))
+})()
+</script></html>
