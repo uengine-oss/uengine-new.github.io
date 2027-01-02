@@ -93,6 +93,7 @@
     try { if (auth && window.google && google.accounts) google.accounts.oauth2.revoke(auth.access_token, function () {}) } catch (e) {}
     dropToken()
     sdel(HINT_KEY) // 로그아웃하면 조용히 이어 가지 않는다
+    try { localStorage.removeItem('change-board-say-drafts') } catch (e) {} // (v1.65) 의견 · 채팅 칸에 쓰던 글 — 다음 사람에게 보이지 않게(attach.js TEXTS)
     // (2026-12-19 dashboard-resumable-upload) 이 기기에 둔 올리기 기록 · 파일도 멈추고 지운다 — 세션 주소는 토큰 없이 그 사람 드라이브에
     // 쓰는 열쇠라 공용 기기에 남기지 않는다(계정을 바꾸는 길도 모두 여기를 지난다)
     var gone = false, go = function () { if (!gone) { gone = true; location.reload() } }
@@ -371,7 +372,7 @@
   var metaP = null, metaAt = 0
   function meta() {
     // (v1.8) 「승인 요청」 · 「질문」 · (v1.13) 「통계」 · 「검수자 평가」 · (v1.14) 「조사」 · (v1.20) 「요청」 · (v1.21) 「처리 현황」 탭이 아직 없으면(수집기를 막 올린 때) 10분마다 한 번 다시 본다
-    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas || !m.hasValues || !m.hasRules || !m.hasEffort || !m.hasUsage || !m.hasPreviews || !m.hasTalk || !m.hasChat) && Date.now() - metaAt > 600000) metaP = null }, function () {})
+    if (metaP && metaAt && Date.now() - metaAt > 600000) metaP.then(function (m) { if ((!m.hasAsks || !m.hasQa || !m.hasStats || !m.hasReviewers || !m.hasScout || !m.hasRequests || !m.hasThroughput || !m.hasAtlas || !m.hasValues || !m.hasRules || !m.hasEffort || !m.hasUsage || !m.hasPreviews || !m.hasTalk || !m.hasChat || !m.hasVoice) && Date.now() - metaAt > 600000) metaP = null }, function () {})
     if (!metaP) {
       metaAt = Date.now()
       metaP = api('?fields=' + encodeURIComponent('properties.title,sheets(properties.title,protectedRanges(requestingUserCanEdit,unprotectedRanges))')).then(function (j) {
@@ -386,7 +387,7 @@
         }
         var has = function (t) { return (j.sheets || []).some(function (x) { return x.properties && x.properties.title === t }) }
         return { title: (j.properties && j.properties.title) || '', write: write, hasEvents: !!sh, hasRoles: has(ROLES), hasAsks: has(ASKS), hasQa: has(QA),
-          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES), hasRules: has(RULES), hasCases: has(CASES), hasEffort: has('예상 시간') && has('예상 식'), hasUsage: has('에이전트 사용량'), hasPreviews: has(PREVIEWS), hasTalk: has(TALK) && has(SEATS), hasChat: has(CHAT) }
+          hasStats: has(STATS), hasReviewers: has(REVIEWERS), hasScout: has(SCOUT), hasRequests: has(REQUESTS), hasThroughput: has(THROUGHPUT), hasAtlas: has(ATLAS), hasValues: has(VALUES), hasRules: has(RULES), hasCases: has(CASES), hasEffort: has('예상 시간') && has('예상 식'), hasUsage: has('에이전트 사용량'), hasPreviews: has(PREVIEWS), hasTalk: has(TALK) && has(SEATS), hasChat: has(CHAT), hasVoice: has(VOICE) }
       })
       metaP.catch(function () { metaP = null })
     }
@@ -396,7 +397,7 @@
     var m = meta().catch(function () { return { title: '', write: null, hasEvents: true } })
     return m.then(function (mt) {
       var ranges = [q('변경'), q('정보')]
-      if (mt.hasEvents) ranges.push(q(EVENTS) + '!A1:G')
+      if (mt.hasEvents) ranges.push(q(EVENTS) + (mt.hasVoice ? '!A1:H' : '!A1:G')) // (v1.65) H = 녹음을 받아쓴 글
       var qi = ranges.length
       if (mt.hasAsks) ranges.push(q(ASKS))
       if (mt.hasQa) ranges.push(q(QA))
@@ -1093,7 +1094,7 @@
         var m = x.m, file = null
         if (x.b) { try { file = new File([x.b], m.name, { type: m.type, lastModified: m.lastModified }) } catch (e) { file = x.b } }
         return { key: m.key, name: m.name, type: m.type, size: m.size, kind: m.kind || 'file', seconds: m.seconds, to: m.to || '', offset: m.result ? m.size : (m.offset || 0),
-          result: m.result || null, touchedAt: m.touchedAt || 0, file: file, now: !!m.win, sent: !!m.sent, discardAt: m.discardAt || 0 }
+          result: m.result || null, touchedAt: m.touchedAt || 0, file: file, now: !!m.win, sent: !!m.sent, discardAt: m.discardAt || 0, voice: m.voice || '', voiceAt: m.voiceAt || 0 }
       }).sort(function (a, b) { return a.touchedAt - b.touchedAt })
     }, function () { return [] })
   }
@@ -1186,7 +1187,7 @@
         var subs = []
         ;(j.files || []).forEach(function (f) {
           if (!f || !f.id || !f.name || f.name.indexOf('/') >= 0) return
-          if (f.mimeType === 'application/vnd.google-apps.folder') { if (depth < WIKI_DEPTH && !(prefix === '_inbox/' && f.name === 'maintenance')) subs.push(f) }
+          if (f.mimeType === 'application/vnd.google-apps.folder') { if (depth < WIKI_DEPTH && !(prefix === '_inbox/' && f.name === 'maintenance') && f.name !== '첨부') subs.push(f) }
           else if (/\.md$/.test(f.name) && !seenFile[f.id] && !seenPath[prefix + f.name]) { seenFile[f.id] = seenPath[prefix + f.name] = true; out.push({ path: prefix + f.name, id: f.id }) }
         })
         return Promise.all(subs.map(function (f) { return walk(f.id, prefix + f.name + '/', depth + 1, true) }))
@@ -1236,13 +1237,27 @@
   // CS 첨부는 일반 요청의 공유·이어올리기 저장소와 분리한다. 폴더 권한을 상속하고 공유 권한은 만들지 않는다.
   async function maintenanceUpload(caseId, files, progress) {
     if (!/^[\w-]+$/.test(CS_WIKI) || !/^MC-[a-f0-9]{16}$/.test(caseId)) throw new Error('CS 위키와 접수 번호를 확인해 주세요.')
+    return csPut(files, progress, async function (child) { return child(await child(await child(CS_WIKI, '_inbox', false), 'maintenance', true), caseId, true) })
+  }
+  // (v1.65) 「현장 · CS」 입력창의 첨부와 녹음 — 고객사를 고른 글은 그 고객사 폴더 안에만, 고르지 않은 글은 CS 위키의 `_inbox` 안에만 둔다. 공유 권한은 만들지 않고 폴더의 것을 이어받는다.
+  //   그 폴더에 넣을 수 없으면 그 이유로 끝낸다 — 더 넓은 폴더로 대신 올리지 않는다. root = 「설정」 탭에 적힌 그 고객사의 폴더(루트를 공유받지 않은 사람도 있다)
+  async function csAttach(cu, root, files, progress) {
+    if (!/^[\w-]+$/.test(CS_WIKI)) throw new Error('CS 위키 폴더가 설정되지 않아 첨부를 올릴 수 없어요.')
+    if (cu && !/^CU-\d{4,}$/.test(cu)) throw new Error('고객사 번호를 확인해 주세요.')
+    var no = function (e) { if (e && (e.status === 403 || e.status === 404 || e.code === 'folder')) throw uerr('no-folder', cu ? cu + ' 고객사 폴더에 파일을 넣을 권한이 없어요. CS 담당에게 그 안의 「첨부」 폴더에 파일을 올릴 권한을 요청해 주세요. 글은 보내지 않았고, 첨부는 다른 폴더에도 올리지 않았어요.' : 'CS 위키의 「_inbox」 폴더에 파일을 넣을 권한이 없어요. CS 담당에게 이 폴더에 파일을 올릴 권한을 요청해 주세요. 글은 보내지 않았고, 첨부는 다른 폴더에도 올리지 않았어요.'); throw e }
+    return csPut(files, progress, async function (child) {
+      var base = cu ? (/^[\w-]+$/.test(root || '') ? root : await child(await child(CS_WIKI, 'customers', false), cu, false)) : await child(CS_WIKI, '_inbox', false)
+      return child(base, '첨부', true)
+    }).catch(no)
+  }
+  async function csPut(files, progress, where) {
     var a = await writeAuth({ only: [WRITE_SCOPE, DRIVE_READ_SCOPE, DRIVE_SCOPE] })
     if (![WRITE_SCOPE, DRIVE_READ_SCOPE, DRIVE_SCOPE].every(function (s) { return hasScope(a.scope, s) })) throw new Error('CS 시트와 드라이브 접근을 허용해 주세요.')
     var authHeader = { Authorization: 'Bearer ' + a.access_token }
     async function request(url, method, body, extra) {
       if (!valid(a) || auth !== a) throw new Error('로그인을 다시 확인해 주세요.')
       var r = await fetch(url, { method: method, headers: Object.assign({}, authHeader, extra), body: body })
-      if (!r.ok && !(method === 'PUT' && r.status === 308)) throw driveFail(r.status, null)
+      if (!r.ok && !(method === 'PUT' && r.status === 308)) throw Object.assign(driveFail(r.status, null), { status: r.status })
       return r
     }
     var folder = 'application/vnd.google-apps.folder'
@@ -1256,16 +1271,15 @@
         item = await (await request(DRIVE_API + '?supportsAllDrives=true&fields=id', 'POST',
           JSON.stringify({ name: name, mimeType: folder, parents: [parent] }), { 'Content-Type': 'application/json' })).json()
       }
-      if (!item || !/^[\w-]+$/.test(item.id || '')) throw new Error('CS 위키의 _inbox 폴더를 확인해 주세요.')
+      if (!item || !/^[\w-]+$/.test(item.id || '')) throw uerr('folder', 'CS 위키의 ' + name + ' 폴더를 확인해 주세요.')
       return item.id
     }
-    var inbox = await child(CS_WIKI, '_inbox', false)
-    var dest = await child(await child(inbox, 'maintenance', true), caseId, true)
+    var dest = await where(child)
     var result = []
     for (var i = 0; i < files.length; i++) {
       var f = files[i], mime = f.type || { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
-        m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg' }[f.name.split('.').pop().toLowerCase()]
-      var start = await request(UPLOAD_URL + '&supportsAllDrives=true', 'POST', JSON.stringify({ name: f.name, mimeType: mime, parents: [dest] }),
+        m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg' }[f.name.split('.').pop().toLowerCase()] || 'application/octet-stream'
+      var start = await request(UPLOAD_URL + '&supportsAllDrives=true', 'POST', JSON.stringify({ name: /\.md$/i.test(f.name) ? f.name + '.txt' : f.name, mimeType: mime, parents: [dest] }),
         { 'Content-Type': 'application/json', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(f.size) })
       var url = start.headers.get('Location')
       if (!url || new URL(url).origin !== 'https://www.googleapis.com') throw new Error('첨부 업로드 주소를 확인해 주세요.')
@@ -1293,7 +1307,7 @@
     return auth && auth.me && auth.me.email ? u + '?authuser=' + encodeURIComponent(auth.me.email) : u
   }
   var CS_API = { enabled: !!CS_SHEET, wikiEnabled: !!CS_WIKI, read: csRead, append: csAppend, hasDriveRead: hasDriveRead, wikiGrant: wikiGrant, wikiList: wikiList, wikiRead: wikiRead,
-    maintenanceUpload: maintenanceUpload, wikiPut: wikiPut, accessUrl: csAccessUrl }
+    maintenanceUpload: maintenanceUpload, attach: csAttach, wikiPut: wikiPut, accessUrl: csAccessUrl }
 
   /* ── (v1.47) 저널의 반응 · 의견 — 「저널 의견 쓰기」의 내 칸에만 쓴다 ──
      첫 줄은 사람마다 한 칸(수집기가 만들고 그 사람과 시트 주인만 고칠 수 있게 잠근다), A 칸은 자리 신청. 칸 하나에 JSON 하나, 수집기가 받은 뒤 비운다.
@@ -1360,13 +1374,43 @@
       })
     })
   }
+  /* ── (v1.65) 녹음의 소리를 이 맥에 잠깐 건넨다 ──
+     수집기는 사람의 드라이브에 올라간 파일을 열지 못한다(drive.file 은 만든 앱과 사람의 것만). 권한을 넓히지 않고, 소리를 글자로 바꿔 숨긴 탭에 나눠 적으면 이 맥이 받아쓴 뒤 지운다.
+     한 줄 = [지문, 몇째, 모두 몇, 형식, 때, 소리 조각]. 지문은 소리의 sha256 앞 32자 — 첨부 줄의 voice= 와 같다. */
+  var VOICE = '녹음 옮김', VOICE_CELL = 45000, VOICE_MAX = 6 * 1048576
+  // 건넨 소리의 지문을 올리기 기록에 — 다 올린 녹음은 소리를 이 기기에 남기지 않아, 새로 고친 뒤에는 다시 건넬 수 없다
+  function noteVoice(key, id) { return uedit(key, function (m) { return Object.assign(m, { voice: id, voiceAt: Date.now() }) }).catch(function () {}) }
+  function relay(file) {
+    if (file.size > VOICE_MAX) return Promise.reject(uerr('big', '녹음이 커서 글로 옮기지 못해요'))
+    return meta().then(function (m) {
+      if (!m.hasVoice) throw uerr('off', '받아쓰기를 쓰지 않아요')
+      return file.arrayBuffer()
+    }).then(function (buf) {
+      return crypto.subtle.digest('SHA-256', buf).then(function (d) {
+        var id = Array.from(new Uint8Array(d)).slice(0, 16).map(function (b) { return ('0' + b.toString(16)).slice(-2) }).join('')
+        var bytes = new Uint8Array(buf), bin = ''
+        for (var i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768))
+        var text = btoa(bin), n = Math.ceil(text.length / VOICE_CELL), at = new Date().toISOString(), rows = []
+        for (var k = 0; k < n; k++) rows.push([id, k + 1, n, file.type || 'audio/webm', at, text.slice(k * VOICE_CELL, (k + 1) * VOICE_CELL)])
+        var next = function () {
+          if (!rows.length) return id
+          var part = rows.splice(0, 8)
+          return writeAuth().then(function (a) {
+            return fetch(API + encodeURIComponent(CFG.sheetId) + '/values/' + q(VOICE) + '!A:F:append?valueInputOption=RAW&insertDataOption=OVERWRITE', { method: 'POST',
+              headers: { Authorization: 'Bearer ' + a.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ majorDimension: 'ROWS', values: part }) })
+          }).then(function (r) { if (!r.ok) return seatFail(r); return next() })
+        }
+        return next()
+      })
+    })
+  }
   var CHAT_API = { on: function () { return meta().then(function (m) { return m.hasChat }) }, read: function () { return chatRead().catch(function (e) { if (e && e.status === 400) { chatCol = 0; metaP = null } throw e }) }, // 400 = 탭이 없어짐(채팅을 끔) — 탭 목록을 다시 읽는다
     put: function (items, byHand) { return seatPut(items, byHand, CHAT_AT) } }
 
   window.CB_SOURCE = { talk: { put: function (items, byHand) { return seatPut(items, byHand) } }, chat: CHAT_API, cs: CS_API, read: read, readQueues: readQueues, docs: docs, atlasDoc: atlasDoc, pic: pic, access: access, send: send, me: function () { return auth && auth.me },
     canWrite: function () { return valid(auth) && hasScope(auth.scope, WRITE_SCOPE) }, // (v1.56) 더 묻지 않고 쓸 수 있는가
     grant: grant, upload: upload, UPLOAD: { MAX_FILES: MAX_FILES, MAX_BYTES: MAX_BYTES, FOLDER: FOLDER_NAME },
-    pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f, id) { return upKey(f) + (id ? '\n#' + WIN + '.' + id : '') }, // (2026-12-19 이어 올리기)
+    relay: relay, noteVoice: noteVoice, pendingUploads: pendingUploads, forgetUpload: forget, uploadKey: function (f, id) { return upKey(f) + (id ? '\n#' + WIN + '.' + id : '') }, // (2026-12-19 이어 올리기)
     canUpload: canUpload, stageUpload: stageUpload, shareUpload: share, keepUploads: keepUploads, discardUploadsAt: discardUploadsAt, discardUpload: discardUpload, sweepUploads: sweepUploads, // 새 요청 창의 첨부
     accessUrl: accessUrl, signOut: signOut, signIn: signIn, signedOut: signedOut }
 
