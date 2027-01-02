@@ -680,6 +680,37 @@
 @media(max-width:991px){.sf-map{position:static;justify-content:center;margin-top:10px}}
 @media(max-width:767px){.sf-arch .sf-teams,.sf-arch .sf-conn:not(.is-one){grid-template-columns:minmax(0,1fr) 54px;gap:16px}.sf-notes{grid-template-columns:minmax(0,1fr);gap:22px}.sf-conn i+i{display:none}.sf-arch-hub,.sf-arch-repo{padding:16px}
 .sf-team{grid-column:1;padding:14px 10px 16px}.sf-book{grid-column:2;grid-row:1/4;height:70px;padding-left:8px;font-size:.88rem;background:linear-gradient(90deg,#155bab 8px,#1f7ae0 8px)}.sf-book::before{width:10px;right:calc(100% + 3px)}}
+/* 자기개선 루프: 여덟 칸이 시계 방향으로 돌고 가운데에 스펙 지도가 있다 */
+#loop{scroll-margin-top:90px}
+.sf-ring{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin:0 auto 22px;max-width:1080px}
+.sf-ring ol{display:contents;list-style:none}
+.sf-ring li{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:150px;padding:14px 16px 16px;border:1px solid #cfd6e4;border-radius:12px;background:#fff;text-align:center;font-size:.98rem;line-height:1.55;color:#444}
+.sf-ring li b{display:block;margin:2px 0 4px;font-size:1.15rem;line-height:1.4;color:#111}
+.sf-ring li>span{font-size:.85rem;font-weight:600;color:#0b57d0}
+.sf-ring li.is-human{border-color:#0b57d0;background:#0b57d0;color:#fff}.sf-ring li.is-human b,.sf-ring li.is-human>span{color:#fff}
+.sf-ring li:nth-child(1){grid-area:1/1}.sf-ring li:nth-child(2){grid-area:1/2}.sf-ring li:nth-child(3){grid-area:1/3}.sf-ring li:nth-child(4){grid-area:2/3}.sf-ring li:nth-child(5){grid-area:3/3}.sf-ring li:nth-child(6){grid-area:3/2}.sf-ring li:nth-child(7){grid-area:3/1}.sf-ring li:nth-child(8){grid-area:2/1}
+.sf-ring li::before,.sf-ring li::after{content:"";position:absolute}
+.sf-ring li::before{background:#9fb0cc}.sf-ring li::after{border:7px solid transparent}
+.sf-ring li:nth-child(-n+2)::before{left:calc(100% + 7px);top:50%;width:16px;height:2px;margin-top:-1px}
+.sf-ring li:nth-child(-n+2)::after{left:calc(100% + 21px);top:50%;margin-top:-7px;border-right:0;border-left:9px solid #9fb0cc}
+.sf-ring li:is(:nth-child(3),:nth-child(4))::before{top:calc(100% + 7px);left:50%;width:2px;height:16px;margin-left:-1px}
+.sf-ring li:is(:nth-child(3),:nth-child(4))::after{top:calc(100% + 21px);left:50%;margin-left:-7px;border-bottom:0;border-top:9px solid #9fb0cc}
+.sf-ring li:is(:nth-child(5),:nth-child(6))::before{right:calc(100% + 7px);top:50%;width:16px;height:2px;margin-top:-1px}
+.sf-ring li:is(:nth-child(5),:nth-child(6))::after{right:calc(100% + 21px);top:50%;margin-top:-7px;border-left:0;border-right:9px solid #9fb0cc}
+.sf-ring li:nth-child(n+7)::before{bottom:calc(100% + 7px);left:50%;width:2px;height:16px;margin-left:-1px}
+.sf-ring li:nth-child(n+7)::after{bottom:calc(100% + 21px);left:50%;margin-left:-7px;border-top:0;border-bottom:9px solid #9fb0cc}
+.sf-ring-mid{grid-area:2/2;display:flex;flex-direction:column;border-radius:12px;border:2px solid #16181d;background:#f4f6fa;overflow:hidden;text-align:center}
+#main .sf-ring-hub{margin:0;padding:10px 14px 12px;background:#16181d;color:#fff;font-size:.95rem;line-height:1.5}#main .sf-ring-hub b{display:block;font-size:1.1rem}
+.sf-ring-repo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 14px 14px}
+.sf-ring-repo svg{width:136px;height:66px;overflow:visible;margin-bottom:4px}.sf-ring-repo path{fill:none;stroke:#9fb0cc;stroke-width:4}
+#main .sf-ring-repo b{font-size:1.15rem;line-height:1.35;color:#16181d}.sf-ring-repo b small{font-size:.85rem;font-weight:500;color:#4b5563}#main .sf-ring-repo p{margin:0;font-size:.95rem;line-height:1.55;color:#333}
+.sf-ring-back{display:none}
+.sn-prac{border-radius:12px;overflow:hidden;border:1px solid #e5e5ea;box-shadow:0 10px 30px rgba(26,26,46,.12);background:#f3f4f6}
+#main .sn-prac span{display:block;padding:8px 14px;background:#fff3d9;color:#6b4700;font-size:.92rem;font-weight:700;line-height:1.5;text-align:center}.sn-prac img{display:block;width:100%;height:auto}
+@media(max-width:991px){.sf-ring{gap:30px}.sf-ring li{padding:12px 10px 14px;font-size:.92rem}.sf-ring li b{font-size:1.05rem}.sf-ring li:nth-child(-n+2)::before{left:calc(100% + 4px)}.sf-ring li:nth-child(-n+2)::after{left:calc(100% + 18px)}.sf-ring li:is(:nth-child(5),:nth-child(6))::before{right:calc(100% + 4px)}.sf-ring li:is(:nth-child(5),:nth-child(6))::after{right:calc(100% + 18px)}.sf-ring li:is(:nth-child(3),:nth-child(4))::before{top:calc(100% + 4px)}.sf-ring li:is(:nth-child(3),:nth-child(4))::after{top:calc(100% + 18px)}.sf-ring li:nth-child(n+7)::before{bottom:calc(100% + 4px)}.sf-ring li:nth-child(n+7)::after{bottom:calc(100% + 18px)}#loop .sn-prac{max-width:520px;margin:0 auto;width:100%}}
+@media(max-width:767px){.sf-ring{display:block;max-width:420px}.sf-ring ol{display:flex;flex-direction:column;gap:28px;margin:0;padding:0}.sf-ring-mid{margin-bottom:28px}.sf-ring li{min-height:0}
+#main .sf-ring li:nth-child(n)::before{inset:auto;top:calc(100% + 3px);left:50%;width:2px;height:16px;margin:0 0 0 -1px}#main .sf-ring li:nth-child(n)::after{inset:auto;top:calc(100% + 17px);left:50%;margin:0 0 0 -7px;border:7px solid transparent;border-bottom:0;border-top:9px solid #9fb0cc}
+#main .sf-ring-back{display:block;margin:28px 0 0;padding:12px 14px;border:2px dashed #9fb0cc;border-radius:12px;text-align:center;font-size:.98rem;line-height:1.5;font-weight:600;color:#333}}
 .sn-chap,#start,#close,#ask,#who,#made,#after,#talk{scroll-margin-top:90px}
 @media(max-width:991px){.sn-3{grid-template-columns:minmax(0,1fr);gap:22px}.sn-why{gap:14px;margin-bottom:48px}.sn-end{gap:12px}.sn-card+.sn-card{margin-top:18px}}
 </style>
@@ -712,7 +743,7 @@ function play(){f.classList.remove('is-play');void f.offsetWidth;f.classList.add
 f.classList.add('is-ready');b.hidden=false;b.addEventListener('click',play);
 var o=new IntersectionObserver(function(e){if(e.some(function(x){return x.isIntersecting;})){o.disconnect();play();}},{threshold:.4});o.observe(f);})();
 </script>
-<nav class="st-nav" aria-label="Jump to a topic"><a href="#how">How it works</a><a href="#ask">Easy requests</a><a href="#who">Approval by role</a><a href="#made">See it, approve it</a><a href="#after">After release</a><a href="#when">Delivery estimates</a><a href="#talk">Just ask</a><a href="#start">How to start</a></nav></div></section><hr class="mt-0 mb-0"/>
+<nav class="st-nav" aria-label="Jump to a topic"><a href="#how">How it works</a><a href="#ask">Easy requests</a><a href="#who">Approval by role</a><a href="#made">See it, approve it</a><a href="#after">After release</a><a href="#when">Delivery estimates</a><a href="#talk">Just ask</a><a href="#start">How to start</a><a href="#loop">Improvement loop</a></nav></div></section><hr class="mt-0 mb-0"/>
 <section class="page-section" id="how"><div class="container position-relative">
 <div class="col-md-10 offset-md-1 text-center"><h2 class="section-title mb-20 mt-n20" style="line-height:1.4;">How it works inside the factory</h2>
 <p class="section-descr mb-60 mb-sm-40">The <b>orchestrator</b> in the center holds the whole context and builds the right agent team for each request. The agents read and write the same records kept in the repository.</p></div>
@@ -900,6 +931,28 @@ claude "Install the software factory"</code></pre></li>
 </div>
 </details></div></section><hr class="mt-0 mb-0"/>
 
+<section class="page-section" id="loop"><div class="container position-relative"><div class="col-md-10 offset-md-1 text-center"><p class="plite-theme-cat mt-n20">Self-improvement loop <span class="sf-tag">Public edition</span></p><h2 class="section-title mb-20" style="line-height:1.4;">The response after release tells you what to build next</h2><p class="section-descr mb-60 mb-sm-40">The work does not end when a feature ships. You announce it, read how people respond, and use that evidence to choose what to build next. Each time around, what you learned stays in the spec and becomes the starting point for the next job.</p></div>
+<div class="sf-ring"><div class="sf-ring-mid"><p class="sf-ring-hub"><b>Orchestrator</b>Carries the loop from step to step</p><div class="sf-ring-repo"><svg viewBox="-114 -50 228 108" aria-hidden="true" focusable="false"><path d="M0 0L-62 -26M0 0L-50 34M0 0L10 46M0 0L60 20M0 0L46 -38M60 20L104 -14M46 -38L104 -14M-62 -26L-104 10M-50 34L-104 10M-62 -26L46 -38M10 46L60 20"/><circle cx="0" cy="0" r="15" fill="#0b57d0"/><circle cx="-62" cy="-26" r="10" fill="#1b9a86"/><circle cx="-50" cy="34" r="10" fill="#8a5cf0"/><circle cx="10" cy="46" r="9" fill="#d98a00"/><circle cx="60" cy="20" r="11" fill="#1b9a86"/><circle cx="46" cy="-38" r="10" fill="#d98a00"/><circle cx="104" cy="-14" r="8" fill="#8a5cf0"/><circle cx="-104" cy="10" r="8" fill="#d98a00"/></svg><b>Spec map <small>(ontology)</small></b><p>What changed and why stays in the repository, and the next job starts here</p></div></div><ol>
+<li class="is-agent"><span>Agent</span><b>Build</b>Reads the spec, then builds and tests</li>
+<li class="is-human"><span>Person</span><b>Review</b>Checks the result and merges it into the product</li>
+<li class="is-agent"><span>Agent</span><b>Announcement</b>Drafts the news post and the product page text</li>
+<li class="is-human"><span>Person</span><b>Publish</b>Reads the draft and sends it out</li>
+<li class="is-tool"><span>Tool</span><b>Collect the response</b>Records only visitors who agreed</li>
+<li class="is-tool"><span>Tool</span><b>Read the response</b>Compares two screens and measures earlier changes again</li>
+<li class="is-agent"><span>Agent</span><b>Draft of the next job</b>Lists the evidence and what is still unknown</li>
+<li class="is-human"><span>Person</span><b>Approval</b>Only approved jobs get built</li>
+</ol><p class="sf-ring-back">Approved jobs go back to “Build”</p></div>
+<p class="sf-small text-center mb-50">People decide at the three blue steps. Without an answer, the loop waits and does not move on.</p>
+<div class="st-video is-wait is-thumb" id="loop-video"><button type="button" class="st-play" aria-label="Play: One turn of the loop after release" disabled><img src="../../images/softwarefactory/loop1.jpg" alt="" loading="lazy" decoding="async"><span class="st-play-in"><i aria-hidden="true">▶</i><b>One turn of the loop after release</b><span data-sf-video-wait>The video is on its way</span></span></button></div>
+<p class="st-cap st-vcap mb-60 mb-sm-40">1 min 14 s · Korean. Follows one turn of the loop on real screens from the practice company. The presenter’s face and voice are AI-made, and the numbers are practice data.</p>
+<div class="sn-3">
+<article class="sn-card"><div class="sn-prac"><span>Practice data</span><img src="../../images/softwarefactory/l1.jpg" alt="Result screen comparing two sign-up screens: 17.9% finished on the single page and 26.6% on the two-step version" width="780" height="740" loading="lazy"></div><p class="plite-theme-cat">Read the response <span class="sf-tag">Public edition</span></p><h3>Compare two screens instead of guessing which is better</h3><p class="sn-p">Visitors who agreed see one of two screens, and you see which one more people finished. It also shows where people clicked most. With too few people, the answer is “not known yet.”</p></article>
+<article class="sn-card"><div class="sn-prac"><span>Practice data</span><img src="../../images/softwarefactory/l2.jpg" alt="A card with a draft of the next job waiting for approval. It lists what, why, what it affects and how to undo it" width="780" height="740" loading="lazy"></div><p class="plite-theme-cat">What to do next <span class="sf-tag">Public edition</span></p><h3>Get a draft with its evidence, and build only what you approve</h3><p class="sn-p">The draft lists the evidence and what these records cannot tell you. If you decline, nothing starts. If you do not answer, it waits.</p></article>
+<article class="sn-card"><div class="sn-prac"><span>Practice data</span><img src="../../images/softwarefactory/l3.jpg" alt="Table measuring an earlier change again: 17.9% before and 25.9% after, with a note that other causes are possible" width="780" height="740" loading="lazy"></div><p class="plite-theme-cat">Measure again <span class="sf-tag">Public edition</span></p><h3>Check again whether the change helped</h3><p class="sn-p">It compares before and after, and reminds you that the difference may come from something else, such as the season or a promotion.</p></article>
+</div>
+<div class="sn-need"><b>Good to know</b><ul><li>The practice company and its products are made up, and a program generated the practice data. It is not evidence that a real product improved.</li><li>This is a tool for learning the loop, and it runs only on the computer where you install it. For a product with real visitors, we recommend moving to a dedicated analytics tool.</li><li>It records only visitors who agree. It does not collect names or typed text, and it deletes records after 30 days.</li><li>Announcements and drafts of the next job are written when a person asks. You can turn on an announcement at every merge separately. Each one uses your AI model allowance.</li><li>You turn on the spec map separately after installing. Without it, specs and records still stay in the repository.</li><li>Node 20.19 or later is required.</li></ul></div>
+<div class="text-center mt-40"><a href="../../docs/ai-dev-pipeline/loop.html" class="btn btn-mod btn-w btn-large btn-round btn-hover-anim" style="border:2px solid #111;"><span style="font-size:16px;">Try the loop with the practice company</span></a></div>
+</div></section><hr class="mt-0 mb-0"/>
 <!-- Call Action Section -->
 <section class="page-section bg-gray-light-1 bg-light-alpha-90" id="close" style="background-image: url(../../images/full-width-images/section-bg-1.jpg)"><div class="container position-relative"><div class="col-md-10 offset-md-1 text-center"><h2 class="section-title mb-20 mt-n20" style="line-height:1.4;">Turn one request into your first card</h2><p class="section-descr mb-40 mb-sm-30">You can start right away with the public edition. If you need help from assessment to adoption, talk to us.</p></div>
 <ul class="sn-3 sn-end"><li>Ideas turn straight into work</li><li>Each person reviews only their own part, so approving is easy</li><li>Your records become the basis for the dates you give customers</li></ul><div class="text-center"><a href="#start" class="btn btn-mod btn-large btn-round btn-hover-anim mb-sm-10"><span style="font-size:16px;">Start installing</span></a> <a href="axconsulting-software.html" class="btn btn-mod btn-w btn-large btn-round btn-hover-anim mb-sm-10" style="border:2px solid #111;"><span style="font-size:16px;">Talk to us</span></a> </div></div></section>
