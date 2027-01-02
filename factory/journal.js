@@ -31,6 +31,7 @@ window.CB_JOURNAL = function (h) {
     answer: ['답 옴', 'blue', 'M4 5h16v11H10l-5 4v-4H4z'],
     card: ['작업', 'gray', 'M4 5h16v14H4zM4 10h16'], // 검색에만 — 소식이 남아 있지 않은 일
   }
+  if (h.tech) KINDS.tech = h.tech.KIND // (v1.66) 오늘의 기술 — 글 · 화면은 tech.js
   // 단계 이름(시트 「단계」와 같은 이름) → [갈래, 한 문장]
   const STAGE_SAY = {
     '검수 대기': ['review', '다 만들어 검수를 기다려요.'],
@@ -123,7 +124,7 @@ window.CB_JOURNAL = function (h) {
   // deep = 검색에 쓸 것: 때를 가리지 않고 모두. more = 글에 보이지 않지만 찾을 수 있는 것 [[이름, 글]]
   function posts(deep) {
     const out = [], since = deep ? -Infinity : Date.now() - KEEP_DAYS * DAY, shut = gate()
-    const push = (p, more) => { if (isFinite(p.at) && p.at >= since) out.push({ mark: p.id, ...p, ...(deep ? { more: (p.key ? [['작업 이름', p.key]] : []).concat(more || []) } : {}) }) }
+    const push = (p, more) => { if (isFinite(p.at) && (p.at >= since || p.keep)) out.push({ mark: p.id, ...p, ...(deep ? { more: (p.key ? [['작업 이름', p.key]] : []).concat(more || []) } : {}) }) }
     for (const c of S.changes) {
       if (!c.news || c.news.hidden) continue
       const base = { key: c.key, title: c.title || c.name, ...(c.news.priv ? { priv: true } : {}) }, was = out.length
@@ -167,6 +168,7 @@ window.CB_JOURNAL = function (h) {
       push({ id: q.id + ':' + q.answeredText, fix: q.feedback, key: q.change, kind: 'answer', at: q.answeredAt, title: '피드백대로 고쳤어요', text: firstLine(q.answer).replace(/^#+\s*|[*`]/g, '') }, [['피드백', q.text], ['고친 것', q.answer]])
     }
     for (const l of str(S.factoryNews).split('\n')) { const p = factory(l); if (p) push({ key: '', ...p }) }
+    if (h.tech) h.tech.posts().forEach(push) // 오래 새로 못 만들었으면 가장 최근 것 하나는 14일이 지나도 남는다(keep)
     return out.sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1))
   }
   const outside = () => posts().filter((p) => !p.priv) // 이 패널 밖으로 내주는 것
@@ -256,7 +258,11 @@ window.CB_JOURNAL = function (h) {
     N.list.addEventListener('scroll', () => { if (!F && waiting.length && atTop()) apply() }, { passive: true })
     N.list.addEventListener('click', (e) => { const a = e.target.closest('[data-pic]'); if (a) a.focus({ preventScroll: true }) }, true)
     swipe()
-    wide.addEventListener('change', () => { if (slid) slide(false); place(); if (open() && !F) apply() })
+    let kept = false // AI CTO 는 해설을 트는 동안 이 틀을 창 가득 넓힌다 — 닫고 다시 좁아지면 옆에서 나와 있던 저널을 그대로 되돌린다
+    wide.addEventListener('change', () => {
+      if (slid) { kept = !!(h.tech && h.tech.state()); slide(false) } else if (kept && !wide.matches) { kept = false; slide(true) }
+      place(); if (open() && !F) apply()
+    })
     document.addEventListener('visibilitychange', () => { if (!document.hidden && S.readOk) refresh() })
     // 카드 · 그림이 위에 열려 있으면 그것부터, 검색 칸에 있으면 검색부터 닫힌다
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing && !N.find.hidden && N.find.contains(document.activeElement)) { e.stopImmediatePropagation(); e.preventDefault(); seek(false) } }, true)
@@ -355,10 +361,11 @@ window.CB_JOURNAL = function (h) {
   }
   // 이미 보이는 글 가운데 이제 보이면 안 되는 것 — 닫힌 일의 글은 빼고, 비공개가 된 일의 글은 비공개판으로 바꾼다(사진 · 진행 글은 비공개판이 없어 빠진다)
   function recheck(list, now) {
-    const shut = gate(), qa = new Map(S.qa.map((q) => [q.id, q])), cur = new Map(now.map((p) => [p.id, p]))
+    const shut = gate(), qa = new Map(S.qa.map((q) => [q.id, q])), cur = new Map(now.map((p) => [p.id, p])), tech = new Set(h.tech ? h.tech.rows().map((r) => r.id) : [])
     let same = true
     const out = list.flatMap((p) => {
       if (p.stat) return [p] // 숫자 · 축하 — 걸린 일이 없어 닫히지도 비공개가 되지도 않는다
+      if (p.tech) { if (tech.has(p.tech)) return [p]; same = false; return [] } // 오늘의 기술 — 내린 해설은 읽는 중에도 곧바로 뺀다
       const q = p.qa && qa.get(p.qa)
       if (p.ask ? shut.ask(p.ask) : p.qa ? q && shut.qa(q) : shut.closed(p.key)) { same = false; return [] }
       if (p.priv || !(p.ask ? shut.privAsk(p.ask) : p.qa ? q && shut.privQa(q) : shut.priv(p.key))) return [p]
@@ -412,7 +419,7 @@ window.CB_JOURNAL = function (h) {
   }
   // 글 아래에 단추 줄을 더하는 자리는 li 의 맨 끝이다. 제목(.jr-go)이 글 전체를 덮어 누르게 하므로, 그 위에서 눌릴 것은 .jr-pic 처럼 position: relative · z-index: 1 을 준다
   function card(p) {
-    const k = KINDS[p.kind], where = p.ask ? '승인 요청 보기' : p.qa || p.fix ? '답 보기' : p.stat ? '통계에서 보기' : '눌러서 자세히 보기'
+    const k = KINDS[p.kind], where = p.ask ? '승인 요청 보기' : p.qa || p.fix ? '답 보기' : p.stat ? '통계에서 보기' : p.tech ? '기술 해설 보기' : '눌러서 자세히 보기'
     const words = [el('button', { type: 'button', class: 'jr-go', title: where, onclick: (e) => go(p, e.currentTarget) }, (F && lit(p.title)) || p.title), p.text ? el('p', { class: 'jr-text' }, (F && lit(p.text, 160)) || cut(p.text, 160)) : null, F ? foundAt(p) : null]
     return el('li', { class: 'jr-post jr-' + k[1] + (fresh.has(p.id) ? ' is-new' : ''), 'data-journal': p.id, 'data-kind': p.kind }, [
       el('div', { class: 'jr-top' }, [svgIcon(k[2], 'jr-i'), el('b', { text: k[0] }), el('span', { class: 'jr-when', title: fmtFull(p.at), 'data-t': F ? null : p.at }, F ? fmtDay(p.at) : rel(p.at)), p.priv ? el('span', { class: 'jr-lock', title: '이 카드를 볼 수 있는 회사 사람의 저널에만 보여요. TV 모드에는 나오지 않아요.', text: '비공개' }) : null, fresh.has(p.id) ? el('span', { class: 'jr-dot', title: '새 소식' }, el('span', { class: 'vh', text: '새 소식' })) : null]),
@@ -420,6 +427,7 @@ window.CB_JOURNAL = function (h) {
       p.result ? resultLink(p) : null,
       p.fig ? figure(p.fig) : null,
       p.pics && p.pics.length ? pics(p) : null,
+      p.tech && p.past && !F ? el('button', { type: 'button', class: 'jr-ts', onclick: (e) => h.tech.openList(e.currentTarget) }, '지난 기술 해설 보기') : null,
       h.foot && !F && !p.priv ? h.foot(p) : null, // 반응 · 의견(talk.js)
     ])
   }
@@ -445,6 +453,7 @@ window.CB_JOURNAL = function (h) {
   // 카드는 저널 위에 열려 닫으면 읽던 자리로 돌아온다. 답 · 승인 요청은 다른 칸이라 좁은 화면에서는 저널을 치운다
   function go(p, from) {
     if (h.atCard && h.atCard(p)) return // (v1.63) 피드백에 달린 답과 고친 기록은 그 카드의 그 줄로
+    if (p.tech) return h.tech.open(p.tech, from) // 저널 위에 창 가득 — 닫으면 읽던 자리로
     if (!p.ask && !p.qa && !p.stat) { h.openDetail(p.key, from); return }
     if (slid) { slide(false); place(); badge() }
     if (p.stat) h.showStat(p.stat, p); else if (p.ask) h.showAsk(p.ask); else h.showQa(p.qa)
