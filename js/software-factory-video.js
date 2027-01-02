@@ -3,7 +3,7 @@
    누르기 전에는 유튜브를 부르지 않는다. 표지 그림은 images/softwarefactory/n1.jpg 와 loop1.jpg.
    비어 있으면 「영상을 준비하고 있습니다」로 보이고 재생 단추는 나오지 않는다. */
 var SF_VIDEO_ID = 'XzGvqjsggWw';      // 맨 위 소개 영상
-var SF_LOOP_VIDEO_ID = '';            // 「그로스 해킹 실습」 절의 영상
+var SF_LOOP_VIDEO_ID = 'eirwt1vVZYw';            // 「그로스 해킹 실습」 절의 영상
 
 (function () {
     var en = document.documentElement.lang === 'en';
