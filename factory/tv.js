@@ -2,6 +2,7 @@
    글 · 그림 · 점수 · AI CTO 는 여기서 만들지 않고 모두 h 로 받는다(이어 주는 곳은 app.js 의 CB_TV).
    h.posts()          저널 글(journal.js posts — 고객 비공개 저장소의 일은 저널 패널에만 있고 여기에는 오지 않는다)      h.kinds  갈래 → [이름, 색, 그림](journal.js KINDS)
    h.figure(글의 fig) → 숫자 · 축하 글의 그림(journal.js figure) · h.face(주소, 크게) → 축하받는 사람의 사진
+   h.tech             오늘의 기술(tech.js) — 차례 · 트는 자리 · 근거와 지난 해설. 없으면 그 차례만 없다
    h.bv(key)          사업 가치 점수(차례에만 쓰고 화면에는 보이지 않는다)
    h.poster(영상) → 그림 주소들(좋은 것부터)      h.clip(영상) → 소리 없이 도는 요소 | null      h.pic(id, w) → 그림 주소
    h.health() → { state: ok · stale · signin · denied, at }      h.signIn() · h.newBuild() → 스스로 다시 열었으면 true
@@ -24,7 +25,7 @@ window.CB_TV = function (h) {
   const ICON = {
     prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', pause: 'M9 5v14M15 5v14', play: 'M8 5v14l11-7z', more: 'M5 7h14M5 12h14M5 17h9',
     ask: 'M4 5h16v11H11l-5 4v-4H4z', mute: 'M4 9v6h4l5 4V5L8 9zM17 9l4 6M21 9l-4 6', sound: 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11', end: 'M6 6l12 12M18 6L6 18', back: 'M10 5l-7 7 7 7M3 12h18',
-    mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M6 11a6 6 0 0 0 12 0M12 17v4', send: 'M5 12h14M13 6l6 6-6 6',
+    film: 'M3 5h18v14H3zM10 9v6l5-3z', mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M6 11a6 6 0 0 0 12 0M12 17v4', send: 'M5 12h14M13 6l6 6-6 6',
   }
   const N = {}
   let on = false, list = [], i = 0, layer = '', held = false, left = 0, since = 0, timer = 0, idle = 0, rest = 0, waiting = 0, sound = false, stopAsk = null, stopMic = null
@@ -55,6 +56,10 @@ window.CB_TV = function (h) {
   }
   // 숫자 · 축하 글은 걸린 일이 없다 — 저널의 글 하나를 한 화면에 그대로. 자세히와 묻기는 일이 있어야 해서 쓰지 않는다
   const notes = () => h.posts().filter((p) => p.stat).map((p) => { alive.add(p.mark); return { type: 'note', id: p.id, kind: p.kind, at: p.at, title: p.title, text: p.text, fig: p.fig, photo: p.photo, marks: [p.mark], fresh: aired.size > 0 && !aired.has(p.mark) } })
+  // 오늘의 기술 — 가장 최근 해설 하나가 한 바퀴에 한 번. 끝까지 튼 뒤 넘어간다(끝은 tech.js 가 알리고, 여기 시계는 멎었을 때의 한도). 오래된 것은 날짜와 함께 지난 소식으로
+  const TECH_SLACK = 12000, TECH_AFTER = 3
+  const lesson = (r) => { alive.add('t:' + r.id); return { type: 'tech', id: 't:' + r.id, kind: 'tech', tech: r.id, at: r.at, title: r.title, marks: ['t:' + r.id], fresh: aired.size > 0 && !aired.has('t:' + r.id), old: r.at < h.now() - DAYS * DAY } }
+  const lessons = () => { const r = h.tech && h.tech.latest(); return r ? [lesson(r)] : [] }
   const lately = () => notes().filter((s) => s.at >= h.now() - DAYS * DAY)
   function program() {
     const all = stories(), week = all.filter((s) => s.at >= h.now() - DAYS * DAY)
@@ -70,6 +75,7 @@ window.CB_TV = function (h) {
     const extra = lately()
     out.splice(old ? 0 : out.filter((s) => s.fresh).length, 0, ...extra.filter((s) => s.fresh || old))
     out.push(...extra.filter((s) => !s.fresh && !old))
+    lessons().forEach((s) => out.splice(s.fresh ? out.filter((x) => x.fresh).length : Math.min(TECH_AFTER, out.length), 0, s))
     for (let k = 0; k < small.length; k += ROWS) out.push({ type: 'list', id: 'list:' + k, title: '그 밖에 한 일', rows: small.slice(k, k + ROWS), marks: small.slice(k, k + ROWS).flatMap((s) => s.marks) })
     const asks = h.posts().filter((p) => p.kind === 'ask' && p.key && !p.priv)
     if (asks.length && !old) out.push({ type: 'asks', id: 'asks', title: '답을 기다리는 일 ' + asks.length + '건', rows: asks.slice(0, ROWS), marks: [] })
@@ -78,6 +84,7 @@ window.CB_TV = function (h) {
   }
   const now = () => list[i]
   const long = (s) => (s.type === 'story' ? (moves(s) ? CLIP : SHOW) : s.type === 'note' ? SHOW : s.type === 'turn' ? TURN : LIST) / fast()
+  const rest_ = (s) => (s.type === 'tech' && N.tech ? N.tech.left() : left) // 이 차례가 끝날 때까지(해설은 말의 길이가 정한다)
 
   /* ── 틀 ── */
   const btn = (id, icon, text, fn, cls) => { const b = el('button', { type: 'button', class: 'tv-b' + (cls ? ' ' + cls : ''), 'data-tv': id, onclick: fn }, [svgIcon(ICON[icon]), el('span', { text })]); return b }
@@ -85,8 +92,8 @@ window.CB_TV = function (h) {
   function build() {
     N.stage = el('div', { class: 'tv-stage' })
     N.b = { prev: btn('prev', 'prev', '이전', () => step(-1)), play: btn('play', 'pause', '멈춤', toggle), next: btn('next', 'next', '다음', () => step(1)), more: btn('more', 'more', '자세히', openDetail),
-      ...(h.ask ? { ask: btn('ask', 'ask', 'AI CTO에게 묻기', () => openAsk(), 'main') } : {}), ...(h.voice ? { sound: btn('sound', 'mute', '소리 켜기', flipSound) } : {}), end: btn('end', 'end', 'TV 모드 끝내기', () => close()) }
-    N.bar = el('div', { class: 'tv-bar', role: 'toolbar', 'aria-label': 'TV 모드 조작' }, Object.values(N.b))
+      ...(h.ask ? { ask: btn('ask', 'ask', 'AI CTO에게 묻기', () => openAsk(), 'main') } : {}), ...(h.voice || (h.tech && h.tech.loud) ? { sound: btn('sound', 'mute', '소리 켜기', flipSound) } : {}), end: btn('end', 'end', 'TV 모드 끝내기', () => close()) }
+    N.bar = el('div', { class: 'tv-bar', role: 'toolbar', 'aria-label': 'TV 모드 조작' }, [...Object.values(N.b), N.note = h.tech && h.tech.loud ? h.tech.noteOf('tvAsk') : ''])
     N.segs = el('div', { class: 'tv-segs', 'aria-hidden': 'true' })
     N.nextT = el('p', { class: 'tv-next' })
     N.root = el('section', { class: 'tv', id: 'journalTv', role: 'dialog', 'aria-modal': 'true', 'aria-label': '저널 TV 모드', tabindex: '-1', hidden: true }, [
@@ -109,6 +116,13 @@ window.CB_TV = function (h) {
       clock(); health()
       if (N.root.classList.contains('running') && !document.hidden && performance.now() - since > left + 5000) tick() // 넘어갈 때가 지났는데 그대로면(절전 · 오류) 다시 민다
     }, 10000 / fast())
+  }
+
+  // 해설은 보는 사람이 없어도 스스로 넘긴다 — 문장이 바뀔 때마다 한도를 다시 세고, 글을 못 받으면 건너뛴다
+  function air(s) {
+    const t = N.tech = h.tech.stage(s.tech, { sound, onbeat: () => { if (N.tech === t && N.root.classList.contains('running')) run() }, onready: () => { if (N.tech === t) look() }, onend: () => { if (N.tech === t && N.root.classList.contains('running')) tick() },
+      onfail: () => { if (N.tech === t) if (N.root.classList.contains('running')) tick() }, onvoice: () => { if (N.tech === t) look() } })
+    return t.node
   }
 
   /* ── 장면 ── */
@@ -151,6 +165,7 @@ window.CB_TV = function (h) {
   // 다음 소식의 그림을 미리 받는다 — 넘어갈 때 빈자리가 보이지 않게(늘 한 소식 것만 든다)
   function ahead() {
     const s = list[(i + 1) % list.length]
+    if (s && s.type === 'tech') h.tech.ahead(s.tech)
     N.ahead = s && s.type === 'story' ? (s.video ? [pic(s.video, 1600)] : s.pics.slice(0, 2).map((p) => pic(p, 1600, null, see(p)))) : []
   }
   function media(s) {
@@ -172,6 +187,8 @@ window.CB_TV = function (h) {
       if (m) n.append(m)
     } else if (s.type === 'note') { // \u2060 — 줄이 「25%」와 「로」 사이에서 갈리지 않게
       n.append(el('div', { class: 'tv-text' }, [s.photo ? h.face(s.photo, true) : null, el('h1', { class: s.title.length > 26 ? 'long' : '', text: s.title.replace(/%(?=\S)/g, '%\u2060') }), el('p', { class: 'tv-say', text: s.text })]), h.figure(s.fig))
+    } else if (s.type === 'tech') {
+      n.append(air(s))
     } else if (s.type === 'turn') {
       const k = waiting
       n.append(el('div', { class: 'tv-text' }, [el('h1', { text: k ? '새 소식 ' + k + '개가 들어왔어요' : '지금까지의 소식을 모두 보여 드렸어요' }), el('p', { class: 'tv-say', text: k ? '새 소식부터 이어서 보여 드려요.' : '아직 새 소식이 없어 처음부터 다시 보여 드려요.' })]))
@@ -193,6 +210,7 @@ window.CB_TV = function (h) {
   }
   function show(k, dir, cut) {
     i = (k + list.length) % list.length
+    if (N.tech) { N.tech.close(); N.tech = null }
     const s = now(), old = [...N.stage.children], n = slide(s)
     n.dataset.dir = dir || 'on'
     N.stage.append(n)
@@ -209,8 +227,10 @@ window.CB_TV = function (h) {
     clearTimeout(timer)
     since = performance.now()
     N.root.classList.add('running')
-    const seg = N.segs.querySelector('.now u'), all = long(now())
-    if (seg) { seg.style.animation = 'none'; void seg.offsetWidth; seg.style.animation = still.matches ? '' : 'tv-fill ' + all + 'ms linear forwards'; seg.style.animationDelay = -(all - left) + 'ms' }
+    const s = now(), tech = s.type === 'tech' && N.tech
+    if (tech) { tech.play(); left = tech.left() + TECH_SLACK / fast() }
+    const seg = N.segs.querySelector('.now u'), all = tech ? tech.total() : long(s), gone = all - rest_(s)
+    if (seg) { seg.style.animation = 'none'; void seg.offsetWidth; seg.style.animation = still.matches ? '' : 'tv-fill ' + all + 'ms linear forwards'; seg.style.animationDelay = -gone + 'ms' }
     films('playVideo')
     timer = setTimeout(tick, left)
   }
@@ -221,6 +241,7 @@ window.CB_TV = function (h) {
   function stop() {
     if (N.root.classList.contains('running')) left = Math.max(LEFT_MIN / fast(), left - (performance.now() - since))
     clearTimeout(timer)
+    if (N.tech) N.tech.pause()
     N.root.classList.remove('running')
     films('pauseVideo')
   }
@@ -242,12 +263,17 @@ window.CB_TV = function (h) {
   function look() {
     N.root.dataset.held = held ? '1' : ''
     setBtn(N.b.play, held ? 'play' : 'pause', held ? '이어 보기' : '멈춤')
-    if (N.b.sound) setBtn(N.b.sound, sound ? 'sound' : 'mute', sound ? '소리 끄기' : '소리 켜기')
-    const story = !!now() && now().type === 'story'
-    N.b.more.disabled = !story
+    const story = !!now() && now().type === 'story', tech = !!now() && now().type === 'tech'
+    N.b.more.disabled = !story && !(tech && N.tech && N.tech.story)
+    const v = tech && N.tech ? N.tech.voice : h.voice ? (sound ? 'on' : 'off') : '' // 지금은 해설에만 소리가 있다
+    if (N.b.sound) { N.b.sound.hidden = !v; if (v) setBtn(N.b.sound, ...h.tech.SOUND[v]); if (N.note) h.tech.notes(N.note, N.b.sound, v) }
     if (N.b.ask) N.b.ask.disabled = !story
   }
-  function flipSound() { sound = !sound && h.voice(true); if (!sound) h.voice(false); look(); wake() }
+  function flipSound() {
+    const t = N.tech
+    if (t && t.voice === 'ask') return t.ask().then(look, (e) => h.toast(e.message))
+    sound = !sound && (h.voice ? h.voice(true) : true); if (!sound && h.voice) h.voice(false); if (N.tech) N.tech.sound(sound); look(); wake()
+  }
   // 단추는 손을 대면 나오고, 틀어 둔 채 5초 동안 만지지 않으면 숨는다. 멈춰 있으면 그대로 둔다
   function wake() {
     if (!on) return
@@ -272,14 +298,15 @@ window.CB_TV = function (h) {
     // 비공개가 되었거나 사라진 소식은 다음 차례를 기다리지 않고 곧바로 뺀다
     const at = now() || {}, asks = new Set(h.posts().filter((p) => p.kind === 'ask' && p.key && !p.priv).map((p) => p.id))
     const notice = new Set(notes().map((s) => s.id))
-    const gone = (s) => (s.type === 'story' ? !keys.has(s.key) : s.type === 'note' ? !notice.has(s.id) : (s.type === 'list' || s.type === 'asks') && !s.rows.length)
+    const taught = new Map(h.tech ? h.tech.rows().map((r) => ['t:' + r.id, r.at]) : [])
+    const gone = (s) => (s.type === 'tech' ? taught.get(s.id) !== s.at : s.type === 'story' ? !keys.has(s.key) : s.type === 'note' ? !notice.has(s.id) : (s.type === 'list' || s.type === 'asks') && !s.rows.length)
     list = list.map((s) => (s.type === 'list' ? { ...s, rows: s.rows.filter((r) => keys.has(r.key)) } : s.type === 'asks' ? { ...s, title: '답을 기다리는 일 ' + asks.size + '건', rows: s.rows.filter((r) => asks.has(r.id)) } : s)).filter((s) => !gone(s))
     const k = list.findIndex((s) => s.id === at.id)
     if (k < 0 && layer) { back(true); N.root.focus({ preventScroll: true }) } // 자세히 · 묻기로 보던 것이 빠지면 그 층부터 닫는다
     if (!list.some((s) => s.type !== 'turn')) return empty()
     const cut = k < 0 || (at.rows && list[k].rows.length < at.rows.length)
     if (cut) show(k < 0 ? Math.min(i, list.length - 1) : k, 'on', true); else i = k
-    waiting = all.filter((s) => s.at >= h.now() - DAYS * DAY && s.marks.some((m) => !aired.has(m)) && !list.some((x) => x.marks.some((m) => s.marks.includes(m)))).length + lately().filter((s) => !aired.has(s.marks[0]) && !list.some((x) => x.id === s.id)).length
+    waiting = all.filter((s) => s.at >= h.now() - DAYS * DAY && s.marks.some((m) => !aired.has(m)) && !list.some((x) => x.marks.some((m) => s.marks.includes(m)))).length + lately().concat(lessons()).filter((s) => !aired.has(s.marks[0]) && !list.some((x) => x.id === s.id)).length
     foot()
     if (!cut && N.root.classList.contains('running')) { left = Math.max(0, left - (performance.now() - since)); run() }
   }
@@ -320,6 +347,7 @@ window.CB_TV = function (h) {
   const head = (text) => el('div', { class: 'tv-lh' }, [btn('back', 'back', text || 'TV 모드로 돌아가기', () => back())])
   function openDetail() {
     const s = now()
+    if (s && s.type === 'tech') return openTech(s)
     if (!s || s.type !== 'story') return
     const items = [...(s.video ? [{ v: s.video, name: s.video.name }] : []), ...s.posts.filter((p) => p.pics).flatMap((p) => p.pics).map((p) => ({ p, name: p.name }))]
     const docs = s.posts.filter((p) => p.kind === 'result' && p.result.what !== 'video').map((p) => p.result)
@@ -334,6 +362,12 @@ window.CB_TV = function (h) {
     enter('detail', [lh, el('div', { class: 'tv-cols' + (items.length ? '' : ' one') }, [items.length ? el('div', { class: 'tv-show' }, [big, items.length > 1 ? thumbs : null]) : null,
       el('div', { class: 'tv-read' }, [el('h1', { text: s.title }), s.caps.length ? el('p', { class: 'tv-say', text: s.caps.join(' ') }) : null, docs.length ? el('ul', { class: 'tv-docs' }, docs.map((d) => el('li', { text: d.name }))) : null, el('h2', { text: '이 일의 소식' }), log])])])
     if (items.length) pick(0)
+  }
+  // 해설의 자세히 — 문장마다의 근거와 지난 해설. 지난 것을 고르면 그 자리에서 튼다
+  function openTech(s) {
+    if (!N.tech || !N.tech.story) return
+    const pick = (id) => { const r = h.tech.rows().find((x) => x.id === id); back(true); if (!r) return; list[i] = lesson(r); held = false; show(i, 'on'); N.root.focus({ preventScroll: true }) }
+    enter('detail', [head(), el('div', { class: 'tv-cols ts-cols' }, [el('div', { class: 'tv-read' }, h.tech.proof(N.tech.story)), el('div', { class: 'ts-past' }, [el('h2', { text: '지난 기술 해설' }), h.tech.shelf(pick, s.tech)])])])
   }
   function openAsk(from) {
     const s = now() // 누른 때의 소식에 묶는다 — 그 뒤로 화면이 넘어가지 않는다
@@ -442,7 +476,7 @@ window.CB_TV = function (h) {
   function hush(end) { if (stopAsk) stopAsk(); if (stopMic) stopMic(); stopAsk = stopMic = null; if (end && h.askEnd) h.askEnd() }
   function close(fromBack) {
     if (!on) return
-    on = false; stop(); clearTimeout(idle); clearTimeout(rest); hush(true); here('')
+    on = false; stop(); if (N.tech) { N.tech.close(); N.tech = null } clearTimeout(idle); clearTimeout(rest); hush(true); here('')
     if (h.voice) h.voice(false)
     if (wakeLock) wakeLock.release().catch(() => {})
     N.wasFull = N.wantFull = false
