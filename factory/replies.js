@@ -100,9 +100,9 @@ window.CB_REPLIES = function (h) {
     if (h.sendWhy(kind) || S.sending[c.key]) return
     const draft = drafts[x.id + kind] || (drafts[x.id + kind] = { text: '', lane: '' }), ask = kind === 'qa-ask', slot = el('div')
     if (!ask) h.fillLane(slot, draft)
-    h.confirmBox({ title: ask ? '이어서 묻기' : '더 고쳐 달라고 하기', ok: ask ? '질문 보내기' : '보내기', input: ask ? '묻고 싶은 것' : '더 고칠 것', required: true, need: ask ? '물을 것을 적어야 보낼 수 있어요.' : '더 고칠 것을 적어야 보낼 수 있어요.', draft, max: ask ? 2000 : 4000, extra: slot.firstChild ? slot : null,
+    h.confirmBox({ at: kind + ':' + x.id, title: ask ? '이어서 묻기' : '더 고쳐 달라고 하기', ok: ask ? '질문 보내기' : '보내기', input: ask ? '묻고 싶은 것' : '더 고칠 것', required: true, need: ask ? '물을 것을 적어야 보낼 수 있어요.' : '더 고칠 것을 적어야 보낼 수 있어요.', draft, max: ask ? 2000 : 4000, extra: slot.firstChild ? slot : null,
       body: [el('b', { text: '「' + first(x.text) + '」' }), ask ? '에 이어서 물어요. 답은 이 피드백 밑에 보여요.' : '에 이어서 더 고칠 내용을 적어 작업자에게 보내요.'] })
-      .then((r) => { if (!r || !r.text) return; const t = 'on=' + x.id + '\n' + r.text; if (ask) h.send(c, 'qa-ask', t); else h.sendFeedback(c, draft, t); delete drafts[x.id + kind] })
+      .then((r) => { if (!r || !(r.text || r.at)) return; const t = 'on=' + x.id + '\n' + r.text; if (ask) h.send(c, 'qa-ask', t, '', r.at); else h.sendFeedback(c, draft, t, r.at); delete drafts[x.id + kind] })
   }
   const plain = (t) => { const s = String(t || ''), lane = /^lane=(spec|arch)\n/.exec(s), at = lane ? lane[0].length : 0; return s.slice(0, at) + s.slice(at).replace(ON, '') }
 
