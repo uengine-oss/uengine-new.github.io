@@ -226,4 +226,4 @@ python3 ~/.claude/skills/feature-ship-studio/scripts/ship_check.py docs/hitl-res
 그 순서가 이미 CLAUDE.md의 규칙과 메모리에 있었기 때문입니다. 사람은 앞서 한 번씩 말해 규칙과 메모리로 남겨 두었고, 새 세션의 Claude는 그것을 읽고 따랐습니다. 기능 묶음 스킬은 같은 방식으로 회귀 · 영상 · 튜토리얼 · 제품 페이지 칸까지 넓힌 것입니다.
 </details>
 
-다음 [17장](prompts.html)에는 이 환경을 만든 실제 지시와 다시 쓸 수 있는 프롬프트를 모았습니다.
+병합한 뒤에 알리고, 반응을 읽고, 다음에 할 일을 정하는 연습은 [학습용 회사로 한 바퀴 돌리기](loop.html)에서 합니다. [17장](prompts.html)에는 이 환경을 만든 실제 지시와 다시 쓸 수 있는 프롬프트를 모았습니다.
